@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Simulate the production scanconverter and real LPM wrappers.
+The line buffer is a zero-output stub: external RGB is the tested source.
+"""
+from collections import Counter
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import tempfile
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+
+def run():
+    verilator = shlex.split(os.environ.get('VERILATOR', 'verilator'))
+    with tempfile.TemporaryDirectory(prefix='neoossc-video-') as directory:
+        tmp = Path(directory)
+        # Reuse the exact production interface, but explicitly omit buffer behavior.
+        source = (ROOT/'rtl/linebuf_top.v').read_text()
+        interface = source[source.index('module linebuf_top'):source.index('localparam EMIF_WR_MAXBURST')]
+        outputs = re.findall(r'output\s+(?:reg\s+)?(?:\[[^\]]+\]\s+)?(\w+)', interface)
+        stub = interface + '\n' + '\n'.join(f"assign {name} = '0;" for name in outputs) + '\nendmodule\n'
+        (tmp/'linebuf_stub.sv').write_text(stub)
+        command = verilator + ['--cc', '--exe', '--build', '-j', '2',
+            '--top-module', 'scanconverter', '--Mdir', str(tmp/'obj'),
+            '-Wno-fatal', '-I'+str(ROOT/'rtl'),
+            str(ROOT/'rtl/scanconverter.v'), str(ROOT/'rtl/videogen.v'),
+            str(ROOT/'rtl/lpm_mult_8x5_9.v'), str(ROOT/'rtl/lpm_mult_sl.v'),
+            str(HERE/'lpm_mult_model.sv'), str(tmp/'linebuf_stub.sv'),
+            str(HERE/'test_video.cpp')]
+        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if result.returncode:
+            print(result.stdout)
+            raise SystemExit(result.returncode)
+        categories = Counter(re.findall(r'%Warning-([A-Z0-9_]+)', result.stdout))
+        print('Verilator build passed; warnings:', dict(categories), flush=True)
+        subprocess.run([str(tmp/'obj/Vscanconverter')], check=True)
+if __name__ == '__main__':
+    run()

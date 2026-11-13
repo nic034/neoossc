@@ -1,5 +1,9 @@
 # OSSC Neo Geo CRT — 0.1.0, lot 001
 
+> Reprise au lot 002 : voir [PORTAGE_RT4K.md](PORTAGE_RT4K.md). Le banc RTL
+> du post-traitement externe est maintenant exécuté ; la compilation Quartus
+> et les essais matériels restent à faire. Ce document décrit le lot initial.
+
 ## Résultat
 
 Première base de développement pour OSSC classique, cible matérielle 1.8,

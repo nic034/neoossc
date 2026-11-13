@@ -28,3 +28,5 @@ software/sys_controller_bsp/bsp_timestamp
 *.a
 software/sys_controller/mem_init/sys_onchip_memory2_0.bin
 software/sys_controller/mem_init/sys_onchip_memory2_0.hex
+# Python analysis and validation caches
+__pycache__/

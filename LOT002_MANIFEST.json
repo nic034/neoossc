@@ -1,0 +1,25 @@
+{
+  "lot": 2,
+  "base_commit": "15288e67872db3fb2de2af9744defe2607e14ac9",
+  "scope": "changed and added files; manifest itself excluded",
+  "files": {
+    ".github/workflows/host-validation.yml": "7e5272db7e795348ad73afbe44193598e37d073ef3391f8a3f52d0abcd2710a6",
+    ".gitignore": "50b6da06a36ad193b3d424a90516e0faa7b2c6db7a752b9681ba8dfd03d784fe",
+    "NEOGEO_CRT.md": "aa1c336d262101190d07d7934b3f55abc6ba0a057ee82517c51165d02c4d6de7",
+    "PORTAGE_RT4K.md": "42062c341d36fdd21e56edf8bcd36f3faca1ecd371ae23af70f90365a787e172",
+    "README.md": "ab84382915824c2bf2caacfe38a6dfc17ab5cf24e0ee34f9c7d977b08e50d1c3",
+    "research/rt4k/evidence.json": "af16540be2002577b1cc7c6e1dedba0e944f5a178cca3c264553a640ef14d74f",
+    "research/rt4k/fragments.c": "4a08f5b00b7c0147c7b366b5efe663a1c997b9cfa6b026a60ec36a9a68b0a49f",
+    "research/rt4k/raw_lut4a.sv": "f488e6c8fbc980b2d541e17ff9eabd98f09d0fcaaaee3c46d340450ee8d47e51",
+    "research/rt4k/test_raw_lut.py": "24e2f94941f5e8cef1b90b08db130fac9e262dd70ab2b9f6999778d9c5d71651",
+    "rtl/scanconverter.v": "c28400fd3222ba84020ec7b2835cd4212bbdc1dbd9965c26ffe3f5976e7979ae",
+    "tests/video_rtl/lpm_mult_model.sv": "ec533a8fe5c96969a57b9d8fe5d56fcdcd4b896caa022e5beacf150081ad7ae1",
+    "tests/video_rtl/run_tests.py": "11801d63faade2175f7497eee6f4e1eff253ab69c161b4fbb8ffc6f9604a2957",
+    "tests/video_rtl/test_video.cpp": "7e2ee7d4aec1e0001ea5db9d6e24170ad448bd4ef1f0e31133af1fa8f8d65c2b",
+    "tools/import_rt4k_reference.py": "99678475ce516fc69f1eade221d3612a227371c38cb2471b7bd70164e85d1327",
+    "validation/lot002.json": "54e227b4c7301cf07b1a1703e026b7b198e4e7f7109551b2a7cbbd1f1958d00c",
+    "validation/rea_checkpoint_tests.log": "ca5cb4ade88f6589cf15dffcbc2757efe29021b8bab00472e827890cd49796ac",
+    "validation/rt4k_raw_lut.log": "5e20419a398e968557250fd02cc31098529205ca120def071982665e8f7d8dd4",
+    "validation/video_rtl.log": "326445bc10248266e9b2c376c42335b347bf034989f012016a7558820e0da85b"
+  }
+}
