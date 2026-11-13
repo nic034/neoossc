@@ -1,0 +1,15 @@
+gcc (Debian 14.2.0-19) 14.2.0
+BUILD: debug-sanitized
+PASS: 768 applications preserve all non-effect bytes and satisfy values
+PASS: 768 repeated applications are idempotent
+PASS: 2304 preset transitions do not inherit stale effect values
+PASS: invalid preset IDs and NULL rejected without mutation
+PASS: all 3 production menu actions call the intended presets
+BUILD: release
+PASS: 768 applications preserve all non-effect bytes and satisfy values
+PASS: 768 repeated applications are idempotent
+PASS: 2304 preset transitions do not inherit stale effect values
+PASS: invalid preset IDs and NULL rejected without mutation
+PASS: all 3 production menu actions call the intended presets
+PASS: root menu, firmware source list and existing profile field mapping
+NOT RUN: full RISC-V link, Quartus synthesis/timing, board and display tests
