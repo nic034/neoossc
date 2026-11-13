@@ -1,1 +1,70 @@
-# neoossc
+# NeoOSSC
+
+Firmware expérimental pour **OSSC classique 1.8**, orienté Neo Geo et effets CRT.
+
+Basé sur [Open Source Scan Converter](https://github.com/marqs85/ossc), branche
+`v1-series`, commit `8dc29d36bab4878a721fb505837e81309a40a1d1` (version 1.22).
+La documentation de construction amont est conservée dans
+[README_OSSC_UPSTREAM.md](README_OSSC_UPSTREAM.md).
+
+## État — 0.1.0 / lot 001
+
+Le menu **Neo Geo CRT** propose trois rendus :
+
+| Action | Traitement |
+|---|---|
+| Clean pixels | Scanlines et masque désactivés |
+| Arcade lines | Scanlines horizontales hybrides |
+| RGB grille | Scanlines hybrides et masque RGB A-Grille |
+
+Les effets utilisent le moteur OSSC existant. Les réglages d'entrée, les
+timings, le cadrage, le multiplicateur de lignes, l'audio et le mode HDMI sont
+préservés. Les valeurs se sauvegardent avec les profils OSSC ordinaires.
+
+**Sources et tests C disponibles. Aucun firmware de cette variante n'a encore
+été compilé ou validé sur matériel.** Aucun effet récupéré du Videoref 4K
+n'est intégré. Ces préréglages ne sont pas une émulation CRT calibrée et ne
+détectent pas automatiquement la Neo Geo.
+
+## Récupération
+
+Les dépendances FPGA sont des sous-modules figés. Pour les récupérer aussi
+en HTTPS lorsque leurs références amont utilisent SSH :
+
+```sh
+git -c url.https://github.com/.insteadOf=git@github.com: clone --recurse-submodules https://github.com/nic034/neoossc.git
+cd neoossc
+```
+
+## Tests C sur ordinateur
+
+Python 3 et GCC avec AddressSanitizer/UndefinedBehaviorSanitizer suffisent :
+
+```sh
+python3 tests/neogeo_crt/run_tests.py
+```
+
+Les tests compilent le code C réel des préréglages et les callbacks du menu,
+contrôlent la préservation des autres réglages, les transitions, l'idempotence
+et le rejet des paramètres invalides. Ce ne sont pas des tests du FPGA ni du HDMI.
+
+## Compilation et suite
+
+La construction complète nécessite Quartus avec Cyclone IV et une chaîne
+RISC-V RV32EMC/Picolibc. Elle reste à exécuter pour cette variante, avec
+contrôle de l'occupation mémoire et des timings. Ne pas charger les sources
+ou les données d'initialisation comme s'il s'agissait d'un firmware compilé.
+
+Voir [NEOGEO_CRT.md](NEOGEO_CRT.md) pour le fonctionnement, les limites et
+le plan de reprise, [SOURCE_MANIFEST.json](SOURCE_MANIFEST.json) pour la
+provenance, et [validation/host_tests.log](validation/host_tests.log) pour les tests.
+
+Prochaine étape : construire la base et la variante, puis simuler et tester
+les effets sur le chemin vidéo réel avant d'ajouter un nouveau traitement.
+
+## Licence et attribution
+
+Projet dérivé d'OSSC, créé par Markus Hiienkari et ses contributeurs.
+Les copyrights et licences amont sont conservés. Les ajouts NeoOSSC sont
+sous GPL-3.0-or-later ; voir [LICENSE](LICENSE). Les sous-modules conservent
+leurs licences respectives.
