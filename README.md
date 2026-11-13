@@ -7,7 +7,7 @@ Basé sur [Open Source Scan Converter](https://github.com/marqs85/ossc), branche
 La documentation de construction amont est conservée dans
 [README_OSSC_UPSTREAM.md](README_OSSC_UPSTREAM.md).
 
-## État — 0.1.0 / lot 001
+## État — lot 002 (base firmware 0.1.0)
 
 Le menu **Neo Geo CRT** propose trois rendus :
 
@@ -25,6 +25,11 @@ préservés. Les valeurs se sauvegardent avec les profils OSSC ordinaires.
 été compilé ou validé sur matériel.** Aucun effet récupéré du Videoref 4K
 n'est intégré. Ces préréglages ne sont pas une émulation CRT calibrée et ne
 détectent pas automatiquement la Neo Geo.
+
+Le [lot 002](PORTAGE_VIDEOREF.md) ajoute un banc de simulation du véritable
+scanconverter (4 352 plateaux et 9 938 pixels actifs vérifiés), corrige une
+déclaration RTL et transcrit deux tables LUT Videoref en C/SystemVerilog de
+recherche. Leur rôle vidéo reste inconnu : elles ne sont pas intégrées au FPGA.
 
 ## Récupération
 
@@ -59,8 +64,9 @@ Voir [NEOGEO_CRT.md](NEOGEO_CRT.md) pour le fonctionnement, les limites et
 le plan de reprise, [SOURCE_MANIFEST.json](SOURCE_MANIFEST.json) pour la
 provenance, et [validation/host_tests.log](validation/host_tests.log) pour les tests.
 
-Prochaine étape : construire la base et la variante, puis simuler et tester
-les effets sur le chemin vidéo réel avant d'ajouter un nouveau traitement.
+La simulation du post-traitement RGB externe est disponible ; la capture, le
+tampon de lignes et le HDMI restent hors de ce banc. Voir [PORTAGE_VIDEOREF.md](PORTAGE_VIDEOREF.md)
+pour la reprise, les preuves et les étapes vers un bloc vidéo VIDEOREF qualifié.
 
 ## Licence et attribution
 

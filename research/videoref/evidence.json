@@ -1,0 +1,468 @@
+{
+  "checkpoint": "REA_VIDEOREF_checkpoint_20261113_lot006.zip",
+  "source_archive": {
+    "name": "videoref_196.zip",
+    "size": 4288331,
+    "sha256": "20d244a0bba4ee630afa2cf2bc4c946af8ef7637e8d69d723d6b42c4d0ab94b1",
+    "library_file_id": "libfile_c0dc8ae5c3e48191af5856a11a3f9cab"
+  },
+  "scope": "raw_table_reference_only",
+  "fragments": [
+    {
+      "variant": "ce",
+      "block": "LAB.002.002",
+      "alm": 4,
+      "mask16": "f5f4",
+      "mask64": "ffd5fffdf4f0f5f4",
+      "mode": "D_F",
+      "configuration": {
+        "TMODE": {
+          "value": "D_F",
+          "file": "results/routing/ce.bt",
+          "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+          "line": 440258,
+          "text": "s LAB.002.002:TMODE.4 D_F"
+        },
+        "LUT_MASK": {
+          "value": "ffd5fffd.f4f0f5f4",
+          "file": "results/routing/ce.bt",
+          "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+          "line": 440229,
+          "text": "s LAB.002.002:LUT_MASK.4 ffd5fffd.f4f0f5f4"
+        },
+        "TDFF0": {
+          "value": "NLUT",
+          "file": "results/routing/ce.bt",
+          "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+          "line": 440247,
+          "text": "s LAB.002.002:TDFF0.4 NLUT"
+        }
+      },
+      "inputs": [
+        {
+          "argument": "a",
+          "physical_input_port": "LAB.002.002.4:A",
+          "upstream_route_source": "LAB.001.004.1:FFB1",
+          "route_file": "results/routing/ce_frontier.txt",
+          "route_line": 109002,
+          "boundary": "value at local LUT input; routing polarity not simulated"
+        },
+        {
+          "argument": "b",
+          "physical_input_port": "LAB.002.002.4:B",
+          "upstream_route_source": "LAB.002.002.7:FFB1L",
+          "route_file": "results/routing/ce_frontier.txt",
+          "route_line": 54896,
+          "boundary": "value at local LUT input; routing polarity not simulated"
+        },
+        {
+          "argument": "c",
+          "physical_input_port": "LAB.002.002.4:C",
+          "upstream_route_source": "LAB.001.004.9:FFT0",
+          "route_file": "results/routing/ce_frontier.txt",
+          "route_line": 82344,
+          "boundary": "value at local LUT input; routing polarity not simulated"
+        },
+        {
+          "argument": "ta",
+          "physical_input_port": "LAB.002.002.4:D",
+          "upstream_route_source": "LAB.002.002.4:FFB0",
+          "route_file": "results/routing/ce_frontier.txt",
+          "route_line": 56755,
+          "boundary": "value at local LUT input; routing polarity not simulated"
+        }
+      ],
+      "corrected_routes": {
+        "LAB.002.002.4:B": {
+          "source": "LAB.002.002.7:FFB1L",
+          "resolved_source": "LAB.002.002.7:FFB1L",
+          "destination": "LAB.002.002.4:B",
+          "frontier_line": "54896",
+          "node_count": "2",
+          "fixed_parity": "0",
+          "programmable_nodes": "0",
+          "unknown_nodes": "0",
+          "status": "fixed_known_within_model"
+        },
+        "LAB.002.002.4:D": {
+          "source": "LAB.002.002.4:FFB0",
+          "resolved_source": "LAB.002.002.4:FFB0",
+          "destination": "LAB.002.002.4:D",
+          "frontier_line": "56755",
+          "node_count": "3",
+          "fixed_parity": "0",
+          "programmable_nodes": "0",
+          "unknown_nodes": "0",
+          "status": "fixed_known_within_model"
+        },
+        "LAB.002.002.4:C": {
+          "source": "LAB.001.004.9:FFT0",
+          "resolved_source": "LAB.001.004.9:FFT0",
+          "destination": "LAB.002.002.4:C",
+          "frontier_line": "82344",
+          "node_count": "6",
+          "fixed_parity": "0",
+          "programmable_nodes": "0",
+          "unknown_nodes": "0",
+          "status": "fixed_known_within_model"
+        },
+        "LAB.002.002.4:A": {
+          "source": "LAB.001.004.1:FFB1",
+          "resolved_source": "LAB.001.004.1:FFB1",
+          "destination": "LAB.002.002.4:A",
+          "frontier_line": "109002",
+          "node_count": "6",
+          "fixed_parity": "0",
+          "programmable_nodes": "0",
+          "unknown_nodes": "0",
+          "status": "fixed_known_within_model"
+        }
+      },
+      "truth_table": [
+        {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "ta": 0,
+          "y": 0
+        },
+        {
+          "a": 1,
+          "b": 0,
+          "c": 0,
+          "ta": 0,
+          "y": 0
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "c": 0,
+          "ta": 0,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "c": 0,
+          "ta": 0,
+          "y": 0
+        },
+        {
+          "a": 0,
+          "b": 0,
+          "c": 1,
+          "ta": 0,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 0,
+          "c": 1,
+          "ta": 0,
+          "y": 1
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "c": 1,
+          "ta": 0,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "c": 1,
+          "ta": 0,
+          "y": 1
+        },
+        {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 0,
+          "c": 0,
+          "ta": 1,
+          "y": 0
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "c": 0,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "c": 0,
+          "ta": 1,
+          "y": 0
+        },
+        {
+          "a": 0,
+          "b": 0,
+          "c": 1,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 0,
+          "c": 1,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "c": 1,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "c": 1,
+          "ta": 1,
+          "y": 1
+        }
+      ],
+      "polarity_resolved": false,
+      "video_function_identified": false,
+      "deployable": false
+    },
+    {
+      "variant": "pro",
+      "block": "LAB.001.039",
+      "alm": 5,
+      "mask16": "ff6a",
+      "mask64": "0095ff00003cff6a",
+      "mode": "E_0",
+      "configuration": {
+        "TMODE": {
+          "value": "E_0",
+          "file": "results/routing/pro.bt",
+          "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+          "line": 728733,
+          "text": "s LAB.001.039:TMODE.5 E_0"
+        },
+        "LUT_MASK": {
+          "value": "0095ff00.003cff6a",
+          "file": "results/routing/pro.bt",
+          "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+          "line": 728714,
+          "text": "s LAB.001.039:LUT_MASK.5 0095ff00.003cff6a"
+        },
+        "TDFF0": {
+          "value": "NLUT",
+          "file": "results/routing/pro.bt",
+          "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+          "line": 728723,
+          "text": "s LAB.001.039:TDFF0.5 NLUT"
+        }
+      },
+      "inputs": [
+        {
+          "argument": "a",
+          "physical_input_port": "LAB.001.039.5:A",
+          "upstream_route_source": "MLAB.003.035.6:FFB1",
+          "route_file": "results/routing/pro_frontier.txt",
+          "route_line": 56255,
+          "boundary": "value at local LUT input; routing polarity not simulated"
+        },
+        {
+          "argument": "b",
+          "physical_input_port": "LAB.001.039.5:B",
+          "upstream_route_source": "LAB.001.035.6:FFB0",
+          "route_file": "results/routing/pro_frontier.txt",
+          "route_line": 179119,
+          "boundary": "value at local LUT input; routing polarity not simulated"
+        },
+        {
+          "argument": "c",
+          "physical_input_port": "LAB.001.039.5:C",
+          "upstream_route_source": "LAB.001.035.7:FFT0",
+          "route_file": "results/routing/pro_frontier.txt",
+          "route_line": 12969,
+          "boundary": "value at local LUT input; routing polarity not simulated"
+        },
+        {
+          "argument": "ta",
+          "physical_input_port": "LAB.001.039.5:E0",
+          "upstream_route_source": "LAB.001.038.8:FFT1",
+          "route_file": "results/routing/pro_frontier.txt",
+          "route_line": 42112,
+          "boundary": "value at local LUT input; routing polarity not simulated"
+        }
+      ],
+      "corrected_routes": {
+        "LAB.001.039.5:C": {
+          "source": "LAB.001.035.7:FFT0",
+          "resolved_source": "LAB.001.035.7:FFT0",
+          "destination": "LAB.001.039.5:C",
+          "frontier_line": "12969",
+          "node_count": "5",
+          "fixed_parity": "0",
+          "programmable_nodes": "0",
+          "unknown_nodes": "0",
+          "status": "fixed_known_within_model"
+        },
+        "LAB.001.039.5:E0": {
+          "source": "LAB.001.038.8:FFT1",
+          "resolved_source": "LAB.001.038.8:FFT1",
+          "destination": "LAB.001.039.5:E0",
+          "frontier_line": "42112",
+          "node_count": "5",
+          "fixed_parity": "0",
+          "programmable_nodes": "0",
+          "unknown_nodes": "0",
+          "status": "fixed_known_within_model"
+        },
+        "LAB.001.039.5:A": {
+          "source": "MLAB.003.035.6:FFB1",
+          "resolved_source": "MLAB.003.035.6:FFB1",
+          "destination": "LAB.001.039.5:A",
+          "frontier_line": "56255",
+          "node_count": "6",
+          "fixed_parity": "0",
+          "programmable_nodes": "0",
+          "unknown_nodes": "0",
+          "status": "fixed_known_within_model"
+        },
+        "LAB.001.039.5:B": {
+          "source": "LAB.001.035.6:FFB0",
+          "resolved_source": "LAB.001.035.6:FFB0",
+          "destination": "LAB.001.039.5:B",
+          "frontier_line": "179119",
+          "node_count": "5",
+          "fixed_parity": "0",
+          "programmable_nodes": "0",
+          "unknown_nodes": "0",
+          "status": "fixed_known_within_model"
+        }
+      },
+      "truth_table": [
+        {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "ta": 0,
+          "y": 0
+        },
+        {
+          "a": 1,
+          "b": 0,
+          "c": 0,
+          "ta": 0,
+          "y": 1
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "c": 0,
+          "ta": 0,
+          "y": 0
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "c": 0,
+          "ta": 0,
+          "y": 1
+        },
+        {
+          "a": 0,
+          "b": 0,
+          "c": 1,
+          "ta": 0,
+          "y": 0
+        },
+        {
+          "a": 1,
+          "b": 0,
+          "c": 1,
+          "ta": 0,
+          "y": 1
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "c": 1,
+          "ta": 0,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "c": 1,
+          "ta": 0,
+          "y": 0
+        },
+        {
+          "a": 0,
+          "b": 0,
+          "c": 0,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 0,
+          "c": 0,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "c": 0,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "c": 0,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 0,
+          "b": 0,
+          "c": 1,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 0,
+          "c": 1,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "c": 1,
+          "ta": 1,
+          "y": 1
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "c": 1,
+          "ta": 1,
+          "y": 1
+        }
+      ],
+      "polarity_resolved": false,
+      "video_function_identified": false,
+      "deployable": false
+    }
+  ]
+}

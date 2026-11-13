@@ -1,0 +1,6 @@
+PASS 32 raw LUT C/SV/table comparisons; physical polarity unresolved
+- /tmp/videoref-lut-sho_drk8/tb.sv:54: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.49
+- Verilator: $finish at 16ps; walltime 0.000 s; speed 289.153 ns/s
+- Verilator: cpu 0.000 s on 1 threads; allocated 6 MB
+PASS research references excluded from FPGA build

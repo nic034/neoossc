@@ -195,7 +195,7 @@ reg sl_method;
 reg [3:0] sl_str;
 reg [7:0] sl_str_thold, Y_sl_str, R_sl_str, G_sl_str, B_sl_str;
 wire [7:0] R_sl_mult, G_sl_mult, B_sl_mult;
-wire bfi_frame;
+reg bfi_frame;
 
 reg [8:0] Y_rb_tmp;
 reg [9:0] Y;

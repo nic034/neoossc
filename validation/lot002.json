@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-14",
+  "base_commit": "15288e67872db3fb2de2af9744defe2607e14ac9",
+  "base_tree_verified": "b06736e91cf0a5a6dce3497c2ed11ae4012255a6",
+  "checkpoint": "REA_VIDEOREF_checkpoint_20261113_lot006.zip",
+  "checkpoint_sha256": "0cca439535ff574bb85b1a83d477085c18262b7aa2b28d3d7323afdb956ae3f9",
+  "checkpoint_manifest_files_verified": 197,
+  "rea_tests": 42,
+  "rea_test_failures": 0,
+  "raw_lut_c_sv_cases": 32,
+  "ossc_video_steady_cases": 4352,
+  "ossc_video_streaming_active_pixels": 9938,
+  "external_rgb_to_output_latency_clocks": 8,
+  "verilator_wheel": "5.48.0",
+  "simulator_banner": "Verilator 5.49",
+  "production_rtl_changed": [
+    "rtl/scanconverter.v: bfi_frame wire -> reg"
+  ],
+  "videoref_video_functions_identified": 0,
+  "videoref_video_functions_integrated": 0,
+  "quartus_build_validated": false,
+  "board_validated": false,
+  "linebuffer_model": "zero-output stub; external RGB source tested",
+  "multipliers": "test-only unsigned MSB product model, 1 clock; production wrappers compiled"
+}
