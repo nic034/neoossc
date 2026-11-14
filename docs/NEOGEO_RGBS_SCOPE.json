@@ -1,0 +1,27 @@
+{
+  "input": "Neo Geo RGBS",
+  "output": "HDMI through the supported OSSC classic modes",
+  "retained_effects": [
+    "adjustable_scanlines",
+    "rgb_grille_slot_shadow_masks",
+    "neogeo_320_304_framing_and_borders",
+    "rgb_levels_and_small_gamma_tables",
+    "light_horizontal_softening_and_beam_profile"
+  ],
+  "retained_support": [
+    "RGB sampling and sync needed for the selected Neo Geo mode",
+    "pixel clocks, coordinates and valid-signal alignment",
+    "small buffers needed by the retained effects",
+    "OSSC HDMI output, controls and profile storage needed by these features"
+  ],
+  "out_of_scope": [
+    "4K output and processing exclusive to 4K scaling",
+    "non-RGBS input paths and processing exclusive to other source systems",
+    "HDR and wide-gamut processing not needed by the RGBS target",
+    "interlaced-source processing not needed by the selected Neo Geo progressive mode",
+    "other audio or peripheral features unrelated to the retained video path"
+  ],
+  "classification_rule": "Keep a block when connected to RGBS or a retained effect; discard from port scope when its exclusive irrelevant role is established; mark unidentified blocks unclassified until connectivity is resolved.",
+  "does_not_authorize_deleting_shared_or_unclassified_code": true,
+  "existing_ossc_features_not_removed": true
+}

@@ -4,6 +4,11 @@
 scanlines, masques CRT, cadrage 320/304, couleurs/niveaux/gamma et faisceau léger.
 Cible actuelle : OSSC classique 1.8, base `nic034/neoossc`.
 
+> Périmètre précisé : [Neo Geo RGBS uniquement](NEOGEO_RGBS_SCOPE.json).
+> La sortie HDMI OSSC et les cinq effets restent retenus ; les fonctions
+> exclusivement 4K ou liées aux autres entrées sont écartées.
+> Recherche de tables : [audit mémoire A02](RT4K_MEMORY_AUDIT_A02.md).
+
 ## État et choix de travail
 
 | Axe | Base vérifiée dans OSSC | Travail nécessaire |

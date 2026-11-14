@@ -1,0 +1,107 @@
+{
+  "scope": "M10K initial raw content and geometry; not an effect port",
+  "mistral_commit": "de01f8ed2fc654c8035c9c36c4672fe071ed0045",
+  "mux_map": {
+    "coordinates_crosschecked": 10240,
+    "generated_bit_offset": 2210
+  },
+  "variants": {
+    "ce": {
+      "m10k_blocks": 393,
+      "ram_words_crosschecked": 100608,
+      "ram_bits_crosschecked": 4024320,
+      "bt_ram_lines_checked": 100608,
+      "global_fields_read": 3930,
+      "explicit_global_fields_crosschecked": 1546,
+      "raw_word_histogram": {
+        "ffffffffff": 100608
+      },
+      "geometry_candidates": 18,
+      "shared_address_group_sizes": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "mlab_cells_scanned": 6780,
+      "mlab_mode_fields_reread": 13560,
+      "mlab_ram_mode_cells": 0,
+      "mlab_rom_mode_cells": 0,
+      "limitations": [
+        "initial configuration only; no runtime RAM capture",
+        "geometry is not a video-function identification",
+        "M10K row order not proven to be logical read-address order",
+        "no MLAB global RAM controls modeled; no distributed ROM search",
+        "unrouted WREN is not proof of no writes"
+      ]
+    },
+    "pro": {
+      "m10k_blocks": 601,
+      "ram_words_crosschecked": 153856,
+      "ram_bits_crosschecked": 6154240,
+      "bt_ram_lines_checked": 153856,
+      "global_fields_read": 6010,
+      "explicit_global_fields_crosschecked": 2305,
+      "raw_word_histogram": {
+        "ffffffffff": 153856
+      },
+      "geometry_candidates": 24,
+      "shared_address_group_sizes": [
+        6,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "mlab_cells_scanned": 13380,
+      "mlab_mode_fields_reread": 26760,
+      "mlab_ram_mode_cells": 0,
+      "mlab_rom_mode_cells": 0,
+      "limitations": [
+        "initial configuration only; no runtime RAM capture",
+        "geometry is not a video-function identification",
+        "M10K row order not proven to be logical read-address order",
+        "no MLAB global RAM controls modeled; no distributed ROM search",
+        "unrouted WREN is not proof of no writes"
+      ]
+    }
+  },
+  "input_sha256": {
+    "reference/m10k-mux.txt": "22bb99e4b9f2bbe6b8dc7122d8ebf212a8b5610d46e59ce72d5b58b4b05631fe",
+    "reference/bmux-data.cc": "3ead17d3b9b2d26bd2bead7dd941fc7eb18bfbe1d18ef45a4e0541e1d5cb28b6",
+    "reference/models.json": "f8ac6e0b2a015a5e32430b1e0470325c390c278c06aee284bd81d5925869c1c5",
+    "reference/cyclonev.h": "db25718f12ce26a29d633ea13e7b343a29970b8df007b1bf4b764dc53a2ef897",
+    "reference/mux_to_source.py": "f9f38f463c6d334edda3cb7278f6cbd9abd054fa88749bfcd0017d87dca66c81",
+    "reference/mistral_main_original.cc": "774e661679ade8a57c642d540ebe2c67fb33588f97704cef69413d6a535bb661",
+    "reference/mlab-mux.txt": "672fde7b839beeaf114f0e934f646bfa856f970f68d2ca542891806d1bb6a4bb",
+    "results/ce/summary.json": "464190fce56918cb5e4f6a977131b6c6bbb7afde78be854978a1ad7c146668eb",
+    "results/ce/cram_frames.bin": "fa2431f12aa83ff4866157618326ed2f967319e793048b25320fc55626ac0cf2",
+    "results/ir/ce.sqlite": "2f53dc9dca0ddd0e6ab38bcb53ac75af647512de85ba85013400eae699bf9615",
+    "results/routing/ce.bt": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+    "results/routing/ce_frontier.txt": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+    "results/ce/logic_settings.csv": "4203bd5e7acc1af6ecc404b9a3146acf3317bb076b9508cdc50bf994868e6643",
+    "results/pro/summary.json": "94440d7b1384166cadec4f9be18a1330dbe64f571242bb2b5089310a8060e975",
+    "results/pro/cram_frames.bin": "7e30da6a3d44e8ffa8e312e6307bb84c32977afe0a8b491d9d474471df259ec6",
+    "results/ir/pro.sqlite": "8c2902dec94a4081b90eb2bc6f3fc51f73d6897e402455859e06aad45bd265ef",
+    "results/routing/pro.bt": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+    "results/routing/pro_frontier.txt": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+    "results/pro/logic_settings.csv": "5f5c52a21418892cb1e5c1604974265f8dfeeccc1cd357c13f211303efaad07d"
+  },
+  "bmux_source": {
+    "path": "research/rt4k/reference/cv-bmux.cc",
+    "sha256": "bec524ab5d31853464c57996b740bd619b6edfb0169ff107842b8dba00aea3a9",
+    "url": "https://github.com/Ravenslofty/mistral/blob/de01f8ed2fc654c8035c9c36c4672fe071ed0045/libmistral/cv-bmux.cc"
+  },
+  "rt4k_video_block_identified": false,
+  "firmware_modified": false,
+  "target_scope": {
+    "input": "Neo Geo RGBS",
+    "output": "OSSC HDMI",
+    "scope_contract": "docs/NEOGEO_RGBS_SCOPE.json",
+    "candidates_qualified_for_rgbs": false
+  }
+}
