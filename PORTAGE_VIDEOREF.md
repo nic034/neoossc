@@ -5,6 +5,10 @@ sur OSSC classique 1.8. Le lot reprend le dépôt `nic034/neoossc` au commit
 `15288e67872db3fb2de2af9744defe2607e14ac9`, dont l'arbre local a été comparé
 exactement à l'arbre GitHub `b06736e91cf0a5a6dce3497c2ed11ae4012255a6`.
 
+> Analyse préalable complémentaire : [A01](research/videoref/analysis/ANALYSE_AVANT_PORTAGE.md).
+> Elle confirme un retour local de registre côté CE et la sélection ADDER côté Pro.
+> Aucune intégration dans le firmware ne découle des seuls fragments.
+
 ## Sources et reconstruction disponibles
 
 Le checkpoint `REA_VIDEOREF_checkpoint_20261113_lot006.zip` contient le firmware

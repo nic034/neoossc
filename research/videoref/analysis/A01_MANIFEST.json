@@ -1,0 +1,16 @@
+{
+  "analysis": "A01",
+  "base_commit": "e1d2815434a487550ea6366075f4d49eb01db5f1",
+  "firmware_modified": false,
+  "scope": "added and modified analysis/report files; this manifest excluded",
+  "files": {
+    "PORTAGE_VIDEOREF.md": "90800d4e6fa79609071e53c467b059b960dc44d3d93529e35c2a0f677e47ac47",
+    "README.md": "285b77b445ebb3733cd831e2a986e7d68c2238ba908f3afe6bca39337a04e7cf",
+    "research/videoref/analysis/ANALYSE_AVANT_PORTAGE.md": "3a8adffbe3ccf6fcdb9d1776608ea890caaf4c65f8611c7a6fb7f953539376b0",
+    "research/videoref/analysis/reconstruction_audit.json": "44177056278ac1159e3dc46b552cb14c60eb7595d3e8687b17bfb3bece925d34",
+    "research/videoref/test_analysis.py": "5d5303f251b141271f6518bd3cd446fcceada91b5529102c9bfd68761644f30a",
+    "tools/analyze_videoref_reconstruction.py": "59998d14fe6488d647e202028c6f516002a2ea24aea6af21dfbaee0ecad04f32",
+    "validation/preport_analysis_tests.log": "8ffd2ac67ba76ce9cfbf4c2427041276e70c18c4cff1bbd6a12792bf73051a36",
+    "validation/reconstruction_analysis.log": "40d7a1ee5e39ad4a1751a826443f42e3cd3921d44a7ade0b4ffa6351a812e8f6"
+  }
+}
