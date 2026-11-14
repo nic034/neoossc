@@ -31,6 +31,6 @@ int i;sl_config2_reg sl_config2=*lo;sl_config3_reg sl_config3=*hi;
             output=tmp/name
             subprocess.run([os.environ.get('CC','gcc'),*flags,*options,*['-I'+str(p) for p in includes],
                 str(tmp/'columns.c'),str(ROOT/'tests/neogeo_crt/test_columns.c'),'-o',str(output)],check=True)
-            env=os.environ.copy();env['ASAN_OPTIONS']='detect_leaks=0'
+            env=os.environ.copy();env['ASAN_OPTIONS']='detect_leaks=0';env['UBSAN_OPTIONS']='halt_on_error=1'
             subprocess.run([str(output)],env=env,check=True)
 if __name__=='__main__':run()

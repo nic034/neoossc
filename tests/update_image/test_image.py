@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+import importlib.util
+from pathlib import Path
+import struct
+import subprocess
+import tempfile
+import unittest
+import zlib
+ROOT=Path(__file__).resolve().parents[2]
+spec=importlib.util.spec_from_file_location('image_check',ROOT/'tools/check_update_image.py')
+check=importlib.util.module_from_spec(spec);spec.loader.exec_module(check)
+class UpdateTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp=tempfile.TemporaryDirectory();p=Path(cls.tmp.name)
+        subprocess.run(['gcc',str(ROOT/'tools/create_fw_img.c'),'-o',str(p/'packer')],check=True)
+        (p/'fixture.rbf').write_bytes(bytes(range(16)));(p/'fixture.bin').write_bytes(bytes(range(32)))
+        subprocess.run([str(p/'packer'),'fixture.rbf','fixture.bin','0x50000','1.22','ngtest'],cwd=p,check=True,stdout=subprocess.DEVNULL)
+        cls.data=(p/'ossc_1.22-ngtest.bin').read_bytes()
+    @classmethod
+    def tearDownClass(cls):cls.tmp.cleanup()
+    def test_real_packer(self):
+        r=check.inspect_image(self.data)
+        self.assertTrue(r['container_valid']);self.assertEqual(r['erase_end_exclusive'],0x60000)
+        self.assertFalse(r['flash_release_allowed'])
+    def test_corruption_and_length(self):
+        for offset in (0,14,18,22,508,512,len(self.data)-1):
+            d=bytearray(self.data);d[offset]^=1
+            with self.assertRaises(ValueError):check.inspect_image(d)
+        for d in (self.data[:511],self.data[:-1],self.data+b'\0'):
+            with self.assertRaises(ValueError):check.inspect_image(d)
+    def test_suffix_secondary_and_layout(self):
+        d=bytearray(self.data);d[:4]=b'OSS2';struct.pack_into('>I',d,508,zlib.crc32(d[:26]))
+        r=check.inspect_image(d);self.assertEqual(r['erase_start'],0x80000)
+        self.assertFalse(r['cpu_relocation_validated'])
+        d[6:14]=b'abcdefgh';struct.pack_into('>I',d,508,zlib.crc32(d[:26]))
+        with self.assertRaises(ValueError):check.inspect_image(d)
+        with self.assertRaises(ValueError):check.inspect_image(self.data,1048576)
+    def test_crc_valid_oversized_slot(self):
+        for key,length in ((b'OSSC',0x80004),(b'OSS2',0x80004)):
+            d=bytearray(self.data[:512]);d[:4]=key;payload=bytes(length)
+            struct.pack_into('>II',d,18,length,zlib.crc32(payload))
+            struct.pack_into('>I',d,508,zlib.crc32(d[:26]))
+            with self.assertRaises(ValueError):check.inspect_image(d+payload)
+if __name__=='__main__':unittest.main(verbosity=2)

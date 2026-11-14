@@ -590,15 +590,15 @@ void update_sc_config()
             if (i >= (int)(sizeof(avconfig->sl_cust_c_str) / sizeof(avconfig->sl_cust_c_str[0])))
                 continue;
             if (i<8)
-                sl_config2.sl_c_str_arr_l |= ((avconfig->sl_cust_c_str[i]-1)&0xf)<<(4*i);
+                sl_config2.sl_c_str_arr_l |= (uint32_t)((avconfig->sl_cust_c_str[i]-1)&0xf)<<(4*i);
             else
-                sl_config3.sl_c_str_arr_h |= ((avconfig->sl_cust_c_str[i]-1)&0xf)<<(4*(i-8));
+                sl_config3.sl_c_str_arr_h |= (uint32_t)((avconfig->sl_cust_c_str[i]-1)&0xf)<<(4*(i-8));
             sl_config3.sl_c_overlay |= (avconfig->sl_cust_c_str[i]!=0)<<i;
         } else {
             if (i<8)
-                sl_config2.sl_c_str_arr_l |= avconfig->sl_str<<(4*i);
+                sl_config2.sl_c_str_arr_l |= (uint32_t)avconfig->sl_str<<(4*i);
             else
-                sl_config3.sl_c_str_arr_h |= avconfig->sl_str<<(4*(i-8));
+                sl_config3.sl_c_str_arr_h |= (uint32_t)avconfig->sl_str<<(4*(i-8));
 
             if ((i==9) && ((avconfig->sl_type == 1) || (avconfig->sl_type == 2)))
                 sl_config3.sl_c_overlay = (1<<((sl_config3.sl_iv_x+1)/2))-1;

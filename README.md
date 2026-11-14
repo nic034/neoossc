@@ -48,6 +48,20 @@ fonctions exclusivement 4K et les autres chemins d’entrée sont hors périmèt
 
 ## Récupération
 
+Le [lot 003 de qualification OSSC 1.8](docs/OSSC18_VALIDATION.md) ajoute un
+banc automatique C/RTL, l'acquisition numérique AES NTSC/PAL et un contrôle
+en lecture seule des images de mise à jour. Il documente les obstacles au
+retour sans JTAG : aucun binaire flashable n'est encore qualifié.
+
+```sh
+VERILATOR='python3 -m verilator' python3 tools/run_bug_bench.py
+```
+
+Les tests UBSan sont désormais bloquants. Un décalage signé indéfini lors du
+remplissage de la huitième colonne est corrigé par une conversion non signée.
+Les détails de la reprise des modifications locales perdues et les fonctions
+à réimplémenter sont consignés dans le document du lot 003.
+
 Les dépendances FPGA sont des sous-modules figés. Pour les récupérer aussi
 en HTTPS lorsque leurs références amont utilisent SSH :
 
@@ -89,3 +103,4 @@ Projet dérivé d'OSSC, créé par Markus Hiienkari et ses contributeurs.
 Les copyrights et licences amont sont conservés. Les ajouts NeoOSSC sont
 sous GPL-3.0-or-later ; voir [LICENSE](LICENSE). Les sous-modules conservent
 leurs licences respectives.
+

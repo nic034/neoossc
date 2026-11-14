@@ -1,0 +1,3 @@
+Verilator build passed; warnings: {'TIMESCALEMOD': 2, 'WIDTHEXPAND': 67, 'WIDTHTRUNC': 2}
+PASS production scanconverter: 7424 steady cases, 9938 streaming pixels; external RGB -> output latency 8 clocks
+SCOPE: modeled LPM, external source; capture/linebuffer/HDMI/board excluded

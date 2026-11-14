@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "scope": "Host C and digital RTL only",
+  "stages": [
+    {
+      "name": "presets",
+      "exit_code": 0,
+      "seconds": 0.268
+    },
+    {
+      "name": "columns",
+      "exit_code": 0,
+      "seconds": 0.224
+    },
+    {
+      "name": "video",
+      "exit_code": 0,
+      "seconds": 4.73
+    },
+    {
+      "name": "aes_sync",
+      "exit_code": 0,
+      "seconds": 5.373
+    },
+    {
+      "name": "update_image",
+      "exit_code": 0,
+      "seconds": 0.092
+    }
+  ],
+  "full_cpu_boot_tested": false,
+  "analog_acquisition_tested": false,
+  "quartus_timing_validated": false,
+  "automatic_rollback_tested": false,
+  "flash_release_allowed": false,
+  "all_bench_stages_passed": true
+}
