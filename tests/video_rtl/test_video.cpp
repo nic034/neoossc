@@ -129,8 +129,47 @@ int main(int argc,char** argv){
    }
   }
  }
+ // Compose the history-dependent FIR with the actual pipeline, cropping,
+ // mask arithmetic and both scanline methods. Expected history advances on
+ // delayed source samples using public output coordinates/DE.
+ unsigned fir_stream=0,row_starts=0,border_pixels=0;
+ for(unsigned cfg=0;cfg<64;cfg++)for(unsigned crop=0;crop<2;crop++){
+  unsigned method=crop,soft=cfg>>4;
+  config(d,7,8,method,true,true,4,7,8);d.misc_config|=cfg<<25;
+  d.xy_out_config=crop ? (24u | (6u<<12) | (1u<<23)) : (4095u | (2047u<<12));
+  d.xy_out_config2=crop ? 4 : 0;
+  RGB prev={0,0,0},older=prev;unsigned count=0;
+  std::deque<RGB> queue;
+  for(unsigned n=0;n<4096;n++){
+   RGB p={next()%256,next()%256,next()%256};input(d,p);tick(d);queue.push_back(p);
+   if(queue.size()<=8)continue;
+   p=queue.front();queue.pop_front();
+   bool border=crop&&(d.xpos_o<4||d.xpos_o>=28||d.ypos_o<1||d.ypos_o>=7);
+   bool visible=d.DE_o&&!border;
+   RGB converted,filtered;
+   for(unsigned c=0;c<3;c++){
+    unsigned v=color_oracle(p[c],cfg);converted[c]=v;
+    filtered[c]=(count==0||soft==0)?v:soft==1?(3*v+prev[c]+2)/4:
+       (soft==2||count==1)?(v+prev[c]+1)/2:(v+2*prev[c]+older[c]+2)/4;
+   }
+   auto expected=border?RGB{0,0,0}:oracle(filtered,7,8,method,true,true,4,7,8);
+   if(n>128&&d.DE_o){
+    if(read(d)!=expected){std::cerr<<"FIR pipeline mismatch cfg="<<cfg<<" crop="<<crop
+     <<" x="<<d.xpos_o<<" y="<<d.ypos_o<<" n="<<n
+     <<" count="<<count<<" actual="<<d.R_o+0<<","<<d.G_o+0<<","<<d.B_o+0
+     <<" expected="<<expected[0]<<","<<expected[1]<<","<<expected[2]<<"\n";return 1;}
+    fir_stream++;if(visible&&count==0)row_starts++;if(border)border_pixels++;
+   }
+   if(!visible){count=0;prev={0,0,0};older=prev;}
+   else{count=std::min(2u,count+1);older=prev;prev=converted;}
+  }
+ }
+ if(!row_starts||!border_pixels||fir_stream<100000)throw std::runtime_error("missing FIR integration coverage");
+ std::cout<<"PASS integrated FIR: "<<fir_stream<<" pixels, "<<row_starts
+  <<" row/crop starts, "<<border_pixels<<" borders; 64 settings and two crop/method modes\n";
  std::cout<<"PASS integrated color: "<<color_stream<<" streaming pixels, 16 gamma/level combinations before masks and scanlines\n";
  std::cout<<"PASS production scanconverter: "<<steady<<" steady cases, "<<stream
  <<" streaming pixels; external RGB -> output latency 8 clocks\n";
  std::cout<<"SCOPE: modeled LPM, external source; capture/linebuffer/HDMI/board excluded\n";
 }
+

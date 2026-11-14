@@ -7,7 +7,7 @@ Basé sur [Open Source Scan Converter](https://github.com/marqs85/ossc), branche
 La documentation de construction amont est conservée dans
 [README_OSSC_UPSTREAM.md](README_OSSC_UPSTREAM.md).
 
-## État actuel — lot 005, sources ng03
+## État actuel — lot 006 de validation, sources ng03
 
 Accueil organisé par fonction, cadrage 320/304, trois masques CRT légers,
 courbes gamma interpolées, niveaux numériques et adoucissement horizontal.
@@ -17,6 +17,9 @@ les timings Quartus et la récupération sans JTAG ne sont pas encore qualifiés
 **Aucun binaire flashable de cette variante n'est publié.**
 
 Voir [le nouvel accueil et les traitements couleur](docs/NEOGEO_COLOR_UI.md).
+Le [lot 006](docs/NEOGEO_INTEGRATED_FIR.md) étend le banc intégré aux 64
+réglages couleur/FIR, avec 131 072 pixels, frontières de lignes et cadrage.
+Deux défauts de câblage introduits dans des copies temporaires sont détectés.
 
 ## Préréglages initiaux — lot 002 (base firmware 0.1.0)
 
@@ -131,4 +134,5 @@ Projet dérivé d'OSSC, créé par Markus Hiienkari et ses contributeurs.
 Les copyrights et licences amont sont conservés. Les ajouts NeoOSSC sont
 sous GPL-3.0-or-later ; voir [LICENSE](LICENSE). Les sous-modules conservent
 leurs licences respectives.
+
 
