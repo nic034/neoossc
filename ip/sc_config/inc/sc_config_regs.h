@@ -112,7 +112,8 @@ typedef union {
         uint8_t shmask_iv_x:4;
         uint8_t shmask_iv_y:4;
         uint8_t panasonic_hack:1;
-        uint32_t misc_rsv:7;
+        uint8_t neogeo_effect:6;
+        uint8_t misc_rsv:1;
     } __attribute__((packed, __may_alias__));
     uint32_t data;
 } misc_config_reg;

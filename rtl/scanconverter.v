@@ -207,6 +207,16 @@ wire [8:0] R_shmask_mult, G_shmask_mult, B_shmask_mult;
 
 wire [7:0] R_vg, G_vg, B_vg;
 wire [7:0] R_linebuf, G_linebuf, B_linebuf;
+wire [7:0] R_ng, G_ng, B_ng;
+neogeo_pixel neogeo_pixel_u (
+    .clk(PCLK_OUT_i), .reset_n(reset_n),
+    .visible_i(DE_pp[PP_SRCSEL_START] & ~mask_enable_pp[PP_SRCSEL_START]),
+    .config_i(misc_config[30:25]),
+    .R_i(ext_sync_mode ? ext_R_i : R_linebuf),
+    .G_i(ext_sync_mode ? ext_G_i : G_linebuf),
+    .B_i(ext_sync_mode ? ext_B_i : B_linebuf),
+    .R_o(R_ng), .G_o(G_ng), .B_o(B_ng)
+);
 
 // Pipeline registers
 reg [7:0] R_pp[PP_SRCSEL_END:PP_PL_END] /* synthesis ramstyle = "logic" */;
@@ -564,9 +574,9 @@ always @(posedge PCLK_OUT_i) begin
     end
 
     /* ---------- Source selection (1 cycle) ---------- */
-    R_pp[PP_SRCSEL_END] <= ext_sync_mode ? ext_R_i : R_linebuf;
-    G_pp[PP_SRCSEL_END] <= ext_sync_mode ? ext_G_i : G_linebuf;
-    B_pp[PP_SRCSEL_END] <= ext_sync_mode ? ext_B_i : B_linebuf;
+    R_pp[PP_SRCSEL_END] <= R_ng;
+    G_pp[PP_SRCSEL_END] <= G_ng;
+    B_pp[PP_SRCSEL_END] <= B_ng;
 
     /* ---------- Calculate Y from RGB for hybrid scanlines (2 cycles) ---------- */
     Y_rb_tmp <=  {1'b0, R_pp[PP_Y_CALC_START]} + {1'b0, B_pp[PP_Y_CALC_START]};

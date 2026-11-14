@@ -43,4 +43,13 @@ class UpdateTests(unittest.TestCase):
             struct.pack_into('>II',d,18,length,zlib.crc32(payload))
             struct.pack_into('>I',d,508,zlib.crc32(d[:26]))
             with self.assertRaises(ValueError):check.inspect_image(d+payload)
+    def test_real_packer_unaligned_tail(self):
+        p=Path(self.tmp.name)
+        for remainder in (1,2,3):
+            (p/'tail.bin').write_bytes(bytes(range(32+remainder)))
+            subprocess.run([str(p/'packer'),'fixture.rbf','tail.bin','0x50000','1.22','tail'],cwd=p,check=True,stdout=subprocess.DEVNULL)
+            result=check.inspect_image((p/'ossc_1.22-tail.bin').read_bytes())
+            self.assertEqual(result['trailing_word_padding_bytes'],4-remainder)
+            self.assertLessEqual(result['programmed_end_exclusive'],result['erase_end_exclusive'])
+            self.assertFalse(result['flash_release_allowed'])
 if __name__=='__main__':unittest.main(verbosity=2)

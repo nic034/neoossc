@@ -11,6 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 STAGES=[('presets','tests/neogeo_crt/run_tests.py'),
         ('columns','tests/neogeo_crt/run_column_tests.py'),
         ('framing_masks','tests/neogeo_crt/run_framing_tests.py'),
+        ('pixel_effects','tests/neogeo_pixel/run_tests.py'),
         ('video','tests/video_rtl/run_tests.py'),
         ('aes_sync','tests/sync_rtl/run_tests.py'),
         ('update_image','tests/update_image/test_image.py')]

@@ -27,9 +27,9 @@
 #define FW_VER_MINOR            22
 
 #ifdef OSDLANG_JP
-#define FW_SUFFIX              "ng02j"
+#define FW_SUFFIX              "ng03j"
 #else
-#define FW_SUFFIX              "ng02"
+#define FW_SUFFIX              "ng03"
 #endif
 
 typedef struct {

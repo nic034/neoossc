@@ -29,7 +29,7 @@ def run():
         command = verilator + ['--cc', '--exe', '--build', '-j', '2',
             '--top-module', 'scanconverter', '--Mdir', str(tmp/'obj'),
             '-Wno-fatal', '-CFLAGS', f'-DSL_HYBRIDSTR_MAX={hybrid_max}', '-I'+str(ROOT/'rtl'),
-            str(ROOT/'rtl/scanconverter.v'), str(ROOT/'rtl/videogen.v'),
+            str(ROOT/'rtl/scanconverter.v'), str(ROOT/'rtl/neogeo_pixel.v'), str(ROOT/'rtl/videogen.v'),
             str(ROOT/'rtl/lpm_mult_8x5_9.v'), str(ROOT/'rtl/lpm_mult_sl.v'),
             str(HERE/'lpm_mult_model.sv'), str(tmp/'linebuf_stub.sv'),
             str(HERE/'test_video.cpp')]

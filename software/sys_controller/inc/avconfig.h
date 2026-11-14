@@ -159,6 +159,10 @@ typedef struct {
     alt_u8 full_tx_setup;
     alt_u8 av3_alt_rgb;
     avinput_t link_av;
+    /* Appended to preserve all existing field offsets. Zero means bypass. */
+    alt_u8 ng_gamma;
+    alt_u8 ng_levels;
+    alt_u8 ng_soften;
 } __attribute__((packed)) avconfig_t;
 
 int set_default_profile(int update_cc);

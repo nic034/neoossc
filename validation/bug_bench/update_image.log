@@ -1,9 +1,10 @@
 test_corruption_and_length (__main__.UpdateTests.test_corruption_and_length) ... ok
 test_crc_valid_oversized_slot (__main__.UpdateTests.test_crc_valid_oversized_slot) ... ok
 test_real_packer (__main__.UpdateTests.test_real_packer) ... ok
+test_real_packer_unaligned_tail (__main__.UpdateTests.test_real_packer_unaligned_tail) ... ok
 test_suffix_secondary_and_layout (__main__.UpdateTests.test_suffix_secondary_and_layout) ... ok
 
 ----------------------------------------------------------------------
-Ran 4 tests in 0.040s
+Ran 5 tests in 0.115s
 
 OK

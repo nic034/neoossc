@@ -93,7 +93,7 @@ Le vérificateur en lecture seule s'utilise ainsi :
 python3 tools/check_update_image.py chemin/vers/image.bin
 ```
 
-Il vérifie les CRC, tailles exactes, suffixe terminé, alignement et secteurs
+Il vérifie les CRC, tailles exactes, suffixe terminé et secteurs
 effacés. Par défaut il suppose 2 Mio de flash (cible EPCS16 du COF), avec les
 16 derniers secteurs de 64 Kio réservés aux profils. Cette hypothèse doit être
 confirmée sur la carte. Il refuse aussi le chevauchement des emplacements
