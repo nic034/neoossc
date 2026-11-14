@@ -1,0 +1,6129 @@
+{
+  "node": "MLAB.047.042.8:FFT0",
+  "variant": "pro",
+  "cell": {
+    "tdff0": {
+      "raw": "0x0",
+      "decoded": "REG",
+      "bits": [
+        {
+          "offset": 3742429,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 1,
+      "explicit_bt_line": null,
+      "csv_line": 758648
+    },
+    "tdff1": {
+      "raw": "0x0",
+      "decoded": "REG",
+      "bits": [
+        {
+          "offset": 3741513,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 4,
+      "explicit_bt_line": null,
+      "csv_line": 758649
+    },
+    "tdff1l": {
+      "raw": "0x0",
+      "decoded": "REG",
+      "bits": [
+        {
+          "offset": 3742433,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 7,
+      "explicit_bt_line": null,
+      "csv_line": 758650
+    },
+    "bdff0": {
+      "raw": "0x0",
+      "decoded": "REG",
+      "bits": [
+        {
+          "offset": 3742449,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 10,
+      "explicit_bt_line": null,
+      "csv_line": 758651
+    },
+    "bdff1": {
+      "raw": "0x0",
+      "decoded": "REG",
+      "bits": [
+        {
+          "offset": 3741533,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 13,
+      "explicit_bt_line": null,
+      "csv_line": 758652
+    },
+    "bdff1l": {
+      "raw": "0x0",
+      "decoded": "REG",
+      "bits": [
+        {
+          "offset": 3742445,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 16,
+      "explicit_bt_line": null,
+      "csv_line": 758653
+    },
+    "tsload_en": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3739681,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 19,
+      "explicit_bt_line": null,
+      "csv_line": 758654
+    },
+    "tsclr_dis": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3739677,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 20,
+      "explicit_bt_line": 1203274,
+      "csv_line": 758655
+    },
+    "tpkreg0": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3738765,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 21,
+      "explicit_bt_line": 1203259,
+      "csv_line": 758656
+    },
+    "tpkreg1": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3738761,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 22,
+      "explicit_bt_line": null,
+      "csv_line": 758657
+    },
+    "tclk_sel": {
+      "raw": "0x1",
+      "decoded": "CLK0",
+      "bits": [
+        {
+          "offset": 3736929,
+          "bit": 7,
+          "value": 1
+        },
+        {
+          "offset": 3736933,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3737849,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 23,
+      "explicit_bt_line": 1203241,
+      "csv_line": 758658
+    },
+    "tclr_sel": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3736013,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 28,
+      "explicit_bt_line": null,
+      "csv_line": 758659
+    },
+    "tef_sel": {
+      "raw": "0x0",
+      "decoded": "E",
+      "bits": [
+        {
+          "offset": 3740593,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 31,
+      "explicit_bt_line": null,
+      "csv_line": 758660
+    },
+    "bsload_en": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3739701,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 34,
+      "explicit_bt_line": null,
+      "csv_line": 758661
+    },
+    "bsclr_dis": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3739705,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 35,
+      "explicit_bt_line": 1203222,
+      "csv_line": 758662
+    },
+    "bpkreg0": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3738785,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 36,
+      "explicit_bt_line": 1203207,
+      "csv_line": 758663
+    },
+    "bpkreg1": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3738789,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 37,
+      "explicit_bt_line": 1203213,
+      "csv_line": 758664
+    },
+    "bclk_sel": {
+      "raw": "0x0",
+      "decoded": "OFF",
+      "bits": [
+        {
+          "offset": 3736957,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3736953,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3737869,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 38,
+      "explicit_bt_line": null,
+      "csv_line": 758665
+    },
+    "bclr_sel": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3736041,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 43,
+      "explicit_bt_line": null,
+      "csv_line": 758666
+    },
+    "bef_sel": {
+      "raw": "0x0",
+      "decoded": "E",
+      "bits": [
+        {
+          "offset": 3740621,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 46,
+      "explicit_bt_line": null,
+      "csv_line": 758667
+    },
+    "share": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3705797,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 49,
+      "explicit_bt_line": null,
+      "csv_line": 758668
+    },
+    "t_feedback_sel": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3736017,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 50,
+      "explicit_bt_line": null,
+      "csv_line": 758669
+    },
+    "b_feedback_sel": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3736037,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 53,
+      "explicit_bt_line": null,
+      "csv_line": 758670
+    },
+    "arith_sel": {
+      "raw": "0x6",
+      "decoded": "LUT",
+      "bits": [
+        {
+          "offset": 3702121,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3703957,
+          "bit": 7,
+          "value": 1
+        },
+        {
+          "offset": 3703037,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 56,
+      "explicit_bt_line": null,
+      "csv_line": 758671
+    },
+    "tmode": {
+      "raw": "0xa",
+      "decoded": "D_E",
+      "bits": [
+        {
+          "offset": 3701209,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3700293,
+          "bit": 7,
+          "value": 1
+        },
+        {
+          "offset": 3701217,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3700301,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 59,
+      "explicit_bt_line": null,
+      "csv_line": 758672
+    },
+    "bmode": {
+      "raw": "0xe",
+      "decoded": "C_E",
+      "bits": [
+        {
+          "offset": 3701225,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3700309,
+          "bit": 7,
+          "value": 1
+        },
+        {
+          "offset": 3701233,
+          "bit": 7,
+          "value": 1
+        },
+        {
+          "offset": 3700317,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 65,
+      "explicit_bt_line": null,
+      "csv_line": 758673
+    },
+    "lut_mask": {
+      "raw": "0x504",
+      "decoded": "1284",
+      "bits": [
+        {
+          "offset": 3706725,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3707641,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3721381,
+          "bit": 7,
+          "value": 1
+        },
+        {
+          "offset": 3722297,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3708557,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3709473,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3723213,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3724129,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3710389,
+          "bit": 7,
+          "value": 1
+        },
+        {
+          "offset": 3711305,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3725045,
+          "bit": 7,
+          "value": 1
+        },
+        {
+          "offset": 3725961,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3712221,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3713137,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3726877,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3727793,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3720465,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3719549,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3735121,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3734205,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3718633,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3717717,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3733289,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3732373,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3716801,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3715885,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3731457,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3730541,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3714969,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3714053,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3729625,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3728709,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3706705,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3707621,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3721361,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3722277,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3708537,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3709453,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3723193,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3724109,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3710369,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3711285,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3725025,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3725941,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3712201,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3713117,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3726857,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3727773,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3720445,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3719529,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3735101,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3734185,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3718613,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3717697,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3733269,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3732353,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3716781,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3715865,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3731437,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3730521,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3714949,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3714033,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3729605,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3728689,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 72,
+      "explicit_bt_line": 1203234,
+      "csv_line": 758674
+    }
+  },
+  "globals": {
+    "en0_en": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3704037,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 73,
+      "explicit_bt_line": 1203226
+    },
+    "en1_en": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3704029,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 74,
+      "explicit_bt_line": null
+    },
+    "en2_en": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3704017,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 75,
+      "explicit_bt_line": null
+    },
+    "dft_mode": {
+      "raw": "0x1",
+      "decoded": "ON",
+      "bits": [
+        {
+          "offset": 3705857,
+          "bit": 7,
+          "value": 1
+        },
+        {
+          "offset": 3704933,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3704945,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 76,
+      "explicit_bt_line": null
+    },
+    "clka_sel": {
+      "raw": "0x0",
+      "decoded": "CLKI0",
+      "bits": [
+        {
+          "offset": 3700365,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 80,
+      "explicit_bt_line": null
+    },
+    "clkb_sel": {
+      "raw": "0x0",
+      "decoded": "CLKI1",
+      "bits": [
+        {
+          "offset": 3701277,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 83,
+      "explicit_bt_line": null
+    },
+    "clk0_sel": {
+      "raw": "0x0",
+      "decoded": "CLKA",
+      "bits": [
+        {
+          "offset": 3703117,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 86,
+      "explicit_bt_line": null
+    },
+    "clk0_inv": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3702205,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 89,
+      "explicit_bt_line": null
+    },
+    "clk1_sel": {
+      "raw": "0x0",
+      "decoded": "CLKA",
+      "bits": [
+        {
+          "offset": 3703113,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 90,
+      "explicit_bt_line": null
+    },
+    "clk1_inv": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3702197,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 93,
+      "explicit_bt_line": 1203224
+    },
+    "clk2_sel": {
+      "raw": "0x0",
+      "decoded": "CLKA",
+      "bits": [
+        {
+          "offset": 3703105,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 94,
+      "explicit_bt_line": null
+    },
+    "clk2_inv": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3702189,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 97,
+      "explicit_bt_line": 1203225
+    },
+    "en0_ninv": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3701285,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 98,
+      "explicit_bt_line": null
+    },
+    "en1_ninv": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3700369,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 99,
+      "explicit_bt_line": null
+    },
+    "en2_ninv": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3701269,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 100,
+      "explicit_bt_line": null
+    },
+    "regscan_latch_en": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3702193,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 101,
+      "explicit_bt_line": null
+    },
+    "sclr_sel": {
+      "raw": "0x0",
+      "decoded": "DIN3",
+      "bits": [
+        {
+          "offset": 3700353,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 102,
+      "explicit_bt_line": null
+    },
+    "sload_sel": {
+      "raw": "0x1",
+      "decoded": "DIN1",
+      "bits": [
+        {
+          "offset": 3701281,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 105,
+      "explicit_bt_line": null
+    },
+    "sclr_dis": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3739753,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 108,
+      "explicit_bt_line": null
+    },
+    "sclr_inv": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3740669,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 109,
+      "explicit_bt_line": null
+    },
+    "sload_inv": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3738845,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 110,
+      "explicit_bt_line": null
+    },
+    "sload_en": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3739757,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 111,
+      "explicit_bt_line": null
+    },
+    "aclr0_sel": {
+      "raw": "0x1",
+      "decoded": "ACLR0",
+      "bits": [
+        {
+          "offset": 3739749,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 112,
+      "explicit_bt_line": 1203178
+    },
+    "aclr0_inv": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3740665,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 115,
+      "explicit_bt_line": null
+    },
+    "aclr1_sel": {
+      "raw": "0x0",
+      "decoded": "DIN2",
+      "bits": [
+        {
+          "offset": 3739741,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 116,
+      "explicit_bt_line": null
+    },
+    "aclr1_inv": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3739745,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 119,
+      "explicit_bt_line": null
+    },
+    "bypass_dis": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3742501,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 120,
+      "explicit_bt_line": null
+    },
+    "tto_dis": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3741585,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 121,
+      "explicit_bt_line": null
+    },
+    "bto_dis": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3742497,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 122,
+      "explicit_bt_line": 1203223
+    },
+    "ram_dis": {
+      "raw": "0x1",
+      "decoded": "1",
+      "bits": [
+        {
+          "offset": 3738841,
+          "bit": 7,
+          "value": 1
+        }
+      ],
+      "map_line": 123,
+      "explicit_bt_line": null
+    },
+    "write_en": {
+      "raw": "0x0",
+      "decoded": "0",
+      "bits": [
+        {
+          "offset": 3738837,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 124,
+      "explicit_bt_line": null
+    },
+    "write_pulse_length": {
+      "raw": "0x0",
+      "decoded": "500",
+      "bits": [
+        {
+          "offset": 3737921,
+          "bit": 7,
+          "value": 0
+        },
+        {
+          "offset": 3738833,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 125,
+      "explicit_bt_line": null
+    },
+    "mcrg_voltage": {
+      "raw": "0x0",
+      "decoded": "VCCHG",
+      "bits": [
+        {
+          "offset": 3738837,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 130,
+      "explicit_bt_line": null
+    },
+    "maddg_voltage": {
+      "raw": "0x0",
+      "decoded": "VCCL",
+      "bits": [
+        {
+          "offset": 3732409,
+          "bit": 7,
+          "value": 0
+        }
+      ],
+      "map_line": 133,
+      "explicit_bt_line": null
+    }
+  },
+  "routes": [
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "MLAB.047.042:CLKIN.0",
+      "frontier_line": 44824
+    },
+    {
+      "source": "LAB.040.032.2:FFT1",
+      "destination": "MLAB.047.042.8:F0",
+      "frontier_line": 92014
+    },
+    {
+      "source": "LAB.043.031.9:FFT1",
+      "destination": "MLAB.047.042.8:C",
+      "frontier_line": 223454
+    }
+  ],
+  "memory_write_routes": [
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.043:WREN.0",
+      "frontier_line": 41096
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.045:WREN.0",
+      "frontier_line": 64353
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.044:WREN.0",
+      "frontier_line": 98802
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.076.042:WREN.0",
+      "frontier_line": 131525
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.076.043:WREN.0",
+      "frontier_line": 153583
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.058.042:WREN.0",
+      "frontier_line": 156676
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.042:WREN.0",
+      "frontier_line": 192921
+    }
+  ],
+  "memory_clock_routes": [
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.043:CLKIN.0",
+      "frontier_line": 37564
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.076.043:CLKIN.1",
+      "frontier_line": 44563
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.044:CLKIN.1",
+      "frontier_line": 47902
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.042:CLKIN.0",
+      "frontier_line": 54478
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.058.042:CLKIN.1",
+      "frontier_line": 65146
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.076.042:CLKIN.1",
+      "frontier_line": 73948
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.044:CLKIN.0",
+      "frontier_line": 86979
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.045:CLKIN.0",
+      "frontier_line": 119037
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.045:CLKIN.1",
+      "frontier_line": 129950
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.058.042:CLKIN.0",
+      "frontier_line": 130503
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.076.042:CLKIN.0",
+      "frontier_line": 132111
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.043:CLKIN.1",
+      "frontier_line": 149633
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.042:CLKIN.1",
+      "frontier_line": 222366
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.076.043:CLKIN.0",
+      "frontier_line": 255055
+    }
+  ],
+  "memory_inventory": [
+    {
+      "block": "M10K.058.042",
+      "address_b_sources": {
+        "ADDRB.5": "LAB.063.042.1:FFB0",
+        "ADDRB.11": "LAB.063.042.7:FFB0",
+        "ADDRB.7": "LAB.063.042.5:FFB0",
+        "ADDRB.9": "LAB.063.042.6:FFB1",
+        "ADDRB.8": "LAB.063.042.6:FFT0",
+        "ADDRB.4": "MLAB.059.042.9:FFB1",
+        "ADDRB.6": "LAB.063.042.5:FFT0",
+        "ADDRB.10": "LAB.063.042.7:FFT0"
+      },
+      "input_counts": {
+        "DATABIN": 20,
+        "DATAAIN": 20,
+        "ADDRA": 8,
+        "CLKIN": 2,
+        "ADDRB": 8,
+        "WREN": 1,
+        "ENABLE": 1
+      },
+      "output_route_counts": {
+        "DATAAOUT": 40,
+        "DATABOUT": 40
+      },
+      "output_routed_pins": {
+        "DATAAOUT": 20,
+        "DATABOUT": 20
+      }
+    },
+    {
+      "block": "M10K.069.042",
+      "address_b_sources": {
+        "ADDRB.10": "LAB.063.042.7:FFT0",
+        "ADDRB.8": "LAB.063.042.6:FFT0",
+        "ADDRB.9": "LAB.063.042.6:FFB1",
+        "ADDRB.11": "LAB.063.042.7:FFB0",
+        "ADDRB.7": "LAB.063.042.5:FFB0",
+        "ADDRB.4": "MLAB.059.042.9:FFB1",
+        "ADDRB.6": "LAB.063.042.5:FFT0",
+        "ADDRB.5": "LAB.063.042.1:FFB0"
+      },
+      "input_counts": {
+        "ADDRA": 8,
+        "DATABIN": 20,
+        "DATAAIN": 20,
+        "CLKIN": 2,
+        "ADDRB": 8,
+        "ENABLE": 1,
+        "WREN": 1
+      },
+      "output_route_counts": {
+        "DATABOUT": 40,
+        "DATAAOUT": 40
+      },
+      "output_routed_pins": {
+        "DATAAOUT": 20,
+        "DATABOUT": 20
+      }
+    },
+    {
+      "block": "M10K.069.043",
+      "address_b_sources": {
+        "ADDRB.10": "LAB.063.042.7:FFT0",
+        "ADDRB.5": "LAB.063.042.1:FFB0",
+        "ADDRB.7": "LAB.063.042.5:FFB0",
+        "ADDRB.4": "MLAB.059.042.9:FFB1",
+        "ADDRB.8": "LAB.063.042.6:FFT0",
+        "ADDRB.9": "LAB.063.042.6:FFB1",
+        "ADDRB.6": "LAB.063.042.5:FFT0",
+        "ADDRB.11": "LAB.063.042.7:FFB0"
+      },
+      "input_counts": {
+        "DATABIN": 20,
+        "DATAAIN": 20,
+        "ADDRA": 8,
+        "CLKIN": 2,
+        "WREN": 1,
+        "ENABLE": 1,
+        "ADDRB": 8
+      },
+      "output_route_counts": {
+        "DATAAOUT": 40,
+        "DATABOUT": 40
+      },
+      "output_routed_pins": {
+        "DATAAOUT": 20,
+        "DATABOUT": 20
+      }
+    },
+    {
+      "block": "M10K.069.044",
+      "address_b_sources": {
+        "ADDRB.6": "LAB.063.042.5:FFT0",
+        "ADDRB.7": "LAB.063.042.5:FFB0",
+        "ADDRB.4": "MLAB.059.042.9:FFB1",
+        "ADDRB.8": "LAB.063.042.6:FFT0",
+        "ADDRB.9": "LAB.063.042.6:FFB1",
+        "ADDRB.11": "LAB.063.042.7:FFB0",
+        "ADDRB.10": "LAB.063.042.7:FFT0",
+        "ADDRB.5": "LAB.063.042.1:FFB0"
+      },
+      "input_counts": {
+        "ADDRA": 8,
+        "DATAAIN": 20,
+        "DATABIN": 20,
+        "ADDRB": 8,
+        "CLKIN": 2,
+        "WREN": 1,
+        "ENABLE": 1
+      },
+      "output_route_counts": {
+        "DATABOUT": 39,
+        "DATAAOUT": 40
+      },
+      "output_routed_pins": {
+        "DATAAOUT": 20,
+        "DATABOUT": 20
+      }
+    },
+    {
+      "block": "M10K.069.045",
+      "address_b_sources": {
+        "ADDRB.5": "LAB.063.042.1:FFB0",
+        "ADDRB.4": "MLAB.059.042.9:FFB1",
+        "ADDRB.6": "LAB.063.042.5:FFT0",
+        "ADDRB.8": "LAB.063.042.6:FFT0",
+        "ADDRB.10": "LAB.063.042.7:FFT0",
+        "ADDRB.7": "LAB.063.042.5:FFB0",
+        "ADDRB.11": "LAB.063.042.7:FFB0",
+        "ADDRB.9": "LAB.063.042.6:FFB1"
+      },
+      "input_counts": {
+        "ADDRA": 8,
+        "ADDRB": 8,
+        "DATAAIN": 20,
+        "DATABIN": 20,
+        "WREN": 1,
+        "CLKIN": 2,
+        "ENABLE": 1
+      },
+      "output_route_counts": {
+        "DATAAOUT": 40,
+        "DATABOUT": 40
+      },
+      "output_routed_pins": {
+        "DATAAOUT": 20,
+        "DATABOUT": 20
+      }
+    },
+    {
+      "block": "M10K.076.042",
+      "address_b_sources": {
+        "ADDRB.11": "LAB.063.042.7:FFB0",
+        "ADDRB.6": "LAB.063.042.5:FFT0",
+        "ADDRB.4": "MLAB.059.042.9:FFB1",
+        "ADDRB.10": "LAB.063.042.7:FFT0",
+        "ADDRB.5": "LAB.063.042.1:FFB0",
+        "ADDRB.8": "LAB.063.042.6:FFT0",
+        "ADDRB.7": "LAB.063.042.5:FFB0",
+        "ADDRB.9": "LAB.063.042.6:FFB1"
+      },
+      "input_counts": {
+        "DATAAIN": 16,
+        "ADDRA": 8,
+        "ADDRB": 8,
+        "CLKIN": 2,
+        "WREN": 1,
+        "ENABLE": 1
+      },
+      "output_route_counts": {
+        "DATAAOUT": 32
+      },
+      "output_routed_pins": {
+        "DATAAOUT": 16,
+        "DATABOUT": 0
+      }
+    },
+    {
+      "block": "M10K.076.043",
+      "address_b_sources": {
+        "ADDRB.6": "LAB.063.042.5:FFT0",
+        "ADDRB.4": "MLAB.059.042.9:FFB1",
+        "ADDRB.10": "LAB.063.042.7:FFT0",
+        "ADDRB.5": "LAB.063.042.1:FFB0",
+        "ADDRB.9": "LAB.063.042.6:FFB1",
+        "ADDRB.11": "LAB.063.042.7:FFB0",
+        "ADDRB.7": "LAB.063.042.5:FFB0",
+        "ADDRB.8": "LAB.063.042.6:FFT0"
+      },
+      "input_counts": {
+        "ADDRA": 8,
+        "ADDRB": 8,
+        "DATABIN": 20,
+        "DATAAIN": 20,
+        "CLKIN": 2,
+        "ENABLE": 1,
+        "WREN": 1
+      },
+      "output_route_counts": {
+        "DATABOUT": 40,
+        "DATAAOUT": 40
+      },
+      "output_routed_pins": {
+        "DATAAOUT": 20,
+        "DATABOUT": 20
+      }
+    }
+  ],
+  "memory_routes": [
+    {
+      "source": "LAB.063.042.0:FFT0",
+      "destination": "M10K.069.044:ADDRA.6",
+      "frontier_line": 65
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.9",
+      "destination": "LAB.070.041.2:C",
+      "frontier_line": 96
+    },
+    {
+      "source": "LAB.062.045.4:FFT1",
+      "destination": "M10K.069.044:DATAAIN.13",
+      "frontier_line": 1491
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.13",
+      "destination": "LAB.068.045.6:A",
+      "frontier_line": 2286
+    },
+    {
+      "source": "LAB.056.048.6:FFT0",
+      "destination": "M10K.076.043:ADDRA.9",
+      "frontier_line": 2554
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.1",
+      "destination": "MLAB.059.041.0:F0",
+      "frontier_line": 2747
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.18",
+      "destination": "MLAB.072.045.8:E0",
+      "frontier_line": 2777
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.11",
+      "destination": "LAB.068.041.7:E1",
+      "frontier_line": 2854
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.7",
+      "destination": "LAB.067.041.7:B",
+      "frontier_line": 2965
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.10",
+      "destination": "LAB.070.039.6:D",
+      "frontier_line": 3349
+    },
+    {
+      "source": "LAB.070.042.6:FFT1",
+      "destination": "M10K.069.044:DATABIN.13",
+      "frontier_line": 3351
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.11",
+      "destination": "LAB.068.040.0:A",
+      "frontier_line": 3571
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.7",
+      "destination": "LAB.071.042.3:C",
+      "frontier_line": 4182
+    },
+    {
+      "source": "LAB.057.044.7:FFT1",
+      "destination": "M10K.058.042:DATABIN.7",
+      "frontier_line": 4538
+    },
+    {
+      "source": "LAB.063.042.4:FFT0",
+      "destination": "M10K.076.043:ADDRA.11",
+      "frontier_line": 4890
+    },
+    {
+      "source": "LAB.063.042.5:FFT0",
+      "destination": "M10K.069.044:ADDRB.6",
+      "frontier_line": 5625
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.14",
+      "destination": "LAB.073.044.5:C",
+      "frontier_line": 5820
+    },
+    {
+      "source": "LAB.070.045.0:FFT1",
+      "destination": "M10K.069.043:DATABIN.14",
+      "frontier_line": 6075
+    },
+    {
+      "source": "LAB.063.042.3:FFT1",
+      "destination": "M10K.069.042:ADDRA.7",
+      "frontier_line": 7135
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.17",
+      "destination": "LAB.077.042.4:E1",
+      "frontier_line": 7229
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.10",
+      "destination": "LAB.068.040.7:C",
+      "frontier_line": 7306
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.19",
+      "destination": "LAB.060.040.5:F0",
+      "frontier_line": 7309
+    },
+    {
+      "source": "LAB.063.045.4:FFT1",
+      "destination": "M10K.069.044:DATABIN.0",
+      "frontier_line": 7505
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.2",
+      "destination": "LAB.063.043.7:B",
+      "frontier_line": 8047
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.15",
+      "destination": "LAB.070.042.9:E1",
+      "frontier_line": 8125
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.3",
+      "destination": "LAB.068.043.2:A",
+      "frontier_line": 8818
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.9",
+      "destination": "LAB.068.041.0:F1",
+      "frontier_line": 8819
+    },
+    {
+      "source": "MLAB.065.048.6:FFB0",
+      "destination": "M10K.058.042:DATAAIN.16",
+      "frontier_line": 8867
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.7",
+      "destination": "LAB.070.043.3:B",
+      "frontier_line": 9423
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.16",
+      "destination": "LAB.057.042.0:F1",
+      "frontier_line": 9715
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.2",
+      "destination": "LAB.068.043.2:C",
+      "frontier_line": 9862
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.1",
+      "destination": "LAB.068.038.0:D",
+      "frontier_line": 9994
+    },
+    {
+      "source": "LAB.073.046.4:FFT1",
+      "destination": "M10K.069.044:DATABIN.14",
+      "frontier_line": 9999
+    },
+    {
+      "source": "LAB.063.042.3:FFT0",
+      "destination": "M10K.069.045:ADDRA.7",
+      "frontier_line": 10099
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.4",
+      "destination": "LAB.067.043.8:A",
+      "frontier_line": 10807
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.8",
+      "destination": "LAB.073.044.0:C",
+      "frontier_line": 10859
+    },
+    {
+      "source": "LAB.063.042.1:FFB0",
+      "destination": "M10K.069.045:ADDRB.5",
+      "frontier_line": 10898
+    },
+    {
+      "source": "LAB.071.043.6:FFB1",
+      "destination": "M10K.069.042:DATABIN.4",
+      "frontier_line": 11045
+    },
+    {
+      "source": "LAB.068.046.3:FFB1",
+      "destination": "M10K.069.045:DATAAIN.5",
+      "frontier_line": 11245
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.13",
+      "destination": "LAB.073.044.1:C",
+      "frontier_line": 11615
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.19",
+      "destination": "LAB.073.043.3:E1",
+      "frontier_line": 11671
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.6",
+      "destination": "LAB.068.039.6:C",
+      "frontier_line": 11681
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.5",
+      "destination": "LAB.071.042.2:B",
+      "frontier_line": 11764
+    },
+    {
+      "source": "LAB.068.043.8:FFB1",
+      "destination": "M10K.069.042:DATAAIN.5",
+      "frontier_line": 11815
+    },
+    {
+      "source": "LAB.073.046.0:FFB1",
+      "destination": "M10K.069.044:DATABIN.15",
+      "frontier_line": 12252
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.2",
+      "destination": "LAB.068.044.7:C",
+      "frontier_line": 12283
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.8",
+      "destination": "LAB.060.042.6:E0",
+      "frontier_line": 12603
+    },
+    {
+      "source": "LAB.070.042.1:FFT1",
+      "destination": "M10K.069.045:DATABIN.11",
+      "frontier_line": 12617
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.13",
+      "destination": "LAB.060.042.8:D",
+      "frontier_line": 12678
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.9",
+      "destination": "LAB.071.039.2:A",
+      "frontier_line": 12825
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.12",
+      "destination": "LAB.073.043.6:C",
+      "frontier_line": 13154
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.17",
+      "destination": "LAB.079.042.9:F0",
+      "frontier_line": 13327
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.1",
+      "destination": "LAB.061.043.8:C",
+      "frontier_line": 13571
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.15",
+      "destination": "LAB.068.045.3:B",
+      "frontier_line": 13833
+    },
+    {
+      "source": "LAB.057.044.6:FFB1",
+      "destination": "M10K.058.042:DATABIN.6",
+      "frontier_line": 13977
+    },
+    {
+      "source": "LAB.063.042.4:FFT0",
+      "destination": "M10K.069.042:ADDRA.11",
+      "frontier_line": 14111
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.10",
+      "destination": "LAB.068.040.3:E0",
+      "frontier_line": 15316
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.14",
+      "destination": "LAB.073.043.1:B",
+      "frontier_line": 15706
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.5",
+      "destination": "LAB.067.041.5:E0",
+      "frontier_line": 16432
+    },
+    {
+      "source": "LAB.063.045.6:FFB0",
+      "destination": "M10K.069.045:DATABIN.1",
+      "frontier_line": 16828
+    },
+    {
+      "source": "LAB.063.042.5:FFT0",
+      "destination": "M10K.076.043:ADDRB.6",
+      "frontier_line": 17161
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.13",
+      "destination": "LAB.068.040.8:D",
+      "frontier_line": 17378
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.6",
+      "destination": "LAB.067.042.9:E0",
+      "frontier_line": 17459
+    },
+    {
+      "source": "LAB.073.045.9:FFB1",
+      "destination": "M10K.076.043:DATABIN.16",
+      "frontier_line": 17846
+    },
+    {
+      "source": "LAB.064.049.6:FFB1",
+      "destination": "M10K.058.042:DATAAIN.10",
+      "frontier_line": 18365
+    },
+    {
+      "source": "LAB.063.045.7:FFT0",
+      "destination": "M10K.069.045:DATABIN.2",
+      "frontier_line": 18388
+    },
+    {
+      "source": "LAB.063.043.2:FFB0",
+      "destination": "M10K.069.042:ADDRA.10",
+      "frontier_line": 18395
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.12",
+      "destination": "LAB.060.042.8:A",
+      "frontier_line": 18567
+    },
+    {
+      "source": "LAB.066.044.9:FFB0",
+      "destination": "M10K.069.043:DATAAIN.11",
+      "frontier_line": 18817
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.10",
+      "destination": "LAB.070.044.0:C",
+      "frontier_line": 18834
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.3",
+      "destination": "LAB.060.042.1:E1",
+      "frontier_line": 19040
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.15",
+      "destination": "LAB.070.045.0:B",
+      "frontier_line": 19093
+    },
+    {
+      "source": "LAB.067.048.2:FFT1",
+      "destination": "M10K.069.045:DATAAIN.9",
+      "frontier_line": 19759
+    },
+    {
+      "source": "LAB.063.042.5:FFB0",
+      "destination": "M10K.069.044:ADDRB.7",
+      "frontier_line": 20159
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.1",
+      "destination": "LAB.061.043.7:D",
+      "frontier_line": 20338
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.10",
+      "destination": "LAB.071.039.6:A",
+      "frontier_line": 21169
+    },
+    {
+      "source": "LAB.070.041.5:FFT1",
+      "destination": "M10K.076.042:DATAAIN.12",
+      "frontier_line": 21891
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.4",
+      "destination": "LAB.071.043.7:E1",
+      "frontier_line": 22113
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.4",
+      "destination": "LAB.068.043.7:C",
+      "frontier_line": 22146
+    },
+    {
+      "source": "LAB.068.045.4:FFB1",
+      "destination": "M10K.069.045:DATABIN.12",
+      "frontier_line": 22406
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.19",
+      "destination": "LAB.074.044.1:F0",
+      "frontier_line": 22420
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.15",
+      "destination": "LAB.073.044.6:D",
+      "frontier_line": 22639
+    },
+    {
+      "source": "LAB.063.045.4:FFB0",
+      "destination": "M10K.058.042:DATAAIN.18",
+      "frontier_line": 22802
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.6",
+      "destination": "LAB.070.044.2:A",
+      "frontier_line": 22859
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.12",
+      "destination": "LAB.070.041.3:D",
+      "frontier_line": 22882
+    },
+    {
+      "source": "LAB.075.043.1:FFB1",
+      "destination": "M10K.069.042:DATABIN.16",
+      "frontier_line": 23053
+    },
+    {
+      "source": "LAB.070.047.2:FFB1",
+      "destination": "M10K.069.043:DATABIN.15",
+      "frontier_line": 23195
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.6",
+      "destination": "LAB.068.045.0:C",
+      "frontier_line": 24068
+    },
+    {
+      "source": "LAB.063.042.0:FFT0",
+      "destination": "M10K.069.045:ADDRA.6",
+      "frontier_line": 24135
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.7",
+      "destination": "LAB.068.039.6:A",
+      "frontier_line": 25052
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.16",
+      "destination": "LAB.068.045.8:E0",
+      "frontier_line": 25202
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.18",
+      "destination": "LAB.073.044.8:E0",
+      "frontier_line": 25371
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.6",
+      "destination": "LAB.070.044.7:D",
+      "frontier_line": 25582
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.6",
+      "destination": "LAB.071.043.5:E1",
+      "frontier_line": 25626
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.0",
+      "destination": "LAB.067.043.6:C",
+      "frontier_line": 25666
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.2",
+      "destination": "LAB.061.043.1:E1",
+      "frontier_line": 25828
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.10",
+      "destination": "LAB.060.042.7:E0",
+      "frontier_line": 25925
+    },
+    {
+      "source": "LAB.068.040.0:FFT1",
+      "destination": "M10K.069.043:DATAAIN.4",
+      "frontier_line": 26063
+    },
+    {
+      "source": "LAB.067.044.1:FFB1",
+      "destination": "M10K.069.043:DATAAIN.9",
+      "frontier_line": 26920
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.1",
+      "destination": "LAB.080.042.3:C",
+      "frontier_line": 26953
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.3",
+      "destination": "LAB.071.043.7:C",
+      "frontier_line": 27183
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.076.043:ADDRB.4",
+      "frontier_line": 27271
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.14",
+      "destination": "LAB.070.045.6:C",
+      "frontier_line": 27446
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.3",
+      "destination": "LAB.070.044.7:F1",
+      "frontier_line": 27870
+    },
+    {
+      "source": "LAB.068.044.6:FFB1",
+      "destination": "M10K.069.045:DATAAIN.1",
+      "frontier_line": 29171
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.0",
+      "destination": "LAB.080.042.2:A",
+      "frontier_line": 29231
+    },
+    {
+      "source": "MLAB.072.048.6:FFB1",
+      "destination": "M10K.069.042:DATABIN.1",
+      "frontier_line": 29538
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.3",
+      "destination": "LAB.068.043.5:E0",
+      "frontier_line": 29633
+    },
+    {
+      "source": "LAB.057.044.5:FFT0",
+      "destination": "M10K.058.042:DATABIN.3",
+      "frontier_line": 29817
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.15",
+      "destination": "LAB.075.043.2:A",
+      "frontier_line": 29985
+    },
+    {
+      "source": "LAB.063.042.0:FFT0",
+      "destination": "M10K.069.043:ADDRA.6",
+      "frontier_line": 30005
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.10",
+      "destination": "LAB.068.041.8:F0",
+      "frontier_line": 30341
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.19",
+      "destination": "LAB.070.045.0:E1",
+      "frontier_line": 30355
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.1",
+      "destination": "LAB.057.042.3:B",
+      "frontier_line": 30625
+    },
+    {
+      "source": "LAB.070.047.8:FFT1",
+      "destination": "M10K.076.043:DATABIN.18",
+      "frontier_line": 31164
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.5",
+      "destination": "LAB.070.044.6:F0",
+      "frontier_line": 31256
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.13",
+      "destination": "LAB.070.044.5:C",
+      "frontier_line": 31438
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.8",
+      "destination": "LAB.068.041.1:C",
+      "frontier_line": 31637
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.7",
+      "destination": "LAB.068.038.1:B",
+      "frontier_line": 31702
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.13",
+      "destination": "LAB.070.039.8:C",
+      "frontier_line": 31984
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.8",
+      "destination": "LAB.068.038.2:C",
+      "frontier_line": 32238
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.0",
+      "destination": "LAB.075.043.8:E0",
+      "frontier_line": 32853
+    },
+    {
+      "source": "LAB.070.043.0:FFB1",
+      "destination": "M10K.076.042:DATAAIN.11",
+      "frontier_line": 32943
+    },
+    {
+      "source": "LAB.063.045.0:FFB0",
+      "destination": "M10K.069.043:DATAAIN.14",
+      "frontier_line": 33512
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.5",
+      "destination": "LAB.067.041.6:C",
+      "frontier_line": 33913
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.11",
+      "destination": "LAB.068.039.8:D",
+      "frontier_line": 34033
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.14",
+      "destination": "LAB.073.044.1:F1",
+      "frontier_line": 34155
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.15",
+      "destination": "MLAB.059.042.1:E1",
+      "frontier_line": 34618
+    },
+    {
+      "source": "LAB.070.042.8:FFB1",
+      "destination": "M10K.069.042:DATABIN.10",
+      "frontier_line": 34695
+    },
+    {
+      "source": "LAB.064.046.6:FFT0",
+      "destination": "M10K.058.042:DATAAIN.3",
+      "frontier_line": 35301
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.0",
+      "destination": "LAB.062.043.6:F0",
+      "frontier_line": 35656
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.4",
+      "destination": "LAB.070.043.7:F1",
+      "frontier_line": 35883
+    },
+    {
+      "source": "LAB.067.048.1:FFT1",
+      "destination": "M10K.069.045:DATAAIN.8",
+      "frontier_line": 36679
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.11",
+      "destination": "LAB.060.042.7:D",
+      "frontier_line": 36846
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.1",
+      "destination": "LAB.068.044.6:D",
+      "frontier_line": 36848
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.14",
+      "destination": "LAB.057.043.6:F0",
+      "frontier_line": 36941
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.5",
+      "destination": "LAB.070.043.2:B",
+      "frontier_line": 37068
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.043:CLKIN.0",
+      "frontier_line": 37564
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.13",
+      "destination": "LAB.057.043.6:F1",
+      "frontier_line": 37652
+    },
+    {
+      "source": "LAB.067.043.5:FFB1",
+      "destination": "M10K.069.043:DATAAIN.3",
+      "frontier_line": 37717
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.15",
+      "destination": "LAB.079.042.1:F0",
+      "frontier_line": 38146
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.0",
+      "destination": "LAB.061.042.7:F1",
+      "frontier_line": 38348
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.14",
+      "destination": "LAB.068.044.5:E1",
+      "frontier_line": 38391
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.2",
+      "destination": "LAB.068.042.5:F0",
+      "frontier_line": 38709
+    },
+    {
+      "source": "LAB.060.047.6:FFB1",
+      "destination": "M10K.058.042:DATABIN.12",
+      "frontier_line": 38834
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.9",
+      "destination": "LAB.073.044.0:D",
+      "frontier_line": 39082
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.17",
+      "destination": "LAB.070.045.2:B",
+      "frontier_line": 39802
+    },
+    {
+      "source": "LAB.063.042.4:FFT0",
+      "destination": "M10K.069.044:ADDRA.11",
+      "frontier_line": 39964
+    },
+    {
+      "source": "LAB.063.044.4:FFB1",
+      "destination": "M10K.069.043:DATAAIN.15",
+      "frontier_line": 39980
+    },
+    {
+      "source": "LAB.067.041.6:FFT1",
+      "destination": "M10K.069.045:DATAAIN.6",
+      "frontier_line": 40592
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.10",
+      "destination": "LAB.068.038.3:E0",
+      "frontier_line": 40821
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.043:WREN.0",
+      "frontier_line": 41096
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.043:ENABLE.0",
+      "frontier_line": 41708
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.14",
+      "destination": "LAB.070.039.8:D",
+      "frontier_line": 41894
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.17",
+      "destination": "LAB.061.042.0:F1",
+      "frontier_line": 42168
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.10",
+      "destination": "LAB.068.041.7:A",
+      "frontier_line": 42422
+    },
+    {
+      "source": "LAB.063.043.2:FFB0",
+      "destination": "M10K.076.043:ADDRA.10",
+      "frontier_line": 42609
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.13",
+      "destination": "LAB.060.040.1:A",
+      "frontier_line": 42856
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.18",
+      "destination": "LAB.073.044.3:D",
+      "frontier_line": 43034
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.2",
+      "destination": "LAB.067.043.1:C",
+      "frontier_line": 43066
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.11",
+      "destination": "LAB.071.039.7:F0",
+      "frontier_line": 43406
+    },
+    {
+      "source": "MLAB.072.045.2:FFB1",
+      "destination": "M10K.076.043:DATAAIN.17",
+      "frontier_line": 43558
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.12",
+      "destination": "LAB.068.041.0:B",
+      "frontier_line": 43918
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.1",
+      "destination": "LAB.071.043.6:E0",
+      "frontier_line": 44272
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.4",
+      "destination": "LAB.071.042.1:D",
+      "frontier_line": 44477
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.076.043:CLKIN.1",
+      "frontier_line": 44563
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.15",
+      "destination": "LAB.060.040.2:A",
+      "frontier_line": 44599
+    },
+    {
+      "source": "MLAB.072.045.0:FFB1",
+      "destination": "M10K.069.043:DATAAIN.7",
+      "frontier_line": 44621
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.5",
+      "destination": "LAB.062.042.2:A",
+      "frontier_line": 44762
+    },
+    {
+      "source": "LAB.073.043.3:FFT1",
+      "destination": "M10K.076.043:DATAAIN.1",
+      "frontier_line": 44989
+    },
+    {
+      "source": "LAB.063.042.0:FFT0",
+      "destination": "M10K.076.043:ADDRA.6",
+      "frontier_line": 45362
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.4",
+      "destination": "LAB.068.043.3:E0",
+      "frontier_line": 45384
+    },
+    {
+      "source": "LAB.070.042.8:FFT0",
+      "destination": "M10K.069.042:DATAAIN.9",
+      "frontier_line": 45930
+    },
+    {
+      "source": "LAB.071.043.1:FFT1",
+      "destination": "M10K.076.043:DATABIN.4",
+      "frontier_line": 45970
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.9",
+      "destination": "LAB.070.039.6:C",
+      "frontier_line": 46158
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.9",
+      "destination": "MLAB.059.042.6:E1",
+      "frontier_line": 46365
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.069.044:ADDRB.4",
+      "frontier_line": 46776
+    },
+    {
+      "source": "LAB.060.047.7:FFT1",
+      "destination": "M10K.058.042:DATABIN.13",
+      "frontier_line": 46845
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.0",
+      "destination": "LAB.060.042.5:E0",
+      "frontier_line": 46867
+    },
+    {
+      "source": "LAB.063.042.6:FFT0",
+      "destination": "M10K.069.044:ADDRB.8",
+      "frontier_line": 47041
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.4",
+      "destination": "LAB.060.042.2:F1",
+      "frontier_line": 47240
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.044:CLKIN.1",
+      "frontier_line": 47902
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.11",
+      "destination": "MLAB.059.040.2:F0",
+      "frontier_line": 48368
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.7",
+      "destination": "LAB.068.043.8:D",
+      "frontier_line": 48427
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.5",
+      "destination": "LAB.068.044.3:A",
+      "frontier_line": 48603
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.12",
+      "destination": "LAB.068.040.8:E0",
+      "frontier_line": 48717
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.17",
+      "destination": "MLAB.072.045.3:E1",
+      "frontier_line": 48811
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.0",
+      "destination": "LAB.073.043.7:F1",
+      "frontier_line": 49794
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.8",
+      "destination": "MLAB.059.041.7:C",
+      "frontier_line": 50411
+    },
+    {
+      "source": "LAB.073.047.3:FFB1",
+      "destination": "M10K.076.043:DATABIN.14",
+      "frontier_line": 51052
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.15",
+      "destination": "LAB.073.044.5:D",
+      "frontier_line": 51681
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.6",
+      "destination": "LAB.060.040.9:E0",
+      "frontier_line": 52094
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.6",
+      "destination": "LAB.071.042.7:B",
+      "frontier_line": 52204
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.7",
+      "destination": "LAB.070.044.3:E0",
+      "frontier_line": 52290
+    },
+    {
+      "source": "LAB.071.045.0:FFB1",
+      "destination": "M10K.069.045:DATABIN.6",
+      "frontier_line": 52624
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.8",
+      "destination": "LAB.071.042.8:A",
+      "frontier_line": 52819
+    },
+    {
+      "source": "MLAB.072.045.2:FFT1",
+      "destination": "M10K.076.043:DATAAIN.16",
+      "frontier_line": 52843
+    },
+    {
+      "source": "LAB.066.047.5:FFB0",
+      "destination": "M10K.069.045:DATAAIN.7",
+      "frontier_line": 53000
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.17",
+      "destination": "LAB.068.045.8:A",
+      "frontier_line": 53251
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.8",
+      "destination": "LAB.067.041.2:C",
+      "frontier_line": 53578
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.13",
+      "destination": "MLAB.059.042.8:F0",
+      "frontier_line": 53693
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.2",
+      "destination": "LAB.068.042.2:C",
+      "frontier_line": 53770
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.042:CLKIN.0",
+      "frontier_line": 54478
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.13",
+      "destination": "LAB.068.041.6:F1",
+      "frontier_line": 54673
+    },
+    {
+      "source": "LAB.060.047.5:FFB0",
+      "destination": "M10K.058.042:DATABIN.10",
+      "frontier_line": 54818
+    },
+    {
+      "source": "MLAB.065.045.1:FFT0",
+      "destination": "M10K.076.043:ADDRA.5",
+      "frontier_line": 55055
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.18",
+      "destination": "LAB.070.045.8:F0",
+      "frontier_line": 55226
+    },
+    {
+      "source": "LAB.071.047.9:FFB1",
+      "destination": "M10K.069.042:DATABIN.5",
+      "frontier_line": 55410
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.10",
+      "destination": "LAB.070.041.7:C",
+      "frontier_line": 55527
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.3",
+      "destination": "LAB.068.042.2:D",
+      "frontier_line": 55940
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.069.045:ADDRB.4",
+      "frontier_line": 55994
+    },
+    {
+      "source": "LAB.070.044.0:FFB1",
+      "destination": "M10K.069.044:DATABIN.5",
+      "frontier_line": 56623
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.16",
+      "destination": "LAB.067.041.9:E1",
+      "frontier_line": 57047
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.069.044:ADDRA.4",
+      "frontier_line": 57151
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.4",
+      "destination": "LAB.070.044.1:A",
+      "frontier_line": 57459
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.16",
+      "destination": "LAB.075.043.2:B",
+      "frontier_line": 57657
+    },
+    {
+      "source": "LAB.071.043.9:FFT1",
+      "destination": "M10K.069.043:DATABIN.12",
+      "frontier_line": 57676
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.3",
+      "destination": "LAB.071.042.1:C",
+      "frontier_line": 57814
+    },
+    {
+      "source": "LAB.060.047.6:FFT0",
+      "destination": "M10K.058.042:DATABIN.11",
+      "frontier_line": 58576
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.8",
+      "destination": "LAB.071.042.5:C",
+      "frontier_line": 58900
+    },
+    {
+      "source": "LAB.063.042.7:FFT0",
+      "destination": "M10K.076.043:ADDRB.10",
+      "frontier_line": 58996
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.15",
+      "destination": "LAB.073.043.1:A",
+      "frontier_line": 59309
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.19",
+      "destination": "LAB.063.042.2:E1",
+      "frontier_line": 59722
+    },
+    {
+      "source": "MLAB.065.045.1:FFT0",
+      "destination": "M10K.076.042:ADDRA.5",
+      "frontier_line": 60001
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.18",
+      "destination": "LAB.057.042.8:F1",
+      "frontier_line": 60065
+    },
+    {
+      "source": "LAB.063.042.4:FFT0",
+      "destination": "M10K.076.042:ADDRA.11",
+      "frontier_line": 60440
+    },
+    {
+      "source": "LAB.070.046.4:FFT1",
+      "destination": "M10K.069.044:DATABIN.8",
+      "frontier_line": 60733
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.13",
+      "destination": "LAB.068.041.8:B",
+      "frontier_line": 60753
+    },
+    {
+      "source": "LAB.070.046.9:FFB1",
+      "destination": "M10K.069.043:DATABIN.3",
+      "frontier_line": 61835
+    },
+    {
+      "source": "MLAB.065.045.3:FFB0",
+      "destination": "M10K.069.044:DATAAIN.9",
+      "frontier_line": 61870
+    },
+    {
+      "source": "LAB.075.043.3:FFT1",
+      "destination": "M10K.076.043:DATABIN.0",
+      "frontier_line": 62015
+    },
+    {
+      "source": "LAB.070.043.3:FFT1",
+      "destination": "M10K.076.043:DATABIN.5",
+      "frontier_line": 62305
+    },
+    {
+      "source": "MLAB.072.047.6:FFB1",
+      "destination": "M10K.069.042:DATABIN.17",
+      "frontier_line": 62442
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.4",
+      "destination": "LAB.068.044.3:B",
+      "frontier_line": 62546
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.14",
+      "destination": "LAB.073.043.7:E0",
+      "frontier_line": 62661
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.14",
+      "destination": "LAB.074.044.6:E1",
+      "frontier_line": 63212
+    },
+    {
+      "source": "LAB.060.047.3:FFB0",
+      "destination": "M10K.069.043:DATABIN.0",
+      "frontier_line": 63684
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.5",
+      "destination": "LAB.068.038.5:E1",
+      "frontier_line": 64119
+    },
+    {
+      "source": "LAB.063.042.3:FFT0",
+      "destination": "M10K.069.043:ADDRA.7",
+      "frontier_line": 64236
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.045:WREN.0",
+      "frontier_line": 64353
+    },
+    {
+      "source": "LAB.071.043.7:FFT1",
+      "destination": "M10K.069.042:DATABIN.12",
+      "frontier_line": 64423
+    },
+    {
+      "source": "LAB.070.043.2:FFT1",
+      "destination": "M10K.076.043:DATABIN.3",
+      "frontier_line": 64676
+    },
+    {
+      "source": "LAB.063.042.1:FFB0",
+      "destination": "M10K.076.043:ADDRB.5",
+      "frontier_line": 64685
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.5",
+      "destination": "LAB.063.043.8:D",
+      "frontier_line": 64715
+    },
+    {
+      "source": "LAB.063.042.7:FFB0",
+      "destination": "M10K.076.042:ADDRB.11",
+      "frontier_line": 65046
+    },
+    {
+      "source": "LAB.063.043.2:FFB0",
+      "destination": "M10K.058.042:ADDRA.10",
+      "frontier_line": 65106
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.058.042:CLKIN.1",
+      "frontier_line": 65146
+    },
+    {
+      "source": "LAB.068.041.5:FFB1",
+      "destination": "M10K.069.043:DATABIN.13",
+      "frontier_line": 65342
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.17",
+      "destination": "LAB.057.042.1:C",
+      "frontier_line": 65401
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.12",
+      "destination": "LAB.068.041.9:E1",
+      "frontier_line": 65626
+    },
+    {
+      "source": "LAB.068.041.6:FFB1",
+      "destination": "M10K.069.045:DATABIN.9",
+      "frontier_line": 65659
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.12",
+      "destination": "LAB.071.039.0:C",
+      "frontier_line": 65678
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.18",
+      "destination": "LAB.061.043.6:B",
+      "frontier_line": 66289
+    },
+    {
+      "source": "LAB.067.046.8:FFT1",
+      "destination": "M10K.069.042:DATAAIN.12",
+      "frontier_line": 66573
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.3",
+      "destination": "LAB.067.043.1:B",
+      "frontier_line": 66787
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.3",
+      "destination": "LAB.068.042.6:E0",
+      "frontier_line": 66887
+    },
+    {
+      "source": "LAB.063.042.6:FFB1",
+      "destination": "M10K.069.044:ADDRB.9",
+      "frontier_line": 67095
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.14",
+      "destination": "LAB.071.039.8:D",
+      "frontier_line": 67978
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.1",
+      "destination": "LAB.061.043.0:F0",
+      "frontier_line": 68010
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.15",
+      "destination": "LAB.057.043.8:E1",
+      "frontier_line": 68637
+    },
+    {
+      "source": "LAB.062.043.7:FFB1",
+      "destination": "M10K.069.042:ADDRA.8",
+      "frontier_line": 69495
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.3",
+      "destination": "LAB.068.043.5:A",
+      "frontier_line": 70222
+    },
+    {
+      "source": "LAB.056.048.6:FFT0",
+      "destination": "M10K.069.042:ADDRA.9",
+      "frontier_line": 70404
+    },
+    {
+      "source": "LAB.063.042.0:FFT0",
+      "destination": "M10K.058.042:ADDRA.6",
+      "frontier_line": 70594
+    },
+    {
+      "source": "LAB.073.043.2:FFB1",
+      "destination": "M10K.076.043:DATAAIN.0",
+      "frontier_line": 70806
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.12",
+      "destination": "LAB.079.042.3:F0",
+      "frontier_line": 71609
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.14",
+      "destination": "LAB.070.039.4:F0",
+      "frontier_line": 71806
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.17",
+      "destination": "LAB.057.043.5:E1",
+      "frontier_line": 72512
+    },
+    {
+      "source": "MLAB.065.045.1:FFT1",
+      "destination": "M10K.069.044:DATAAIN.7",
+      "frontier_line": 72591
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.9",
+      "destination": "LAB.068.041.6:A",
+      "frontier_line": 72839
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.2",
+      "destination": "LAB.057.042.3:E1",
+      "frontier_line": 73615
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.12",
+      "destination": "LAB.068.038.8:B",
+      "frontier_line": 73673
+    },
+    {
+      "source": "LAB.070.043.3:FFB1",
+      "destination": "M10K.076.043:DATABIN.6",
+      "frontier_line": 73779
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.12",
+      "destination": "LAB.070.039.7:E1",
+      "frontier_line": 73821
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.076.042:CLKIN.1",
+      "frontier_line": 73948
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.7",
+      "destination": "LAB.062.042.3:E1",
+      "frontier_line": 74012
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.6",
+      "destination": "LAB.068.043.8:C",
+      "frontier_line": 74118
+    },
+    {
+      "source": "LAB.073.046.1:FFB1",
+      "destination": "M10K.069.044:DATABIN.17",
+      "frontier_line": 74126
+    },
+    {
+      "source": "LAB.071.049.0:FFB1",
+      "destination": "M10K.069.044:DATABIN.9",
+      "frontier_line": 74135
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.10",
+      "destination": "LAB.067.041.7:F0",
+      "frontier_line": 75178
+    },
+    {
+      "source": "MLAB.065.046.8:FFT1",
+      "destination": "M10K.076.043:DATAAIN.4",
+      "frontier_line": 75605
+    },
+    {
+      "source": "LAB.071.045.6:FFT1",
+      "destination": "M10K.069.045:DATABIN.4",
+      "frontier_line": 75702
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.7",
+      "destination": "MLAB.072.045.5:D",
+      "frontier_line": 76081
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.1",
+      "destination": "LAB.068.039.5:E1",
+      "frontier_line": 76284
+    },
+    {
+      "source": "LAB.070.046.8:FFB1",
+      "destination": "M10K.069.044:DATABIN.6",
+      "frontier_line": 76346
+    },
+    {
+      "source": "LAB.071.043.1:FFB1",
+      "destination": "M10K.076.043:DATABIN.12",
+      "frontier_line": 77033
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.7",
+      "destination": "LAB.070.041.1:C",
+      "frontier_line": 78159
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.3",
+      "destination": "LAB.070.043.1:C",
+      "frontier_line": 78721
+    },
+    {
+      "source": "LAB.064.046.4:FFB1",
+      "destination": "M10K.058.042:DATAAIN.0",
+      "frontier_line": 78787
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.17",
+      "destination": "LAB.070.044.8:E1",
+      "frontier_line": 78917
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.15",
+      "destination": "MLAB.072.045.2:A",
+      "frontier_line": 79282
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.12",
+      "destination": "MLAB.072.045.1:A",
+      "frontier_line": 79341
+    },
+    {
+      "source": "LAB.070.041.7:FFT1",
+      "destination": "M10K.076.043:DATABIN.9",
+      "frontier_line": 79382
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.0",
+      "destination": "LAB.068.043.1:C",
+      "frontier_line": 79727
+    },
+    {
+      "source": "LAB.063.042.7:FFT0",
+      "destination": "M10K.069.043:ADDRB.10",
+      "frontier_line": 80132
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.15",
+      "destination": "LAB.068.045.7:E1",
+      "frontier_line": 80191
+    },
+    {
+      "source": "MLAB.065.048.5:FFT0",
+      "destination": "M10K.058.042:DATAAIN.13",
+      "frontier_line": 81340
+    },
+    {
+      "source": "LAB.070.046.5:FFB1",
+      "destination": "M10K.069.044:DATABIN.11",
+      "frontier_line": 81784
+    },
+    {
+      "source": "LAB.075.045.9:FFB1",
+      "destination": "M10K.069.043:DATABIN.9",
+      "frontier_line": 82090
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.12",
+      "destination": "LAB.068.045.5:B",
+      "frontier_line": 82206
+    },
+    {
+      "source": "LAB.063.042.1:FFB0",
+      "destination": "M10K.058.042:ADDRB.5",
+      "frontier_line": 82237
+    },
+    {
+      "source": "MLAB.072.043.9:FFT1",
+      "destination": "M10K.069.042:DATABIN.11",
+      "frontier_line": 82443
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.2",
+      "destination": "LAB.060.042.1:E0",
+      "frontier_line": 82577
+    },
+    {
+      "source": "LAB.056.048.6:FFT0",
+      "destination": "M10K.069.043:ADDRA.9",
+      "frontier_line": 82811
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.17",
+      "destination": "LAB.060.040.3:D",
+      "frontier_line": 82825
+    },
+    {
+      "source": "LAB.073.047.9:FFB1",
+      "destination": "M10K.076.043:DATABIN.13",
+      "frontier_line": 82887
+    },
+    {
+      "source": "MLAB.065.045.1:FFT0",
+      "destination": "M10K.069.043:ADDRA.5",
+      "frontier_line": 83323
+    },
+    {
+      "source": "LAB.068.041.7:FFT1",
+      "destination": "M10K.069.045:DATABIN.10",
+      "frontier_line": 83406
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.8",
+      "destination": "LAB.071.039.1:E1",
+      "frontier_line": 83828
+    },
+    {
+      "source": "LAB.071.043.2:FFB1",
+      "destination": "M10K.069.042:DATABIN.3",
+      "frontier_line": 84468
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.069.043:ADDRA.4",
+      "frontier_line": 84521
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.11",
+      "destination": "LAB.070.041.7:A",
+      "frontier_line": 84526
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.5",
+      "destination": "LAB.067.043.2:A",
+      "frontier_line": 84725
+    },
+    {
+      "source": "LAB.066.043.4:FFT0",
+      "destination": "M10K.069.043:DATAAIN.10",
+      "frontier_line": 84988
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.9",
+      "destination": "LAB.067.041.5:F0",
+      "frontier_line": 85071
+    },
+    {
+      "source": "LAB.063.045.5:FFT0",
+      "destination": "M10K.058.042:DATAAIN.19",
+      "frontier_line": 85103
+    },
+    {
+      "source": "LAB.070.042.3:FFB1",
+      "destination": "M10K.076.042:DATAAIN.14",
+      "frontier_line": 85188
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.4",
+      "destination": "LAB.070.044.8:F1",
+      "frontier_line": 85228
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.8",
+      "destination": "LAB.067.043.5:B",
+      "frontier_line": 85797
+    },
+    {
+      "source": "LAB.063.042.3:FFT1",
+      "destination": "M10K.076.042:ADDRA.7",
+      "frontier_line": 86009
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.18",
+      "destination": "LAB.068.041.5:D",
+      "frontier_line": 86441
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.044:CLKIN.0",
+      "frontier_line": 86979
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.8",
+      "destination": "MLAB.059.042.6:F1",
+      "frontier_line": 87268
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.12",
+      "destination": "LAB.060.040.1:C",
+      "frontier_line": 87313
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.19",
+      "destination": "LAB.073.044.8:E1",
+      "frontier_line": 87680
+    },
+    {
+      "source": "LAB.068.043.5:FFB1",
+      "destination": "M10K.069.043:DATAAIN.0",
+      "frontier_line": 88345
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.9",
+      "destination": "LAB.067.043.5:A",
+      "frontier_line": 88457
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.0",
+      "destination": "LAB.068.044.7:F1",
+      "frontier_line": 88698
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.10",
+      "destination": "LAB.060.040.8:E0",
+      "frontier_line": 88901
+    },
+    {
+      "source": "LAB.056.045.6:FFT0",
+      "destination": "M10K.058.042:DATABIN.17",
+      "frontier_line": 89016
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.15",
+      "destination": "LAB.057.042.6:E1",
+      "frontier_line": 89494
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.12",
+      "destination": "LAB.068.045.1:E1",
+      "frontier_line": 90559
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.6",
+      "destination": "LAB.067.043.3:E0",
+      "frontier_line": 90884
+    },
+    {
+      "source": "LAB.063.042.5:FFT0",
+      "destination": "M10K.076.042:ADDRB.6",
+      "frontier_line": 91789
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.11",
+      "destination": "MLAB.059.041.8:A",
+      "frontier_line": 91801
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.13",
+      "destination": "LAB.068.038.8:E1",
+      "frontier_line": 91805
+    },
+    {
+      "source": "LAB.063.042.5:FFT0",
+      "destination": "M10K.069.045:ADDRB.6",
+      "frontier_line": 92177
+    },
+    {
+      "source": "LAB.063.042.7:FFT0",
+      "destination": "M10K.069.042:ADDRB.10",
+      "frontier_line": 92717
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.10",
+      "destination": "MLAB.059.042.7:F1",
+      "frontier_line": 93501
+    },
+    {
+      "source": "LAB.063.042.1:FFB0",
+      "destination": "M10K.069.043:ADDRB.5",
+      "frontier_line": 94038
+    },
+    {
+      "source": "LAB.066.046.5:FFB0",
+      "destination": "M10K.076.042:DATAAIN.1",
+      "frontier_line": 94596
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.18",
+      "destination": "LAB.075.043.7:E1",
+      "frontier_line": 94805
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.16",
+      "destination": "MLAB.072.045.3:C",
+      "frontier_line": 95017
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.7",
+      "destination": "LAB.071.042.8:E0",
+      "frontier_line": 95318
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.4",
+      "destination": "LAB.068.044.5:C",
+      "frontier_line": 95658
+    },
+    {
+      "source": "LAB.063.042.6:FFT0",
+      "destination": "M10K.069.045:ADDRB.8",
+      "frontier_line": 95978
+    },
+    {
+      "source": "LAB.063.042.5:FFB0",
+      "destination": "M10K.069.043:ADDRB.7",
+      "frontier_line": 96148
+    },
+    {
+      "source": "LAB.073.045.2:FFB1",
+      "destination": "M10K.076.043:DATAAIN.19",
+      "frontier_line": 96473
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.14",
+      "destination": "LAB.080.042.2:E0",
+      "frontier_line": 96612
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.4",
+      "destination": "LAB.071.042.6:D",
+      "frontier_line": 96656
+    },
+    {
+      "source": "LAB.056.048.6:FFT0",
+      "destination": "M10K.076.042:ADDRA.9",
+      "frontier_line": 96741
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.8",
+      "destination": "LAB.070.041.6:C",
+      "frontier_line": 96927
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.10",
+      "destination": "LAB.071.039.2:E1",
+      "frontier_line": 98098
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.19",
+      "destination": "MLAB.072.045.8:D",
+      "frontier_line": 98523
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.1",
+      "destination": "LAB.068.038.0:C",
+      "frontier_line": 98731
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.044:WREN.0",
+      "frontier_line": 98802
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.12",
+      "destination": "LAB.071.039.7:F1",
+      "frontier_line": 98907
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.13",
+      "destination": "LAB.073.043.6:F1",
+      "frontier_line": 99025
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.3",
+      "destination": "LAB.071.042.5:A",
+      "frontier_line": 99161
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.16",
+      "destination": "MLAB.072.045.7:E0",
+      "frontier_line": 99596
+    },
+    {
+      "source": "LAB.066.042.9:FFB1",
+      "destination": "M10K.069.042:DATAAIN.10",
+      "frontier_line": 99711
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.7",
+      "destination": "MLAB.059.041.6:E1",
+      "frontier_line": 99830
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.13",
+      "destination": "LAB.071.039.8:A",
+      "frontier_line": 100276
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.2",
+      "destination": "LAB.080.042.0:E1",
+      "frontier_line": 100384
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.7",
+      "destination": "LAB.057.042.0:C",
+      "frontier_line": 100678
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.2",
+      "destination": "LAB.061.042.7:E1",
+      "frontier_line": 100927
+    },
+    {
+      "source": "LAB.070.046.1:FFB1",
+      "destination": "M10K.069.043:DATABIN.16",
+      "frontier_line": 100968
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.3",
+      "destination": "MLAB.059.041.2:F0",
+      "frontier_line": 100978
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.2",
+      "destination": "MLAB.059.042.5:E1",
+      "frontier_line": 100994
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.0",
+      "destination": "MLAB.059.042.5:E0",
+      "frontier_line": 101137
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.1",
+      "destination": "LAB.073.043.8:B",
+      "frontier_line": 101322
+    },
+    {
+      "source": "LAB.064.049.5:FFT0",
+      "destination": "M10K.058.042:DATAAIN.7",
+      "frontier_line": 101836
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.4",
+      "destination": "LAB.071.039.5:D",
+      "frontier_line": 101901
+    },
+    {
+      "source": "MLAB.072.048.3:FFB0",
+      "destination": "M10K.076.042:DATAAIN.7",
+      "frontier_line": 102054
+    },
+    {
+      "source": "LAB.063.042.6:FFT0",
+      "destination": "M10K.069.042:ADDRB.8",
+      "frontier_line": 102121
+    },
+    {
+      "source": "LAB.070.042.1:FFB1",
+      "destination": "M10K.069.043:DATABIN.7",
+      "frontier_line": 103365
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.16",
+      "destination": "LAB.057.043.7:E0",
+      "frontier_line": 103431
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.2",
+      "destination": "LAB.057.042.0:B",
+      "frontier_line": 104688
+    },
+    {
+      "source": "LAB.057.044.3:FFB0",
+      "destination": "M10K.069.043:DATAAIN.19",
+      "frontier_line": 105416
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.5",
+      "destination": "LAB.060.042.2:F0",
+      "frontier_line": 105890
+    },
+    {
+      "source": "LAB.063.042.7:FFB0",
+      "destination": "M10K.058.042:ADDRB.11",
+      "frontier_line": 106886
+    },
+    {
+      "source": "LAB.070.041.6:FFB1",
+      "destination": "M10K.076.043:DATABIN.8",
+      "frontier_line": 106990
+    },
+    {
+      "source": "LAB.060.047.4:FFB1",
+      "destination": "M10K.058.042:DATABIN.8",
+      "frontier_line": 107213
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.3",
+      "destination": "LAB.071.042.0:A",
+      "frontier_line": 107301
+    },
+    {
+      "source": "LAB.062.043.7:FFB1",
+      "destination": "M10K.069.044:ADDRA.8",
+      "frontier_line": 107492
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.19",
+      "destination": "LAB.057.042.2:C",
+      "frontier_line": 108177
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.11",
+      "destination": "LAB.068.040.3:E1",
+      "frontier_line": 108216
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.8",
+      "destination": "LAB.068.040.2:C",
+      "frontier_line": 108535
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.0",
+      "destination": "LAB.068.042.0:D",
+      "frontier_line": 108666
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.2",
+      "destination": "LAB.061.043.8:A",
+      "frontier_line": 108879
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.12",
+      "destination": "LAB.068.041.3:B",
+      "frontier_line": 109017
+    },
+    {
+      "source": "LAB.056.045.5:FFT1",
+      "destination": "M10K.058.042:DATABIN.15",
+      "frontier_line": 109183
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.8",
+      "destination": "LAB.068.044.0:C",
+      "frontier_line": 109241
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.3",
+      "destination": "LAB.067.043.0:D",
+      "frontier_line": 109314
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.7",
+      "destination": "LAB.060.042.3:E1",
+      "frontier_line": 109325
+    },
+    {
+      "source": "MLAB.072.043.8:FFB1",
+      "destination": "M10K.069.044:DATABIN.4",
+      "frontier_line": 109454
+    },
+    {
+      "source": "MLAB.072.045.1:FFB1",
+      "destination": "M10K.076.043:DATAAIN.15",
+      "frontier_line": 110034
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.14",
+      "destination": "LAB.070.045.1:B",
+      "frontier_line": 110072
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.18",
+      "destination": "LAB.070.039.1:F0",
+      "frontier_line": 110231
+    },
+    {
+      "source": "LAB.071.044.0:FFB1",
+      "destination": "M10K.069.043:DATAAIN.2",
+      "frontier_line": 110314
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.17",
+      "destination": "LAB.073.044.7:E1",
+      "frontier_line": 110517
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.042:ENABLE.1",
+      "frontier_line": 110581
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.7",
+      "destination": "LAB.070.041.0:D",
+      "frontier_line": 111085
+    },
+    {
+      "source": "MLAB.065.045.1:FFT0",
+      "destination": "M10K.069.045:ADDRA.5",
+      "frontier_line": 111588
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.0",
+      "destination": "LAB.077.042.8:B",
+      "frontier_line": 111645
+    },
+    {
+      "source": "LAB.077.047.4:FFB1",
+      "destination": "M10K.076.042:DATAAIN.10",
+      "frontier_line": 111651
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.069.043:ADDRB.4",
+      "frontier_line": 111748
+    },
+    {
+      "source": "LAB.071.045.5:FFT1",
+      "destination": "M10K.069.045:DATABIN.7",
+      "frontier_line": 111980
+    },
+    {
+      "source": "LAB.063.042.5:FFB0",
+      "destination": "M10K.058.042:ADDRB.7",
+      "frontier_line": 112108
+    },
+    {
+      "source": "MLAB.065.045.1:FFT0",
+      "destination": "M10K.069.044:ADDRA.5",
+      "frontier_line": 112473
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.2",
+      "destination": "LAB.068.044.2:F0",
+      "frontier_line": 112714
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.17",
+      "destination": "LAB.070.045.7:E1",
+      "frontier_line": 112934
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.17",
+      "destination": "MLAB.059.041.0:E0",
+      "frontier_line": 113428
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.16",
+      "destination": "LAB.077.042.6:A",
+      "frontier_line": 113601
+    },
+    {
+      "source": "LAB.070.045.1:FFT1",
+      "destination": "M10K.069.043:DATABIN.19",
+      "frontier_line": 113796
+    },
+    {
+      "source": "MLAB.072.048.6:FFT0",
+      "destination": "M10K.069.042:DATABIN.0",
+      "frontier_line": 114237
+    },
+    {
+      "source": "MLAB.065.048.3:FFB1",
+      "destination": "M10K.069.044:DATAAIN.19",
+      "frontier_line": 114644
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.4",
+      "destination": "LAB.060.041.2:E1",
+      "frontier_line": 115147
+    },
+    {
+      "source": "LAB.057.044.6:FFT0",
+      "destination": "M10K.058.042:DATABIN.5",
+      "frontier_line": 115264
+    },
+    {
+      "source": "MLAB.072.048.5:FFT0",
+      "destination": "M10K.069.042:DATAAIN.18",
+      "frontier_line": 115286
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.19",
+      "destination": "LAB.070.045.3:A",
+      "frontier_line": 115312
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.15",
+      "destination": "LAB.070.045.6:E1",
+      "frontier_line": 115347
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.14",
+      "destination": "LAB.070.045.5:B",
+      "frontier_line": 115523
+    },
+    {
+      "source": "LAB.068.045.0:FFB1",
+      "destination": "M10K.069.043:DATAAIN.13",
+      "frontier_line": 115744
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.11",
+      "destination": "MLAB.059.042.7:E1",
+      "frontier_line": 116083
+    },
+    {
+      "source": "LAB.063.042.4:FFT0",
+      "destination": "M10K.069.045:ADDRA.11",
+      "frontier_line": 116163
+    },
+    {
+      "source": "MLAB.065.045.8:FFT1",
+      "destination": "M10K.069.044:DATAAIN.6",
+      "frontier_line": 116403
+    },
+    {
+      "source": "LAB.063.042.6:FFB1",
+      "destination": "M10K.076.043:ADDRB.9",
+      "frontier_line": 116407
+    },
+    {
+      "source": "LAB.067.045.3:FFB1",
+      "destination": "M10K.069.045:DATAAIN.15",
+      "frontier_line": 116476
+    },
+    {
+      "source": "LAB.071.046.8:FFT1",
+      "destination": "M10K.076.042:DATAAIN.15",
+      "frontier_line": 116572
+    },
+    {
+      "source": "LAB.064.046.7:FFT0",
+      "destination": "M10K.058.042:DATAAIN.5",
+      "frontier_line": 116642
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.10",
+      "destination": "LAB.068.038.7:C",
+      "frontier_line": 116919
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.2",
+      "destination": "LAB.080.042.0:B",
+      "frontier_line": 117703
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.18",
+      "destination": "LAB.057.042.1:A",
+      "frontier_line": 117939
+    },
+    {
+      "source": "LAB.062.045.9:FFB0",
+      "destination": "M10K.069.044:DATAAIN.15",
+      "frontier_line": 118658
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.11",
+      "destination": "LAB.067.041.0:D",
+      "frontier_line": 118866
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.045:CLKIN.0",
+      "frontier_line": 119037
+    },
+    {
+      "source": "LAB.071.039.1:FFT1",
+      "destination": "M10K.069.042:DATABIN.9",
+      "frontier_line": 119879
+    },
+    {
+      "source": "LAB.071.043.4:FFT1",
+      "destination": "M10K.076.043:DATABIN.1",
+      "frontier_line": 120141
+    },
+    {
+      "source": "LAB.073.047.6:FFB1",
+      "destination": "M10K.069.045:DATABIN.15",
+      "frontier_line": 120181
+    },
+    {
+      "source": "LAB.070.045.2:FFB1",
+      "destination": "M10K.069.045:DATABIN.17",
+      "frontier_line": 120759
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.16",
+      "destination": "LAB.070.045.7:C",
+      "frontier_line": 121055
+    },
+    {
+      "source": "LAB.056.045.4:FFB0",
+      "destination": "M10K.058.042:DATABIN.14",
+      "frontier_line": 121126
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.0",
+      "destination": "MLAB.059.041.2:F1",
+      "frontier_line": 121254
+    },
+    {
+      "source": "LAB.068.043.6:FFB1",
+      "destination": "M10K.069.042:DATAAIN.1",
+      "frontier_line": 121533
+    },
+    {
+      "source": "LAB.064.046.5:FFT0",
+      "destination": "M10K.058.042:DATAAIN.1",
+      "frontier_line": 121649
+    },
+    {
+      "source": "LAB.056.045.5:FFB0",
+      "destination": "M10K.058.042:DATABIN.16",
+      "frontier_line": 121909
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.17",
+      "destination": "LAB.068.045.0:D",
+      "frontier_line": 121927
+    },
+    {
+      "source": "LAB.062.046.9:FFB0",
+      "destination": "M10K.069.045:DATAAIN.4",
+      "frontier_line": 122040
+    },
+    {
+      "source": "LAB.067.045.1:FFB0",
+      "destination": "M10K.069.045:DATAAIN.2",
+      "frontier_line": 122058
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.19",
+      "destination": "LAB.062.042.0:B",
+      "frontier_line": 122150
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.7",
+      "destination": "LAB.060.040.6:F1",
+      "frontier_line": 122518
+    },
+    {
+      "source": "LAB.056.048.6:FFT0",
+      "destination": "M10K.058.042:ADDRA.9",
+      "frontier_line": 122578
+    },
+    {
+      "source": "LAB.066.046.3:FFT1",
+      "destination": "M10K.069.042:DATAAIN.7",
+      "frontier_line": 122663
+    },
+    {
+      "source": "MLAB.072.047.2:FFT1",
+      "destination": "M10K.069.043:DATABIN.17",
+      "frontier_line": 122863
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.10",
+      "destination": "MLAB.059.041.8:E0",
+      "frontier_line": 123333
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.13",
+      "destination": "LAB.075.043.1:C",
+      "frontier_line": 123716
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.19",
+      "destination": "LAB.061.043.6:E1",
+      "frontier_line": 123781
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.4",
+      "destination": "LAB.068.044.0:E0",
+      "frontier_line": 124014
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.11",
+      "destination": "LAB.068.040.7:F1",
+      "frontier_line": 124051
+    },
+    {
+      "source": "LAB.068.047.7:FFB1",
+      "destination": "M10K.069.043:DATABIN.11",
+      "frontier_line": 125352
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.17",
+      "destination": "MLAB.059.042.2:B",
+      "frontier_line": 126708
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.7",
+      "destination": "LAB.061.042.0:F0",
+      "frontier_line": 127280
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.0",
+      "destination": "LAB.068.043.0:E1",
+      "frontier_line": 127281
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.13",
+      "destination": "LAB.068.041.3:D",
+      "frontier_line": 127554
+    },
+    {
+      "source": "LAB.063.042.4:FFT1",
+      "destination": "M10K.058.042:ADDRA.11",
+      "frontier_line": 127740
+    },
+    {
+      "source": "MLAB.072.048.4:FFB0",
+      "destination": "M10K.069.042:DATAAIN.17",
+      "frontier_line": 127983
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.6",
+      "destination": "LAB.070.043.2:A",
+      "frontier_line": 128080
+    },
+    {
+      "source": "LAB.057.044.5:FFB0",
+      "destination": "M10K.058.042:DATABIN.4",
+      "frontier_line": 128677
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.076.042:ADDRB.4",
+      "frontier_line": 128739
+    },
+    {
+      "source": "LAB.063.042.7:FFT0",
+      "destination": "M10K.076.042:ADDRB.10",
+      "frontier_line": 129252
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.045:CLKIN.1",
+      "frontier_line": 129950
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.9",
+      "destination": "LAB.060.042.6:A",
+      "frontier_line": 130062
+    },
+    {
+      "source": "LAB.067.044.7:FFB0",
+      "destination": "M10K.069.044:DATAAIN.0",
+      "frontier_line": 130200
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.058.042:CLKIN.0",
+      "frontier_line": 130503
+    },
+    {
+      "source": "LAB.073.046.8:FFT1",
+      "destination": "M10K.069.044:DATABIN.10",
+      "frontier_line": 130542
+    },
+    {
+      "source": "LAB.073.044.8:FFB1",
+      "destination": "M10K.076.043:DATABIN.11",
+      "frontier_line": 130566
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.10",
+      "destination": "LAB.067.041.3:F0",
+      "frontier_line": 130641
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.10",
+      "destination": "LAB.068.040.0:C",
+      "frontier_line": 130708
+    },
+    {
+      "source": "LAB.068.047.6:FFB1",
+      "destination": "M10K.069.043:DATABIN.10",
+      "frontier_line": 131188
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.076.042:WREN.0",
+      "frontier_line": 131525
+    },
+    {
+      "source": "LAB.063.043.2:FFB0",
+      "destination": "M10K.069.044:ADDRA.10",
+      "frontier_line": 131961
+    },
+    {
+      "source": "MLAB.065.048.6:FFT1",
+      "destination": "M10K.058.042:DATAAIN.15",
+      "frontier_line": 132058
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.076.042:CLKIN.0",
+      "frontier_line": 132111
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.16",
+      "destination": "MLAB.059.042.2:C",
+      "frontier_line": 132349
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.9",
+      "destination": "LAB.075.043.0:B",
+      "frontier_line": 133293
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.5",
+      "destination": "LAB.077.042.5:E1",
+      "frontier_line": 134129
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.11",
+      "destination": "LAB.070.041.3:E0",
+      "frontier_line": 134414
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.2",
+      "destination": "LAB.068.043.6:C",
+      "frontier_line": 134466
+    },
+    {
+      "source": "LAB.063.044.1:FFT1",
+      "destination": "M10K.069.044:DATAAIN.2",
+      "frontier_line": 134545
+    },
+    {
+      "source": "LAB.064.046.5:FFB1",
+      "destination": "M10K.058.042:DATAAIN.2",
+      "frontier_line": 134903
+    },
+    {
+      "source": "LAB.067.046.9:FFB0",
+      "destination": "M10K.069.042:DATAAIN.13",
+      "frontier_line": 135297
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.6",
+      "destination": "LAB.071.043.8:D",
+      "frontier_line": 135344
+    },
+    {
+      "source": "LAB.056.048.6:FFT0",
+      "destination": "M10K.069.045:ADDRA.9",
+      "frontier_line": 135391
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.12",
+      "destination": "LAB.080.042.1:B",
+      "frontier_line": 135743
+    },
+    {
+      "source": "LAB.063.042.6:FFB1",
+      "destination": "M10K.069.042:ADDRB.9",
+      "frontier_line": 135912
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.1",
+      "destination": "LAB.068.044.1:B",
+      "frontier_line": 136881
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.6",
+      "destination": "LAB.070.043.8:A",
+      "frontier_line": 136920
+    },
+    {
+      "source": "LAB.067.043.6:FFT1",
+      "destination": "M10K.076.043:DATAAIN.2",
+      "frontier_line": 137108
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.10",
+      "destination": "LAB.068.039.8:C",
+      "frontier_line": 137609
+    },
+    {
+      "source": "LAB.062.044.7:FFT0",
+      "destination": "M10K.069.043:DATAAIN.8",
+      "frontier_line": 137881
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.15",
+      "destination": "LAB.070.045.1:E1",
+      "frontier_line": 138195
+    },
+    {
+      "source": "LAB.064.046.6:FFB0",
+      "destination": "M10K.058.042:DATAAIN.4",
+      "frontier_line": 138334
+    },
+    {
+      "source": "LAB.070.046.2:FFB1",
+      "destination": "M10K.076.042:DATAAIN.13",
+      "frontier_line": 138650
+    },
+    {
+      "source": "LAB.056.045.7:FFT0",
+      "destination": "M10K.058.042:DATABIN.19",
+      "frontier_line": 139058
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.1",
+      "destination": "LAB.068.039.5:E0",
+      "frontier_line": 139085
+    },
+    {
+      "source": "LAB.063.046.6:FFB1",
+      "destination": "M10K.076.042:DATAAIN.0",
+      "frontier_line": 139169
+    },
+    {
+      "source": "LAB.067.046.4:FFB1",
+      "destination": "M10K.069.042:DATAAIN.11",
+      "frontier_line": 139776
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.076.043:ENABLE.1",
+      "frontier_line": 140324
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.14",
+      "destination": "MLAB.059.042.1:E0",
+      "frontier_line": 140732
+    },
+    {
+      "source": "LAB.063.043.2:FFB0",
+      "destination": "M10K.069.045:ADDRA.10",
+      "frontier_line": 141016
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.2",
+      "destination": "MLAB.059.041.1:F0",
+      "frontier_line": 141218
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.13",
+      "destination": "LAB.070.041.5:E1",
+      "frontier_line": 142055
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.14",
+      "destination": "MLAB.072.045.6:E0",
+      "frontier_line": 142218
+    },
+    {
+      "source": "LAB.066.043.3:FFB1",
+      "destination": "M10K.076.043:DATAAIN.9",
+      "frontier_line": 142320
+    },
+    {
+      "source": "LAB.064.049.4:FFT0",
+      "destination": "M10K.069.045:DATAAIN.19",
+      "frontier_line": 142516
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.18",
+      "destination": "MLAB.059.041.3:E1",
+      "frontier_line": 142536
+    },
+    {
+      "source": "LAB.068.046.0:FFB1",
+      "destination": "M10K.069.045:DATAAIN.12",
+      "frontier_line": 142816
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.6",
+      "destination": "LAB.062.042.3:E0",
+      "frontier_line": 143104
+    },
+    {
+      "source": "LAB.063.042.1:FFB0",
+      "destination": "M10K.076.042:ADDRB.5",
+      "frontier_line": 143255
+    },
+    {
+      "source": "LAB.071.043.0:FFB1",
+      "destination": "M10K.076.042:DATAAIN.9",
+      "frontier_line": 143392
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.0",
+      "destination": "LAB.068.042.0:E0",
+      "frontier_line": 143476
+    },
+    {
+      "source": "LAB.070.046.6:FFT1",
+      "destination": "M10K.069.043:DATABIN.18",
+      "frontier_line": 143616
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.3",
+      "destination": "LAB.070.044.1:C",
+      "frontier_line": 143871
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.14",
+      "destination": "LAB.068.043.0:F0",
+      "frontier_line": 144017
+    },
+    {
+      "source": "LAB.075.043.1:FFT1",
+      "destination": "M10K.069.042:DATABIN.15",
+      "frontier_line": 144521
+    },
+    {
+      "source": "LAB.062.043.7:FFB1",
+      "destination": "M10K.069.043:ADDRA.8",
+      "frontier_line": 144810
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.17",
+      "destination": "LAB.067.042.3:F1",
+      "frontier_line": 145141
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.7",
+      "destination": "LAB.070.044.8:E0",
+      "frontier_line": 145161
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.0",
+      "destination": "LAB.068.043.0:E0",
+      "frontier_line": 145683
+    },
+    {
+      "source": "MLAB.065.046.3:FFB1",
+      "destination": "M10K.069.042:DATAAIN.14",
+      "frontier_line": 145777
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.10",
+      "destination": "LAB.075.043.5:A",
+      "frontier_line": 145960
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.1",
+      "destination": "LAB.061.042.5:F0",
+      "frontier_line": 145980
+    },
+    {
+      "source": "LAB.067.045.8:FFB1",
+      "destination": "M10K.069.045:DATAAIN.10",
+      "frontier_line": 146528
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.14",
+      "destination": "LAB.068.045.7:E0",
+      "frontier_line": 146948
+    },
+    {
+      "source": "LAB.062.043.7:FFB1",
+      "destination": "M10K.076.043:ADDRA.8",
+      "frontier_line": 147271
+    },
+    {
+      "source": "LAB.071.043.3:FFT1",
+      "destination": "M10K.076.042:DATAAIN.8",
+      "frontier_line": 147467
+    },
+    {
+      "source": "LAB.075.043.0:FFB1",
+      "destination": "M10K.069.043:DATABIN.5",
+      "frontier_line": 147669
+    },
+    {
+      "source": "MLAB.072.048.4:FFT0",
+      "destination": "M10K.069.043:DATABIN.2",
+      "frontier_line": 147728
+    },
+    {
+      "source": "LAB.071.043.8:FFT1",
+      "destination": "M10K.076.043:DATABIN.2",
+      "frontier_line": 148737
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.043:CLKIN.1",
+      "frontier_line": 149633
+    },
+    {
+      "source": "LAB.064.049.7:FFT0",
+      "destination": "M10K.058.042:DATAAIN.11",
+      "frontier_line": 149771
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.11",
+      "destination": "LAB.068.045.1:C",
+      "frontier_line": 150240
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.4",
+      "destination": "LAB.068.044.8:E0",
+      "frontier_line": 150603
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.13",
+      "destination": "LAB.067.042.3:F0",
+      "frontier_line": 150604
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.0",
+      "destination": "LAB.060.040.0:A",
+      "frontier_line": 151368
+    },
+    {
+      "source": "LAB.067.042.6:FFT1",
+      "destination": "M10K.069.042:DATAAIN.6",
+      "frontier_line": 151697
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.6",
+      "destination": "LAB.079.042.7:E0",
+      "frontier_line": 152023
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.9",
+      "destination": "LAB.071.039.6:C",
+      "frontier_line": 153040
+    },
+    {
+      "source": "LAB.060.047.4:FFT0",
+      "destination": "M10K.069.044:DATABIN.2",
+      "frontier_line": 153395
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.076.043:WREN.0",
+      "frontier_line": 153583
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.14",
+      "destination": "LAB.068.045.2:A",
+      "frontier_line": 153933
+    },
+    {
+      "source": "LAB.071.043.8:FFB1",
+      "destination": "M10K.069.042:DATABIN.8",
+      "frontier_line": 154075
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.7",
+      "destination": "LAB.071.039.0:B",
+      "frontier_line": 154347
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.10",
+      "destination": "LAB.077.042.5:E0",
+      "frontier_line": 154517
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.3",
+      "destination": "LAB.068.044.2:D",
+      "frontier_line": 154540
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.5",
+      "destination": "LAB.071.042.7:E0",
+      "frontier_line": 155014
+    },
+    {
+      "source": "LAB.068.043.7:FFB1",
+      "destination": "M10K.069.042:DATAAIN.3",
+      "frontier_line": 155285
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.14",
+      "destination": "LAB.068.041.5:C",
+      "frontier_line": 156135
+    },
+    {
+      "source": "LAB.062.045.2:FFT1",
+      "destination": "M10K.069.044:DATAAIN.16",
+      "frontier_line": 156459
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.058.042:WREN.0",
+      "frontier_line": 156676
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.9",
+      "destination": "LAB.067.041.8:C",
+      "frontier_line": 157701
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.16",
+      "destination": "LAB.075.043.6:E1",
+      "frontier_line": 157906
+    },
+    {
+      "source": "MLAB.072.047.3:FFT1",
+      "destination": "M10K.069.042:DATABIN.18",
+      "frontier_line": 157946
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.19",
+      "destination": "LAB.070.043.3:A",
+      "frontier_line": 158410
+    },
+    {
+      "source": "LAB.060.047.5:FFT0",
+      "destination": "M10K.058.042:DATABIN.9",
+      "frontier_line": 158486
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.8",
+      "destination": "LAB.068.041.0:E1",
+      "frontier_line": 159064
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.9",
+      "destination": "LAB.068.039.7:A",
+      "frontier_line": 159255
+    },
+    {
+      "source": "LAB.071.045.7:FFT1",
+      "destination": "M10K.069.043:DATABIN.8",
+      "frontier_line": 159265
+    },
+    {
+      "source": "LAB.063.042.6:FFT0",
+      "destination": "M10K.076.042:ADDRB.8",
+      "frontier_line": 159964
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.0",
+      "destination": "LAB.063.043.6:B",
+      "frontier_line": 159975
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.10",
+      "destination": "LAB.070.041.2:A",
+      "frontier_line": 161115
+    },
+    {
+      "source": "LAB.068.043.7:FFT1",
+      "destination": "M10K.069.042:DATAAIN.2",
+      "frontier_line": 161334
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.5",
+      "destination": "LAB.068.042.3:E1",
+      "frontier_line": 161813
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.17",
+      "destination": "MLAB.072.045.7:E1",
+      "frontier_line": 162281
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.13",
+      "destination": "LAB.068.045.5:D",
+      "frontier_line": 162597
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.5",
+      "destination": "LAB.070.044.7:B",
+      "frontier_line": 162656
+    },
+    {
+      "source": "LAB.063.042.7:FFT0",
+      "destination": "M10K.069.045:ADDRB.10",
+      "frontier_line": 162867
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.1",
+      "destination": "LAB.070.043.6:C",
+      "frontier_line": 163795
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.16",
+      "destination": "LAB.067.042.1:F1",
+      "frontier_line": 164016
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.7",
+      "destination": "LAB.071.039.1:C",
+      "frontier_line": 164459
+    },
+    {
+      "source": "LAB.068.045.4:FFT1",
+      "destination": "M10K.069.044:DATAAIN.14",
+      "frontier_line": 164501
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.11",
+      "destination": "LAB.071.043.5:E0",
+      "frontier_line": 164636
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.13",
+      "destination": "MLAB.072.045.1:D",
+      "frontier_line": 166283
+    },
+    {
+      "source": "LAB.070.041.6:FFT1",
+      "destination": "M10K.076.043:DATABIN.7",
+      "frontier_line": 166336
+    },
+    {
+      "source": "LAB.066.049.2:FFT1",
+      "destination": "M10K.076.043:DATAAIN.10",
+      "frontier_line": 166362
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.18",
+      "destination": "LAB.061.043.0:F1",
+      "frontier_line": 166798
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.9",
+      "destination": "LAB.068.041.1:E1",
+      "frontier_line": 166862
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.6",
+      "destination": "MLAB.059.041.6:C",
+      "frontier_line": 166926
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.16",
+      "destination": "LAB.057.042.8:F0",
+      "frontier_line": 167008
+    },
+    {
+      "source": "LAB.064.049.3:FFB0",
+      "destination": "M10K.069.044:DATAAIN.18",
+      "frontier_line": 167249
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.19",
+      "destination": "LAB.061.043.1:E0",
+      "frontier_line": 167853
+    },
+    {
+      "source": "LAB.062.047.2:FFT0",
+      "destination": "M10K.069.044:DATAAIN.11",
+      "frontier_line": 168085
+    },
+    {
+      "source": "LAB.070.046.7:FFT0",
+      "destination": "M10K.069.043:DATAAIN.12",
+      "frontier_line": 168166
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.5",
+      "destination": "LAB.067.041.0:F1",
+      "frontier_line": 168342
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.17",
+      "destination": "LAB.075.043.3:C",
+      "frontier_line": 168570
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.13",
+      "destination": "LAB.080.042.1:D",
+      "frontier_line": 168740
+    },
+    {
+      "source": "LAB.056.048.6:FFT0",
+      "destination": "M10K.069.044:ADDRA.9",
+      "frontier_line": 168760
+    },
+    {
+      "source": "LAB.071.047.7:FFT1",
+      "destination": "M10K.069.043:DATAAIN.6",
+      "frontier_line": 168803
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.1",
+      "destination": "LAB.067.043.6:A",
+      "frontier_line": 168943
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.1",
+      "destination": "LAB.062.042.0:E1",
+      "frontier_line": 169417
+    },
+    {
+      "source": "LAB.071.039.0:FFB1",
+      "destination": "M10K.069.043:DATABIN.4",
+      "frontier_line": 169545
+    },
+    {
+      "source": "LAB.057.044.4:FFB0",
+      "destination": "M10K.058.042:DATABIN.2",
+      "frontier_line": 169891
+    },
+    {
+      "source": "LAB.067.048.9:FFT1",
+      "destination": "M10K.069.045:DATAAIN.11",
+      "frontier_line": 169921
+    },
+    {
+      "source": "LAB.071.043.4:FFB1",
+      "destination": "M10K.069.043:DATABIN.6",
+      "frontier_line": 169931
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.13",
+      "destination": "LAB.079.042.9:E0",
+      "frontier_line": 169935
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.18",
+      "destination": "LAB.063.043.5:E1",
+      "frontier_line": 170071
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.2",
+      "destination": "LAB.060.042.5:E1",
+      "frontier_line": 170254
+    },
+    {
+      "source": "LAB.063.042.7:FFB0",
+      "destination": "M10K.069.044:ADDRB.11",
+      "frontier_line": 170607
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.15",
+      "destination": "LAB.077.042.4:E0",
+      "frontier_line": 170814
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.10",
+      "destination": "LAB.067.041.0:C",
+      "frontier_line": 170954
+    },
+    {
+      "source": "LAB.063.042.5:FFB0",
+      "destination": "M10K.069.045:ADDRB.7",
+      "frontier_line": 171006
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.19",
+      "destination": "LAB.075.043.8:D",
+      "frontier_line": 171073
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.4",
+      "destination": "LAB.063.043.8:C",
+      "frontier_line": 171436
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.6",
+      "destination": "LAB.068.040.1:C",
+      "frontier_line": 171444
+    },
+    {
+      "source": "LAB.063.042.6:FFT0",
+      "destination": "M10K.069.043:ADDRB.8",
+      "frontier_line": 171668
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.6",
+      "destination": "LAB.068.041.8:F1",
+      "frontier_line": 171936
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.2",
+      "destination": "LAB.057.042.9:F1",
+      "frontier_line": 172568
+    },
+    {
+      "source": "LAB.063.042.5:FFB0",
+      "destination": "M10K.076.042:ADDRB.7",
+      "frontier_line": 172816
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.9",
+      "destination": "LAB.070.041.6:B",
+      "frontier_line": 173144
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.17",
+      "destination": "LAB.073.044.3:E0",
+      "frontier_line": 173192
+    },
+    {
+      "source": "LAB.073.046.6:FFB1",
+      "destination": "M10K.069.044:DATABIN.18",
+      "frontier_line": 173392
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.1",
+      "destination": "LAB.063.043.6:D",
+      "frontier_line": 173614
+    },
+    {
+      "source": "LAB.071.045.3:FFB1",
+      "destination": "M10K.069.045:DATABIN.3",
+      "frontier_line": 173998
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.3",
+      "destination": "LAB.071.042.6:E0",
+      "frontier_line": 174004
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.19",
+      "destination": "LAB.070.045.8:A",
+      "frontier_line": 174999
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.0",
+      "destination": "LAB.068.042.1:E0",
+      "frontier_line": 175045
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.1",
+      "destination": "MLAB.059.042.0:C",
+      "frontier_line": 175252
+    },
+    {
+      "source": "LAB.062.043.7:FFB1",
+      "destination": "M10K.058.042:ADDRA.8",
+      "frontier_line": 175452
+    },
+    {
+      "source": "LAB.070.045.3:FFB1",
+      "destination": "M10K.069.045:DATABIN.19",
+      "frontier_line": 175528
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.12",
+      "destination": "LAB.057.043.7:E1",
+      "frontier_line": 175604
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.4",
+      "destination": "LAB.068.040.5:B",
+      "frontier_line": 175801
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.1",
+      "destination": "LAB.067.044.5:F0",
+      "frontier_line": 175836
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.7",
+      "destination": "LAB.068.040.1:D",
+      "frontier_line": 176181
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.7",
+      "destination": "LAB.073.043.0:B",
+      "frontier_line": 176208
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.19",
+      "destination": "LAB.060.042.0:E0",
+      "frontier_line": 176283
+    },
+    {
+      "source": "LAB.063.042.7:FFB0",
+      "destination": "M10K.069.042:ADDRB.11",
+      "frontier_line": 176293
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.0",
+      "destination": "LAB.061.043.5:D",
+      "frontier_line": 176311
+    },
+    {
+      "source": "LAB.070.047.4:FFT1",
+      "destination": "M10K.076.043:DATABIN.10",
+      "frontier_line": 176549
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.18",
+      "destination": "MLAB.059.042.3:C",
+      "frontier_line": 176701
+    },
+    {
+      "source": "LAB.063.042.7:FFT0",
+      "destination": "M10K.069.044:ADDRB.10",
+      "frontier_line": 177653
+    },
+    {
+      "source": "LAB.063.042.0:FFT0",
+      "destination": "M10K.069.042:ADDRA.6",
+      "frontier_line": 177681
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.12",
+      "destination": "MLAB.072.045.0:E0",
+      "frontier_line": 177699
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.3",
+      "destination": "LAB.062.042.1:E1",
+      "frontier_line": 177868
+    },
+    {
+      "source": "LAB.063.042.6:FFB1",
+      "destination": "M10K.069.043:ADDRB.9",
+      "frontier_line": 177967
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.6",
+      "destination": "LAB.067.041.1:E0",
+      "frontier_line": 178123
+    },
+    {
+      "source": "LAB.063.045.6:FFT0",
+      "destination": "M10K.058.042:DATABIN.1",
+      "frontier_line": 178363
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.076.042:ADDRA.4",
+      "frontier_line": 178611
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.9",
+      "destination": "LAB.071.039.5:C",
+      "frontier_line": 178739
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.8",
+      "destination": "LAB.067.041.5:F1",
+      "frontier_line": 179052
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.19",
+      "destination": "MLAB.059.042.3:A",
+      "frontier_line": 179087
+    },
+    {
+      "source": "LAB.063.042.6:FFB1",
+      "destination": "M10K.076.042:ADDRB.9",
+      "frontier_line": 179556
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.2",
+      "destination": "LAB.073.043.5:C",
+      "frontier_line": 179673
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.8",
+      "destination": "LAB.068.038.6:C",
+      "frontier_line": 179905
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.18",
+      "destination": "LAB.077.042.7:D",
+      "frontier_line": 180061
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.9",
+      "destination": "LAB.068.038.2:D",
+      "frontier_line": 180291
+    },
+    {
+      "source": "LAB.063.042.3:FFT0",
+      "destination": "M10K.076.043:ADDRA.7",
+      "frontier_line": 180354
+    },
+    {
+      "source": "LAB.063.042.5:FFB0",
+      "destination": "M10K.069.042:ADDRB.7",
+      "frontier_line": 180711
+    },
+    {
+      "source": "LAB.062.047.8:FFT0",
+      "destination": "M10K.069.044:DATAAIN.12",
+      "frontier_line": 180828
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.0",
+      "destination": "LAB.068.044.6:E0",
+      "frontier_line": 181544
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.13",
+      "destination": "LAB.068.041.0:D",
+      "frontier_line": 181844
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.17",
+      "destination": "LAB.073.043.2:A",
+      "frontier_line": 181879
+    },
+    {
+      "source": "LAB.063.042.7:FFB0",
+      "destination": "M10K.076.043:ADDRB.11",
+      "frontier_line": 182080
+    },
+    {
+      "source": "LAB.067.043.8:FFT1",
+      "destination": "M10K.076.043:DATAAIN.6",
+      "frontier_line": 182126
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.3",
+      "destination": "LAB.070.044.6:E0",
+      "frontier_line": 183475
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.18",
+      "destination": "LAB.061.043.4:F1",
+      "frontier_line": 183632
+    },
+    {
+      "source": "MLAB.065.045.9:FFT1",
+      "destination": "M10K.069.044:DATAAIN.10",
+      "frontier_line": 184268
+    },
+    {
+      "source": "LAB.063.042.6:FFB1",
+      "destination": "M10K.058.042:ADDRB.9",
+      "frontier_line": 184593
+    },
+    {
+      "source": "LAB.063.045.3:FFB0",
+      "destination": "M10K.069.043:DATAAIN.18",
+      "frontier_line": 185301
+    },
+    {
+      "source": "MLAB.065.048.7:FFT0",
+      "destination": "M10K.058.042:DATAAIN.17",
+      "frontier_line": 185309
+    },
+    {
+      "source": "LAB.056.045.6:FFB0",
+      "destination": "M10K.058.042:DATABIN.18",
+      "frontier_line": 185356
+    },
+    {
+      "source": "MLAB.072.043.7:FFT1",
+      "destination": "M10K.069.044:DATABIN.3",
+      "frontier_line": 185552
+    },
+    {
+      "source": "LAB.063.042.5:FFB0",
+      "destination": "M10K.076.043:ADDRB.7",
+      "frontier_line": 185577
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.7",
+      "destination": "LAB.067.041.1:E1",
+      "frontier_line": 185632
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.8",
+      "destination": "LAB.075.043.0:C",
+      "frontier_line": 185848
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.4",
+      "destination": "LAB.068.038.5:E0",
+      "frontier_line": 185908
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.0",
+      "destination": "LAB.061.043.7:A",
+      "frontier_line": 186207
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.0",
+      "destination": "LAB.061.043.4:E0",
+      "frontier_line": 186208
+    },
+    {
+      "source": "LAB.066.045.5:FFB0",
+      "destination": "M10K.069.045:DATAAIN.17",
+      "frontier_line": 186806
+    },
+    {
+      "source": "LAB.068.045.0:FFT1",
+      "destination": "M10K.076.042:DATAAIN.6",
+      "frontier_line": 187069
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.5",
+      "destination": "LAB.070.043.8:E0",
+      "frontier_line": 187545
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.12",
+      "destination": "LAB.068.045.6:E0",
+      "frontier_line": 188101
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.5",
+      "destination": "LAB.068.043.3:D",
+      "frontier_line": 188197
+    },
+    {
+      "source": "LAB.063.042.0:FFT0",
+      "destination": "M10K.076.042:ADDRA.6",
+      "frontier_line": 188359
+    },
+    {
+      "source": "LAB.063.042.7:FFB0",
+      "destination": "M10K.069.045:ADDRB.11",
+      "frontier_line": 188466
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.16",
+      "destination": "LAB.074.044.2:E0",
+      "frontier_line": 188565
+    },
+    {
+      "source": "LAB.063.043.2:FFB0",
+      "destination": "M10K.076.042:ADDRA.10",
+      "frontier_line": 188596
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.19",
+      "destination": "LAB.070.044.3:F1",
+      "frontier_line": 188784
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.069.045:ADDRA.4",
+      "frontier_line": 188843
+    },
+    {
+      "source": "LAB.063.044.9:FFB0",
+      "destination": "M10K.069.044:DATAAIN.4",
+      "frontier_line": 189165
+    },
+    {
+      "source": "MLAB.065.045.1:FFT0",
+      "destination": "M10K.058.042:ADDRA.5",
+      "frontier_line": 189672
+    },
+    {
+      "source": "LAB.070.044.7:FFB1",
+      "destination": "M10K.069.045:DATABIN.5",
+      "frontier_line": 190308
+    },
+    {
+      "source": "LAB.073.046.9:FFT1",
+      "destination": "M10K.069.044:DATABIN.12",
+      "frontier_line": 190504
+    },
+    {
+      "source": "LAB.070.045.3:FFT1",
+      "destination": "M10K.069.045:DATABIN.18",
+      "frontier_line": 190922
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.9",
+      "destination": "MLAB.059.041.7:A",
+      "frontier_line": 191214
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.6",
+      "destination": "LAB.070.043.5:B",
+      "frontier_line": 191283
+    },
+    {
+      "source": "LAB.066.043.9:FFT0",
+      "destination": "M10K.076.043:DATAAIN.12",
+      "frontier_line": 191354
+    },
+    {
+      "source": "LAB.067.045.9:FFB0",
+      "destination": "M10K.076.042:DATAAIN.3",
+      "frontier_line": 191361
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.5",
+      "destination": "LAB.068.040.5:D",
+      "frontier_line": 192054
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.3",
+      "destination": "LAB.068.043.6:D",
+      "frontier_line": 192151
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.19",
+      "destination": "LAB.071.044.6:E1",
+      "frontier_line": 192666
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.15",
+      "destination": "LAB.077.042.6:E0",
+      "frontier_line": 192700
+    },
+    {
+      "source": "LAB.068.044.8:FFB1",
+      "destination": "M10K.069.044:DATAAIN.3",
+      "frontier_line": 192793
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.3",
+      "destination": "LAB.063.043.7:A",
+      "frontier_line": 192797
+    },
+    {
+      "source": "MLAB.065.048.4:FFT1",
+      "destination": "M10K.069.045:DATABIN.0",
+      "frontier_line": 192815
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.042:WREN.0",
+      "frontier_line": 192921
+    },
+    {
+      "source": "LAB.073.047.7:FFB1",
+      "destination": "M10K.069.045:DATABIN.16",
+      "frontier_line": 193065
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.6",
+      "destination": "LAB.067.041.6:E1",
+      "frontier_line": 193244
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.16",
+      "destination": "LAB.070.044.5:B",
+      "frontier_line": 193296
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.14",
+      "destination": "MLAB.072.045.2:C",
+      "frontier_line": 193810
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.1",
+      "destination": "LAB.060.042.0:F0",
+      "frontier_line": 193839
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.7",
+      "destination": "LAB.070.044.0:E0",
+      "frontier_line": 193921
+    },
+    {
+      "source": "LAB.073.046.7:FFB1",
+      "destination": "M10K.069.044:DATABIN.16",
+      "frontier_line": 193958
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.16",
+      "destination": "LAB.067.041.5:E1",
+      "frontier_line": 194337
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.9",
+      "destination": "LAB.070.039.5:E0",
+      "frontier_line": 194558
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.0",
+      "destination": "LAB.068.044.1:C",
+      "frontier_line": 194996
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.16",
+      "destination": "LAB.073.044.7:C",
+      "frontier_line": 195012
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.5",
+      "destination": "LAB.068.043.7:D",
+      "frontier_line": 195201
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.4",
+      "destination": "LAB.070.042.5:F0",
+      "frontier_line": 195416
+    },
+    {
+      "source": "LAB.064.045.5:FFT1",
+      "destination": "M10K.076.042:DATAAIN.5",
+      "frontier_line": 195464
+    },
+    {
+      "source": "LAB.067.043.6:FFB1",
+      "destination": "M10K.076.043:DATAAIN.3",
+      "frontier_line": 195897
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.7",
+      "destination": "LAB.071.041.6:E0",
+      "frontier_line": 196030
+    },
+    {
+      "source": "MLAB.072.048.7:FFT0",
+      "destination": "M10K.069.042:DATABIN.2",
+      "frontier_line": 196033
+    },
+    {
+      "source": "LAB.062.043.7:FFB1",
+      "destination": "M10K.076.042:ADDRA.8",
+      "frontier_line": 196202
+    },
+    {
+      "source": "LAB.063.042.6:FFB1",
+      "destination": "M10K.069.045:ADDRB.9",
+      "frontier_line": 196515
+    },
+    {
+      "source": "MLAB.065.048.4:FFB0",
+      "destination": "M10K.058.042:DATAAIN.12",
+      "frontier_line": 196683
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.11",
+      "destination": "LAB.070.043.5:E0",
+      "frontier_line": 196709
+    },
+    {
+      "source": "LAB.063.042.5:FFT0",
+      "destination": "M10K.069.043:ADDRB.6",
+      "frontier_line": 196879
+    },
+    {
+      "source": "LAB.073.045.4:FFB1",
+      "destination": "M10K.069.045:DATABIN.14",
+      "frontier_line": 196918
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.18",
+      "destination": "LAB.071.044.5:E0",
+      "frontier_line": 197023
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.16",
+      "destination": "LAB.068.045.3:E1",
+      "frontier_line": 197125
+    },
+    {
+      "source": "LAB.056.045.4:FFT0",
+      "destination": "M10K.069.042:DATAAIN.16",
+      "frontier_line": 197159
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.19",
+      "destination": "LAB.077.042.8:A",
+      "frontier_line": 197645
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.15",
+      "destination": "LAB.080.042.3:E1",
+      "frontier_line": 197852
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.1",
+      "destination": "LAB.061.043.2:F1",
+      "frontier_line": 198081
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.076.042:ENABLE.0",
+      "frontier_line": 198882
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.3",
+      "destination": "LAB.067.043.7:D",
+      "frontier_line": 199417
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.16",
+      "destination": "LAB.060.040.3:A",
+      "frontier_line": 199816
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.069.042:ADDRB.4",
+      "frontier_line": 199931
+    },
+    {
+      "source": "LAB.063.042.7:FFB0",
+      "destination": "M10K.069.043:ADDRB.11",
+      "frontier_line": 200243
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.15",
+      "destination": "LAB.075.043.6:C",
+      "frontier_line": 200392
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.16",
+      "destination": "LAB.073.044.2:E1",
+      "frontier_line": 200664
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.13",
+      "destination": "LAB.070.041.8:A",
+      "frontier_line": 200674
+    },
+    {
+      "source": "LAB.063.042.5:FFT0",
+      "destination": "M10K.069.042:ADDRB.6",
+      "frontier_line": 200721
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.045:ENABLE.0",
+      "frontier_line": 201291
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.3",
+      "destination": "LAB.070.043.7:C",
+      "frontier_line": 202166
+    },
+    {
+      "source": "MLAB.072.043.6:FFT1",
+      "destination": "M10K.069.044:DATABIN.7",
+      "frontier_line": 202187
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.14",
+      "destination": "LAB.075.043.1:A",
+      "frontier_line": 204575
+    },
+    {
+      "source": "MLAB.072.045.1:FFT1",
+      "destination": "M10K.076.043:DATAAIN.14",
+      "frontier_line": 206116
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.1",
+      "destination": "LAB.068.043.1:A",
+      "frontier_line": 206326
+    },
+    {
+      "source": "LAB.068.045.2:FFT1",
+      "destination": "M10K.069.045:DATAAIN.14",
+      "frontier_line": 207442
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.076.043:ADDRA.4",
+      "frontier_line": 207765
+    },
+    {
+      "source": "LAB.063.042.4:FFT0",
+      "destination": "M10K.069.043:ADDRA.11",
+      "frontier_line": 207813
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.9",
+      "destination": "LAB.068.040.2:B",
+      "frontier_line": 208114
+    },
+    {
+      "source": "LAB.057.044.4:FFT0",
+      "destination": "M10K.069.044:DATABIN.1",
+      "frontier_line": 208808
+    },
+    {
+      "source": "LAB.063.042.6:FFT0",
+      "destination": "M10K.058.042:ADDRB.8",
+      "frontier_line": 210409
+    },
+    {
+      "source": "LAB.068.045.3:FFT1",
+      "destination": "M10K.069.045:DATAAIN.16",
+      "frontier_line": 210414
+    },
+    {
+      "source": "LAB.063.042.6:FFT0",
+      "destination": "M10K.076.043:ADDRB.8",
+      "frontier_line": 210982
+    },
+    {
+      "source": "LAB.062.043.7:FFB1",
+      "destination": "M10K.069.045:ADDRA.8",
+      "frontier_line": 211007
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.6",
+      "destination": "LAB.071.042.2:D",
+      "frontier_line": 211105
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.3",
+      "destination": "LAB.067.043.0:C",
+      "frontier_line": 211689
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.0",
+      "destination": "LAB.057.042.2:D",
+      "frontier_line": 211768
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.10",
+      "destination": "LAB.068.041.2:C",
+      "frontier_line": 212761
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.8",
+      "destination": "LAB.071.042.3:A",
+      "frontier_line": 212911
+    },
+    {
+      "source": "LAB.070.047.9:FFT1",
+      "destination": "M10K.076.043:DATABIN.19",
+      "frontier_line": 213150
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.8",
+      "destination": "LAB.060.040.7:F0",
+      "frontier_line": 213354
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.5",
+      "destination": "LAB.060.041.0:E1",
+      "frontier_line": 213668
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.15",
+      "destination": "LAB.074.042.4:E1",
+      "frontier_line": 213858
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.9",
+      "destination": "LAB.067.041.2:D",
+      "frontier_line": 213950
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.19",
+      "destination": "LAB.057.043.9:E0",
+      "frontier_line": 215026
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.3",
+      "destination": "LAB.068.044.7:A",
+      "frontier_line": 216025
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.11",
+      "destination": "LAB.070.043.0:D",
+      "frontier_line": 216340
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.058.042:ADDRB.4",
+      "frontier_line": 216532
+    },
+    {
+      "source": "LAB.068.046.8:FFT0",
+      "destination": "M10K.076.042:DATAAIN.2",
+      "frontier_line": 217323
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.2",
+      "destination": "LAB.073.043.5:A",
+      "frontier_line": 217413
+    },
+    {
+      "source": "LAB.061.045.3:FFB0",
+      "destination": "M10K.069.043:DATAAIN.16",
+      "frontier_line": 217884
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.2",
+      "destination": "LAB.067.043.7:E0",
+      "frontier_line": 217979
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.1",
+      "destination": "LAB.068.042.1:B",
+      "frontier_line": 218237
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.11",
+      "destination": "LAB.068.041.2:E1",
+      "frontier_line": 218282
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.8",
+      "destination": "LAB.068.039.7:B",
+      "frontier_line": 218358
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.12",
+      "destination": "LAB.070.041.8:E0",
+      "frontier_line": 218760
+    },
+    {
+      "source": "LAB.070.042.4:FFT1",
+      "destination": "M10K.069.042:DATABIN.13",
+      "frontier_line": 218908
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.18",
+      "destination": "LAB.061.043.5:C",
+      "frontier_line": 219004
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.18",
+      "destination": "LAB.070.045.3:C",
+      "frontier_line": 219415
+    },
+    {
+      "source": "MLAB.065.047.9:FFB0",
+      "destination": "M10K.069.043:DATAAIN.5",
+      "frontier_line": 220365
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.13",
+      "destination": "MLAB.072.045.0:D",
+      "frontier_line": 220489
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.4",
+      "destination": "LAB.070.044.6:A",
+      "frontier_line": 220596
+    },
+    {
+      "source": "LAB.063.042.3:FFT1",
+      "destination": "M10K.058.042:ADDRA.7",
+      "frontier_line": 220654
+    },
+    {
+      "source": "LAB.066.043.8:FFB1",
+      "destination": "M10K.076.043:DATAAIN.11",
+      "frontier_line": 220866
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.19",
+      "destination": "MLAB.059.041.5:E1",
+      "frontier_line": 221146
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.9",
+      "destination": "LAB.060.040.9:F0",
+      "frontier_line": 221438
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.9",
+      "destination": "LAB.068.044.0:E1",
+      "frontier_line": 221546
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.18",
+      "destination": "LAB.057.042.5:F0",
+      "frontier_line": 221628
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.2",
+      "destination": "LAB.071.043.6:D",
+      "frontier_line": 222076
+    },
+    {
+      "source": "LAB.067.045.0:FFB0",
+      "destination": "M10K.069.045:DATAAIN.3",
+      "frontier_line": 222089
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.069.042:CLKIN.1",
+      "frontier_line": 222366
+    },
+    {
+      "source": "LAB.073.047.8:FFB1",
+      "destination": "M10K.076.043:DATABIN.15",
+      "frontier_line": 222616
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.058.042:ENABLE.1",
+      "frontier_line": 223644
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.18",
+      "destination": "LAB.060.040.5:F1",
+      "frontier_line": 224117
+    },
+    {
+      "source": "MLAB.065.045.2:FFT0",
+      "destination": "M10K.069.044:DATAAIN.8",
+      "frontier_line": 224228
+    },
+    {
+      "source": "LAB.071.047.1:FFB1",
+      "destination": "M10K.069.044:DATABIN.19",
+      "frontier_line": 225161
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.4",
+      "destination": "LAB.067.043.2:C",
+      "frontier_line": 225392
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.15",
+      "destination": "LAB.070.045.5:D",
+      "frontier_line": 225648
+    },
+    {
+      "source": "LAB.064.045.3:FFB1",
+      "destination": "M10K.069.044:DATAAIN.5",
+      "frontier_line": 226393
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.8",
+      "destination": "LAB.071.042.0:E0",
+      "frontier_line": 226619
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.16",
+      "destination": "LAB.070.045.2:E0",
+      "frontier_line": 227067
+    },
+    {
+      "source": "LAB.063.042.1:FFB0",
+      "destination": "M10K.069.042:ADDRB.5",
+      "frontier_line": 227257
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.14",
+      "destination": "LAB.073.044.6:A",
+      "frontier_line": 227345
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.16",
+      "destination": "LAB.074.044.3:F0",
+      "frontier_line": 228105
+    },
+    {
+      "source": "LAB.064.049.4:FFB1",
+      "destination": "M10K.058.042:DATAAIN.6",
+      "frontier_line": 228223
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.5",
+      "destination": "LAB.071.041.5:E0",
+      "frontier_line": 228299
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.12",
+      "destination": "LAB.070.041.5:C",
+      "frontier_line": 228330
+    },
+    {
+      "source": "MLAB.065.048.5:FFB1",
+      "destination": "M10K.058.042:DATAAIN.14",
+      "frontier_line": 228443
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.18",
+      "destination": "MLAB.059.041.5:C",
+      "frontier_line": 228855
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.6",
+      "destination": "LAB.068.038.1:F0",
+      "frontier_line": 229603
+    },
+    {
+      "source": "LAB.063.043.2:FFB0",
+      "destination": "M10K.069.043:ADDRA.10",
+      "frontier_line": 230046
+    },
+    {
+      "source": "LAB.067.048.1:FFB1",
+      "destination": "M10K.069.045:DATAAIN.13",
+      "frontier_line": 230113
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.2",
+      "destination": "LAB.070.043.6:E1",
+      "frontier_line": 230290
+    },
+    {
+      "source": "MLAB.065.045.1:FFT0",
+      "destination": "M10K.069.042:ADDRA.5",
+      "frontier_line": 230291
+    },
+    {
+      "source": "MLAB.072.043.0:FFB1",
+      "destination": "M10K.069.042:DATABIN.7",
+      "frontier_line": 230638
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.8",
+      "destination": "LAB.070.041.1:E1",
+      "frontier_line": 230762
+    },
+    {
+      "source": "LAB.063.042.5:FFT0",
+      "destination": "M10K.058.042:ADDRB.6",
+      "frontier_line": 231566
+    },
+    {
+      "source": "M10K.058.042:DATAAOUT.14",
+      "destination": "LAB.060.040.2:E0",
+      "frontier_line": 231606
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.17",
+      "destination": "LAB.057.042.7:E1",
+      "frontier_line": 231729
+    },
+    {
+      "source": "LAB.071.047.8:FFT1",
+      "destination": "M10K.069.042:DATABIN.6",
+      "frontier_line": 231960
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.9",
+      "destination": "LAB.068.040.6:E1",
+      "frontier_line": 231967
+    },
+    {
+      "source": "MLAB.065.047.0:FFT0",
+      "destination": "M10K.076.043:DATAAIN.8",
+      "frontier_line": 232324
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.10",
+      "destination": "LAB.067.041.8:E1",
+      "frontier_line": 232470
+    },
+    {
+      "source": "LAB.063.042.3:FFT0",
+      "destination": "M10K.069.044:ADDRA.7",
+      "frontier_line": 232519
+    },
+    {
+      "source": "LAB.063.042.7:FFT0",
+      "destination": "M10K.058.042:ADDRB.10",
+      "frontier_line": 233003
+    },
+    {
+      "source": "M10K.076.042:DATAAOUT.12",
+      "destination": "LAB.070.041.0:F0",
+      "frontier_line": 233435
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.16",
+      "destination": "MLAB.059.042.0:A",
+      "frontier_line": 233552
+    },
+    {
+      "source": "LAB.063.045.5:FFB1",
+      "destination": "M10K.058.042:DATABIN.0",
+      "frontier_line": 233637
+    },
+    {
+      "source": "LAB.064.046.3:FFB0",
+      "destination": "M10K.069.044:DATAAIN.17",
+      "frontier_line": 234040
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.058.042:ADDRA.4",
+      "frontier_line": 234196
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.15",
+      "destination": "MLAB.072.045.6:A",
+      "frontier_line": 234445
+    },
+    {
+      "source": "LAB.064.046.4:FFT1",
+      "destination": "M10K.069.045:DATAAIN.18",
+      "frontier_line": 234682
+    },
+    {
+      "source": "LAB.064.049.5:FFB0",
+      "destination": "M10K.058.042:DATAAIN.8",
+      "frontier_line": 234734
+    },
+    {
+      "source": "MLAB.072.047.4:FFT1",
+      "destination": "M10K.069.042:DATABIN.19",
+      "frontier_line": 235128
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.12",
+      "destination": "LAB.068.041.8:A",
+      "frontier_line": 235540
+    },
+    {
+      "source": "LAB.068.043.8:FFT1",
+      "destination": "M10K.069.042:DATAAIN.4",
+      "frontier_line": 235711
+    },
+    {
+      "source": "LAB.068.043.6:FFT1",
+      "destination": "M10K.069.042:DATAAIN.0",
+      "frontier_line": 235775
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.16",
+      "destination": "LAB.073.043.2:C",
+      "frontier_line": 236835
+    },
+    {
+      "source": "LAB.067.045.4:FFB1",
+      "destination": "M10K.076.043:DATAAIN.13",
+      "frontier_line": 236932
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.18",
+      "destination": "LAB.073.043.3:C",
+      "frontier_line": 237333
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.11",
+      "destination": "LAB.068.038.3:F1",
+      "frontier_line": 237461
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.5",
+      "destination": "LAB.071.043.8:C",
+      "frontier_line": 237508
+    },
+    {
+      "source": "MLAB.065.046.3:FFT1",
+      "destination": "M10K.069.042:DATAAIN.15",
+      "frontier_line": 238564
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.14",
+      "destination": "LAB.057.042.6:E0",
+      "frontier_line": 238752
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.11",
+      "destination": "LAB.068.038.7:E1",
+      "frontier_line": 239041
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.8",
+      "destination": "LAB.068.040.6:C",
+      "frontier_line": 239521
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.4",
+      "destination": "LAB.070.039.5:E1",
+      "frontier_line": 239531
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.1",
+      "destination": "LAB.056.042.6:E0",
+      "frontier_line": 239663
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.15",
+      "destination": "LAB.068.044.8:B",
+      "frontier_line": 240183
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.4",
+      "destination": "LAB.062.042.2:B",
+      "frontier_line": 241343
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.17",
+      "destination": "LAB.077.042.7:E0",
+      "frontier_line": 241562
+    },
+    {
+      "source": "LAB.056.045.3:FFB0",
+      "destination": "M10K.069.043:DATABIN.1",
+      "frontier_line": 242264
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.19",
+      "destination": "LAB.060.040.0:B",
+      "frontier_line": 242349
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.15",
+      "destination": "LAB.073.044.2:C",
+      "frontier_line": 242686
+    },
+    {
+      "source": "MLAB.072.045.3:FFT1",
+      "destination": "M10K.076.043:DATAAIN.18",
+      "frontier_line": 242932
+    },
+    {
+      "source": "LAB.066.044.1:FFB1",
+      "destination": "M10K.069.043:DATAAIN.1",
+      "frontier_line": 243010
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.12",
+      "destination": "MLAB.059.042.8:F1",
+      "frontier_line": 243043
+    },
+    {
+      "source": "MLAB.047.042.8:FFT0",
+      "destination": "M10K.069.044:ENABLE.0",
+      "frontier_line": 244644
+    },
+    {
+      "source": "LAB.071.045.2:FFB1",
+      "destination": "M10K.069.045:DATABIN.13",
+      "frontier_line": 244827
+    },
+    {
+      "source": "LAB.067.043.7:FFB1",
+      "destination": "M10K.076.043:DATAAIN.5",
+      "frontier_line": 245224
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.17",
+      "destination": "LAB.075.043.7:C",
+      "frontier_line": 245257
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.18",
+      "destination": "LAB.075.043.3:A",
+      "frontier_line": 245678
+    },
+    {
+      "source": "LAB.063.048.9:FFB1",
+      "destination": "M10K.069.045:DATAAIN.0",
+      "frontier_line": 246165
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.11",
+      "destination": "LAB.070.044.0:D",
+      "frontier_line": 246289
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.17",
+      "destination": "LAB.063.043.5:E0",
+      "frontier_line": 246711
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.6",
+      "destination": "LAB.060.042.3:E0",
+      "frontier_line": 246787
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.11",
+      "destination": "LAB.079.042.0:E0",
+      "frontier_line": 246848
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.9",
+      "destination": "LAB.068.038.6:E1",
+      "frontier_line": 246857
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.19",
+      "destination": "LAB.057.042.7:F1",
+      "frontier_line": 247502
+    },
+    {
+      "source": "LAB.063.042.1:FFB0",
+      "destination": "M10K.069.044:ADDRB.5",
+      "frontier_line": 247551
+    },
+    {
+      "source": "M10K.069.044:DATABOUT.8",
+      "destination": "LAB.068.041.6:E0",
+      "frontier_line": 247830
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.13",
+      "destination": "LAB.068.045.2:C",
+      "frontier_line": 247849
+    },
+    {
+      "source": "LAB.062.047.7:FFT0",
+      "destination": "M10K.069.043:DATAAIN.17",
+      "frontier_line": 248174
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.5",
+      "destination": "LAB.075.043.5:F1",
+      "frontier_line": 248202
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.4",
+      "destination": "LAB.070.043.1:E1",
+      "frontier_line": 248908
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.0",
+      "destination": "LAB.057.043.5:F0",
+      "frontier_line": 249173
+    },
+    {
+      "source": "LAB.068.044.5:FFT1",
+      "destination": "M10K.076.042:DATAAIN.4",
+      "frontier_line": 249366
+    },
+    {
+      "source": "LAB.070.042.7:FFB0",
+      "destination": "M10K.069.042:DATAAIN.8",
+      "frontier_line": 249507
+    },
+    {
+      "source": "LAB.064.049.6:FFT0",
+      "destination": "M10K.058.042:DATAAIN.9",
+      "frontier_line": 249859
+    },
+    {
+      "source": "LAB.071.047.4:FFT1",
+      "destination": "M10K.076.043:DATABIN.17",
+      "frontier_line": 250042
+    },
+    {
+      "source": "M10K.069.042:DATABOUT.11",
+      "destination": "LAB.070.039.7:C",
+      "frontier_line": 250486
+    },
+    {
+      "source": "MLAB.059.042.9:FFB1",
+      "destination": "M10K.069.042:ADDRA.4",
+      "frontier_line": 250603
+    },
+    {
+      "source": "LAB.070.042.0:FFB1",
+      "destination": "M10K.069.042:DATABIN.14",
+      "frontier_line": 250627
+    },
+    {
+      "source": "M10K.069.045:DATABOUT.5",
+      "destination": "LAB.070.044.2:C",
+      "frontier_line": 250802
+    },
+    {
+      "source": "M10K.069.043:DATABOUT.10",
+      "destination": "LAB.070.043.0:C",
+      "frontier_line": 250848
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.6",
+      "destination": "MLAB.072.045.5:C",
+      "frontier_line": 250891
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.15",
+      "destination": "LAB.073.043.8:A",
+      "frontier_line": 251138
+    },
+    {
+      "source": "M10K.058.042:DATABOUT.2",
+      "destination": "LAB.062.042.1:E0",
+      "frontier_line": 251290
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.14",
+      "destination": "LAB.073.042.3:F0",
+      "frontier_line": 251375
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.12",
+      "destination": "LAB.071.039.3:A",
+      "frontier_line": 251987
+    },
+    {
+      "source": "LAB.067.043.8:FFB1",
+      "destination": "M10K.076.043:DATAAIN.7",
+      "frontier_line": 252188
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.11",
+      "destination": "LAB.067.041.3:D",
+      "frontier_line": 252295
+    },
+    {
+      "source": "LAB.063.044.6:FFT1",
+      "destination": "M10K.069.044:DATAAIN.1",
+      "frontier_line": 252346
+    },
+    {
+      "source": "MLAB.072.048.5:FFB0",
+      "destination": "M10K.069.042:DATAAIN.19",
+      "frontier_line": 252581
+    },
+    {
+      "source": "M10K.069.045:DATAAOUT.5",
+      "destination": "LAB.067.043.8:B",
+      "frontier_line": 253138
+    },
+    {
+      "source": "M10K.076.043:DATABOUT.11",
+      "destination": "LAB.071.039.3:C",
+      "frontier_line": 253353
+    },
+    {
+      "source": "M10K.069.043:DATAAOUT.6",
+      "destination": "LAB.073.043.0:C",
+      "frontier_line": 253392
+    },
+    {
+      "source": "LAB.068.047.4:FFT1",
+      "destination": "M10K.069.045:DATABIN.8",
+      "frontier_line": 254227
+    },
+    {
+      "source": "M10K.069.042:DATAAOUT.4",
+      "destination": "LAB.068.042.3:E0",
+      "frontier_line": 254292
+    },
+    {
+      "source": "CMUXVG.042.081.0:CLKOUT",
+      "destination": "M10K.076.043:CLKIN.0",
+      "frontier_line": 255055
+    },
+    {
+      "source": "M10K.076.043:DATAAOUT.7",
+      "destination": "LAB.067.043.3:A",
+      "frontier_line": 255791
+    },
+    {
+      "source": "M10K.069.044:DATAAOUT.8",
+      "destination": "LAB.067.041.7:D",
+      "frontier_line": 255992
+    }
+  ],
+  "register_mapping": {
+    "FFT0": "TPKREG1",
+    "FFT1": "TPKREG0",
+    "FFB0": "BPKREG1",
+    "FFB1": "BPKREG0"
+  },
+  "normal_data_selector": "tpkreg1",
+  "normal_data_path": "combinational_ALM_output",
+  "output_path": "REG",
+  "sync_clear_disabled": true,
+  "sync_load_enabled": false,
+  "controls_complete": false,
+  "video_role": "unknown",
+  "integration_allowed": false,
+  "unresolved": [
+    "complete combinational ALM output function and input polarities",
+    "asynchronous clear input value when not externally routed",
+    "physical clock frequency and active edge qualification",
+    "initial state and video relevance"
+  ],
+  "csv_fields_checked": 27,
+  "input_sha256": {
+    "reference/mlab-mux.txt": "672fde7b839beeaf114f0e934f646bfa856f970f68d2ca542891806d1bb6a4bb",
+    "reference/models.json": "f8ac6e0b2a015a5e32430b1e0470325c390c278c06aee284bd81d5925869c1c5",
+    "results/pro/summary.json": "94440d7b1384166cadec4f9be18a1330dbe64f571242bb2b5089310a8060e975",
+    "results/pro/cram_frames.bin": "7e30da6a3d44e8ffa8e312e6307bb84c32977afe0a8b491d9d474471df259ec6",
+    "results/ir/pro.sqlite": "8c2902dec94a4081b90eb2bc6f3fc51f73d6897e402455859e06aad45bd265ef",
+    "results/routing/pro.bt": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+    "results/pro/logic_settings.csv": "5f5c52a21418892cb1e5c1604974265f8dfeeccc1cd357c13f211303efaad07d",
+    "reference/polarity/nextpnr_lab.cc": "0082b0b2636d9cec1dfaa9c938c28271f67bf8ffbb00e8bd98a8b1f42a9659a0",
+    "reference/polarity/nextpnr_bitstream.cc": "c42868a5137fa6d494b133befb8cc0156c64b32548549712859655268869660d"
+  },
+  "additional_reference": {
+    "path": "reference/cv-bmux.cc",
+    "commit": "de01f8ed2fc654c8035c9c36c4672fe071ed0045",
+    "sha256": "bec524ab5d31853464c57996b740bd619b6edfb0169ff107842b8dba00aea3a9"
+  },
+  "qualification": "configuration decoded within pinned Mistral/nextpnr sources; not a recovered video algorithm or hardware proof"
+}

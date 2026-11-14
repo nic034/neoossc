@@ -1,0 +1,3 @@
+Output: REG selector: tpkreg1 normal input: combinational_ALM_output
+Clock: CLK0 enable0: 0 clock0 inversion: 0
+Fields: 61 CSV: 27 integration: False

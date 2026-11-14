@@ -17,3 +17,7 @@ Cette règle prime sur les anciennes notes présentant 1.12 comme une simple ré
 ## Périmètre fonctionnel
 
 Neo Geo RGBS → traitement RGB → HDMI sur OSSC 1.8 : scanlines, masques CRT, cadrage 320/304, couleur/gamma par petites tables et faisceau horizontal léger. Courbure, halo étendu, rémanence et rendu 4K60 sont hors du premier lot. Distinguer les effets originaux NeoOSSC des algorithmes effectivement reconstitués du Videoref.
+
+## Gestion des commits
+
+Nicolas effectue lui-même les commits. Préparer les modifications et les tests localement ; ne créer aucun commit ni effectuer de push sans nouvelle instruction explicite de sa part.

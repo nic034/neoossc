@@ -1,0 +1,4 @@
+PASS controller bug bench: 6150 divider cases, 1024 column configurations
+REPRODUCED before: division by zero
+REPRODUCED before: out of bounds
+REPRODUCED before: left shift

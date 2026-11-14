@@ -1,0 +1,13 @@
+Physical configuration bits checked: 139
+Explicit BT fields checked: 12
+test_all_physical_bits (__main__.ControlTests.test_all_physical_bits) ... ok
+test_boolean_defaults_do_not_invert (__main__.ControlTests.test_boolean_defaults_do_not_invert) ... ok
+test_explicit_bt_fields (__main__.ControlTests.test_explicit_bt_fields) ... ok
+test_memory_fanout_and_clock_routes (__main__.ControlTests.test_memory_fanout_and_clock_routes) ... ok
+test_mirrored_pkreg (__main__.ControlTests.test_mirrored_pkreg) ... ok
+test_reproduction (__main__.ControlTests.test_reproduction) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 4.218s
+
+OK

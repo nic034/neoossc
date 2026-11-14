@@ -1,0 +1,85 @@
+{
+  "node": "MLAB.047.042.8:FFT0",
+  "scope": "normalized-mask combinational diagram hypothesis before register/arithmetic",
+  "input_sha256": {
+    "reference/lab-cell.svg": "df7fd32f7af6eb69380bdd8f63a03999aac9726fd2a3c06f3fd078415b889f37",
+    "reference/lab-modes.svg": "3c96b2dc2a72a0de555c9ff48511e8a1b62d984b097d6dfdc021407af128f986",
+    "reference/lab-doc.txt": "5f6cee7e30dcd63dc22d4eb9a0f86c07a3467a86e06852a7a1a1646145ab57cd",
+    "reference/polarity/nextpnr_lab.cc": "0082b0b2636d9cec1dfaa9c938c28271f67bf8ffbb00e8bd98a8b1f42a9659a0",
+    "reference/polarity/nextpnr_bitstream.cc": "c42868a5137fa6d494b133befb8cc0156c64b32548549712859655268869660d",
+    "results/routes_polarity/pro_paths.csv": "22a08a37c83a6116bd4ee3abc295b78726a81e10fced6a3c7622b7142d7d2a59"
+  },
+  "a04_sha256": "59c3c27d12ab127c2e5111c0253f5d5727617f540bd53ae78214bd14ef27e757",
+  "a05_sha256": "58537ba7992bcdd40174ccd09ce87d848c25601dfb39f8955d0ad7e640666bdb",
+  "normalized_mask": "ffffffffffeeffef",
+  "top_mode": "D_E",
+  "bottom_mode": "C_E",
+  "top_formula_under_model": "A OR B OR D OR E0 OR ((NOT C) AND (NOT F0))",
+  "table_with_unrouted_pins_unknown": [
+    {
+      "C": 0,
+      "F0": 0,
+      "other_pins": "unknown",
+      "top_output": 1
+    },
+    {
+      "C": 0,
+      "F0": 1,
+      "other_pins": "unknown",
+      "top_output": null
+    },
+    {
+      "C": 1,
+      "F0": 0,
+      "other_pins": "unknown",
+      "top_output": null
+    },
+    {
+      "C": 1,
+      "F0": 1,
+      "other_pins": "unknown",
+      "top_output": null
+    }
+  ],
+  "input_routes": [
+    {
+      "source": "LAB.040.032.2:FFT1",
+      "resolved_source": "LAB.040.032.2:FFT1",
+      "destination": "MLAB.047.042.8:F0",
+      "frontier_line": "92014",
+      "node_count": "8",
+      "fixed_parity": "0",
+      "programmable_nodes": "0",
+      "unknown_nodes": "0",
+      "status": "fixed_known_within_model",
+      "csv_line": 92015
+    },
+    {
+      "source": "LAB.043.031.9:FFT1",
+      "resolved_source": "LAB.043.031.9:FFT1",
+      "destination": "MLAB.047.042.8:C",
+      "frontier_line": "223454",
+      "node_count": "10",
+      "fixed_parity": "0",
+      "programmable_nodes": "0",
+      "unknown_nodes": "0",
+      "status": "fixed_known_within_model",
+      "csv_line": 223455
+    }
+  ],
+  "register_input_hypotheses": {
+    "nextpnr": "ALM_comb_output",
+    "schematic": "EF_input"
+  },
+  "register_input_resolved": false,
+  "mode_composition_implemented": true,
+  "electrical_polarity_resolved": false,
+  "video_role": "unknown",
+  "integration_allowed": false,
+  "unresolved": [
+    "schematic PKREG0-at-FFT0 conflicts with nextpnr mirrored PKREG1-at-FFT0",
+    "unrouted input levels and physical input/output polarities",
+    "asynchronous clear and initial state",
+    "identified RGB/CRT application boundary"
+  ]
+}

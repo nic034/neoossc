@@ -1,0 +1,3 @@
+PASS 1.12 bypass: 126848 cycles compared with original RTL
+PASS 1.12 color/FIR: 131072 pixels; 3584 row/crop starts
+SCOPE: RGB external, linebuffer zero stub, modeled LPM; no boot, ADC or flash qualification

@@ -1,0 +1,10 @@
+Raw route/configuration records checked: 5240
+test_control_raw_fields (__main__.AuditTests.test_control_raw_fields) ... ok
+test_invalid_group_rejected (__main__.AuditTests.test_invalid_group_rejected) ... ok
+test_qualification_and_new_findings (__main__.AuditTests.test_qualification_and_new_findings) ... ok
+test_raw_routing_and_configuration_provenance (__main__.AuditTests.test_raw_routing_and_configuration_provenance) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 7.058s
+
+OK

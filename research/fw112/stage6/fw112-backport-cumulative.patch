@@ -1,0 +1,330 @@
+diff --git a/ossc.qsf b/ossc.qsf
+--- a/ossc.qsf
++++ b/ossc.qsf
+@@ -255,4 +255,5 @@
+ 
+ 
+ 
+-set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
+\ No newline at end of file
++set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
++set_global_assignment -name VERILOG_FILE rtl/neogeo_pixel.v
+diff --git a/rtl/scanconverter.v b/rtl/scanconverter.v
+--- a/rtl/scanconverter.v
++++ b/rtl/scanconverter.v
+@@ -186,7 +186,7 @@
+ reg [3:0] sl_str;
+ reg [7:0] sl_str_thold, Y_sl_str, R_sl_str, G_sl_str, B_sl_str;
+ wire [7:0] R_sl_mult, G_sl_mult, B_sl_mult;
+-wire bfi_frame;
++reg bfi_frame;
+ 
+ reg [8:0] Y_rb_tmp;
+ reg [9:0] Y;
+@@ -198,6 +198,19 @@
+ 
+ wire [7:0] R_vg, G_vg, B_vg;
+ wire [7:0] R_linebuf, G_linebuf, B_linebuf;
++
++// Experimental Neo Geo RGB block; 1.12 reserves bits 26..31.
++// Control remains zero with unmodified 1.12 software. No profile ABI change.
++wire [7:0] R_ng, G_ng, B_ng;
++neogeo_pixel neogeo_pixel_u (
++    .clk(PCLK_OUT_i), .reset_n(reset_n),
++    .visible_i(DE_pp[PP_SRCSEL_START] & ~mask_enable_pp[PP_SRCSEL_START]),
++    .config_i(misc_config[31:26]),
++    .R_i(ext_sync_mode ? ext_R_i : R_linebuf),
++    .G_i(ext_sync_mode ? ext_G_i : G_linebuf),
++    .B_i(ext_sync_mode ? ext_B_i : B_linebuf),
++    .R_o(R_ng), .G_o(G_ng), .B_o(B_ng)
++);
+ 
+ // Pipeline registers
+ reg [7:0] R_pp[PP_SRCSEL_END:PP_PL_END] /* synthesis ramstyle = "logic" */;
+@@ -553,9 +566,9 @@
+     end
+ 
+     /* ---------- Source selection (1 cycle) ---------- */
+-    R_pp[PP_SRCSEL_END] <= ext_sync_mode ? ext_R_i : R_linebuf;
+-    G_pp[PP_SRCSEL_END] <= ext_sync_mode ? ext_G_i : G_linebuf;
+-    B_pp[PP_SRCSEL_END] <= ext_sync_mode ? ext_B_i : B_linebuf;
++    R_pp[PP_SRCSEL_END] <= R_ng;
++    G_pp[PP_SRCSEL_END] <= G_ng;
++    B_pp[PP_SRCSEL_END] <= B_ng;
+ 
+     /* ---------- Calculate Y from RGB for hybrid scanlines (2 cycles) ---------- */
+     Y_rb_tmp <=  {1'b0, R_pp[PP_Y_CALC_START]} + {1'b0, B_pp[PP_Y_CALC_START]};
+diff --git a/rtl/neogeo_pixel.v b/rtl/neogeo_pixel.v
+new file mode 100644
+--- /dev/null
++++ b/rtl/neogeo_pixel.v
+@@ -0,0 +1,126 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++// Authored OSSC artistic processing; no recovered VIDEOREF algorithm.
++// Combinational RGB path: no added raster latency. History is local to visible rows.
++module neogeo_pixel (
++ input clk, reset_n, visible_i,
++ input [5:0] config_i,
++ input [7:0] R_i,G_i,B_i,
++ output [7:0] R_o,G_o,B_o
++);
++function [7:0] level_map;
++ input [7:0] v; input [1:0] mode;
++ reg [12:0] tmp;
++ begin
++  tmp=0;
++  case(mode)
++   1: level_map=v+((8'd255-v)>>5);
++   2: begin
++    tmp=(v>8'd8) ? ({5'b0,v}-13'd8)*13'd17 : 13'd0;
++    level_map=(tmp>=4080) ? 8'd255 : tmp[11:4];
++   end
++   3: begin tmp={5'b0,v}*13'd15+13'd8;level_map=tmp[11:4];end
++   default: level_map=v;
++  endcase
++ end
++endfunction
++function [7:0] knot;
++ input [1:0] mode; input [4:0] index;
++ begin
++  case({mode,index})
++   7'd32: knot=8'd0;
++   7'd33: knot=8'd24;
++   7'd34: knot=8'd44;
++   7'd35: knot=8'd62;
++   7'd36: knot=8'd79;
++   7'd37: knot=8'd95;
++   7'd38: knot=8'd111;
++   7'd39: knot=8'd127;
++   7'd40: knot=8'd142;
++   7'd41: knot=8'd157;
++   7'd42: knot=8'd172;
++   7'd43: knot=8'd186;
++   7'd44: knot=8'd200;
++   7'd45: knot=8'd214;
++   7'd46: knot=8'd228;
++   7'd47: knot=8'd242;
++   7'd48: knot=8'd255;
++   7'd64: knot=8'd0;
++   7'd65: knot=8'd11;
++   7'd66: knot=8'd23;
++   7'd67: knot=8'd37;
++   7'd68: knot=8'd52;
++   7'd69: knot=8'd67;
++   7'd70: knot=8'd83;
++   7'd71: knot=8'd99;
++   7'd72: knot=8'd115;
++   7'd73: knot=8'd132;
++   7'd74: knot=8'd149;
++   7'd75: knot=8'd166;
++   7'd76: knot=8'd184;
++   7'd77: knot=8'd202;
++   7'd78: knot=8'd220;
++   7'd79: knot=8'd238;
++   7'd80: knot=8'd255;
++   7'd96: knot=8'd0;
++   7'd97: knot=8'd6;
++   7'd98: knot=8'd15;
++   7'd99: knot=8'd27;
++   7'd100: knot=8'd39;
++   7'd101: knot=8'd53;
++   7'd102: knot=8'd68;
++   7'd103: knot=8'd84;
++   7'd104: knot=8'd101;
++   7'd105: knot=8'd118;
++   7'd106: knot=8'd136;
++   7'd107: knot=8'd155;
++   7'd108: knot=8'd174;
++   7'd109: knot=8'd194;
++   7'd110: knot=8'd214;
++   7'd111: knot=8'd235;
++   7'd112: knot=8'd255;
++   default: knot=8'd255;
++  endcase
++ end
++endfunction
++function [7:0] gamma_map;
++ input [7:0] v; input [1:0] mode;
++ reg [7:0] a,b;reg [8:0] rise;reg [12:0] sum;
++ begin
++  a=knot(mode,{1'b0,v[7:4]});b=knot(mode,{1'b0,v[7:4]}+5'd1);
++  // Knots are nondecreasing: a*16 + (b-a)*fraction uses one product.
++  rise={1'b0,b}-{1'b0,a};
++  sum=({5'b0,a}<<4)+(rise*{5'b0,v[3:0]})+13'd8;
++  gamma_map=(mode==0 || v==255) ? v : sum[11:4];
++ end
++endfunction
++function [7:0] soften;
++ input [7:0] v,p,q;input [1:0] mode,count;
++ reg [9:0] sum;
++ begin
++  sum=0;
++  if(count==0 || mode==0)soften=v;
++  else if(mode==1)begin sum=3*{2'b0,v}+{2'b0,p}+10'd2;soften=sum[9:2];end
++  else if(mode==2 || count==1)begin sum={2'b0,v}+{2'b0,p}+10'd1;soften=sum[8:1];end
++  else begin sum={2'b0,v}+2*{2'b0,p}+{2'b0,q}+10'd2;soften=sum[9:2];end
++ end
++endfunction
++wire [7:0] r=gamma_map(level_map(R_i,config_i[3:2]),config_i[1:0]);
++wire [7:0] g=gamma_map(level_map(G_i,config_i[3:2]),config_i[1:0]);
++wire [7:0] b=gamma_map(level_map(B_i,config_i[3:2]),config_i[1:0]);
++reg [7:0] rp,gp,bp,rq,gq,bq;
++reg [1:0] count;
++reg [5:0] config_prev;
++wire [1:0] history=(!reset_n || !visible_i || config_prev!=config_i) ? 2'd0 : count;
++assign R_o=soften(r,rp,rq,config_i[5:4],history);
++assign G_o=soften(g,gp,gq,config_i[5:4],history);
++assign B_o=soften(b,bp,bq,config_i[5:4],history);
++always @(posedge clk)begin
++ config_prev<=config_i;
++ if(!reset_n || !visible_i)begin
++  count<=0;rp<=0;gp<=0;bp<=0;rq<=0;gq<=0;bq<=0;
++ end else begin
++  count<=(history<2) ? history+2'd1 : 2'd2;
++  rp<=r;gp<=g;bp<=b;rq<=rp;gq<=gp;bq<=bp;
++ end
++end
++endmodule
+diff --git a/software/sys_controller/ossc/av_controller.c b/software/sys_controller/ossc/av_controller.c
+--- a/software/sys_controller/ossc/av_controller.c
++++ b/software/sys_controller/ossc/av_controller.c
+@@ -33,6 +33,7 @@
+ #include "sdcard.h"
+ #include "menu.h"
+ #include "avconfig.h"
++#include "neogeo112.h"
+ #include "firmware.h"
+ #include "userdata.h"
+ #include "it6613.h"
+@@ -51,6 +52,9 @@
+ #define HSYNC_WIDTH_TOLERANCE 8
+ 
+ alt_u32 sys_ctrl;
++
++ng112_settings_t ng112_settings = {0, 0, 0};
++static uint8_t ng112_applied_request;
+ 
+ // Current mode
+ avmode_t cm;
+@@ -349,7 +353,10 @@
+     pcnt_field = (unsigned long)sc->fe_status2.pcnt_field;
+     hsync_width = (unsigned long)sc->fe_status2.hsync_width;
+ 
+-    clkcnt = pcnt_field/(totlines>>!progressive);
++    /* NG112_DIV_BEGIN */
++    alt_u32 line_divisor = totlines >> !progressive;
++    clkcnt = line_divisor ? pcnt_field / line_divisor : 0;
++    /* NG112_DIV_END */
+     valid_mode = (pcnt_field > 0) && check_linecnt(progressive, totlines);
+ 
+     // Check sync activity
+@@ -384,6 +391,11 @@
+ 
+     if (memcmp(&tc.sl_mode, &cm.cc.sl_mode, offsetof(avconfig_t, sync_vth) - offsetof(avconfig_t, sl_mode)))
+         status = (status < SC_CONFIG_CHANGE) ? SC_CONFIG_CHANGE : status;
++
++    /* NG112_POLL_BEGIN */
++    if (ng112_pack(&ng112_settings) != ng112_applied_request)
++        status = (status < SC_CONFIG_CHANGE) ? SC_CONFIG_CHANGE : status;
++    /* NG112_POLL_END */
+ 
+     if (tc.sync_vth != cm.cc.sync_vth)
+         tvp_set_sog_thold(tc.sync_vth);
+@@ -498,6 +510,13 @@
+     misc_config.reverse_lpf = avconfig->reverse_lpf;
+     misc_config.shmask_mode = avconfig->shmask_mode;
+     misc_config.lumacode_mode = avconfig->lumacode_mode;
++    /* NG112_APPLY_BEGIN */
++    misc_config.data = ng112_register(misc_config.data, &ng112_settings,
++        cm.sync_active, cm.progressive,
++        cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs,
++        avconfig->lumacode_mode);
++    ng112_applied_request = ng112_pack(&ng112_settings);
++    /* NG112_APPLY_END */
+     /*misc_config.lm_deint_mode = 0;
+     misc_config.nir_even_offset = 0;
+     misc_config.ypbpr_cs = (avconfig->ypbpr_cs == 0) ? ((vm_in->type & VIDEO_HDTV) ? 1 : 0) : avconfig->ypbpr_cs-1;
+@@ -528,16 +547,18 @@
+     }
+     for (i=0; i<10; i++) {
+         if (avconfig->sl_type == 3) {
++            if (i >= sizeof(avconfig->sl_cust_c_str)/sizeof(avconfig->sl_cust_c_str[0]))
++                continue;
+             if (i<8)
+-                sl_config2.sl_c_str_arr_l |= ((avconfig->sl_cust_c_str[i]-1)&0xf)<<(4*i);
++                sl_config2.sl_c_str_arr_l |= ((uint32_t)((avconfig->sl_cust_c_str[i]-1)&0xf))<<(4*i);
+             else
+-                sl_config3.sl_c_str_arr_h |= ((avconfig->sl_cust_c_str[i]-1)&0xf)<<(4*(i-8));
++                sl_config3.sl_c_str_arr_h |= ((uint32_t)((avconfig->sl_cust_c_str[i]-1)&0xf))<<(4*(i-8));
+             sl_config3.sl_c_overlay |= (avconfig->sl_cust_c_str[i]!=0)<<i;
+         } else {
+             if (i<8)
+-                sl_config2.sl_c_str_arr_l |= avconfig->sl_str<<(4*i);
++                sl_config2.sl_c_str_arr_l |= ((uint32_t)avconfig->sl_str)<<(4*i);
+             else
+-                sl_config3.sl_c_str_arr_h |= avconfig->sl_str<<(4*(i-8));
++                sl_config3.sl_c_str_arr_h |= ((uint32_t)avconfig->sl_str)<<(4*(i-8));
+ 
+             if ((i==9) && ((avconfig->sl_type == 1) || (avconfig->sl_type == 2)))
+                 sl_config3.sl_c_overlay = (1<<((sl_config3.sl_iv_x+1)/2))-1;
+diff --git a/software/sys_controller/ossc/menu.c b/software/sys_controller/ossc/menu.c
+--- a/software/sys_controller/ossc/menu.c
++++ b/software/sys_controller/ossc/menu.c
+@@ -25,6 +25,7 @@
+ #include "controls.h"
+ #include "lcd.h"
+ #include "tvp7002.h"
++#include "neogeo112.h"
+ 
+ #define OPT_NOWRAP  0
+ #define OPT_WRAP    1
+@@ -262,7 +263,24 @@
+ }))
+ 
+ 
++/* NG112_MENU_BEGIN */
++static const char *ng112_gamma_desc[] = {"Off", "Lift 0.85", "Darken 1.15", "Darken 1.35"};
++static const char *ng112_levels_desc[] = {"Full range", "Lift shadows", "Contrast", "Dim 15/16"};
++static const char *ng112_soft_desc[] = {"Off", "Light", "Medium", "Soft"};
++static int ng112_reset(void) {
++    ng112_settings.gamma = ng112_settings.levels = ng112_settings.softening = 0;
++    return 0;
++}
++MENU(menu_ng112, P99_PROTECT({ \
++    { "Gamma curve", OPT_AVCONFIG_SELECTION, { .sel = { &ng112_settings.gamma, OPT_WRAP, SETTING_ITEM(ng112_gamma_desc) } } },
++    { "Digital levels", OPT_AVCONFIG_SELECTION, { .sel = { &ng112_settings.levels, OPT_WRAP, SETTING_ITEM(ng112_levels_desc) } } },
++    { "H softening", OPT_AVCONFIG_SELECTION, { .sel = { &ng112_settings.softening, OPT_WRAP, SETTING_ITEM(ng112_soft_desc) } } },
++    { "<Reset effects>", OPT_FUNC_CALL, { .fun = { ng112_reset, NULL } } },
++}))
++/* NG112_MENU_END */
++
+ MENU(menu_main, P99_PROTECT({ \
++    { "Neo Geo (RAM) >", OPT_SUBMENU, { .sub = { &menu_ng112, NULL, NULL } } },
+     { LNG("Video in proc  >","ﾀｲｵｳｴｲｿﾞｳ     >"),  OPT_SUBMENU,            { .sub = { &menu_vinputproc, NULL, NULL } } },
+     { LNG("Sampling opt.  >","ｻﾝﾌﾟﾘﾝｸﾞｵﾌﾟｼｮﾝ>"),  OPT_SUBMENU,            { .sub = { &menu_sampling, NULL, NULL } } },
+     { LNG("Sync opt.      >","ﾄﾞｳｷｵﾌﾟｼｮﾝ    >"),  OPT_SUBMENU,            { .sub = { &menu_sync, NULL, NULL } } },
+diff --git a/software/sys_controller/ossc/neogeo112.h b/software/sys_controller/ossc/neogeo112.h
+new file mode 100644
+--- /dev/null
++++ b/software/sys_controller/ossc/neogeo112.h
+@@ -0,0 +1,20 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#ifndef NEOGEO112_H
++#define NEOGEO112_H
++#include <stdint.h>
++/* Session-only controls: never part of avconfig_t or serialized profiles. */
++typedef struct { uint8_t gamma, levels, softening; } ng112_settings_t;
++extern ng112_settings_t ng112_settings;
++static inline uint8_t ng112_pack(const ng112_settings_t *s)
++{
++    if (!s || s->gamma>3 || s->levels>3 || s->softening>3) return 0;
++    return (uint8_t)(s->gamma | (s->levels<<2) | (s->softening<<4));
++}
++static inline uint32_t ng112_register(uint32_t legacy, const ng112_settings_t *s,
++                                     unsigned sync, unsigned progressive,
++                                     unsigned rgbs, unsigned lumacode)
++{
++    uint32_t cfg=(sync && progressive && rgbs && !lumacode) ? ng112_pack(s) : 0;
++    return (legacy & UINT32_C(0x03ffffff)) | (cfg<<26);
++}
++#endif

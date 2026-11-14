@@ -1,0 +1,3 @@
+PASS FW112 host: 20480 controller states, actual menu/reset/poll snippets; invalid settings bypass
+PASS FW112 host: 20480 controller states, actual menu/reset/poll snippets; invalid settings bypass
+SCOPE: actual added menu tables/controller statements compiled with host type stubs; full menu navigation, target link and hardware not run
