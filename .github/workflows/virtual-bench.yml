@@ -1,0 +1,30 @@
+name: NeoOSSC virtual host model
+on:
+  push:
+    paths:
+      - 'tools/neoossc_virtual_bench.pyw'
+      - 'research/videoref/a06/**'
+      - '.github/workflows/virtual-bench.yml'
+  pull_request:
+    paths:
+      - 'tools/neoossc_virtual_bench.pyw'
+      - 'research/videoref/a06/**'
+      - '.github/workflows/virtual-bench.yml'
+permissions:
+  contents: read
+jobs:
+  model-selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python source check
+        run: |
+          python -m py_compile tools/neoossc_virtual_bench.pyw
+          python -m py_compile research/videoref/a06/alm_lut_model.py research/videoref/a06/analyze_a06.py research/videoref/a06/test_a06.py
+      - name: Python host-model self-test
+        run: python tools/neoossc_virtual_bench.pyw --selftest
+      - name: Compile standalone A06 C model
+        run: gcc -std=c11 -O2 -Wall -Wextra -Werror -fsyntax-only research/videoref/a06/alm_lut_model.c
