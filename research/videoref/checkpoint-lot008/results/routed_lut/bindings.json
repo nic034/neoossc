@@ -1,0 +1,98 @@
+[
+  {
+    "variant": "ce",
+    "block": "LAB.002.002",
+    "alm": 4,
+    "mask": "f5f4",
+    "inputs": [
+      {
+        "argument": "a",
+        "source": "LAB.001.004.1:FFB1",
+        "destination": "LAB.002.002.4:A",
+        "parity": 0,
+        "route_csv_line": 109003,
+        "route_status": "fixed_known_within_model"
+      },
+      {
+        "argument": "b",
+        "source": "LAB.002.002.7:FFB1L",
+        "destination": "LAB.002.002.4:B",
+        "parity": 0,
+        "route_csv_line": 54897,
+        "route_status": "fixed_known_within_model"
+      },
+      {
+        "argument": "c",
+        "source": "LAB.001.004.9:FFT0",
+        "destination": "LAB.002.002.4:C",
+        "parity": 0,
+        "route_csv_line": 82345,
+        "route_status": "fixed_known_within_model"
+      },
+      {
+        "argument": "ta",
+        "source": "LAB.002.002.4:FFB0",
+        "destination": "LAB.002.002.4:D",
+        "parity": 0,
+        "route_csv_line": 56756,
+        "route_status": "fixed_known_within_model"
+      }
+    ],
+    "route_file": "results/routes_polarity/ce_paths.csv",
+    "route_sha256": "a8334a5453928044b412b33434585e7d80fbc8ac9de9b56766cce59aac369082",
+    "fragment_file": "results/functional/fragments.json",
+    "fragment_sha256": "7fa70b528d670a027700397411b41ceda7ed4e40b05c4aa68e4c85ab05407f74",
+    "mapping_valid": false,
+    "output": "internal LUT4 A output before output mux",
+    "hardware_verified": false,
+    "qualification": "routing parities known only within Mistral; LUT mapping remains unknown; source FF outputs are external inputs"
+  },
+  {
+    "variant": "pro",
+    "block": "LAB.001.039",
+    "alm": 5,
+    "mask": "ff6a",
+    "inputs": [
+      {
+        "argument": "a",
+        "source": "MLAB.003.035.6:FFB1",
+        "destination": "LAB.001.039.5:A",
+        "parity": 0,
+        "route_csv_line": 56256,
+        "route_status": "fixed_known_within_model"
+      },
+      {
+        "argument": "b",
+        "source": "LAB.001.035.6:FFB0",
+        "destination": "LAB.001.039.5:B",
+        "parity": 0,
+        "route_csv_line": 179120,
+        "route_status": "fixed_known_within_model"
+      },
+      {
+        "argument": "c",
+        "source": "LAB.001.035.7:FFT0",
+        "destination": "LAB.001.039.5:C",
+        "parity": 0,
+        "route_csv_line": 12970,
+        "route_status": "fixed_known_within_model"
+      },
+      {
+        "argument": "ta",
+        "source": "LAB.001.038.8:FFT1",
+        "destination": "LAB.001.039.5:E0",
+        "parity": 0,
+        "route_csv_line": 42113,
+        "route_status": "fixed_known_within_model"
+      }
+    ],
+    "route_file": "results/routes_polarity/pro_paths.csv",
+    "route_sha256": "22a08a37c83a6116bd4ee3abc295b78726a81e10fced6a3c7622b7142d7d2a59",
+    "fragment_file": "results/functional/fragments.json",
+    "fragment_sha256": "7fa70b528d670a027700397411b41ceda7ed4e40b05c4aa68e4c85ab05407f74",
+    "mapping_valid": false,
+    "output": "internal LUT4 A output before output mux",
+    "hardware_verified": false,
+    "qualification": "routing parities known only within Mistral; LUT mapping remains unknown; source FF outputs are external inputs"
+  }
+]
