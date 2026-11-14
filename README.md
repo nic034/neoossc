@@ -7,6 +7,15 @@ Basé sur [Open Source Scan Converter](https://github.com/marqs85/ossc), branche
 La documentation de construction amont est conservée dans
 [README_OSSC_UPSTREAM.md](README_OSSC_UPSTREAM.md).
 
+## Règle prioritaire : mise à niveau depuis le firmware 1.12
+
+Le matériel de Nicolas est un **OSSC classique 1.8 livré en firmware 1.12**.
+Toute livraison doit être qualifiée depuis cette configuration, avec une
+procédure de récupération documentée sans imposer de JTAG. La base actuelle
+1.22 reste expérimentale : sa compatibilité de migration n'est pas démontrée.
+Voir [la règle du projet](AGENTS.md) et [les critères de compatibilité](docs/OSSC18_FW112_COMPATIBILITY.md).
+**Ne pas flasher une image NeoOSSC avant cette qualification.**
+
 ## État actuel — lot 006 de validation, sources ng03
 
 Accueil organisé par fonction, cadrage 320/304, trois masques CRT légers,
