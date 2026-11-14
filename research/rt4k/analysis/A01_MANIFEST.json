@@ -1,0 +1,16 @@
+{
+  "analysis": "A01",
+  "base_commit": "e1d2815434a487550ea6366075f4d49eb01db5f1",
+  "firmware_modified": false,
+  "scope": "added and modified analysis/report files; this manifest excluded",
+  "files": {
+    "PORTAGE_RT4K.md": "6c0a598bb614e993070ae9031e23cb46ce4c87d8748a315fc687fa92327c0a2d",
+    "README.md": "a044e315d3b017d47c14563b61b9b675a84cf5cc8348101c3b71488f79375591",
+    "research/rt4k/analysis/ANALYSE_AVANT_PORTAGE.md": "62d95970c56a12d30f6d39807b3abdf99524fe3ef68cda7bd9320abf4609e527",
+    "research/rt4k/analysis/reconstruction_audit.json": "76de19d49a10edad5ee4274ffa6ef9e06b8d24ac4b509cf6cd186813494e13c6",
+    "research/rt4k/test_analysis.py": "31777fdf7f2727598f1c92e22b95671e10907fbe8b505ef02b515b0621c14914",
+    "tools/analyze_rt4k_reconstruction.py": "28e93b47bdf84864522343a8360cf7fd829562708c3f4db3cd5c3e41e9239100",
+    "validation/preport_analysis_tests.log": "8ffd2ac67ba76ce9cfbf4c2427041276e70c18c4cff1bbd6a12792bf73051a36",
+    "validation/reconstruction_analysis.log": "40d7a1ee5e39ad4a1751a826443f42e3cd3921d44a7ade0b4ffa6351a812e8f6"
+  }
+}

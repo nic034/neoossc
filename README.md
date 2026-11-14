@@ -31,6 +31,11 @@ scanconverter (4 352 plateaux et 9 938 pixels actifs vérifiés), corrige une
 déclaration RTL et transcrit deux tables LUT RetroTINK en C/SystemVerilog de
 recherche. Leur rôle vidéo reste inconnu : elles ne sont pas intégrées au FPGA.
 
+L’[analyse préalable A01](research/rt4k/analysis/ANALYSE_AVANT_PORTAGE.md)
+recoupe maintenant les modes, sélecteurs et voisins des fragments : retour
+de registre côté CE, mode additionneur côté Pro. Leur fonction vidéo et leur
+équivalence en sortie restent à établir avant intégration.
+
 ## Récupération
 
 Les dépendances FPGA sont des sous-modules figés. Pour les récupérer aussi

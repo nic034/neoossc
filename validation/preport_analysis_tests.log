@@ -1,0 +1,9 @@
+test_anf_reconstructs_truth_tables (__main__.AnalysisTests.test_anf_reconstructs_truth_tables) ... ok
+test_input_dependence_and_signs (__main__.AnalysisTests.test_input_dependence_and_signs) ... ok
+test_original_c_lsb_normalization (__main__.AnalysisTests.test_original_c_lsb_normalization) ... ok
+test_saved_evidence_does_not_promote_fragments_to_video (__main__.AnalysisTests.test_saved_evidence_does_not_promote_fragments_to_video) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.052s
+
+OK

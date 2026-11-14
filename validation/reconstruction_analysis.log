@@ -1,0 +1,95 @@
+{
+  "raw_field_crosschecks": 810,
+  "explicit_bt_crosschecks": 331,
+  "fragments": [
+    {
+      "cell": "LAB.002.002.4",
+      "arithmetic": "LUT",
+      "feedback": [
+        {
+          "source": "LAB.002.002.4:FFB0",
+          "destination": "LAB.002.002.4:D",
+          "original_source": "LAB.002.002.4:FFB0",
+          "line": 56755,
+          "source_selector": "REG",
+          "physical_state_model_verified": false
+        }
+      ],
+      "neighbors": 14,
+      "boolean": {
+        "ones": 11,
+        "zeros": 5,
+        "support": [
+          "a",
+          "b",
+          "c",
+          "ta"
+        ],
+        "monotonicity": {
+          "a": "decreasing",
+          "b": "increasing",
+          "c": "increasing",
+          "ta": "increasing"
+        },
+        "influence_pairs_out_of_8": {
+          "a": 3,
+          "b": 1,
+          "c": 5,
+          "ta": 1
+        },
+        "anf_terms": [
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "algebraic_degree": 4
+      }
+    },
+    {
+      "cell": "LAB.001.039.5",
+      "arithmetic": "ADDER",
+      "feedback": [],
+      "neighbors": 16,
+      "boolean": {
+        "ones": 12,
+        "zeros": 4,
+        "support": [
+          "a",
+          "b",
+          "c",
+          "ta"
+        ],
+        "monotonicity": {
+          "a": "nonmonotone",
+          "b": "nonmonotone",
+          "c": "nonmonotone",
+          "ta": "increasing"
+        },
+        "influence_pairs_out_of_8": {
+          "a": 4,
+          "b": 2,
+          "c": 2,
+          "ta": 4
+        },
+        "anf_terms": [
+          1,
+          6,
+          8,
+          9,
+          14
+        ],
+        "algebraic_degree": 3
+      }
+    }
+  ]
+}
