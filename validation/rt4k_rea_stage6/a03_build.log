@@ -1,0 +1,2 @@
+ce 18 blocks; B width {'40': 18} B output {'REG': 18} write inputs 0 clock inputs 18
+pro 24 blocks; B width {'40': 24} B output {'REG': 24} write inputs 6 clock inputs 24

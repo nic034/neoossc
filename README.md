@@ -16,6 +16,20 @@ procédure de récupération documentée sans imposer de JTAG. La base actuelle
 Voir [la règle du projet](AGENTS.md) et [les critères de compatibilité](docs/OSSC18_FW112_COMPATIBILITY.md).
 **Ne pas flasher une image NeoOSSC avant cette qualification.**
 
+## Stage 6 / RT4K A06 — import et banc OSSC virtuel
+
+Le [stage 6 RT4K A06](docs/STAGE6_RT4K_A06_IMPORT.md) reprend les preuves
+A03–A06 (modèles et tests Python/C), le patch cumulatif pour la source
+**officielle 1.12**, et les journaux de validation. Ce patch **ne doit pas être
+appliqué** directement à la racine 1.22 du dépôt. Le firmware n'est pas
+qualifié pour le flashage. L'archive exacte du stage est conservée dans
+[`research/fw112/stage6`](research/fw112/stage6/).
+
+Un [banc graphique OSSC virtuel](docs/OSSC_VIRTUAL_BENCH.md) est également
+préparé, avec un [prototype Python autonome](tools/neoossc_virtual_bench.pyw)
+(façade 16×2, scénario RGBS, rendu RGB/CRT et diagnostics). C'est un **modèle
+fonctionnel hôte**, pas encore l'exécution du firmware RISC-V ni du FPGA réel.
+
 ## État actuel — lot 006 de validation, sources ng03
 
 Accueil organisé par fonction, cadrage 320/304, trois masques CRT légers,

@@ -1,0 +1,37 @@
+{
+  "scope": "Yosys proc/opt/techmap/opt generic cells, no ABC or device fit",
+  "quartus_timing_measured": false,
+  "variants": {
+    "before": {
+      "sha256": "b35f861ca7d8fccdd4990c43fcaa674a57764439eb9737e31958be61052e6830",
+      "cells": 3876,
+      "cell_types": {
+        "$_AND_": 1755,
+        "$_DFF_P_": 6,
+        "$_MUX_": 186,
+        "$_NOT_": 90,
+        "$_OR_": 534,
+        "$_SDFF_PP0_": 50,
+        "$_XOR_": 1243,
+        "$meminit": 6,
+        "$memrd_v2": 6
+      }
+    },
+    "after": {
+      "sha256": "f22666a969faf747fcfdbd21ad87447bc8f93bb914067eacc849443f487a16a3",
+      "cells": 3342,
+      "cell_types": {
+        "$_AND_": 1446,
+        "$_DFF_P_": 6,
+        "$_MUX_": 186,
+        "$_NOT_": 120,
+        "$_OR_": 489,
+        "$_SDFF_PP0_": 50,
+        "$_XOR_": 1033,
+        "$meminit": 6,
+        "$memrd_v2": 6
+      }
+    }
+  },
+  "generic_cell_change_percent": -13.777
+}

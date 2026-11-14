@@ -1,0 +1,49 @@
+{
+  "scope": "software model/reconstruction evidence only",
+  "stages": [
+    {
+      "name": "a03_build",
+      "exit_code": 0,
+      "seconds": 5.876
+    },
+    {
+      "name": "a03_tests",
+      "exit_code": 0,
+      "seconds": 7.167
+    },
+    {
+      "name": "a04_build",
+      "exit_code": 0,
+      "seconds": 3.841
+    },
+    {
+      "name": "a04_tests",
+      "exit_code": 0,
+      "seconds": 4.319
+    },
+    {
+      "name": "a05_build",
+      "exit_code": 0,
+      "seconds": 0.047
+    },
+    {
+      "name": "a05_tests",
+      "exit_code": 0,
+      "seconds": 0.305
+    },
+    {
+      "name": "a06_build",
+      "exit_code": 0,
+      "seconds": 0.619
+    },
+    {
+      "name": "a06_tests",
+      "exit_code": 0,
+      "seconds": 0.571
+    }
+  ],
+  "firmware_modified": false,
+  "hardware_tested": false,
+  "flash_release_allowed": false,
+  "all_stages_passed": true
+}

@@ -1,0 +1,11 @@
+test_all_modes_and_feedback_inputs (__main__.AlmTests.test_all_modes_and_feedback_inputs) ... ok
+test_invalid_inputs (__main__.AlmTests.test_invalid_inputs) ... ok
+test_real_mode_conditional_formula (__main__.AlmTests.test_real_mode_conditional_formula) ... ok
+test_register_reference_disagreement_remains (__main__.AlmTests.test_register_reference_disagreement_remains) ... ok
+test_simple_modes_against_original_pin_indexing (__main__.AlmTests.test_simple_modes_against_original_pin_indexing) ... ok
+test_unknown_pins_are_not_tied_to_zero (__main__.AlmTests.test_unknown_pins_are_not_tied_to_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.456s
+
+OK

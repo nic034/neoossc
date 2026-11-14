@@ -1,0 +1,119 @@
+{
+  "official_source_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+  "main_overlay_base": "ebf034bc958d18b7acd3d34a0e6493151b934fc5",
+  "changed_fw112_paths": [
+    "ossc.qsf",
+    "rtl/scanconverter.v",
+    "rtl/neogeo_pixel.v",
+    "software/sys_controller/ossc/av_controller.c",
+    "software/sys_controller/ossc/menu.c",
+    "software/sys_controller/ossc/neogeo112.h"
+  ],
+  "baseline_sha256": {
+    "ossc.qsf": "dca195e4dd3b0fd2fa6d91815bedd0aef8fd6ff2caac301d5f780be2485dadf6",
+    "rtl/scanconverter.v": "1f28e470f44325e1f8a20fa4564ed5d544c7de7a2953e80a56d98a506aaf2980",
+    "software/sys_controller/ossc/av_controller.c": "87dda621575a4b36a411d512683f18031d95969aa6cece323d40f09357778e22",
+    "software/sys_controller/ossc/menu.c": "cfdf7f5507516015866efdee595774bf8d337c5ee1313a28c4935b10db5e751b"
+  },
+  "candidate_sha256": {
+    "ossc.qsf": "224c7eb05e4fd1279d78887e9f047bab0514683d2f8433db4bf7e185f7780e8c",
+    "rtl/scanconverter.v": "345cd95cf41f629ffd795280e7e258a26429d039c62c85158e59515b6404f222",
+    "rtl/neogeo_pixel.v": "f22666a969faf747fcfdbd21ad87447bc8f93bb914067eacc849443f487a16a3",
+    "software/sys_controller/ossc/av_controller.c": "2660244a9456e783eec6614fd96636d6bbecb4454104b875e110a1466d8b4b33",
+    "software/sys_controller/ossc/menu.c": "6fda07ae2bce3401de806b947d869ae41b79c544b3aa956af8a62d5038a0db69",
+    "software/sys_controller/ossc/neogeo112.h": "865cceeca349b7305aa74373352dde320cc3497cb13943a7fdb718fd65759f12"
+  },
+  "bugs_fixed": [
+    "zero line divisor",
+    "custom columns past six entries",
+    "signed shift overflow"
+  ],
+  "synthesis_measurement": {
+    "scope": "Yosys proc/opt/techmap/opt generic cells, no ABC or device fit",
+    "quartus_timing_measured": false,
+    "variants": {
+      "before": {
+        "sha256": "b35f861ca7d8fccdd4990c43fcaa674a57764439eb9737e31958be61052e6830",
+        "cells": 3876,
+        "cell_types": {
+          "$_AND_": 1755,
+          "$_DFF_P_": 6,
+          "$_MUX_": 186,
+          "$_NOT_": 90,
+          "$_OR_": 534,
+          "$_SDFF_PP0_": 50,
+          "$_XOR_": 1243,
+          "$meminit": 6,
+          "$memrd_v2": 6
+        }
+      },
+      "after": {
+        "sha256": "f22666a969faf747fcfdbd21ad87447bc8f93bb914067eacc849443f487a16a3",
+        "cells": 3342,
+        "cell_types": {
+          "$_AND_": 1446,
+          "$_DFF_P_": 6,
+          "$_MUX_": 186,
+          "$_NOT_": 120,
+          "$_OR_": 489,
+          "$_SDFF_PP0_": 50,
+          "$_XOR_": 1033,
+          "$meminit": 6,
+          "$memrd_v2": 6
+        }
+      }
+    },
+    "generic_cell_change_percent": -13.777
+  },
+  "tests": {
+    "controller_states_per_build": 20480,
+    "divider_cases": 6150,
+    "column_cases": 1024,
+    "pixel_samples": 70401,
+    "bypass_cycles": 126848,
+    "color_fir_pixels": 131072,
+    "rt4k_a03_tests": 4,
+    "rt4k_raw_evidence_records": 5240
+  },
+  "rt4k_video_function_identified": false,
+  "rt4k_algorithm_integrated": false,
+  "settings_persisted": false,
+  "flash_release_allowed": false,
+  "committed": false,
+  "pushed": false,
+  "stage": 6,
+  "firmware_same_as_stage3": true,
+  "rt4k_a04": {
+    "fields": 61,
+    "cram_bits": 139,
+    "csv_fields_checked": 27,
+    "explicit_bt_fields_checked": 12,
+    "write_memories": 7,
+    "clock_input_routes": 14,
+    "tests_passed": 6,
+    "integration_allowed": false
+  },
+  "rt4k_a05": {
+    "codec_ported_languages": [
+      "Python",
+      "C"
+    ],
+    "oracle": "original nextpnr permutation C++ compiled from pinned checkpoint",
+    "random_masks": 4096,
+    "basis_bits": 64,
+    "tests_passed": 4,
+    "real_lut5_mode_supported": false,
+    "integration_allowed": false
+  },
+  "rt4k_a06": {
+    "new_tests_passed": 6,
+    "binary_model_evaluations": 65536,
+    "simple_mode_oracle_cases": 16384,
+    "unknown_state_cases": 512,
+    "integrated_bench_stages_passed": 8,
+    "integrated_bench_tests_passed": 20,
+    "register_reference_conflict_unresolved": true,
+    "hardware_verified": false,
+    "integration_allowed": false
+  }
+}

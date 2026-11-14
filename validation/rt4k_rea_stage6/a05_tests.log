@@ -1,0 +1,9 @@
+test_bijective_basis_against_original_cpp (__main__.CodecTests.test_bijective_basis_against_original_cpp) ... ok
+test_invalid_inputs (__main__.CodecTests.test_invalid_inputs) ... ok
+test_random_roundtrip_and_c_equivalence (__main__.CodecTests.test_random_roundtrip_and_c_equivalence) ... ok
+test_real_control_cell_mode_remains_blocked (__main__.CodecTests.test_real_control_cell_mode_remains_blocked) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.207s
+
+OK
