@@ -1,0 +1,44 @@
+{
+  "user_hardware": {
+    "board": "OSSC classic 1.8",
+    "installed_firmware": "1.12",
+    "status": "ordered; user declaration"
+  },
+  "official_firmware_url": "http://www.infocult.com/m/ossc/fw/v1-series/ossc_1.12-aud.bin",
+  "file_bytes": 322817,
+  "sha256": "c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481",
+  "source_tag": "v1.12",
+  "source_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+  "upstream_source_sha256": {
+    "software/sys_controller/ossc/firmware.c": "b89318ef3a0063bcf026422fb54b79314473ef6f8ff1d9795ac5bc56b661c962",
+    "software/sys_controller/ossc/firmware.h": "72ded7631b9b4e008560aea9c4ebea8fc3b0ba7db45aaec7b9efc53053fc2bfd",
+    "software/sys_controller/memory/flash.h": "57bb538a0302a5152a5b796c3ff79e325bdfe1dfc5339fbb5d70c76972132b15",
+    "software/sys_controller/memory/sdcard.c": "f6c1ef7a18c963f2b14a94d951af22cdde957a6885072d4b13c8da7791e2f712",
+    "tools/create_fw_img.c": "5c22d8bab78231f864b44b477e50911aaeb20bfa09962eeba9f49e38645090cc"
+  },
+  "inspection": {
+    "source_firmware_declared": "1.12",
+    "image_version": "1.12",
+    "image_suffix": "aud",
+    "update_media": "raw_sd_image_at_block_0",
+    "migration_boot_validated": false,
+    "profile_migration_validated": false,
+    "container_valid": true,
+    "target_slot": "primary",
+    "flash_bytes_assumed": 2097152,
+    "erase_start": 0,
+    "erase_end_exclusive": 327680,
+    "payload_bytes": 322305,
+    "trailing_word_padding_bytes": 3,
+    "programmed_end_exclusive": 322308,
+    "profile_area_start": 1048576,
+    "cpu_relocation_validated": false,
+    "fpga_boot_validated": false,
+    "automatic_rollback_validated": false,
+    "flash_release_allowed": false
+  },
+  "experimental_base_commit": "8dc29d36bab4878a721fb505837e81309a40a1d1",
+  "experimental_base_version": "1.22 development",
+  "upgrade_from_112_qualified": false,
+  "hardware_tested": false
+}

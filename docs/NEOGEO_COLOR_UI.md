@@ -1,5 +1,10 @@
 # Lot 005 — couleur, faisceau horizontal et accueil ng03
 
+> Mise à jour prioritaire : Nicolas a commandé un OSSC 1.8 livré en 1.12.
+> La qualification de migration depuis 1.12 est obligatoire avant livraison ;
+> voir [la règle de compatibilité](OSSC18_FW112_COMPATIBILITY.md). La portée
+> « référence de conteneur » ci-dessous décrit uniquement le lot historique.
+
 ## Référence de firmware demandée
 
 La famille retenue est [OSSC v1-series](http://www.infocult.com/m/ossc/fw/v1-series/).
@@ -136,3 +141,4 @@ trames et de verrouillage. Aucun réglage automatique expérimental de synchro
 n'est activé sur la base de parasites inventés. Les profils verticaux de
 faisceau, l'aperçu du raster complet, le lien CPU, Quartus et la récupération
 sans JTAG restent à terminer. Voir [la qualification OSSC 1.8](OSSC18_VALIDATION.md).
+

@@ -43,6 +43,21 @@ class UpdateTests(unittest.TestCase):
             struct.pack_into('>II',d,18,length,zlib.crc32(payload))
             struct.pack_into('>I',d,508,zlib.crc32(d[:26]))
             with self.assertRaises(ValueError):check.inspect_image(d+payload)
+    def test_source_112_primary_protocol(self):
+        r=check.inspect_image(self.data,source_firmware='1.12')
+        self.assertEqual(r['update_media'],'raw_sd_image_at_block_0')
+        self.assertEqual(r['image_version'],'1.22')
+        self.assertFalse(r['migration_boot_validated'])
+        self.assertFalse(r['profile_migration_validated'])
+        self.assertFalse(r['flash_release_allowed'])
+    def test_source_112_rejects_secondary(self):
+        d=bytearray(self.data);d[:4]=b'OSS2';struct.pack_into('>I',d,508,zlib.crc32(d[:26]))
+        self.assertTrue(check.inspect_image(d)['container_valid'])
+        with self.assertRaisesRegex(ValueError,'1.12 updater'):
+            check.inspect_image(d,source_firmware='1.12')
+    def test_unknown_source_is_not_inferred(self):
+        self.assertIsNone(check.inspect_image(self.data)['source_firmware_declared'])
+        with self.assertRaises(ValueError):check.inspect_image(self.data,source_firmware='1.20')
     def test_real_packer_unaligned_tail(self):
         p=Path(self.tmp.name)
         for remainder in (1,2,3):
@@ -53,3 +68,4 @@ class UpdateTests(unittest.TestCase):
             self.assertLessEqual(result['programmed_end_exclusive'],result['erase_end_exclusive'])
             self.assertFalse(result['flash_release_allowed'])
 if __name__=='__main__':unittest.main(verbosity=2)
+
