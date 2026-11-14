@@ -1,0 +1,4 @@
+PASS rejected softening_disconnected
+FIR pipeline mismatch cfg=16 crop=0 x=1 y=0 n=332 count=1 actual=153,30,25 expected=130,27,24
+PASS rejected history_crosses_borders
+FIR pipeline mismatch cfg=16 crop=0 x=0 y=0 n=331 count=0 actual=28,24,29 expected=6,18,20
