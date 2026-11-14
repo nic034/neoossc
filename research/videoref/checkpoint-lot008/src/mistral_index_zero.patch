@@ -1,0 +1,13 @@
+diff --git a/mistral-cv/main.cc b/mistral-cv/main.cc
+index 1370619..7e9a086 100644
+--- a/mistral-cv/main.cc
++++ b/mistral-cv/main.cc
+@@ -571,7 +571,7 @@ static mistral::CycloneV::rnode_index get_rnode(mistral::CycloneV *model, std::s
+     mistral::CycloneV::pnode_coords p(bt, x, y, pt, bi, pi);
+     
+     auto r = model->pnode_to_rnode(p);
+-    if(!r) {
++    if(r == 0xffffffff) {
+       fprintf(stderr, "%s:%d: pnode %s has no associated rnode\n", file, line, s.c_str());
+       exit(1);
+     }
