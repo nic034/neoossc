@@ -1,0 +1,65 @@
+{
+  "ce": {
+    "m10k_blocks": 393,
+    "ram_words_crosschecked": 100608,
+    "ram_bits_crosschecked": 4024320,
+    "bt_ram_lines_checked": 100608,
+    "global_fields_read": 3930,
+    "explicit_global_fields_crosschecked": 1546,
+    "raw_word_histogram": {
+      "ffffffffff": 100608
+    },
+    "geometry_candidates": 18,
+    "shared_address_group_sizes": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "mlab_cells_scanned": 6780,
+    "mlab_mode_fields_reread": 13560,
+    "mlab_ram_mode_cells": 0,
+    "mlab_rom_mode_cells": 0,
+    "limitations": [
+      "initial configuration only; no runtime RAM capture",
+      "geometry is not a video-function identification",
+      "M10K row order not proven to be logical read-address order",
+      "no MLAB global RAM controls modeled; no distributed ROM search",
+      "unrouted WREN is not proof of no writes"
+    ]
+  },
+  "pro": {
+    "m10k_blocks": 601,
+    "ram_words_crosschecked": 153856,
+    "ram_bits_crosschecked": 6154240,
+    "bt_ram_lines_checked": 153856,
+    "global_fields_read": 6010,
+    "explicit_global_fields_crosschecked": 2305,
+    "raw_word_histogram": {
+      "ffffffffff": 153856
+    },
+    "geometry_candidates": 24,
+    "shared_address_group_sizes": [
+      6,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "mlab_cells_scanned": 13380,
+    "mlab_mode_fields_reread": 26760,
+    "mlab_ram_mode_cells": 0,
+    "mlab_rom_mode_cells": 0,
+    "limitations": [
+      "initial configuration only; no runtime RAM capture",
+      "geometry is not a video-function identification",
+      "M10K row order not proven to be logical read-address order",
+      "no MLAB global RAM controls modeled; no distributed ROM search",
+      "unrouted WREN is not proof of no writes"
+    ]
+  }
+}

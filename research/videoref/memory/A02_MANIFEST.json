@@ -1,0 +1,23 @@
+{
+  "analysis": "A02",
+  "base_commit": "52eff2caa1537682978277b205576c36e6b6e6fb",
+  "scope": "Neo Geo RGBS and the five retained effects; 4K-exclusive and non-RGBS paths excluded",
+  "firmware_modified": false,
+  "files": {
+    ".github/workflows/host-validation.yml": "31cdb78e598e6b1979c5b8ae79f22d034ea97953fdecde9ee7b1200bb506f24e",
+    "README.md": "d4df2bcc930c36169fe3aef6c96e0cc7489f1159e8f8cf78055a4a8349159eff",
+    "docs/NEOGEO_RGBS_SCOPE.json": "2a7bf206963e16e32a8f50f96c4e4f64353c684ada2ea5c2fda3e59312cc9e38",
+    "docs/NEOGEO_VIDEO_SCOPE.md": "c74d9241090ba07934e3743ddaf6528e1071e09a42f58a391d9abbc5e7d0e3ef",
+    "docs/VIDEOREF_MEMORY_AUDIT_A02.md": "48b3ec76f00cb8c01109f62d12a134619785a6c11f947a767de1b1024fd3734f",
+    "research/videoref/memory/candidate_routes.json": "6fe72e2b8ce03e01e1763f27dae80623204261a55dcc85696abe57a00b63929b",
+    "research/videoref/memory/m10k_inventory.csv": "7c8833fd2dc73eca5959232c16bdb5d673d1693d702110030cff03422e75eb02",
+    "research/videoref/memory/shared_address_groups.json": "fd1771a2f475433e12281850ae9a73eaaf1a8e0b4b51a9821212e2646823e8c0",
+    "research/videoref/memory/summary.json": "09da4068916c124bc48735c38317b29f567b7da0cbc7d96eb88847a9f910c260",
+    "research/videoref/reference/MISTRAL_LICENSE": "a4e4cdbf2265d4f48edf3d7837d9531f8e0d4794640705894a55ab0e978e0da5",
+    "research/videoref/reference/cv-bmux.cc": "bec524ab5d31853464c57996b740bd619b6edfb0169ff107842b8dba00aea3a9",
+    "research/videoref/test_memories.py": "020ed168256045abe2d4bf3e65335ad86e9e93d1a0e81dea8ac08b8cc56cb9ca",
+    "tools/analyze_videoref_memories.py": "9e9d0cc8c4f813a2b371a5b06fe052c14c51d78b04d02fa5580906b7ecbd190f",
+    "validation/videoref_memory_analysis.log": "54d4fdcc440a4c3755c3bc70e051ead1c5f862de1afb9af1ac5051c244d7988a",
+    "validation/videoref_memory_tests.log": "8a4456a6b9faaeffb17024a69d00cdf07642c94887683d0fc5c5b7705a842401"
+  }
+}

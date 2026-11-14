@@ -41,6 +41,11 @@ retenus : scanlines, masques CRT, cadrage 320/304, LUT couleur/gamma et faisceau
 léger. L’analyse a aussi corrigé les lectures hors limites des colonnes
 personnalisées ; le banc couvre désormais toute la plage hybride 0–28.
 
+Le périmètre est limité à **Neo Geo RGBS → effets légers → HDMI OSSC**.
+L’[audit mémoire A02](docs/VIDEOREF_MEMORY_AUDIT_A02.md) recoupe 994 blocs M10K
+et isole 42 candidats par géométrie, sans leur attribuer de rôle vidéo. Les
+fonctions exclusivement 4K et les autres chemins d’entrée sont hors périmètre.
+
 ## Récupération
 
 Les dépendances FPGA sont des sous-modules figés. Pour les récupérer aussi
