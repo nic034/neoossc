@@ -48,6 +48,12 @@ fonctions exclusivement 4K et les autres chemins d’entrée sont hors périmèt
 
 ## Récupération
 
+Le [lot 004 — cadrage et masques](docs/NEOGEO_FRAMING_MASKS.md) rétablit le
+cadrage 320/304 dans un menu dédié et ajoute trois masques CRT légers. Deux
+bancs sont disponibles : recherche de bugs (six étapes C/RTL) et aperçu des
+couleurs des masques par le RTL réel. Le suffixe de développement devient
+`ng02`, toujours sans binaire flashable qualifié.
+
 Le [lot 003 de qualification OSSC 1.8](docs/OSSC18_VALIDATION.md) ajoute un
 banc automatique C/RTL, l'acquisition numérique AES NTSC/PAL et un contrôle
 en lecture seule des images de mise à jour. Il documente les obstacles au

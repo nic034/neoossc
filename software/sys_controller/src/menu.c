@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include "menu.h"
 #include "neogeo_menu.h"
+#include "neogeo_video.h"
 #include "av_controller.h"
 #include "firmware.h"
 #include "userdata.h"
@@ -91,7 +92,7 @@ static const char* const rgsb_ypbpr_desc[] = { "RGsB", "YPbPr" };
 static const char* const auto_input_desc[] = { "Off", "Current input", "All inputs" };
 static const char* const mask_color_desc[] = { "Black", "Blue", "Green", "Cyan", "Red", "Magenta", "Yellow", "White" };
 static const char* const av3_alt_rgb_desc[] = { "Off", "AV1", "AV2" };
-static const char* const shmask_mode_desc[] = { "Off", "A-Grille", "TV", "PVM", "PVM-2530", "XC-3315C", "C-1084", "JVC", "VGA", c_shmask.name };
+static const char* const shmask_mode_desc[] = { "Off", "A-Grille", "TV", "PVM", "PVM-2530", "XC-3315C", "C-1084", "JVC", "VGA", c_shmask.name, "NG RGB grille", "NG slot mask", "NG shadow mask" };
 static const char* const lumacode_mode_desc[] = { "Off", "VIC20", "C64", "Spectrum", "Coleco/MSX", "Intellivision", "G7000", "MC6847", "Master System", "NES", "Atari GTIA", "Atari VCS", "Atari 7800" };
 static const char* const lumacode_pal_desc[] = { "PAL", "NTSC", c_lc_palette_set.name };
 static const char* const adc_pll_bw_desc[] = { "High", "Medium", "Low", "Ultra low" };
@@ -284,14 +285,43 @@ MENU(menu_settings, P99_PROTECT({ \
 }))
 
 
+/* Changes the mask of the current optimized mode, not the acquisition timings. */
+static int neogeo_frame(unsigned width)
+{
+    if (!cm.sync_active || !cm.progressive ||
+        (cm.avinput != AV1_RGBs && cm.avinput != AV3_RGBs)) {
+        set_func_ret_msg("RGBS sync needed");
+        return 1;
+    }
+    if (cm.id < 0 || cm.id >= num_video_modes_plm ||
+        neogeo_frame_apply(&video_modes_plm[cm.id], width)) {
+        set_func_ret_msg("Use 320 optim.");
+        return 1;
+    }
+    update_cur_vm = 1;
+    if (vm_edit == cm.id)
+        tc_h_mask = video_modes_plm[cm.id].mask.h;
+    return 0;
+}
+static int neogeo_frame320(void) { return neogeo_frame(320); }
+static int neogeo_frame304(void) { return neogeo_frame(304); }
+
+MENU(menu_neogeo_frame, P99_PROTECT({ \
+    { "<320 full>", OPT_FUNC_CALL, { .fun = { neogeo_frame320, NULL } } },
+    { "<304 center>", OPT_FUNC_CALL, { .fun = { neogeo_frame304, NULL } } },
+    { "Border color", OPT_AVCONFIG_SELECTION, { .sel = { &tc.mask_color, OPT_WRAP, SETTING_ITEM(mask_color_desc) } } },
+    { "Border level", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.mask_br, OPT_NOWRAP, 0, HV_MASK_MAX_BR, value_disp } } },
+}))
+
 MENU(menu_main, P99_PROTECT({ \
+    { "Neo Geo CRT    >",                     OPT_SUBMENU,            { .sub = { &menu_neogeo_crt, NULL, NULL } } },
+    { "Neo Geo frame  >",                     OPT_SUBMENU,            { .sub = { &menu_neogeo_frame, NULL, NULL } } },
     { LNG("Video in opt.  >","ﾀｲｵｳｴｲｿﾞｳ     >"),  OPT_SUBMENU,            { .sub = { &menu_vinput_opt, NULL, NULL } } },
     { LNG("Sync opt.      >","ﾄﾞｳｷｵﾌﾟｼｮﾝ    >"),  OPT_SUBMENU,            { .sub = { &menu_sync, NULL, NULL } } },
     {     "Line mult opt. >",                   OPT_SUBMENU,            { .sub = { &menu_lm, NULL, NULL } } },
     { LNG("Output opt.    >","ｼｭﾂﾘｮｸｵﾌﾟｼｮﾝ  >"),  OPT_SUBMENU,            { .sub = { &menu_output, NULL, NULL } } },
     { LNG("Scanline opt.  >","ｽｷｬﾝﾗｲﾝｵﾌﾟｼｮﾝ >"),  OPT_SUBMENU,            { .sub = { &menu_scanlines, NULL, NULL } } },
     { LNG("Post-proc.     >","ｱﾄｼｮﾘ         >"),  OPT_SUBMENU,            { .sub = { &menu_postproc, NULL, NULL } } },
-    { "Neo Geo CRT    >",                     OPT_SUBMENU,            { .sub = { &menu_neogeo_crt, NULL, NULL } } },
     { LNG("Compatibility  >","ｺﾞｶﾝｾｲ        >"),  OPT_SUBMENU,            { .sub = { &menu_compatibility, NULL, NULL } } },
     AUDIO_MENU
     { LNG("Settings opt   >","ｾｯﾃｲｶﾝﾘ       >"),  OPT_SUBMENU,            { .sub = { &menu_settings, NULL, NULL } } },
@@ -440,6 +470,8 @@ void display_menu(alt_u8 forcedisp)
     case OPT_SELECT:
         switch (item->type) {
             case OPT_SUBMENU:
+                if (navlvl+1 >= sizeof(navi)/sizeof(navi[0]))
+                    break;
                 if (item->sub.arg_f)
                     item->sub.arg_f();
 

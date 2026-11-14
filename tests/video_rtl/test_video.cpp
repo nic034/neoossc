@@ -7,6 +7,9 @@
 #include <stdexcept>
 #include <cstdint>
 #include <algorithm>
+#include <fstream>
+#include <string>
+#include <vector>
 using RGB=std::array<unsigned,3>;
 static uint32_t rng=196007;
 static unsigned next(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return rng;}
@@ -38,6 +41,36 @@ static void config(Vscanconverter& d,unsigned str,unsigned hybr,unsigned method,
  d.misc_config=mask ? 0x8000 : 0;
  d.shmask_data=(flags<<8)|(light<<4)|dark;
 }
+// A settled-pixel preview: real arithmetic, externally supplied spatial words.
+// This does not model the shadow-mask RAM or its raster-address latency.
+static void preview(Vscanconverter& d,const char* source,const char* destination){
+ struct Mask {unsigned w,h;std::vector<unsigned> words;};
+ std::array<Mask,4> masks; masks[0]={1,1,{0}};
+ std::ifstream in(source);if(!in)throw std::runtime_error("mask input missing");
+ for(unsigned id=1;id<4;id++){
+  auto& m=masks[id];in>>m.w>>m.h;
+  if(!in||m.w<1||m.w>16||m.h<1||m.h>16)throw std::runtime_error("invalid mask dimensions");
+  for(unsigned n=0;n<m.w*m.h;n++){unsigned word;in>>word;if(!in||word>0x7ff)throw std::runtime_error("invalid mask word");m.words.push_back(word);}
+ }
+ std::ofstream out(destination,std::ios::binary);if(!out)throw std::runtime_error("preview output unavailable");
+ out<<"P6\n640 384\n255\n";
+ for(unsigned y=0;y<384;y++)for(unsigned x=0;x<640;x++){
+  unsigned id=(y/192)*2+x/320,px=x%320,py=y%192;auto& m=masks[id];
+  unsigned word=m.words[(py%m.h)*m.w+px%m.w];
+  RGB p={px*255/319,px*255/319,px*255/319};
+  if(py>=64&&py<128)p=((px/4+py/4)&1)?RGB{255,255,255}:RGB{0,0,0};
+  if(py>=128){static const RGB bars[]={{255,0,0},{0,255,0},{0,0,255},{255,255,0},{0,255,255},{255,0,255},{255,255,255},{0,0,0}};p=bars[px/40];}
+  config(d,0,0,0,false,id!=0,(word>>8)&7,(word>>4)&15,word&15);input(d,p);
+  for(unsigned n=0;n<20;n++)tick(d);
+  unsigned wait=0;while(!d.DE_o&&wait++<2048)tick(d);
+  if(!d.DE_o)throw std::runtime_error("preview has no active output");
+  RGB pixel=read(d),expected=oracle(p,0,0,0,false,id!=0,(word>>8)&7,(word>>4)&15,word&15);
+  if(pixel!=expected)throw std::runtime_error("preview arithmetic mismatch");
+  for(unsigned c:pixel)out.put(static_cast<char>(c));
+ }
+ if(!out)throw std::runtime_error("preview write failed");
+ std::cout<<"PASS settled-pixel mask preview: 245760 actual RTL pixels checked\n";
+}
 int main(int argc,char** argv){
  Verilated::commandArgs(argc,argv); Vscanconverter d;
  d.ext_sync_mode=1; d.reset_n=1;
@@ -48,6 +81,9 @@ int main(int argc,char** argv){
  d.ext_frame_change_i=1;tick(d);d.ext_frame_change_i=0;
  // Reach a full raster before checking; uninitialized and border cycles excluded.
  for(int n=0;n<2048;n++)tick(d);
+ if(argc==4&&std::string(argv[1])=="--mask-preview"){
+  preview(d,argv[2],argv[3]);return 0;
+ }
  unsigned steady=0,stream=0;
  // Every strength, hybrid setting through the firmware maximum, both scanline methods, all RGB masks.
  for(unsigned str=0;str<16;str++)for(unsigned hybr=0;hybr<=SL_HYBRIDSTR_MAX;hybr++)
