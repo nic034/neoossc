@@ -10,6 +10,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include "../neogeo_pixel/oracle.h"
 using RGB=std::array<unsigned,3>;
 static uint32_t rng=196007;
 static unsigned next(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return rng;}
@@ -115,6 +116,20 @@ int main(int argc,char** argv){
    }
   }
  }
+ unsigned color_stream=0;
+ for(unsigned cfg=0;cfg<16;cfg++){
+  config(d,7,8,0,true,true,4,7,8);d.misc_config|=cfg<<25;
+  std::deque<RGB> queue;
+  for(unsigned n=0;n<2048;n++){
+   RGB p={next()%256,next()%256,next()%256};input(d,p);tick(d);
+   for(auto& c:p)c=color_oracle(c,cfg);
+   queue.push_back(oracle(p,7,8,0,true,true,4,7,8));
+   if(queue.size()>8){auto expected=queue.front();queue.pop_front();
+    if(n>32&&d.DE_o){if(read(d)!=expected)throw std::runtime_error("integrated color/mask/scanline alignment");color_stream++;}
+   }
+  }
+ }
+ std::cout<<"PASS integrated color: "<<color_stream<<" streaming pixels, 16 gamma/level combinations before masks and scanlines\n";
  std::cout<<"PASS production scanconverter: "<<steady<<" steady cases, "<<stream
  <<" streaming pixels; external RGB -> output latency 8 clocks\n";
  std::cout<<"SCOPE: modeled LPM, external source; capture/linebuffer/HDMI/board excluded\n";

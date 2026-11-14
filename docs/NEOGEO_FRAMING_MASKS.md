@@ -91,6 +91,10 @@ Le cadrage et le rendu de l'OSD ne sont pas représentés dans ce PNG.
 
 ## Reste à faire
 
+Mise à jour lot 005 : gamma, niveaux numériques, adoucissement horizontal et
+nouvel accueil sont désormais raccordés ; voir [NEOGEO_COLOR_UI.md](NEOGEO_COLOR_UI.md).
+La liste ci-dessous décrit l'état à la fin du lot 004.
+
 Gamma et niveaux par petites LUT, adoucissement horizontal, profils de
 faisceau vertical, accueil réorganisé et aperçu de raster complet restent à
 implémenter/qualifier. Les observations Wide Tolerance et la condition de

@@ -9,6 +9,7 @@ extern mode_data_t video_modes_plm[];
 extern const int num_video_modes_plm;
 extern const shmask_data_arr* shmask_data_arr_list[];
 extern const menu_t menu_neogeo_frame;
+extern const menu_t menu_main,menu_neogeo_color;
 extern avmode_t cm;
 extern alt_u8 update_cur_vm,vm_edit;
 extern alt_u16 tc_h_mask;
@@ -26,6 +27,14 @@ int main(int argc,char**argv) {
   m=before;assert(neogeo_frame_apply(&m,305)<0);assert(!memcmp(&m,&before,sizeof(m)));applications++;
  }
  assert(neogeo_frame_apply(NULL,304)<0);
+ assert(neogeo_effect_config(NULL,1)==0);
+ for(unsigned seed=0;seed<256;seed++){
+  avconfig_t c={0};c.ng_gamma=seed;c.ng_levels=seed^1;c.ng_soften=seed^2;
+  unsigned expected=(c.ng_gamma<=3?c.ng_gamma:0)|((c.ng_levels<=3?c.ng_levels:0)<<2)|((c.ng_soften<=3?c.ng_soften:0)<<4);
+  assert(neogeo_effect_config(&c,1)==expected);assert(neogeo_effect_config(&c,0)==0);
+  misc_config_reg r={.data=0};r.neogeo_effect=expected;
+  assert(r.data==(expected<<25));
+ }
  for(unsigned group=1;group<=2;group++)for(unsigned mult=2;mult<=6;mult++){
   set_default_vm_table();avconfig_t c={0};c.pm_240p=mult-1;
   c.l2_mode=3;c.l3_mode=4;c.l4_mode=c.l5_mode=c.l6_mode=3;
@@ -70,6 +79,13 @@ int main(int argc,char**argv) {
   }
  }
  for(unsigned i=0;i<menu_neogeo_frame.num_items;i++)assert(strlen(menu_neogeo_frame.items[i].name)<=16);
+ assert(menu_main.num_items==8);assert(menu_neogeo_color.num_items==3);
+ for(unsigned i=0;i<menu_main.num_items;i++)assert(strlen(menu_main.items[i].name)<=16);
+ for(unsigned i=0;i<menu_neogeo_color.num_items;i++){
+  const menuitem_t* item=&menu_neogeo_color.items[i];
+  assert(strlen(item->name)<=16);assert(item->type==OPT_AVCONFIG_SELECTION);
+  assert(item->sel.min==0&&item->sel.max==3);
+ }
  fprintf(stderr,"PASS: %u isolated frame configurations, %u actual mode-engine/UI cases, %u production mask words\n",applications,engine_cases,mask_words);
  if(argc==2){
   FILE* f=fopen(argv[1],"w");assert(f);
@@ -77,6 +93,14 @@ int main(int argc,char**argv) {
    const shmask_data_arr* a=shmask_data_arr_list[id];
    fprintf(f,"%u %u\n",a->iv_x+1,a->iv_y+1);
    for(unsigned y=0;y<=a->iv_y;y++)for(unsigned x=0;x<=a->iv_x;x++)fprintf(f,"%u\n",a->v[y][x]);
+  }
+  assert(fclose(f)==0);
+  char path[4096];assert(snprintf(path,sizeof(path),"%s.ui.tsv",argv[1])>0);
+  f=fopen(path,"w");assert(f);
+  const menu_t* pages[]={&menu_main,&menu_neogeo_color,&menu_neogeo_frame};
+  for(unsigned p=0;p<3;p++)for(unsigned i=0;i<pages[p]->num_items;i++){
+   const menuitem_t* item=&pages[p]->items[i];
+   fprintf(f,"%u\t%s\t%s\n",p,item->name,item->type==OPT_AVCONFIG_SELECTION?item->sel.setting_str[0]:"");
   }
   assert(fclose(f)==0);
  }

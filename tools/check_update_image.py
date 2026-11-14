@@ -18,7 +18,7 @@ def inspect_image(data,flash_bytes=2097152):
     hdrlen,length,crc=struct.unpack_from('>III',data,14)
     if not 26<=hdrlen<=508:raise ValueError('invalid header length')
     if zlib.crc32(data[:hdrlen])!=struct.unpack_from('>I',data,508)[0]:raise ValueError('header CRC mismatch')
-    if length==0 or length>=16*SECTOR or length%4:raise ValueError('invalid payload size/alignment')
+    if length==0 or length>=16*SECTOR:raise ValueError('invalid payload size')
     if len(data)!=512+length:raise ValueError('payload size mismatch')
     if zlib.crc32(data[512:])!=crc:raise ValueError('payload CRC mismatch')
     address=0 if key==b'OSSC' else SECONDARY
@@ -28,6 +28,8 @@ def inspect_image(data,flash_bytes=2097152):
     if address==0 and end>SECONDARY:raise ValueError('primary erase overlaps secondary slot')
     return dict(container_valid=True,target_slot='primary' if address==0 else 'secondary',
         flash_bytes_assumed=flash_bytes,erase_start=address,erase_end_exclusive=end,
+        payload_bytes=length,trailing_word_padding_bytes=(-length)%4,
+        programmed_end_exclusive=address+((length+3)//4)*4,
         profile_area_start=profiles,cpu_relocation_validated=False,fpga_boot_validated=False,
         automatic_rollback_validated=False,flash_release_allowed=False)
 if __name__=='__main__':

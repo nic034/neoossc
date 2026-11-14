@@ -1,3 +1,4 @@
-Verilator build passed; warnings: {'TIMESCALEMOD': 2, 'WIDTHEXPAND': 67, 'WIDTHTRUNC': 2}
+Verilator build passed; warnings: {'TIMESCALEMOD': 3, 'WIDTHEXPAND': 67, 'WIDTHTRUNC': 2}
+PASS integrated color: 8192 streaming pixels, 16 gamma/level combinations before masks and scanlines
 PASS production scanconverter: 7424 steady cases, 9938 streaming pixels; external RGB -> output latency 8 clocks
 SCOPE: modeled LPM, external source; capture/linebuffer/HDMI/board excluded

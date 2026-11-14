@@ -60,6 +60,9 @@ alt_u8 menu_active;
 alt_u8 vm_sel, vm_edit, palset_type_sel;
 
 static const char* const off_on_desc[] = { LNG("Off","ｵﾌ"), LNG("On","ｵﾝ") };
+static const char* const ng_gamma_desc[] = { "Off", "Lift 0.85", "Darken 1.15", "Darken 1.35" };
+static const char* const ng_levels_desc[] = { "Full range", "Lift shadows", "Contrast", "Dim 15/16" };
+static const char* const ng_soften_desc[] = { "Off", "Light", "Medium", "Soft" };
 static const char* const video_lpf_desc[] = { LNG("Auto","ｵｰﾄ"), LNG("Off","ｵﾌ"), "95MHz (HDTV II)", "35MHz (HDTV I)", "16MHz (EDTV)", "9MHz (SDTV)" };
 static const char* const ypbpr_cs_desc[] = { "Rec. 601", "Rec. 709", "Auto" };
 static const char* const s480p_mode_desc[] = { LNG("Auto","ｵｰﾄ"), "DTV 480p", "VESA 640x480@60", "PSP 480x272" };
@@ -313,7 +316,14 @@ MENU(menu_neogeo_frame, P99_PROTECT({ \
     { "Border level", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.mask_br, OPT_NOWRAP, 0, HV_MASK_MAX_BR, value_disp } } },
 }))
 
-MENU(menu_main, P99_PROTECT({ \
+MENU(menu_neogeo_color, P99_PROTECT({ \
+    { "Gamma curve", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_gamma, OPT_WRAP, SETTING_ITEM(ng_gamma_desc) } } },
+    { "Digital levels", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_levels, OPT_WRAP, SETTING_ITEM(ng_levels_desc) } } },
+    { "H softening", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_soften, OPT_WRAP, SETTING_ITEM(ng_soften_desc) } } },
+}))
+
+MENU(menu_advanced, P99_PROTECT({ \
+    { "Neo Geo color  >", OPT_SUBMENU, { .sub = { &menu_neogeo_color, NULL, NULL } } },
     { "Neo Geo CRT    >",                     OPT_SUBMENU,            { .sub = { &menu_neogeo_crt, NULL, NULL } } },
     { "Neo Geo frame  >",                     OPT_SUBMENU,            { .sub = { &menu_neogeo_frame, NULL, NULL } } },
     { LNG("Video in opt.  >","ﾀｲｵｳｴｲｿﾞｳ     >"),  OPT_SUBMENU,            { .sub = { &menu_vinput_opt, NULL, NULL } } },
@@ -327,8 +337,19 @@ MENU(menu_main, P99_PROTECT({ \
     { LNG("Settings opt   >","ｾｯﾃｲｶﾝﾘ       >"),  OPT_SUBMENU,            { .sub = { &menu_settings, NULL, NULL } } },
 }))
 
-// Max 3 levels currently
-menunavi navi[] = {{&menu_main, 0}, {NULL, 0}, {NULL, 0}};
+MENU(menu_main, P99_PROTECT({ \
+    { "Look presets   >", OPT_SUBMENU, { .sub = { &menu_neogeo_crt, NULL, NULL } } },
+    { "Scanlines      >", OPT_SUBMENU, { .sub = { &menu_scanlines, NULL, NULL } } },
+    { "CRT masks      >", OPT_SUBMENU, { .sub = { &menu_postproc, NULL, NULL } } },
+    { "Framing        >", OPT_SUBMENU, { .sub = { &menu_neogeo_frame, NULL, NULL } } },
+    { "Color / gamma  >", OPT_SUBMENU, { .sub = { &menu_neogeo_color, NULL, NULL } } },
+    { "Sync / RGBS    >", OPT_SUBMENU, { .sub = { &menu_sync, NULL, NULL } } },
+    { "Profiles/setup >", OPT_SUBMENU, { .sub = { &menu_settings, NULL, NULL } } },
+    { "Advanced       >", OPT_SUBMENU, { .sub = { &menu_advanced, NULL, NULL } } },
+}))
+
+// Four levels: home -> advanced -> legacy page -> detail page.
+menunavi navi[] = {{&menu_main, 0}, {NULL, 0}, {NULL, 0}, {NULL, 0}};
 alt_u8 navlvl = 0;
 
 static int osd_list_iter;

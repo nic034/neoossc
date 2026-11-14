@@ -7,7 +7,18 @@ Basé sur [Open Source Scan Converter](https://github.com/marqs85/ossc), branche
 La documentation de construction amont est conservée dans
 [README_OSSC_UPSTREAM.md](README_OSSC_UPSTREAM.md).
 
-## État — lot 002 (base firmware 0.1.0)
+## État actuel — lot 005, sources ng03
+
+Accueil organisé par fonction, cadrage 320/304, trois masques CRT légers,
+courbes gamma interpolées, niveaux numériques et adoucissement horizontal.
+Les sept étapes C/RTL passent localement ; des aperçus de blocs et des tables
+de menus sont disponibles. La synchro AES composite non standard, le boot CPU,
+les timings Quartus et la récupération sans JTAG ne sont pas encore qualifiés.
+**Aucun binaire flashable de cette variante n'est publié.**
+
+Voir [le nouvel accueil et les traitements couleur](docs/NEOGEO_COLOR_UI.md).
+
+## Préréglages initiaux — lot 002 (base firmware 0.1.0)
 
 Le menu **Neo Geo CRT** propose trois rendus :
 
@@ -47,6 +58,17 @@ et isole 42 candidats par géométrie, sans leur attribuer de rôle vidéo. Les
 fonctions exclusivement 4K et les autres chemins d’entrée sont hors périmètre.
 
 ## Récupération
+
+Le [lot 005 — couleur et nouvel accueil](docs/NEOGEO_COLOR_UI.md) raccorde
+au FPGA les petites tables gamma, trois dosages d'adoucissement horizontal et
+les niveaux numériques. L'accueil est organisé par rendu ; l'ancienne
+arborescence reste sous Advanced. Le suffixe de développement devient `ng03`.
+Les sept étapes de bugs et les aperçus de blocs ne remplacent pas le lien CPU,
+le placement/timing Quartus et les essais de récupération sur OSSC 1.8.
+
+La [série officielle demandée](http://www.infocult.com/m/ossc/fw/v1-series/)
+est confirmée pour PCB 1.8. Son image 1.12 est une référence de conteneur ;
+notre base source épinglée reste le développement 1.22 de la branche v1-series.
 
 Le [lot 004 — cadrage et masques](docs/NEOGEO_FRAMING_MASKS.md) rétablit le
 cadrage 320/304 dans un menu dédié et ajoute trois masques CRT légers. Deux

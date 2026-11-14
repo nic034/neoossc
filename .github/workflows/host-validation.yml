@@ -14,6 +14,7 @@ jobs:
       - run: python tests/neogeo_crt/run_tests.py
       - run: python tests/neogeo_crt/run_column_tests.py
       - run: python tests/neogeo_crt/run_framing_tests.py
+      - run: VERILATOR='python -m verilator' python tests/neogeo_pixel/run_tests.py
       - run: VERILATOR='python -m verilator' python tests/video_rtl/run_tests.py
       - run: VERILATOR='python -m verilator' python tests/sync_rtl/run_tests.py
       - run: python tests/update_image/test_image.py

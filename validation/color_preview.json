@@ -1,0 +1,7 @@
+{
+  "source": "production neogeo_pixel RTL",
+  "pixels_verified": 245760,
+  "rendering": "continuous visible-row RGB samples, oracle checked",
+  "full_raster_validated": false,
+  "hardware_capture": false
+}

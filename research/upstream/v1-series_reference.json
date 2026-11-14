@@ -1,0 +1,26 @@
+{
+  "retrieved_date": "2026-11-14",
+  "url": "http://www.infocult.com/m/ossc/fw/v1-series/ossc_1.12-aud.bin",
+  "sha256": "c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481",
+  "file_bytes": 322817,
+  "header_26_bytes_hex": "4f535343010c61756400000000000000001a0004eb012afbc9e2",
+  "inspection": {
+    "container_valid": true,
+    "target_slot": "primary",
+    "flash_bytes_assumed": 2097152,
+    "erase_start": 0,
+    "erase_end_exclusive": 327680,
+    "payload_bytes": 322305,
+    "trailing_word_padding_bytes": 3,
+    "programmed_end_exclusive": 322308,
+    "profile_area_start": 1048576,
+    "cpu_relocation_validated": false,
+    "fpga_boot_validated": false,
+    "automatic_rollback_validated": false,
+    "flash_release_allowed": false
+  },
+  "source_base_used": "marqs85/ossc v1-series 8dc29d36bab4878a721fb505837e81309a40a1d1 (development 1.22)",
+  "official_reference_is_not_source_base": true,
+  "hardware_tested": false,
+  "payload_reaches_development_sw_offset": false
+}

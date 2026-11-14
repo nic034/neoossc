@@ -33,6 +33,7 @@
 #include "sdcard.h"
 #include "menu.h"
 #include "avconfig.h"
+#include "neogeo_video.h"
 #include "firmware.h"
 #include "userdata.h"
 #include "it6613.h"
@@ -402,7 +403,8 @@ status_t get_status(tvp_sync_input_t syncinput)
         cm.progressive = progressive;
     }
 
-    if (memcmp(&tc.sl_mode, &cm.cc.sl_mode, offsetof(avconfig_t, sync_vth) - offsetof(avconfig_t, sl_mode)))
+    if (memcmp(&tc.sl_mode, &cm.cc.sl_mode, offsetof(avconfig_t, sync_vth) - offsetof(avconfig_t, sl_mode)) ||
+        tc.ng_gamma != cm.cc.ng_gamma || tc.ng_levels != cm.cc.ng_levels || tc.ng_soften != cm.cc.ng_soften)
         status = (status < SC_CONFIG_CHANGE) ? SC_CONFIG_CHANGE : status;
 
     if (tc.sync_vth != cm.cc.sync_vth)
@@ -559,6 +561,9 @@ void update_sc_config()
     misc_config.shmask_iv_y = shmask_data_arr_ptr->iv_y;
     misc_config.lumacode_mode = lc_cfg_arr[avconfig->lumacode_mode].mode;
     misc_config.panasonic_hack = avconfig->panasonic_hack;
+    misc_config.neogeo_effect = neogeo_effect_config(avconfig,
+        cm.sync_active && cm.progressive &&
+        (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs));
     /*misc_config.lm_deint_mode = 0;
     misc_config.nir_even_offset = 0;*/
 
