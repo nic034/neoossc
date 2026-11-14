@@ -34,6 +34,7 @@ def run():
             # This harness allocates no heap memory. LeakSanitizer cannot run
             # under some managed/ptraced hosts; retain ASan and UBSan checks.
             env["ASAN_OPTIONS"] = "detect_leaks=0"
+            env["UBSAN_OPTIONS"] = "halt_on_error=1"
             subprocess.run([output], check=True, env=env)
 
     # Guard the integration contracts, not just the standalone preset helper.

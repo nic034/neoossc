@@ -1,0 +1,54 @@
+In file included from /tmp/neoossc-columns-9xbrn9kg/columns.c:2:
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:116:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  116 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:145:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  145 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/scratch/b36c21dea515/neoossc/tests/neogeo_crt/test_columns.c:7:
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:116:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  116 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:145:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  145 |     } __attribute__((packed, __may_alias__));
+      |     ^
+PASS: 1024 production column configurations; adjacent fields never become custom columns
+In file included from /tmp/neoossc-columns-9xbrn9kg/columns.c:2:
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:116:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  116 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:145:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  145 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/scratch/b36c21dea515/neoossc/tests/neogeo_crt/test_columns.c:7:
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:116:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  116 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/scratch/b36c21dea515/neoossc/ip/sc_config/inc/sc_config_regs.h:145:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  145 |     } __attribute__((packed, __may_alias__));
+      |     ^
+PASS: 1024 production column configurations; adjacent fields never become custom columns

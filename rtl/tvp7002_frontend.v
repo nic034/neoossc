@@ -160,7 +160,7 @@ wire [3:0] H_SKIP = hv_in_config3[27:24];
 wire [3:0] H_SAMPLE_SEL = hv_in_config3[31:28];
 
 // Lumacode
-wire [2:0] LC_SAMPLES;
+reg [2:0] LC_SAMPLES;
 wire [2:0] LC_H_SKIP = ((H_SKIP+1) / LC_SAMPLES) - 1;
 
 // SOF position for scaler
@@ -559,3 +559,4 @@ always @(posedge CLK_MEAS_i) begin
 end
 
 endmodule
+
