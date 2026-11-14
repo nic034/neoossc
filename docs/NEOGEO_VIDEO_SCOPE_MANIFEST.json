@@ -1,0 +1,35 @@
+{
+  "base_commit": "37764d9c14a490fd3b8ee88a3883e617e0ac6fe7",
+  "scope": "five requested video axes; custom column bounds fix; broader hybrid numerical coverage",
+  "firmware_change": "Bound software custom column reads to the existing six-element array; no profile-layout change",
+  "new_video_effects_integrated": false,
+  "validation": {
+    "column_configurations_per_build": 1024,
+    "column_builds": [
+      "ASan+UBSan debug",
+      "release -Os"
+    ],
+    "video_steady_cases": 7424,
+    "active_stream_pixels": 9938,
+    "hybrid_range": [
+      0,
+      28
+    ],
+    "full_target_build": false,
+    "board_test": false
+  },
+  "files": {
+    ".github/workflows/host-validation.yml": "20a41979ce4d61576f5eb94e6b7923d44351b068e67a9b7b8c454d41077b2fde",
+    "README.md": "0d572c43f5c6464e671aeaf1521abfaf3252f85d0cbbbc6c659434dd33059b1d",
+    "docs/NEOGEO_VIDEO_SCOPE.md": "7b128e51b33d78c5417d152d5e3672a0952db83bfa5eb48ebd2732a4b0fc357a",
+    "software/sys_controller/av_controller.c": "ad24b71329f515afe26bbf5d861e6218fd3ddf5309325e90f1776cb9d4e67f54",
+    "tests/neogeo_crt/run_column_tests.py": "de0570d3a8e04de96c13ccf859406be3b3f00d055dacfe10464dcdbd7f48f3b5",
+    "tests/neogeo_crt/test_columns.c": "27009f71b0f0a3fac6411f26678980aaf16651c2fe02176ba118f6fe4b5be735",
+    "tests/video_rtl/run_tests.py": "5ca248e655db2f852a6559e0df30b56e0706301ae46004847ea70e50c17e6130",
+    "tests/video_rtl/test_video.cpp": "bc55916d21246915e76e13a91a3ae32d42d52d56615270ff1a3d52e1ed767c14",
+    "validation/custom_columns_before.txt": "42106660d9d5daf04c3f5097c0b74d52d2c4fec1ce98a4a750151f9cb4b8d05c",
+    "validation/custom_columns_fixed.log": "bb931947b989feb05387bdaf7b83cc36ba26f2211fca568675de5829c281dc13",
+    "validation/five_axes_presets.log": "ad7d64fdb2fdca9cd5c11804e1e1220703c90796d308a380d320c10796963889",
+    "validation/five_axes_video_rtl.log": "08a9bc727da2d84059af261250d2069887247a0cb04333882cc0978bee843acb"
+  }
+}

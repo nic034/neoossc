@@ -49,8 +49,8 @@ int main(int argc,char** argv){
  // Reach a full raster before checking; uninitialized and border cycles excluded.
  for(int n=0;n<2048;n++)tick(d);
  unsigned steady=0,stream=0;
- // Every strength, hybrid setting 0..16, both scanline methods, all RGB masks.
- for(unsigned str=0;str<16;str++)for(unsigned hybr=0;hybr<=16;hybr++)
+ // Every strength, hybrid setting through the firmware maximum, both scanline methods, all RGB masks.
+ for(unsigned str=0;str<16;str++)for(unsigned hybr=0;hybr<=SL_HYBRIDSTR_MAX;hybr++)
  for(unsigned method=0;method<2;method++)for(unsigned flags=0;flags<8;flags++){
   unsigned light=next()%16,dark=next()%16;
   bool scan=(next()&7)!=0,mask=(next()&3)!=0;

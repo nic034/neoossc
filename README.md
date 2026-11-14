@@ -36,6 +36,11 @@ recoupe maintenant les modes, sélecteurs et voisins des fragments : retour
 de registre côté CE, mode additionneur côté Pro. Leur fonction vidéo et leur
 équivalence en sortie restent à établir avant intégration.
 
+Le [périmètre vidéo Neo Geo](docs/NEOGEO_VIDEO_SCOPE.md) fixe les cinq axes
+retenus : scanlines, masques CRT, cadrage 320/304, LUT couleur/gamma et faisceau
+léger. L’analyse a aussi corrigé les lectures hors limites des colonnes
+personnalisées ; le banc couvre désormais toute la plage hybride 0–28.
+
 ## Récupération
 
 Les dépendances FPGA sont des sous-modules figés. Pour les récupérer aussi
