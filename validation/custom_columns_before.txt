@@ -1,0 +1,8 @@
+Baseline 37764d9: production-loop reproducer fails before the bound check.
+/tmp/neoossc-columns-00tu4ood/columns.c:8:71: runtime error: index 6 out of bounds for type 'alt_u8 [6]'
+/tmp/neoossc-columns-00tu4ood/columns.c:8:71: runtime error: index 6 out of bounds for type 'alt_u8 [6]'
+/tmp/neoossc-columns-00tu4ood/columns.c:11:64: runtime error: index 6 out of bounds for type 'alt_u8 [6]'
+/tmp/neoossc-columns-00tu4ood/columns.c:11:64: runtime error: index 6 out of bounds for type 'alt_u8 [6]'
+/tmp/neoossc-columns-00tu4ood/columns.c:10:71: runtime error: index 8 out of bounds for type 'alt_u8 [6]'
+/tmp/neoossc-columns-00tu4ood/columns.c:10:71: runtime error: index 8 out of bounds for type 'alt_u8 [6]'
+debug: /workspace/scratch/b36c21dea515/neoossc/tests/neogeo_crt/test_columns.c:27: main: Assertion `(low.sl_c_str_arr_l>>24)==0' failed.

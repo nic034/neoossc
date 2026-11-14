@@ -585,6 +585,10 @@ void update_sc_config()
     }
     for (i=0; i<10; i++) {
         if (avconfig->sl_type == 3) {
+            /* The saved custom profile has six columns. Leave the remaining
+             * hardware columns disabled instead of reading adjacent settings. */
+            if (i >= (int)(sizeof(avconfig->sl_cust_c_str) / sizeof(avconfig->sl_cust_c_str[0])))
+                continue;
             if (i<8)
                 sl_config2.sl_c_str_arr_l |= ((avconfig->sl_cust_c_str[i]-1)&0xf)<<(4*i);
             else

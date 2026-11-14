@@ -14,6 +14,10 @@ HERE = Path(__file__).resolve().parent
 
 def run():
     verilator = shlex.split(os.environ.get('VERILATOR', 'verilator'))
+    header = (ROOT/'software/sys_controller/inc/avconfig.h').read_text()
+    hybrid_max = int(re.search(r'^#define\s+SL_HYBRIDSTR_MAX\s+(\d+)', header, re.M)[1])
+    if not 0 <= hybrid_max <= 31:
+        raise ValueError('hybrid strength does not fit the RTL register')
     with tempfile.TemporaryDirectory(prefix='neoossc-video-') as directory:
         tmp = Path(directory)
         # Reuse the exact production interface, but explicitly omit buffer behavior.
@@ -24,7 +28,7 @@ def run():
         (tmp/'linebuf_stub.sv').write_text(stub)
         command = verilator + ['--cc', '--exe', '--build', '-j', '2',
             '--top-module', 'scanconverter', '--Mdir', str(tmp/'obj'),
-            '-Wno-fatal', '-I'+str(ROOT/'rtl'),
+            '-Wno-fatal', '-CFLAGS', f'-DSL_HYBRIDSTR_MAX={hybrid_max}', '-I'+str(ROOT/'rtl'),
             str(ROOT/'rtl/scanconverter.v'), str(ROOT/'rtl/videogen.v'),
             str(ROOT/'rtl/lpm_mult_8x5_9.v'), str(ROOT/'rtl/lpm_mult_sl.v'),
             str(HERE/'lpm_mult_model.sv'), str(tmp/'linebuf_stub.sv'),
