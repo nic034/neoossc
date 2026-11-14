@@ -39,6 +39,10 @@ def run():
             raise SystemExit(result.returncode)
         categories = Counter(re.findall(r'%Warning-([A-Z0-9_]+)', result.stdout))
         print('Verilator build passed; warnings:', dict(categories), flush=True)
-        subprocess.run([str(tmp/'obj/Vscanconverter')], check=True)
+        args=[]
+        if os.environ.get('NEOOSSC_MASK_PREVIEW'):
+            folder=Path(os.environ['NEOOSSC_MASK_PREVIEW']).resolve()
+            args=['--mask-preview',str(folder/'masks.txt'),str(folder/'masks.ppm')]
+        subprocess.run([str(tmp/'obj/Vscanconverter'),*args], check=True)
 if __name__ == '__main__':
     run()
