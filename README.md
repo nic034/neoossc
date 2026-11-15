@@ -34,6 +34,34 @@ Les éléments ci-dessus décrivent les modèles et les preuves accessibles,
 **pas une émulation matérielle fidèle à 100 %**. La vérification sur le
 Bitfunx PCB 1.8 reste indispensable avant toute mise à jour.
 
+## Banc monofichier v0.23 — CPU stock 1.12 partiel
+
+[`tools/neoossc_riscv_bench.pyw`](tools/neoossc_riscv_bench.pyw)
+embarque les **24 Kio M9K candidats v0.19** vérifiés par SHA256.
+Sous Windows, double-cliquer sur le fichier, puis **F6** ou
+**M9K 1.12 • 24 Kio** et **POWER ON**. Le guest RV32E tourne
+jusqu'au blocage attendu à `PC=0x14966` (1 958 instructions),
+sans inventer les 16 Kio de code manquant.
+
+Les boutons **Pause/Reprise, Pas CPU, Reset CPU, Export trace**
+facilitent le diagnostic. Un JIC monté est remonté après redémarrage
+**uniquement après contrôle de son empreinte intégrale et de son CRC**,
+en lecture seule. Si les fichiers externes sont absents, la copie
+embarquée est utilisée ; fichiers externes corrompus ou incomplets
+sont refusés.
+
+Tests headless sur la révision publiée :
+
+```sh
+python tools/neoossc_riscv_bench.pyw --replay-m9k
+python tests/riscv_m9k_runtime/run_tests.py
+```
+
+Ce mode ne constitue pas un démarrage complet du firmware 1.12,
+et ne reproduit pas la chaîne FPGA/ADC/HDMI.
+
+[Rapport du banc v0.23](docs/BANC_V23_GUI_M9K_DEBUG.md).
+
 ## Utilisation du banc (Windows / Linux)
 
 Python 3 avec Tkinter installé suffit pour la GUI ; aucun flashage ou JTAG n'est

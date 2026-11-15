@@ -24,6 +24,10 @@ jobs:
         run: python tools/neoossc_riscv_bench.pyw --self-test
       - name: Partial authentic RAM replay after EPCQ2 register integration (not boot qualification)
         run: python tests/riscv_epcq/test_partial_boot.py
+      - name: Embedded M9K v0.19 CPU guest replay (not full firmware boot)
+        run: python tools/neoossc_riscv_bench.pyw --replay-m9k
+      - name: Guest provenance and JIC power-cycle checks (not hardware qualification)
+        run: python tests/riscv_m9k_runtime/run_tests.py
       - name: Compiled startup probe replay (synthetic alt_main, not full boot)
         run: python tests/riscv_startup/run_tests.py
 
@@ -38,6 +42,10 @@ jobs:
         run: python tools/neoossc_riscv_bench.pyw --self-test
       - name: Partial authentic RAM replay after EPCQ2 register integration (not boot qualification)
         run: python tests/riscv_epcq/test_partial_boot.py
+      - name: Embedded M9K v0.19 CPU guest replay (not full firmware boot)
+        run: python tools/neoossc_riscv_bench.pyw --replay-m9k
+      - name: Guest provenance and JIC power-cycle checks (not hardware qualification)
+        run: python tests/riscv_m9k_runtime/run_tests.py
       - name: Compiled startup probe replay (synthetic alt_main, not full boot)
         run: python tests/riscv_startup/run_tests.py
 

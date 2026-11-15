@@ -165,3 +165,18 @@ pour chaque composant, sans ACK fictif.
 [Rapport v0.21](BANC_V21_M9K_SOLVER.md) · [Rapport v0.22](BANC_V22_M9K_PATTERN.md).
 
 **État :** `FW112_BOOTED=false`, `NOT_QUALIFIED`, `flash_permission=false`.
+
+## Checkpoint v0.23 — banc CPU en monofichier Windows
+
+- [x] Embarquer dans le .pyw les trois blocs M9K v0.19 (24 Kio), Base64 + SHA256 vérifiés, pour exécuter le replay sans dépendre des fichiers du dépôt.
+- [x] Ajouter le mode GUI M9K 1.12 partiel (bouton / F6), avec mémoire inconnue non exécutable et PC reset à 0x10080.
+- [x] Brancher pause, pas CPU, reset, état PC/compteur/erreur et export trace JSON.
+- [x] Corriger la perte du flash JIC au POWER cycle : remontage lecture seule uniquement si l'empreinte complète du fichier reste identique et son CRC/profil restent valides.
+- [x] Ajouter --replay-m9k et tests de sécurité/provenance, prévus en CI Linux/Windows.
+- [ ] Valider les commandes sur le .pyw réel en Windows GUI (double clic) et exécuter les tests d'intégration en CI. Les jobs GitHub précédents ne démarraient pas ; ne pas annoncer de validation distante.
+- [ ] Retrouver les octets à 0x14966 dans le bloc 0x14000..0x15FFF et poursuivre le CPU sans données inventées.
+- [ ] Émuler fidèlement FPGA, ADC, HDMI et menus stock avant toute qualification de flashage.
+
+Trace CPU v0.19 + EPCQ modèle attendue : 1 958 instructions, PC 0x14966, arrêt faute d'instruction connue.
+Ceci ne qualifie pas un boot stock 1.12. Toujours `NOT_QUALIFIED`, `flash_permission=false`.
+Voir [le rapport v0.23](BANC_V23_GUI_M9K_DEBUG.md).
