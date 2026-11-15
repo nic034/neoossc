@@ -1,195 +1,140 @@
-> **Correction prioritaire du 15 novembre 2026 :** les sources officielles 1.12 utilisent RISC-V/PULPino. L'identification Nios II antérieure était erronée (ancien `system.h`). Le banc Nios II synthétique ne démarre pas cette version. Voir [les preuves et le plan corrigé](OSSC112_CPU_ARCHITECTURE_CORRECTION.md).
+# PLAN D'ACTION — Banc d'émulation OSSC Classic PCB 1.8 / firmware 1.12-aud
 
-# Feuille de route — banc d'émulation OSSC 1.8 / firmware 1.12
+**Mis à jour le 15 novembre 2026.** Référence active du projet : `nic034/neoossc`, branche `main`.  
+**Priorité : faire démarrer le VRAI firmware, puis qualifier les périphériques et la chaîne vidéo.** Le portage des effets RT4K reste secondaire.
 
-> Dernière mise à jour : 15 novembre 2026. **Périmètre prioritaire : l'outil d'émulation ; portage RetroTINK 4K/NeoOSSC suspendu** jusqu'à nouvel ordre.
->
-> Cible matérielle stricte : **OSSC classique PCB 1.8**, firmware de départ **officiel 1.12**, variante audio `1.12-aud`. Référence des sources 1.12 : [marqs85/ossc, commit `429b0f7`](https://github.com/marqs85/ossc/tree/429b0f720178f98e96b7ab63ff79934ed6026536). **Ne pas confondre** avec la base de développement 1.22 / RISC-V présente par ailleurs dans ce dépôt.
+> **Correction fondamentale** : le **PCB 1.8** est une révision matérielle ; **1.12-aud** est une version logicielle. Le SoC du firmware officiel 1.12 utilise un **PULPino zero-riscy, RV32E+M**, instancié dans le FPGA Cyclone IV E. Le moteur Nios II historique est conservé pour la recherche, mais **ne doit plus servir de référence de boot de ce firmware**. [Preuves CPU](OSSC112_CPU_ARCHITECTURE_CORRECTION.md). [Historique de l'ancienne feuille de route](ROADMAP_BANC_OSSC_18_FW112_HISTORIQUE_NIOS2.md).
 
-## 1. État exact des versions
+## 1. Photographie de l'état vérifié
 
-| Élément | Présent dans `main` | Vérification / limite |
+| Couche | État | Preuve / réserve |
 |---|---|---|
-| Simulateur hôte `tools/neoossc_virtual_bench.pyw` | ✅ Prototype graphique | Menus/images modélisés, **pas** de binaire invité |
-| `tools/neoossc_nios2_bench.pyw` | ✅ **v8.1 consolidée** | Nios II R1 partiel ; ROM synthétiques LCD/OSD, PIO, timer, I²C TVP7002/IT6613 ; pas de boot 1.12 |
-| Tests Nios II sous `tests/nios2_virtual/` | ✅ Cinq suites v8 + test RTL v8.1 | Résultats de démonstrations, pas mesure de fidélité du FPGA |
-| Bancs v5 à v8 | ✅ **Consolidés dans le banc v8.1 publié** | v5 : debug ; v6 : images A/B et garde de qualification ; v7 : écran vidéo modélisé ; v8 : générateur de banc RTL `tvp7002_frontend.v` |
-| Simulation du frontend RTL officiel 1.12 | ✅ **Exécutée sous Verilator** | 3 scénarios, 645120 échantillons RGB ; synchronisation et démarrage non qualifiés |
-| Firmware officiel 1.12 exécuté sur Nios II émulé | ❌ | Aucun démarrage authentique ni menu piloté par le binaire de référence |
-| ADC analogique, PLL physique, FPGA complet et HDMI/TMDS | ❌ | Modèles de registres et aperçu numérique uniquement |
-| Certification de flashage OSSC 1.8 | ❌ | **`NOT_QUALIFIED`, `flash_permission=false`** |
+| Monofichier Windows/Tkinter | **Prototype disponible**, pas qualifié Windows | `tools/neoossc_riscv_bench.pyw` (checkpoint v0.15). Double-clic Windows natif non vérifié |
+| Moteur RV32E+M et chargement ELF32 | **Expérimental** | 30 autotests locaux et test GUI Linux/Xvfb rapportés pour v0.15 ; pas encore de référence d'ISA exhaustive |
+| Bus Avalon, OSD, PIO, timer, JTAG UART, I²C | **Sous-ensemble simulé** | Programmation d'OSD par ELF synthétique ; aucune preuve de boot officiel |
+| TVP7002, THS7353, PCM1862, IT6613, LCD SPI | **Lot v0.16 local, non committé** | 37 autotests locaux rapportés. Modèles de registres, **pas** de simulation analogique/HDMI |
+| Firmware authentique `ossc_1.12-aud.bin` | **Conteneur inspecté, CPU non démarré** | 322817 octets ; SHA-256 `c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481` ; vérifier à chaque acquisition |
+| RTL FPGA original | **Frontend partiellement exécuté** | Verilator sur 3 scénarios et 645120 cycles de pixels dans le banc antérieur ; pas de scanconverter/HDMI en cosimulation |
+| HIL sur Bitfunx OSSC PCB 1.8 | **Non effectué** | `NOT_QUALIFIED` ; `flash_permission=false` |
 
-**Attention aux intitulés** : « testé » ci-dessous signifie uniquement dans le niveau de simulation explicitement indiqué. La présence d'une GUI ou la validité du CRC ne prouvent ni le timing Cyclone IV ni le démarrage d'une carte réelle. **Aucun niveau de simulation ne garantit à 100 % l'absence de défaut matériel.**
+**Le voyant vert signifie « banc allumé », pas « firmware authentique démarré ».** Aucune réussite d'autotest ou de simulation seule ne permet d'affirmer une fidélité de 100 % ni l'absence de risque de flashage.
 
-## 2. Travaux encore à réaliser, ordonnés par dépendances
+## 2. Lots ordonnés par dépendance
 
-### P0 — Consolider et publier l'outil le plus récent (priorité immédiate)
+### P0 — Stabiliser la base et les vérifications [partiellement réalisé]
 
-- [x] Réintégrer les sources réellement vérifiées des **v5, v6, v7 et v8** dans `tools/neoossc_nios2_bench.pyw`, sans écraser le simulateur hôte d'origine ; conserver leurs tests, exemples, captures et rapports avec versions.
-- [ ] Réexécuter depuis le dépôt `main` les suites CPU, MMIO, image A/B, debug et vidéo ; rejeter toute régression par rapport à v4/v8.
-- [ ] Faire fonctionner l'application **par double-clic Windows** : écran OSSC, signal entrée/sortie, LCD, menus, A/B, journaux et débogueur ; CLI facultative pour CI seulement.
-- [ ] Corriger/diagnostiquer les **GitHub Actions** : runs précédents terminés avant les étapes (`runner_id=0`), donc CI distante non qualifiée tant que les jobs ne démarrent pas.
-- [ ] Capturer un test Windows natif (Python/Tkinter, Windows 10/11, chemins d'exécutables Icarus/Verilator, installation facultative guidée).
+- [x] Enregistrer un checkpoint monofichier RV32E v0.15 sur `main` (`283cc77`) ; ancien banc Nios II préservé.
+- [x] Ajouter l'autotest RV32E au workflow Linux `.github/workflows/host-validation.yml` ; son **exécution distante doit encore être vérifiée**.
+- [ ] Intégrer le lot local v0.16 (I²C TVP7002/THS7353/PCM1862/IT6613 + LCD) dans le monofichier principal, après vérification des 37 tests **depuis la source committée**, contrôle des diffs et non-régression.
+- [ ] Confirmer le double-clic Windows 10/11, sans ligne de commande ni modules Python obligatoires supplémentaires.
+- [ ] Ajouter au journal une identification systématique `BOARD_PROFILE=OSSC_BITFUNX_PCB_1_8`, `FW_PROFILE=OSSC_FW_1_12_AUD`, `CPU=RV32EM`, niveau de preuve, PC, cycles et erreurs bloquantes.
 
-**Sortie attendue** : un unique paquet/app v8+ dans le dépôt, installation et lancement sans console, tests identiques en local et sur CI réellement exécutée.
+**Critère de sortie :** même révision exécutée dans la CI et sur Windows, tests verts et provenance de chaque artefact.
 
-### P1 — Obtenir le **vrai programme CPU** de la version officielle 1.12 (**bloquant**)
+### P1 — Retrouver l'image CPU exacte du firmware 1.12 [BLOQUANT]
 
-- [ ] Archiver le **fichier original exact** `ossc_1.12-aud.bin` et son SHA-256, la taille, la version/suffixe, la provenance et les contrôles CRC.
-- [ ] Conserver un parseur en lecture seule du conteneur `OSSC` : en-tête 512 octets, longueur et CRC en-tête/payload ; refuser les images tronquées, surdimensionnées, incompatible PCB et les formats `OSS2` de la génération >=1.20.
-- [ ] Déterminer par analyse de bitstream / compilation instrumentée **où et comment est initialisée la mémoire programme Nios II** ; le `.bin` de mise à jour encapsule la **configuration FPGA**, **ce n'est pas un ELF exécutable**.
-- [ ] Extraire une RAM/ROM de référence ou reconstruire un `ELF`/une image CPU depuis les sources officielles **avec preuve d'identité ou écarts documentés** par rapport à la release ; distinguer « reconstruction compilée » de « image CPU authentifiée ».
-- [ ] Vérifier la cartographie de reset `0x10000`, exception `0x10020`, RAM `0x10000` (40 960 octets) et flash `0x800000` (2 MiB) contre `software/sys_controller_bsp/system.h`.
-- [ ] Définir le traitement des **nouveaux firmwares** : fiche de compatibilité CPU/FPGA/PCB versionnée ; refus explicite si la carte ou l'ISA diffèrent, et jamais de tentative d'exécution de bitstream arbitraire comme code machine.
+- [ ] Télécharger/archiver l'original depuis `http://www.infocult.com/m/ossc/fw/v1-series/` avec empreinte, taille, CRC en-tête/payload et version ; garder le parseur read-only et limiter la taille.
+- [ ] Examiner la charge `.rbf` contenue dans le `.bin` et les métadonnées Quartus Cyclone IV : rechercher les contenus de RAM embarqués, adresses, réinitialisation et éventuelle compression/initialisation mémoire.
+- [ ] Examiner les scripts du build officiel : `Makefile`, `link.common.ld`, `crt0.boot_E.S`, `mem_init.mk`, `sys_onchip_memory2_0.hex`, `meminit.qip` et `scripts/rv-reprogram.tcl`.
+- [ ] **Voie A** : extraire du bitstream officiel une image mémoire RV32E vérifiable ; enregistrer offsets, transformations, checksums, désassemblage et correspondance du vecteur de reset `0x10080`.
+- [ ] **Voie B si A impossible** : recompiler les **sources épinglées** `429b0f720178f98e96b7ab63ff79934ed6026536` avec chaîne d'outils figée, produire ELF + hex mémoire et énumérer **tous les écarts** par rapport au conteneur officiel. Ne pas qualifier cette image de « binaire extrait authentique ».
+- [ ] Établir un manifeste `image_source / build_commit / toolchain / memory_sha256 / cpu_isa / reset_vector / provenance_level`, avec test de refus des images non RV32E ou de tailles/adresses incompatibles.
 
-**Sortie attendue** : image Nios II chargeable dont le lien avec la release 1.12 est traçable, plus une preuve de reset/point d'entrée.
+**Critère de sortie :** image programme exécutable `0x10000..0x1a3ff` (RAM 41984 octets) et vecteur de reset `0x10080` documentés, fidélité par rapport à la release explicitement classée `EXTRACTED`, `REBUILT_UNVERIFIED` ou `BLOCKED`.
 
-### P2 — Exécution Nios II R1 fidèle et boot logiciel authentique
+### P2 — Boot authentique du zero-riscy RV32E+M
 
-- [ ] Audit de **toutes** les instructions effectivement utilisées par l'ELF de référence : arithmétique, déplacements, comparaisons, branches, accès alignés/non alignés, `ldwio/stwio`, `rdctl/wrctl`, exceptions et instructions personnalisées.
-- [ ] Compléter le modèle Nios II Gen2 **tiny 27 MHz** : comportement de contrôle, reset, registres, exceptions, IRQ, timer, interruptions imbriquées, ordre des accès I/O, cas d'erreur et temps simulé documenté.
-- [ ] Tester l'ISA avec oracles indépendants (désassemblage et exécution de référence/outil Nios II disponible), y compris overflow, signes, branches limites et points de reprise.
-- [ ] Interdire toute lecture de ROM/RAM jamais chargée, de registre inconnu ou d'instruction non prise en charge sans **erreur explicite**, trace exportée et statut `BLOCKED`.
-- [ ] Exécuter le véritable `main()` du 1.12 jusqu'à la page LCD d'accueil ; puis vérifier **les menus originaux pilotés par le CPU**, la télécommande, les réglages et les sauvegardes (sans substitution par les 115 entrées modélisées en Python).
+- [ ] Vérifier la variante exacte de l'ISA, y compris RVC, CSR, MRET, WFI, exceptions, IRQ et éventuelles extensions PULP ; ne pas activer A/C par simple héritage d'un autre émulateur.
+- [ ] Tester les **16 registres RV32E** et refuser instruction/opérande illégal `x16..x31`, y compris via instructions compressées et CSR ; appliquer les exigences d'alignement et la sémantique des traps.
+- [ ] Comparer les instructions contre un oracle indépendant (tests ISA, QEMU/Spike ou RTL PULPino selon compatibilité documentée) ; relever PC/instruction/registre avant-après.
+- [ ] Implémenter la séquence `reset -> .vectors -> reset_handler -> alt_main -> main()` avec horloge CPU nominale 27 MHz et ordonnanceur explicite.
+- [ ] Produire **les vrais caractères LCD/OSD et menus depuis les accès MMIO du guest**, avec erreurs bloquantes sur périphériques absents ; interdire de substituer le contrôleur de menus hôte pour « réussir » un boot.
 
-**Sortie attendue** : boot de l'image CPU de référence, menu 1.12 généré par ses écritures LCD/OSD, traces et oracles reproductibles ; aucune tâche ne peut être déclarée faite sur les seuls programmes synthétiques.
+**Critère de sortie :** les écrans initiaux et un parcours clavier du firmware 1.12 sont produits par ses propres instructions, traces PC/IRQ/MMIO reproductibles et identiques sur deux runs à stimuli fixes.
 
-### P3 — Modèle exact et observable des périphériques Avalon et I²C
+### P3 — Périphériques PCB et modèles de circuits
 
-- [ ] Couvrir la carte mémoire complète et les registres selon `system.h` : timer `0x20000`, JTAG UART `0x20020`, I²C/SD `0x21020`, I²C `0x21040`, PIO `0x210d0`/`0x210e0`, `SC_CONFIG` `0x22000`, OSD `0x24000`, PLL `0x28000`, EPCQ `0x800000`.
-- [ ] Implémenter **EPCQ/flash et profils** dans une mémoire virtuelle transactionnelle avec effacement/programmation/temps/CRC ; **aucune écriture flash physique**. Traiter SD/SPI, reset et entrées de télécommande, y compris répétition, rebond, invalidation et reprise.
-- [ ] Rejouer les séquences d'initialisation I²C à partir du code 1.12 (TVP7002 `0x5c`, IT6613 `0x4c`, THS7353, PCM1862 si présent), leur état de reset et la compatibilité des lectures par rapport à la datasheet ; supprimer les valeurs fictives non prouvées.
-- [ ] Reproduire la sortie du LCD 16×2 et de l'OSD **par les transactions de l'invité**, pas par un écran hôte parallèle ; état visible après reset/IRQ/échecs.
-- [ ] Modéliser la PLL, les horloges, les registres et les séquences de changement de mode avec preuves ; classer les modèles « register-accurate », « transaction-level » ou « timing-accurate » individuellement.
+- [ ] Finaliser et intégrer v0.16 : I²C OpenCores avec start/stop/repeated-start, ACK/NACK, reset, contention, registres et effets secondaires testés.
+- [ ] TVP7002 (I²C0 `0x5c`), THS7353 (`0x2c`), PCM1862 (`0x4a`), IT6613 (`0x4c`) : rejouer les séquences d'initialisation **réelles du firmware**, valider les identifiants et valeurs de registres connus, laisser les inconnus explicitement non modélisés.
+- [ ] Répliquer LCD 16×2 sur contrôleur SPI, télécommande via PIO/IR, maintien des touches/répétition, OSD 8×8, timer, PLL, IRQ, JTAG UART et horodatage déterministe.
+- [ ] Ajouter EPCQ/flash virtuelle (effacement/programmation/temps et coupures), mémoire SD SPI et paramètres/profils ; ne jamais accéder à une flash physique.
+- [ ] Comparer les références de puces du PCB officiel [`ossc_pcb@v1.8`](https://github.com/marqs85/ossc_pcb/tree/v1.8) et les composants **réellement montés** sur la Bitfunx.
 
-**Sortie attendue** : journal MMIO/I²C déterministe, rejets explicites sur accès absents, boot sans périphériques hôtes factices.
+**Critère de sortie :** startup réel sans périphériques fantômes, transactions I²C/MMIO horodatées, tests positifs et négatifs par puce. Classer chaque modèle `REGISTER_ONLY`, `TRANSACTION`, `TIMING` ou `ANALOG_MEASURED`.
 
-### P4 — Co-simulation réelle du FPGA Cyclone IV (priorité vidéo)
+### P4 — Véritable pipeline vidéo FPGA et co-simulation
 
-- [ ] **Compiler puis exécuter** avec Icarus/Verilator le vrai [`tvp7002_frontend.v`](https://github.com/marqs85/ossc/blob/429b0f720178f98e96b7ab63ff79934ed6026536/rtl/tvp7002_frontend.v), source épinglée et empreinte vérifiée ; conserver le VCD, le résultat brut et un oracle vérifié, pas seulement la génération de testbench.
-- [ ] Intégrer le [`scanconverter.v`](https://github.com/marqs85/ossc/blob/429b0f720178f98e96b7ab63ff79934ed6026536/rtl/scanconverter.v) **original**, son `videogen.v`, `linebuf_top.v`, `linebuf.v`, `lpm_mult_sl.v`, `lpm_mult_8x5_9.v`, les générateurs OSD et leurs dépendances.
-- [ ] Fournir des modèles/simulations compatibles des primitives de RAM dual-port, multiplicateurs, PLL et blocs Intel/Altera ; documenter précisément les différences vis-à-vis des primitives de synthèse Quartus.
-- [ ] Vérifier reset, CDC/horloges entrée/sortie, latences, ligne/frame boundaries, modes 240p/480i/480p, line2x…6x, scanlines, masques, border et OSD au niveau **RGB/HS/VS/DE cycle par cycle**.
-- [ ] Relier les écritures réelles CPU `SC_CONFIG` au RTL par un bus/scheduler déterministe, sans remplacer les valeurs réelles par des valeurs de scénario hôte.
-- [ ] Faire des golden traces : CRC de trame, pixels, DE, HS, VS, nombre de cycles, écarts à l'oracle, couverture (frame/ligne/bit), relecture de VCD depuis l'interface.
+- [ ] Exécuter les RTL **officiels v1.12** : `tvp7002_frontend.v`, `scanconverter.v`, `videogen.v`, buffers lignes, OSD, multiplications, primitives RAM et PLL Intel/Altera compatibles.
+- [ ] Relier `SC_CONFIG 0x22000` et `OSD 0x24000` écrits par le guest aux entrées de la simulation RTL, sans valeurs hôte fictives.
+- [ ] Construire un ordonnanceur multi-horloges entre CPU 27 MHz, entrée ADC et sorties scanconverter ; documenter CDC, latences et limites des modèles de PLL.
+- [ ] Capturer pixels RGB, `HS/VS/DE`, VCD, CRC de trames et divergences **cycle par cycle**, pour 240p/480i, Line2x..6x, scanlines et masques.
+- [ ] Comparer avec des vecteurs indépendants, puis bloquer `RTL_EXECUTED` lorsqu'un simulateur externe n'a pas effectivement tourné.
 
-**Sortie attendue** : une chaîne **numérique RTL exécutée** qui alimente l'écran virtuel avec une provenance vérifiable. Les tests d'intégration doivent bloquer si Verilog n'a pas réellement été lancé.
+**Critère de sortie :** l'écran de sortie du banc est alimenté par le pipeline RTL exécuté, pas par une image illustrative, avec traces reproductibles.
 
-### P5 — Acquisition AES/MVS : analogique TVP7002 et synchronisation atypique
+### P5 — Acquisition RGBS Neo Geo, ADC et synchronisation
 
-- [ ] Construire des profils séparés AES NTSC, AES PAL, MVS NTSC, et des générateurs de fronts H/V et RGBS : périodes, polarités, trames, front court/long, SOG, dropout, jitter, offsets, bruit et seuils.
-- [ ] Caractériser les filtres/PLL/coast/phase et seuils TVP7002 à partir des datasheets et de **mesures physiques**, pas d'un simple registre I²C ; comparer fréquence de verrouillage, reprise après perte et tolérance des signaux AES.
-- [ ] Injecter l'entrée numérique **au bon port et à la bonne horloge** du frontend FPGA ; distinguer modèle ADC, RTL, simulation événementielle et mesures sur oscilloscope.
-- [ ] Définir une matrice d'essais aux limites : veille/réveil, changement source, PAL/NTSC, sources instables, absence de vidéo, variations de ligne.
+- [ ] Profils distincts AES NTSC/PAL et MVS, timing réel, polarités, 320/304 pixels visibles et variantes 240p/480i.
+- [ ] Simuler la chaîne THS7353 -> TVP7002 (sélection, filtres, clamp, ALC, PLL, phase, coast, seuils de synchro) ; **la réponse analogique réelle nécessite datasheets et mesures**.
+- [ ] Injecter bruit, jitter, dropout, dérive, transitions 240p/480i et perte/reprise de lock ; confronter aux captures HIL.
+- [ ] Tester la tolérance de synchronisation améliorée *sans* introduire de faux locks.
 
-**Sortie attendue** : scénarios traçables avec mesures de lock et faux locks ; **la fidélité électrique ne peut pas être certifiée par seul modèle Python/RTL**.
+**Critère de sortie :** rapport fréquence/temps de verrouillage, échecs et écarts modèles/mesures pour les modes Neo Geo demandés.
 
-### P6 — Sortie IT6613 / HDMI et afficheur virtuel
+### P6 — Sortie HDMI IT6613 et audio PCM1862
 
-- [ ] Vérifier l'initialisation HDMI IT6613, hotplug HPD, EDID/DDC, RGB/YCbCr, VIC, quantification RGB, timings HS/VS/DE, audio le cas échéant et changements de mode ; simuler un écran/EDID reproductible.
-- [ ] Faire apparaître la sortie HDMI **depuis les signaux RTL effectivement émis** ; distinguer clairement « pixels pré-encodeur », « modèle TMDS » et « signal HDMI physique validé ».
-- [ ] Intégrer au GUI un moniteur avec **entrée RGBS / sortie RTL / OSD LCD / état ADC-PLL-HDMI**, historique de lock et export images/VCD/traces.
-- [ ] Évaluer le besoin réel d'un encodeur TMDS logiciel ; si implémenté, tester avec oracles et indépendamment du FPGA (pas de promesse de conformité/compatibilité câble/écran sans essais).
+- [ ] IT6613 : EDID/DDC, HPD, reset, banques, timings, espace couleur, trames et indicateurs HDMI.
+- [ ] Convertir la **sortie RTL** en aperçu écran temps réel ; distinguer pixels avant encodeur, protocole HDMI/TMDS modélisé et signal physique.
+- [ ] PCM1862 : contrôle audio I²C, horloges/échantillonnage et corrélation A/V si mode audio actif.
+- [ ] Vérifier les pertes de signal, branchements/débranchements et changements de modes avec oracles.
 
-**Sortie attendue** : aperçu vidéo lié aux données invité/RTL, modes et pertes de signal explicités ; pas de fausse qualification HDMI.
+**Critère de sortie :** transactions et trames prouvées ; **pas** de prétention à la conformité TMDS physique sans mesures.
 
-### P7 — Banc Windows sans console, évolution et comparaison A/B
+### P7 — GUI finale monofichier, comparaison et diagnostics
 
-- [ ] Un **seul fichier `.pyw`** comme interface et orchestrateur, double-clic Windows ; dépendances natives Icarus/Verilator/Quartus détectées dans l'UI et installées/guidées si licence et plateforme le permettent, avec versions et empreintes figées.
-- [ ] Charger en glisser-déposer ou sélecteur un firmware officiel/modifié dans A et B, sans confondre `OSSC` (bitstream update), ELF32 Nios II, HEX, `.sof/.rbf` et bundles de tests `.nfb` ; vérifier format, PCB, architecture, version, CRC, longueurs et provenance.
-- [ ] Reset intégral reproductible de la machine virtuelle, snapshots versionnés, profil matériel OSSC 1.8, injections déterministes, journal avec horodatage/cycles et score de couverture.
-- [ ] Comparer A/B sur les **mêmes stimuli, mémoires/flash initiales, horloges, EDID et versions de modèles** ; fournir un rapport détaillé par PC Nios II, transaction Avalon/I²C, LCD/OSD, trame et timing, avec écarts et régressions.
-- [ ] Encadrer les erreurs sans bloquer la GUI : reprise après simulation, mode single-step, breakpoints, watchpoints, VCD, export JSON, limite de durée/mémoire/sandbox et validation sécurité des fichiers importés.
-- [ ] Valider Windows natif, démarrage hors ligne, performance, stabilité longue durée et absence d'appel à du matériel réel pendant la simulation.
+- [ ] Conserver **un seul `.pyw`** distribuable, double-clic Windows ; les firmwares sont des données externes téléchargées uniquement sur action utilisateur.
+- [ ] Écran 4:3 Neo Geo, bouton `Choisir firmware` local, option `Télécharger firmware` depuis le catalogue officiel, ON/OFF voyant rouge/vert, navigation au clavier, log d'analyse horodaté.
+- [ ] Indiquer séparément `BANC_ON`, `CPU_RUNNING`, `FIRMWARE_BOOTED`, `FPGA_RTL_EXECUTED`, `VIDEO_LOCKED`, `HDMI_MODELED` et `QUALIFIED` ; vert d'alimentation ne vaut **jamais** boot prouvé.
+- [ ] A/B firmware stock vs modification, stimuli identiques, snapshots RAM/I²C/flash, breakpoints, exports JSON/CSV/VCD et images ; arrêt sur opcode/instruction registre absent.
+- [ ] Séparer preview **synthétique** et vidéo issue du RTL, même dans les captures exportées ; gérer les erreurs réseau et formats entrants sans blocage GUI.
 
-**Sortie attendue** : une expérience **100 % graphique côté utilisateur**, et reproductible en CI sous la même version de moteur.
+**Critère de sortie :** une navigation réelle aux menus du programme invité, prévisualisation RTL et logs clairs dans un double-clic Windows, reprise/stop/reset sans fuite ni écriture matérielle.
 
-### P8 — Qualification matérielle et sécurité de la mise à jour 1.12
+### P8 — Qualification physique Bitfunx / politique de flashage
 
-- [ ] Définir trois verdicts distincts : **`MODEL_ONLY`**, **`RTL_EXECUTED_UNQUALIFIED`**, **`HARDWARE_TESTED`** ; aucun ne déduit automatiquement une sécurité de flashage.
-- [ ] Qualifier la construction réelle FPGA (ressources Cyclone IV, timing STA Quartus, PLL, initialisation ROM), les limites flash et les conteneurs 1.12 ; image de retour officielle préservée.
-- [ ] Établir banc HIL sur **OSSC 1.8 physique de référence** : capture logique/oscilloscope Neo Geo RGBS, latence, synchro AES, sortie HDMI sur plusieurs écrans et persistance des profils.
-- [ ] Tester la procédure de migration **depuis 1.12**, le format updater `OSSC` et les partitions, la reprise après perte d'alimentation et une **procédure de récupération démontrée**, sans supposer que le rollback est possible sans JTAG.
-- [ ] Ne jamais publier une image « sûre à flasher » avant preuve de démarrage/vidéo/retour sur matériel de référence, rapport signé et accord explicite de l'utilisateur.
+- [ ] Faire tourner les mêmes scénarios sur une OSSC 1.8 Bitfunx physique et la référence OSSC v1.12 ; enregistrer mesures RGBS/PLL/HDMI, variation thermiques/horloges et régressions.
+- [ ] Vérifier Quartus : ressources EP4CE15E22, STA, PLL, image de configuration, CRC, taille flash, initialisation SRAM et procédure d'installation **compatible 1.12**.
+- [ ] Tester un plan de récupération/rollback réel, y compris interruption d'alimentation ; ne pas prétendre qu'aucun JTAG n'est jamais nécessaire sans démonstration.
+- [ ] Rapport d'acceptation `MODEL_ONLY / RTL_EXECUTED_UNQUALIFIED / HARDWARE_TESTED` avec preuves, risques résiduels et autorisation explicite avant toute opération réelle.
 
-**Sortie attendue** : dossier d'acceptation et limites connues ; **aucune certitude absolue sans essais physiques**, même si toutes les simulations passent.
+**Critère de sortie :** documentation HIL complète et décision de qualification prise sur tests physiques, pas sur le seul nombre d'autotests.
 
-### P9 — Reprise du portage RT4K (en attente)
+### P9 — Portage NeoOSSC/RT4K [SUSPENDU]
 
-- [ ] **NE PAS REPRENDRE MAINTENANT.** Reprendre seulement sur demande : effets CRT, masques, cadrage, synchronisation Neo Geo ; partir de la source stock 1.12 pour les tests d'upgrade et isoler la base expérimentale 1.22.
-- [ ] Exiger la preuve de reconstruction algorithme par algorithme ; les LUT A03–A06 de l'archive stage 6 ne constituent pas un traitement RT4K identifié ni intégré.
+- [ ] Reprendre uniquement après instruction explicite et quand l'émulateur dispose d'oracles vidéo suffisamment solides. Distinguer algorithmes RT4K reconstruits, fonctions OSSC stock et nouvelles fonctions expérimentales.
 
-## 3. Ordre de travail recommandé et critères de passage
+## 3. Séquence immédiate de travaux / prochains commits
 
-| Étape | Dépendance | Critère minimal de réussite |
-|---|---|---|
-| **Immédat : P0** | Paquet local v8 + repo v4 | Tests de la même source sur Windows + CI, sans régression |
-| **Bloquant : P1 puis P2** | Image Nios II de référence prouvée | **Véritable OSSC 1.12 démarre** et génère son LCD/menu par MMIO |
-| **P3 + P4** | Bus fidèle, simulateur Verilog présent | Séquences CPU, FPGA et RGB/HS/VS/DE vérifiées par traces |
-| **P5 + P6** | Datasheets, captures et écran témoin | Modèle de lock AES et sortie HDMI confrontés aux mesures |
-| **P7** | Toutes les étapes précédentes | Comparaison A/B graphique et reproductible, aucune donnée silencieusement supposée |
-| **P8 obligatoire** | OSSC PCB 1.8 physique | Validation de référence et récupération démontrée avant recommandation de flash |
+| Ordre | Lot | Actions concrètes | Artefacts / preuve requise |
+|---|---|---|---|
+| **A** | Stabilisation | Publier v0.16 après revalidation des 37 autotests ; vérifier CI et monofichier | `.pyw`, journal tests, régressions v0.15/v0.16 |
+| **B — bloquant** | Extraction 1.12 | Analyser RBF, contenus SRAM ; reconstruire via Quartus si extraction échoue | mémoire 0x10000/0x10080, ELF/HEX, SHA/provenance, désassemblage |
+| **C** | Démarrage RV32E | ISA/CSR/IRQ, démarrer `alt_main`/menus, tracer MMIO | captures OSD/LCD invité + PC/reg/IRQ déterministes |
+| **D** | Périphériques | Tester I²C quatre puces, SD/EPCQ, PLL, télécommande/LCD | tests d'initialisation et cas négatifs, traces I²C |
+| **E** | RTL vidéo | Co-simuler frontend/scanconverter/OSD/HDMI numérique | VCD, RGB/HS/VS/DE comparés et reports |
+| **F** | Validation | Tests Windows 10/11, A/B, HIL Bitfunx et rollback | rapport matériel et politique flash |
 
-## 4. Suivi et discipline de preuve
+**Stratégie en cas de blocage du lot B :** poursuivre en parallèle C/D/E avec une image **REBUILT_UNVERIFIED** étiquetée, sans annoncer de boot du **binaire officiel** et sans désactiver les garde-fous.
 
-Toute PR/évolution du banc doit enregistrer : **version du script + commit source v1.12 + SHA-256 des firmwares + horloges/paramètres + nature du stimulus + modèle/RTL réellement exécuté + mesures/traces + verdict et limites**.
+## 4. Règles permanentes de preuve et sécurité
 
-- **`PASS`** signifie « test effectivement exécuté dans le périmètre indiqué » ; ne jamais confondre autotest, simulation RTL, validation Quartus et test sur PCB.
-- **`BLOCKED`** si source absente, opcode/registre inconnu, Icarus absent, divergence de config, capture corrompue ou firmware non extractible.
-- **`NOT_QUALIFIED`** avec `flash_permission=false` par défaut tant que les critères matériels complets ne sont pas réunis.
-- Conserver les tests négatifs et les mesures **avant/après** optimisation ; ne pas remplacer un inconnu par une valeur plausible.
-- Aucun outil du banc ne doit accéder à une carte physique, écrire une microSD de mise à jour ou flasher silencieusement.
+1. Identité source : `marqs85/ossc@429b0f720178f98e96b7ab63ff79934ed6026536` pour stock 1.12 ; documenter chaque écart de toolchain, HDL ou matériel.
+2. Chaque résultat mentionne source/script SHA, firmware SHA, profil matériel, entrée, chronologie, moteur réellement exécuté, couverture, sorties, oracles et statut `PASS / FAIL / BLOCKED / NOT_QUALIFIED`.
+3. **Aucune lecture MMIO non documentée ne reçoit une valeur plausible pour faire avancer artificiellement l'exécution.** Les périphériques non prouvés doivent produire une trace d'incomplétude claire.
+4. Les simulations analogiques et modèles de registres ne sont pas une preuve de fidélité électrique ; le protocole TMDS et le vrai HDMI sont qualifiés séparément.
+5. Toujours `flash_permission=false` jusqu'à validation de bout en bout sur matériel de référence ; le banc n'écrit ni carte, ni SD d'update, ni flash OSSC.
+6. Une **même version** doit être testée sur Windows et en CI ; ne pas cocher une tâche à partir d'un fichier local non committé ou d'une vérification annoncée sans logs.
 
-### Documents de référence
-
-- [Banc Nios II v8.1 publié](OSSC_NIOSII_RTL_V8.md).
-- [Banc hôte initial](OSSC_VIRTUAL_BENCH.md).
-- [Compatibilité matérielle 1.8 / firmware 1.12](OSSC18_FW112_COMPATIBILITY.md).
-- [Conservation et limites des étapes RT4K A03–A06](STAGE6_RT4K_A06_IMPORT.md).
-
-La feuille de route sera tenue à jour à chaque véritable validation ; cocher uniquement lorsqu'un artefact ou une trace indépendante prouve l'achèvement.
-
-
-## Historique — reprise P0 avant publication, 15 novembre 2026
-
-Base GitHub relue : `04f2f3a48c3d72e085d543ce72ce497f4877b17e`.
-La v8 a été récupérée depuis `NeoOSSC_NiosII_Banc_v8.zip` (SHA-256
-`1478630dccbdce3bb4426aa2fc38804f169a7b4fbf31748e9ca5f3b4d49182a9`).
-
-- Source v8 consolidée dans `tools/neoossc_nios2_bench.pyw`, avec tests et exemples de l'archive.
-- Commande commune : `python tests/nios2_virtual/run_all.py` ; cinq suites exécutées, cinq PASS. Rapport : `validation/nios2_virtual/consolidated_v8.json`.
-- Workflow Windows/Linux préparé, avec mode graphique `--gui`, lancement manuel et conservation du rapport. Aucun run de cette nouvelle configuration n'a encore été effectué.
-- Tests GUI v8 corrigés : répertoire RTL temporaire pour isoler les tests, attente bornée du worker, suppression de la capture obligatoire dans `/mnt/data` et de la dépendance Pillow obligatoire. Modifications GUI non exécutées ici, faute d'affichage/Tk disponible vérifié.
-- CI existante : run Nios II `43656435769`, job `132635863957`, échec avec `runner_id=0` et aucune étape. Aucun indice d'échec de test applicatif ; cause d'allocation du runner non déterminée. La modification YAML ne démontre pas la résolution de ce blocage.
-
-**P0 reste ouvert** : publication à effectuer par Nicolas conformément à `AGENTS.md`, puis exécution CI, contrôle Windows natif et double-clic. Aucun commit/push créé pendant cette reprise.
-**P1 reste bloquant** : retrouver/reconstruire l'image programme Nios II 1.12 traçable.
-**P4 reste ouvert** : Icarus et RTL officiel non exécutés pendant cette reprise.
-Le portage RT4K reste en attente. Aucun démarrage stock 1.12 ni flashage validé.
-
-## Historique — préparation frontend RTL v8.1
-
-Voir [le rapport v8.1](RTL_FRONTEND_V81.md), qui complète les constats de la reprise précédente.
-
-- **P4 partiel** : RTL frontend officiel intact exécuté sous Verilator pour AES NTSC, AES PAL, MVS NTSC ; 645120 échantillons RGB comparés, zéro écart, trois corruptions volontaires rejetées ; sources, CSV, VCD et journaux conservés.
-- Configuration frontend issue des transactions SC_CONFIG d'une ROM Nios II synthétique. Aucun boot stock 1.12.
-- Correction de troncature des captures à trois trames : 210000 → 230000 échantillons maximum.
-- Backend Verilator et choix GUI ajoutés ; validation de l'interface et Windows native restent ouverts. La CI dédiée est préparée, non exécutée à distance.
-- Les compteurs vtotal 263/311 pour 264/312 lignes et l'initialisation deux états restent à arbitrer. Oracle de timing non validé. P4 n'est donc pas coché dans son ensemble.
-- P0 reste ouvert sur publication/CI/Windows. P1 reste bloquant sur l'image CPU officielle. P9 reste en attente. Aucun commit/push ni qualification matérielle.
-
-## Publication v8.1 sur GitHub — 15 novembre 2026
-
-La consolidation est publiée sur demande explicite de Nicolas. Les notes historiques ci-dessus décrivent les reprises avant publication. Voir [le rapport de publication](BANC_V81_PUBLICATION.md). Les cinq suites hôte sont réexécutées ; P0 reste ouvert pour Windows/GUI et la CI distante. P1 reste bloquant : obtenir une image programme Nios II authentifiée et démarrer le firmware officiel 1.12. P4 reste partiel : frontend numérique seulement, sans scanconverter ni HDMI complet.
-
-## Lot v8.2 — fiabilité du chargement CPU
-
-Le [chargeur ELF renforcé](BANC_V82_ELF.md) contrôle les instructions complètes au point d’entrée, les alignements et les adresses de chargement/exécution. Six suites hôte passent. Ce travail ne clôt pas P1 : aucune image CPU officielle authentifiée ni boot stock 1.12 démontré.
-
-## Banc v9 — cible Bitfunx et qualification corrigée
-
-Configuration déclarée : Bitfunx OSSC PCB 1.8 / firmware 1.12. Voir [les contrôles exécutés et les blocages](BITFUNX_18_FW112_VALIDATION.md). Sept suites hôte passent et le conteneur officiel est testé, sans boot. Le profil Nios II est désormais explicitement synthétique ; les anciens bundles mal étiquetés sont refusés. P1 doit extraire le CPU **RISC-V**, pas rechercher un ELF Nios II 1.12. Aucun essai n'établit encore l'équivalence avec la carte Bitfunx.
-
-## Banc v10 — contrôles effectivement exécutés
-
-Voir [la validation v10](BANC_V10_VALIDATION.md) et `validation/bench_v10_acceptance.json`. Sept suites hôte et trois suites GUI Linux passent. Le frontend officiel est exécuté sur trois scénarios : RGB et, désormais, HS/VS/DE/datavalid par cycle après stabilisation ; 18 mutations de signaux/traces sont rejetées. Ce lot ne clôt ni P1 (image CPU RISC-V/boot), ni le FPGA complet, ni la validation physique Bitfunx. Le compteur vtotal et Windows natif restent non qualifiés.
+**Suivi vivant :** [Issue #1 — émulation matérielle et validation](https://github.com/nic034/neoossc/issues/1).  
+**État des périphériques :** [checkpoint v0.15](OSSC_V15_EMULATOR_COMPONENT_CHECKPOINT.md).  
+**Archive :** [feuille de route historique Nios II](ROADMAP_BANC_OSSC_18_FW112_HISTORIQUE_NIOS2.md).
