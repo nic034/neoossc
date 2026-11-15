@@ -102,3 +102,34 @@ La branche firmware de développement de ce dépôt dérive d'OSSC **v1.22**
 
 NeoOSSC est dérivé de [OSSC par Markus Hiienkari et les contributeurs](https://github.com/marqs85/ossc).
 Licence [GPL-3.0-or-later](LICENSE) et licences propres aux sous-modules.
+
+## Banc v0.24–v0.26 : traçage, entrée main() et moteur externe
+
+- **v0.24** : trace CPU complète (tampon de 16 384 entrées), point d'arrêt
+  `BREAK PC` avant instruction, export JSON `--trace-m9k <fichier>`.
+- **v0.25** : [recherche M9K alignée sur l'entrée de `main()`](docs/BANC_V25_MAIN_ENTRY_ORACLE.md),
+  à `0x14966` (demi-mot supérieur, pas une frontière de mot).
+  `research/ep4ce15_m9k/main_entry_oracle.py` classe des candidats
+  **sans certifier leur authenticité**.
+- **v0.26** : comparaison expérimentale via le moteur Rust existant
+  [MRVE32](https://github.com/vladimirmitnovitskiy/MRVE32), raccordé en
+  option au bus Avalon du monofichier. Installation du paquet
+  `mrve32==0.1.1` **sur confirmation** depuis l'interface.
+
+```sh
+python tools/neoossc_riscv_bench.pyw --trace-m9k m9k_trace.json
+python tools/neoossc_riscv_bench.pyw --mrve32-crosscheck
+python tests/riscv_debugger_v24/run_tests.py
+python -m unittest discover -s tests/m9k_main_entry -v
+python -m unittest discover -s tests/mrve32_bridge -v
+```
+
+Le contrôle MRVE32 nécessite un paquet externe installé séparément ; les
+tests CI embarqués vérifient le **contrat Python simulé**, pas l'exécution
+Rust réelle. Moteur de référence = modèle RV32EMC intégré ; MRVE32 est un
+oracle RV32IMAC non encore qualifié pour RV32E.
+
+[Audit des sources et limitations](docs/SOURCE_FIRST_MRVE32_V26.md).
+
+**Toujours : `NOT_QUALIFIED`, `FW112_BOOTED=false`,
+`FULL_FPGA_HDMI=false`, `flash_permission=false`.**

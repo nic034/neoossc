@@ -28,6 +28,10 @@ jobs:
         run: python tools/neoossc_riscv_bench.pyw --replay-m9k
       - name: Guest provenance and JIC power-cycle checks (not hardware qualification)
         run: python tests/riscv_m9k_runtime/run_tests.py
+      - name: V0.24 CPU breakpoint and complete guest trace integration (not real firmware boot)
+        run: python tests/riscv_debugger_v24/run_tests.py
+      - name: V0.26 embedded mrve32 Avalon ISA contract (external engine stub only)
+        run: python -m unittest discover -s tests/mrve32_bridge -v
       - name: Compiled startup probe replay (synthetic alt_main, not full boot)
         run: python tests/riscv_startup/run_tests.py
 
@@ -46,6 +50,10 @@ jobs:
         run: python tools/neoossc_riscv_bench.pyw --replay-m9k
       - name: Guest provenance and JIC power-cycle checks (not hardware qualification)
         run: python tests/riscv_m9k_runtime/run_tests.py
+      - name: V0.24 CPU breakpoint and complete guest trace integration (not real firmware boot)
+        run: python tests/riscv_debugger_v24/run_tests.py
+      - name: V0.26 embedded mrve32 Avalon ISA contract (external engine stub only)
+        run: python -m unittest discover -s tests/mrve32_bridge -v
       - name: Compiled startup probe replay (synthetic alt_main, not full boot)
         run: python tests/riscv_startup/run_tests.py
 
@@ -66,4 +74,6 @@ jobs:
         run: python -m unittest discover -s tests/m9k_missing -v
       - name: M9K v0.22 interleave tests (synthetic, never full firmware proof)
         run: python -m unittest discover -s tests/m9k_interleave -v
+      - name: V0.25 halfword-aligned main entry oracle tests (synthetic M9K)
+        run: python -m unittest discover -s tests/m9k_main_entry -v
 
