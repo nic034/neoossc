@@ -1,0 +1,8 @@
+{
+  "date": "2026-11-15",
+  "python": "3.12.14",
+  "compiler": "gcc 14.2.0",
+  "quartus_sh_on_path": false,
+  "quartus_map_on_path": false,
+  "requested_model_or_reasoning_confirmed": false
+}

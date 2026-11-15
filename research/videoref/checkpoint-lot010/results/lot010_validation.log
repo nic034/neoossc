@@ -1,0 +1,33 @@
+{
+  "ambiguous_groups": 2,
+  "application_function_identified": false,
+  "application_source_recovered": false,
+  "common_signature_groups": 13,
+  "distinct_signatures": {
+    "ce": 556,
+    "pro": 979
+  },
+  "firmware_hashes_verified": true,
+  "hardware_verified": false,
+  "inventory_reproducible": true,
+  "mapping_hypothesis_range": [
+    12,
+    96
+  ],
+  "netlist_equivalence_proven": false,
+  "pairable_minimum": 14,
+  "parent_checkpoint": "REA_VIDEOREF_checkpoint_20261114_lot009.zip",
+  "parent_manifest_verified": true,
+  "parent_sha256": "1f2022c005b3d97776b206433a64006bcc23943673329baf63da4e3f7a6eabd0",
+  "portable_c_compiles_strictly": true,
+  "qualified_records": {
+    "ce": 575,
+    "pro": 988
+  },
+  "strict_one_to_one_pairs": 11,
+  "test_suite": {
+    "failures": 0,
+    "seconds": 100.099,
+    "tests": 61
+  }
+}

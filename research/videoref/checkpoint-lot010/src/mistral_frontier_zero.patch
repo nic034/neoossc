@@ -1,0 +1,30 @@
+--- a/libmistral/cv-rmux.cc
++++ b/libmistral/cv-rmux.cc
+@@ -239,9 +239,9 @@
+   for(const auto &m : mode) {
+     if(m.second == 2) {
+       rnode_index s = m.first;
+-      while(s && mode[s] != 1)
+-	s = backtracks[s];
+-      assert(s);
++      while(mode[s] != 1)
++	s = backtracks.at(s);
++      assert(mode[s] == 1);
+       links.emplace_back(std::make_pair(s, m.first));
+     }
+   }
+@@ -269,11 +269,11 @@
+       links.resize(links.size()+1);
+       auto &l = links.back();
+       l.insert(l.begin(), s);
+-      while(s && mode[s] != 1) {
+-	s = backtracks[s];
++      while(mode[s] != 1) {
++	s = backtracks.at(s);
+ 	l.insert(l.begin(), s);
+       }
+-      assert(s);
++      assert(mode[s] == 1);
+     }
+   }
+ 
