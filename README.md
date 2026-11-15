@@ -16,6 +16,14 @@ procédure de récupération documentée sans imposer de JTAG. La base actuelle
 Voir [la règle du projet](AGENTS.md) et [les critères de compatibilité](docs/OSSC18_FW112_COMPATIBILITY.md).
 **Ne pas flasher une image NeoOSSC avant cette qualification.**
 
+## Feuille de route de l'émulateur OSSC 1.8
+
+Le [plan détaillé des travaux restants](docs/ROADMAP_BANC_OSSC_18_FW112.md)
+distingue le **banc v4 présent dans GitHub** des extensions v5–v8 encore locales,
+priorise le **démarrage du vrai Nios II 1.12**, la co-simulation FPGA/ADC/HDMI,
+le banc Windows graphique et les validations matérielles bloquantes.
+**Portage RT4K suspendu** pendant le développement du banc.
+
 ## Stage 6 / RT4K A06 — import et banc OSSC virtuel
 
 Le [stage 6 RT4K A06](docs/STAGE6_RT4K_A06_IMPORT.md) reprend les preuves
@@ -28,7 +36,8 @@ qualifié pour le flashage. L'archive exacte du stage est conservée dans
 Un [banc graphique OSSC virtuel](docs/OSSC_VIRTUAL_BENCH.md) est également
 préparé, avec un [prototype Python autonome](tools/neoossc_virtual_bench.pyw)
 (façade 16×2, scénario RGBS, rendu RGB/CRT et diagnostics). C'est un **modèle
-fonctionnel hôte**, pas encore l'exécution du firmware RISC-V ni du FPGA réel.
+fonctionnel hôte**, pas une exécution du firmware officiel 1.12 (Nios II)
+ni du RTL FPGA réel.
 
 Le **[banc Nios II v4](docs/OSSC_NIOSII_VIRTUAL_BENCH_V4.md)** est ajouté dans [tools/neoossc_nios2_bench.pyw](tools/neoossc_nios2_bench.pyw) : exécution d'un sous-ensemble d'instructions machine Nios II et de programmes invités de test sur bus Avalon (LCD, OSD, télécommande, TVP7002, IT6613). Il ne démarre **pas** encore le véritable firmware 1.12 ; les 115 entrées de menus restent un modèle séparé. Une suite [de tests hôte](tests/nios2_virtual/run_tests.py) couvre les scénarios de démonstration, sans remplacer une validation FPGA ou matérielle.
 
