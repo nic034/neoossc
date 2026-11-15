@@ -1,0 +1,7 @@
+{
+  "software/sys_controller/crt0.boot_E.S": "2b748836014fa3e840cdaa45bba92476b0389edb6975a7a0c3f94aeeca9d1566",
+  "software/sys_controller/pulpino.h": "66573b5c65cb3c83c1697186e6ee79ab5be16f66a458244807c945663028c84a",
+  "software/sys_controller/link.common.ld": "c139e9be32bc6b25bc3566ad6fe816419dc5600f652f83d3281f321740291fd3",
+  "tools/bin2hex.c": "6d367b24a3ddd0b55da035f54a6e3bbb08c436ed60e90927633b8c41843fcbef",
+  "tests/riscv_startup/alt_main_fixture.S": "971f939f4fdd0c6ac662fed5cc336bb58bc14366e014c7501675ed1be0e31973"
+}

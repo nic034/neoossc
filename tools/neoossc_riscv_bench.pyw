@@ -19,6 +19,247 @@ RV_RAM_BASE = 0x10000
 RV_RAM_SIZE = 0xA400
 RV_SOURCE_COMMIT = '429b0f720178f98e96b7ab63ff79934ed6026536'
 RV32_MASK = 0xffffffff
+BOARD_PROFILE = 'OSSC_BITFUNX_PCB_1_8'
+FW_PROFILE = 'OSSC_FW_1_12_AUD'
+RV_RESET_VECTOR = RV_RAM_BASE + 0x80
+
+
+def jic_crc16(data):
+    """Reflected CCITT, init ffff; file checksum uses xorout ffff."""
+    table=[]
+    for v in range(256):
+        c=v
+        for _ in range(8):
+            c=(c>>1)^0x8408 if c&1 else c>>1
+        table.append(c)
+    crc=0xffff
+    for value in data:
+        crc=(crc>>8)^table[(crc^value)&255]
+    return crc
+
+
+def inspect_ossc_jic(data):
+    """Read-only JIC subset observed on EP4CE15/EPCS16, never a CPU loader.
+
+    TLV layout and checksum cross-checked with debit's Altera SOF parser.
+    The 0x1c prefix is deliberately matched as opaque bytes, not guessed fields.
+    """
+    if not isinstance(data,bytes) or not 12 <= len(data) <= 8*1024*1024:
+        raise RiscvFault('JIC size invalid')
+    if data[:8] != b'JIC\0\0\0\0\0':
+        raise RiscvFault('JIC signature/version unsupported')
+    count=int.from_bytes(data[8:12],'little')
+    if not 1 <= count <= 64:
+        raise RiscvFault('JIC record count invalid')
+    records=[]
+    tags={}
+    offset=12
+    for _ in range(count):
+        if offset+6 > len(data):
+            raise RiscvFault('JIC truncated TLV header')
+        tag,size=_rvstruct.unpack_from('<HI',data,offset)
+        start=offset+6
+        if size > len(data)-start or tag in tags:
+            raise RiscvFault('JIC TLV bounds or duplicate tag')
+        records.append(dict(tag=tag,offset=start,size=size))
+        tags[tag]=(start,size)
+        offset=start+size
+    if offset != len(data) or records[-1]['tag'] != 8 or records[-1]['size'] != 2:
+        raise RiscvFault('JIC trailing bytes or missing final CRC')
+    expected=jic_crc16(data[:-2])^0xffff
+    if int.from_bytes(data[-2:],'little') != expected:
+        raise RiscvFault('JIC checksum mismatch')
+    def text(tag):
+        if tag not in tags:
+            raise RiscvFault('JIC missing metadata')
+        start,size=tags[tag]
+        value=data[start:start+size]
+        if not value.endswith(b'\0'):
+            raise RiscvFault('JIC metadata not terminated')
+        try:
+            return value.rstrip(b'\0').decode('ascii')
+        except UnicodeDecodeError as exc:
+            raise RiscvFault('JIC non-ASCII metadata') from exc
+    chip,flash=text(2),text(0x1b)
+    if chip != 'EP4CE15' or flash != 'EPCS16' or 0x1c not in tags:
+        raise RiscvFault('JIC target/flash profile unsupported')
+    start,size=tags[0x1c]
+    if size != 12+0x200000 or data[start:start+12] != bytes.fromhex('000000000000000000010100'):
+        raise RiscvFault('JIC flash record layout unsupported')
+    address=start+12
+    image=data[address:address+0x200000]
+    info=dict(format='JIC FPGA/serial-flash container; NOT CPU ELF',
+              size=len(data),sha256=_rvhashlib.sha256(data).hexdigest(),
+              programmer=text(1),device=chip,flash_device=flash,records=records,
+              integrity='PASS',crc16='%04x'%expected,
+              crc_algorithm='CRC-16/IBM-SDLC reflected CCITT init ffff xorout ffff',
+              flash_file_offset=address,flash_size=len(image),
+              flash_sha256=_rvhashlib.sha256(image).hexdigest(),
+              cpu_image_extracted=False,firmware_booted=False,
+              authenticity_verified=False,qualified=False,flash_permission=False)
+    return image,info
+
+
+def decode_sparse_nibble_candidate(data, start=32, max_output=2*1024*1024):
+    """Experimental sparse-nibble stream, based on Mistral cv-files.cc.
+
+    Cyclone V algorithm is a hypothesis for IV until an independently checked
+    region is found. Prefix/tail output is NOT certified as a raw RBF.
+    """
+    if not isinstance(data,bytes) or not 0 <= start < len(data) or len(data)>8*1024*1024:
+        raise RiscvFault('Candidate decoder input/start invalid')
+    nibbles=len(data)*2
+    cursor=start*2
+    out=bytearray()
+    while cursor<nibbles:
+        key=(data[cursor//2] >> (4*(cursor&1)))&15
+        cursor+=1
+        if cursor+key.bit_count()>nibbles:
+            break  # incomplete tail is reported, never silently certified
+        if len(out)+2>max_output:
+            raise RiscvFault('Candidate decoder output limit')
+        word=0
+        for position in range(4):
+            if key & (1<<position):
+                word|=((data[cursor//2] >> (4*(cursor&1)))&15) << (4*position)
+                cursor+=1
+        out.extend(word.to_bytes(2,'little'))
+    return bytes(out),dict(start=start,consumed_nibbles=cursor-start*2,
+                           remaining_nibbles=nibbles-cursor,
+                           scope='HYPOTHESIS_NOT_COMPLETE_RBF',cpu_image_extracted=False)
+
+
+def crc_checked_config_region(candidate, first, frame_size, frame_count):
+    """Verify an explicitly supplied region; does not infer RAM/site mapping."""
+    if first<0 or frame_size<3 or frame_count<1 or first+frame_size*frame_count>len(candidate):
+        raise RiscvFault('Configuration CRC region bounds invalid')
+    table=[]
+    for value in range(256):
+        c=value
+        for _ in range(8):c=(c>>1)^0xa001 if c&1 else c>>1
+        table.append(c)
+    region=candidate[first:first+frame_size*frame_count]
+    for frame in range(frame_count):
+        crc=0xfe54
+        block=region[frame*frame_size:(frame+1)*frame_size]
+        for value in block:crc=(crc>>8)^table[(crc^value)&255]
+        if crc != 0:
+            raise RiscvFault('Configuration frame CRC mismatch at index %d'%frame)
+    return region
+
+
+def find_config_crc_run(candidate, frame_size=255, minimum_frames=16):
+    """Locate a consecutive CRC-valid region with a rolling linear CRC.
+
+    Frame size is a measured input, not inferred from the device name.
+    This proves checksums of these bytes, not CPU memory mapping or RTL boot.
+    """
+    if not isinstance(candidate,bytes) or not 3 <= frame_size <= 4096 or minimum_frames<2 or len(candidate)>2*1024*1024:
+        raise RiscvFault('CRC search bounds invalid')
+    if len(candidate)<frame_size*minimum_frames:
+        raise RiscvFault('CRC candidate too short')
+    table=[]
+    for value in range(256):
+        c=value
+        for _ in range(8):c=(c>>1)^0xa001 if c&1 else c>>1
+        table.append(c)
+    def update(c,v):return (c>>8)^table[(c^v)&255]
+    removed=[]
+    for value in range(256):
+        c=update(0,value)
+        for _ in range(frame_size):c=update(c,0)
+        removed.append(c)
+    target=0xfe54
+    for _ in range(frame_size):target=update(target,0)
+    crc=0
+    for value in candidate[:frame_size]:crc=update(crc,value)
+    last=[-frame_size-1]*frame_size
+    lengths=[0]*frame_size
+    best=(0,0)
+    for start in range(len(candidate)-frame_size+1):
+        if crc==target:
+            phase=start%frame_size
+            lengths[phase]=lengths[phase]+1 if last[phase]+frame_size==start else 1
+            last[phase]=start
+            if lengths[phase]>best[1]:
+                best=(start-(lengths[phase]-1)*frame_size,lengths[phase])
+        if start+frame_size<len(candidate):
+            crc=update(crc,candidate[start+frame_size])^removed[candidate[start]]
+    first,count=best
+    if count<minimum_frames:
+        raise RiscvFault('No sufficiently long CRC-valid configuration region')
+    region=crc_checked_config_region(candidate,first,frame_size,count)
+    return region,dict(decoded_offset=first,frame_size=frame_size,frame_count=count,
+                        bytes=len(region),sha256=_rvhashlib.sha256(region).hexdigest(),
+                        crc_init='fe54',crc_reflected_polynomial='a001',residue='0000',
+                        scope='PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY',
+                        cpu_image_extracted=False,firmware_booted=False)
+
+
+def inspect_cpu_word_hex(data, manifest):
+    """Decode OSSC bin2hex(4), whose addresses count 32-bit words, not bytes.
+
+    Manifest assertions identify an experiment; they cannot authenticate a
+    release. No bitstream extraction or standard byte-addressed IHEX support.
+    """
+    if not isinstance(manifest, dict):
+        raise RiscvFault('CPU manifest must be an object')
+    expected = {'format':'OSSC_WORD_IHEX32', 'cpu_isa':'RV32EMC',
+                'cpu_abi':'ilp32e', 'load_address':RV_RAM_BASE,
+                'reset_vector':RV_RESET_VECTOR, 'ram_size':RV_RAM_SIZE}
+    for key, value in expected.items():
+        if type(manifest.get(key)) is not type(value) or manifest[key] != value:
+            raise RiscvFault('CPU manifest incompatible: '+key)
+    level = manifest.get('provenance_level')
+    if level not in ('SYNTHETIC', 'REBUILT_UNVERIFIED'):
+        raise RiscvFault('CPU provenance unsupported; extracted authenticity is not verified')
+    if manifest.get('build_commit') != RV_SOURCE_COMMIT:
+        raise RiscvFault('CPU source commit must be pinned to OSSC v1.12')
+    if not isinstance(manifest.get('toolchain'), dict) or not manifest['toolchain']:
+        raise RiscvFault('CPU toolchain provenance missing')
+    if not isinstance(manifest.get('image_source'), str) or not manifest['image_source'].strip():
+        raise RiscvFault('CPU image_source missing')
+    if not isinstance(data, bytes) or len(data) > 400000:
+        raise RiscvFault('CPU HEX input invalid or too large')
+    try:
+        lines = data.decode('ascii').splitlines()
+    except UnicodeDecodeError as exc:
+        raise RiscvFault('CPU HEX must be ASCII') from exc
+    memory = bytearray()
+    eof = False
+    for line in lines:
+        if not line or eof or not line.startswith(':') or any(c not in '0123456789abcdefABCDEF' for c in line[1:]):
+            raise RiscvFault('Invalid CPU HEX line or data after EOF')
+        try:
+            record = bytes.fromhex(line[1:])
+        except ValueError as exc:
+            raise RiscvFault('Invalid CPU HEX encoding') from exc
+        if len(record) < 5 or len(record) != record[0] + 5 or sum(record) & 255:
+            raise RiscvFault('CPU HEX size/checksum mismatch')
+        count, address, kind = record[0], int.from_bytes(record[1:3], 'big'), record[3]
+        if kind == 1:
+            if record != bytes.fromhex('00000001ff'):
+                raise RiscvFault('Invalid CPU HEX EOF')
+            eof = True
+        elif kind == 0:
+            if count != 4 or address != len(memory)//4 or len(memory)+4 > RV_RAM_SIZE:
+                raise RiscvFault('CPU HEX word address/width exceeds contiguous RAM image')
+            memory.extend(record[4:8][::-1])
+        else:
+            raise RiscvFault('CPU HEX record type not supported')
+    if not eof or len(memory) < 0x84:
+        raise RiscvFault('CPU HEX missing EOF or reset instruction')
+    digest = _rvhashlib.sha256(memory).hexdigest()
+    if manifest.get('memory_sha256') != digest:
+        raise RiscvFault('CPU memory SHA256 mismatch')
+    info = {key:manifest[key] for key in expected}
+    info.update({key:manifest[key] for key in ('provenance_level','build_commit',
+                                            'toolchain','image_source','memory_sha256')})
+    info.update(bytes=len(memory), entry=RV_RESET_VECTOR,
+                sha256=_rvhashlib.sha256(data).hexdigest(),
+                authenticity_verified=False, firmware_1_12_booted=False,
+                qualified=False, qualifier='NOT_QUALIFIED', flash_permission=False)
+    return bytes(memory), info
 
 class RiscvFault(RuntimeError):
     """Explicit unsupported or invalid behavior; never silently succeeds."""
@@ -224,6 +465,30 @@ class RiscvPulpinoCPU:
         self.trace.clear()
         self.halt_reason = None
         self.image_info = dict(entry=address, bytes=len(data), source='synthetic raw test only')
+
+    def load_cpu_word_hex(self, data, manifest):
+        memory, info = inspect_cpu_word_hex(data, manifest)
+        # Validate everything before replacing the prior experiment's state.
+        bus = type(self.bus)()
+        bus.load(RV_RAM_BASE, memory)
+        self.bus = bus
+        self.x = [0] * 16
+        self.pc = RV_RESET_VECTOR
+        self.steps = 0
+        self.trace.clear()
+        self.halt_reason = None
+        self.image_info = info
+        return info
+
+    def load_cpu_word_hex_file(self, filename):
+        from pathlib import Path as _RVPath
+        import json as _RVJson
+        path = _RVPath(filename)
+        sidecar = _RVPath(str(path)+'.json')
+        if path.stat().st_size > 400000 or sidecar.stat().st_size > 65536:
+            raise RiscvFault('CPU HEX or manifest file too large')
+        manifest = _RVJson.loads(sidecar.read_text(encoding='utf-8'))
+        return self.load_cpu_word_hex(path.read_bytes(), manifest)
 
     def _muldiv(self, a, b, code):
         sa, sb = rv_signed(a), rv_signed(b)
@@ -450,6 +715,10 @@ class RiscvPulpinoCPU:
 
     def report(self, fault=None):
         return dict(cpu='PULPino Zero-riscy (RV32E + M, partial C; CSR not emulated)',
+                    board_profile=BOARD_PROFILE, firmware_profile=FW_PROFILE,
+                    cpu_isa='RV32EMC', evidence_level='MODEL_ONLY',
+                    model_ticks=self.steps, hardware_cycles=None,
+                    clock_model='ONE_TICK_PER_RETIRED_INSTRUCTION_NOT_CYCLE_ACCURATE',
                     source_commit=RV_SOURCE_COMMIT, pc='0x%08x'%self.pc,
                     executed_instructions=self.steps, registers=['0x%08x'%v for v in self.x],
                     image=self.image_info, trace=list(self.trace)[-80:],
@@ -540,53 +809,221 @@ class Ossc112Timer:
             raise RiscvFault('Undocumented Avalon timer index %d' % index)
 
 
-class Ossc112I2CMaster:
-    """OpenCores MMIO master; unmatched I2C devices NACK by design.
+class Ossc112I2CRegisterDevice:
+    """Transaction-level I2C register shadow, NOT an analog device simulation.
 
-    Enabling the master and observing bus-status registers are modeled, but
-    neither TVP7002 nor IT6613 is silently substituted by an always-ACK stub.
+    Register *writes* are recorded. Only grounded reset values and previously
+    written registers are readable; unverified reset defaults fail explicitly.
+    Origin: OSSC 1.12 TVP7002/IT6613/THS7353/PCM1862 register headers and drivers.
     """
-    def __init__(self, name):
+    def __init__(self, name, address, defaults=None, page_register=None, bank_register=None):
         self.name = name
+        self.address = address
+        self.page_register = page_register
+        self.bank_register = bank_register
+        self.bank = 0
+        self.pointer = None
+        self.awaiting_pointer = True
+        self.writes = 0
+        self.reads = 0
+        self.unmodeled_reads = 0
+        self.registers = dict(defaults or {})
+
+    def start(self, read):
+        if not read:
+            self.awaiting_pointer = True
+
+    def stop(self):
+        self.awaiting_pointer = True
+
+    def _bank_select(self, index):
+        return index == self.page_register or index == self.bank_register
+
+    def write(self, value):
+        value &= 0xff
+        if self.awaiting_pointer:
+            self.pointer = value
+            self.awaiting_pointer = False
+            return ('POINTER', value)
+        if self.pointer is None:
+            raise RiscvFault('%s register pointer missing' % self.name)
+        reg = self.pointer
+        if self._bank_select(reg):
+            self.bank = value
+            result = ('BANK', value)
+        else:
+            # PCM1862 page 1 DSP2 configuration bit0/bit2 are busy flags.
+            # The model completes a single DSP2 write immediately; no audio DSP
+            # engine exists, so this is a software-handshake approximation.
+            if self.name == 'PCM1862' and self.bank == 1 and reg == 0x01 and value & 1:
+                self.registers[(self.bank, reg)] = value & ~0x05
+            else:
+                self.registers[(self.bank, reg)] = value
+            self.writes += 1
+            result = ('REG_WRITE', reg, value)
+        self.pointer = (reg + 1) & 0xff
+        return result
+
+    def read(self):
+        if self.pointer is None:
+            raise RiscvFault('%s read without register pointer' % self.name)
+        reg = self.pointer
+        if self._bank_select(reg):
+            value = self.bank
+        else:
+            key = (self.bank, reg)
+            if key not in self.registers:
+                self.unmodeled_reads += 1
+                raise RiscvFault('%s bank %d register 0x%02x RESET UNKNOWN (fail closed)' %
+                                (self.name, self.bank, reg))
+            value = self.registers[key]
+        self.pointer = (reg + 1) & 0xff
+        self.reads += 1
+        return value
+
+    def describe(self):
+        return {'i2c_address':'0x%02x'%self.address,'bank':self.bank,
+                'stored_registers':len(self.registers),'writes':self.writes,
+                'reads':self.reads,'unmodeled_reads':self.unmodeled_reads,
+                'fidelity':'CONTROL_REGISTER_SHADOW_ONLY_NOT_ANALOG_OR_PHY'}
+
+
+class Ossc112LCDModel:
+    """ST7032-like 16x2 LCD command/data subset driven by guest SPI writes.
+
+    Keeps DDRAM text and cursor, but has no LCD analog timing or graphics.
+    """
+    def __init__(self):
+        self.ddram = bytearray(b' '*80)
+        self.cursor = 0
+        self.command_count = 0
+        self.write_count = 0
+        self.commands = _rvdeque(maxlen=64)
+
+    def receive(self, value, is_data):
+        value &= 0xff
+        if not is_data:
+            self.command_count += 1
+            self.commands.append(value)
+            if value == 0x01:
+                self.ddram[:] = b' '*80
+                self.cursor = 0
+            elif value == 0x02:
+                self.cursor = 0
+            elif value & 0x80:
+                self.cursor = value & 0x7f
+            # More LCD controller commands are not modeled as hardware.
+            return
+        if 0 <= self.cursor < 80:
+            self.ddram[self.cursor] = value
+        self.cursor = (self.cursor + 1) & 0x7f
+        self.write_count += 1
+
+    def lines(self):
+        return (bytes(self.ddram[:16]).decode('cp437','replace'),
+                bytes(self.ddram[0x40:0x50]).decode('cp437','replace'))
+
+
+class Ossc112I2CMaster:
+    """OpenCores byte-addressed I2C master at 32-bit Avalon word offsets.
+
+    Address ACK reflects registered slave presence only. Unknown slave NACK;
+    unknown register RESET values trap instead of falsely returning zeros.
+    This does not simulate electrical I2C waveforms, sample clocks or bus stalls.
+    """
+    def __init__(self, name, devices=None, spi_callback=None):
+        self.name = name
+        self.devices = {d.address:d for d in (devices or ())}
+        self.spi_callback = spi_callback
         self.registers = [0, 0, 0, 0xff, 0]
         self.status = 0
         self.transactions = _rvdeque(maxlen=128)
         self.active_address = None
+        self.active_device = None
+        self.active_read = None
         self.spi_bytes = _rvdeque(maxlen=128)
 
     def read(self, idx):
         if idx == 4: return self.status
-        if idx < 5: return self.registers[idx]
+        if 0 <= idx < 5: return self.registers[idx]
         raise RiscvFault('Unmapped %s index %d' % (self.name, idx))
 
     def write(self, idx, value):
-        if idx < 0 or idx >= 5: raise RiscvFault('Unmapped %s index %d' % (self.name,idx))
+        if not 0 <= idx < 5: raise RiscvFault('Unmapped %s index %d' % (self.name,idx))
         value &= 255
         if idx != 4:
             self.registers[idx] = value
             return
-        # OpenCores CR: STA=0x80, STO=0x40, RD=0x20, WR=0x10,
-        # NACK=0x08, SPI master=0x04, IRQ acknowledge=0x01.
-        if value & 1: self.status &= ~1
+        # Reject unsupported operations before mutating IF, slave state or LCD.
+        # SPI_read() is a separate RX operation in the official HAL. It cannot
+        # be represented as a write of stale TXR to the LCD.
+        if value & 0x30:
+            if not (self.registers[2] & 0x80):
+                raise RiscvFault('%s I2C controller is disabled' % self.name)
+            if value & 4:
+                if value & 0x20:
+                    raise RiscvFault('%s SPI receive not modeled' % self.name)
+                if self.spi_callback is None:
+                    raise RiscvFault('%s SPI slave not modeled' % self.name)
+            else:
+                if (value & 0x30) == 0x30:
+                    raise RiscvFault('%s simultaneous I2C RD/WR unsupported' % self.name)
+                if value & 0x80 and not value & 0x10:
+                    raise RiscvFault('%s I2C address requires STA+WR' % self.name)
+                if not value & 0x80 and self.active_device is not None:
+                    if bool(value & 0x20) != self.active_read:
+                        raise RiscvFault('%s I2C transfer direction mismatch' % self.name)
+        if value & 1: self.status &= ~1  # IACK
         if value & (0x10 | 0x20):
             if not (self.registers[2] & 0x80):
                 raise RiscvFault('%s I2C controller is disabled' % self.name)
-            if value & 4:  # SPI mode; real slave still not electrically modeled
-                self.spi_bytes.append(self.registers[3])
-                self.status = 1  # transfer done, irq, no fabricated I2C ACK
-                self.transactions.append(('SPI_UNVERIFIED', self.registers[3], value))
-            else:
-                byte = self.registers[3]
-                self.status = 0x81  # RXNACK=1 and IF=1, TIP=0
-                if value & 0x80:
-                    self.active_address = byte >> 1
-                    self.transactions.append(('NACK_UNMODELLED_SLAVE',self.active_address,byte&1))
-                elif value & 0x20:
-                    self.registers[3] = 0xff
+            if value & 4:  # SPI master mode, used by OSSC LCD and SD card
+                byte=self.registers[3]
+                self.spi_bytes.append(byte)
+                if self.spi_callback is not None:
+                    self.spi_callback(byte, value)
+                    self.transactions.append(('SPI_LCD_CLOCKED',byte,value))
+                else:
+                    self.transactions.append(('SPI_UNMODELLED_SLAVE',byte,value))
+                self.status = 1
+            elif value & 0x80:  # I2C START + WR/RD slave address
+                byte=self.registers[3]
+                addr, rd = byte >> 1, byte & 1
+                self.active_address = addr
+                self.active_read = bool(rd)
+                self.active_device = self.devices.get(addr)
+                if self.active_device is None:
+                    self.status = 0xc1  # BUSY + RXNACK + IF
+                    self.transactions.append(('NACK_UNMODELLED_SLAVE', addr, rd))
+                else:
+                    self.active_device.start(bool(rd))
+                    self.status = 0x41  # BUSY + IF, ACK
+                    self.transactions.append(('ADDR_ACK', addr, rd))
+            elif value & 0x20:  # read byte from selected slave
+                if self.active_device is None:
+                    self.registers[3]=0xff
+                    self.status=0xc1
                     self.transactions.append(('NACK_READ',self.active_address,0xff))
                 else:
-                    self.transactions.append(('NACK_WRITE',self.active_address,byte))
-        if value & 0x40: self.active_address = None
+                    byte=self.active_device.read()
+                    self.registers[3]=byte
+                    self.status=0x41
+                    self.transactions.append(('READ',self.active_address,byte))
+            else:  # write a register pointer or value
+                if self.active_device is None:
+                    self.status=0xc1
+                    self.transactions.append(('NACK_WRITE',self.active_address,self.registers[3]))
+                else:
+                    result=self.active_device.write(self.registers[3])
+                    self.status=0x41
+                    self.transactions.append((result[0],self.active_address,self.registers[3]))
+        if value & 0x40:  # STOP, BUSY clears; status RXNACK may remain latched
+            if self.active_device is not None:
+                self.active_device.stop()
+            self.active_address = None
+            self.active_device = None
+            self.active_read = None
+            self.status &= ~0x40
         self.registers[4] = value
 
 
@@ -666,11 +1103,33 @@ class Ossc112Bus(RiscvBus):
         self.osd_timeout_ticks = 0
         self.last_guest_lcd = ('', '')
         self.timer = Ossc112Timer()
-        self.i2c_video = Ossc112I2CMaster('I2C_VIDEO')
+        self.lcd = Ossc112LCDModel()
+        # IDs from official OSSC 1.12 IT6613 and PCM1862 drivers. Unknown
+        # register reset defaults are NOT invented; they trap on read.
+        self.chips = {
+          'TVP7002': Ossc112I2CRegisterDevice('TVP7002',0x5c),
+          'THS7353': Ossc112I2CRegisterDevice('THS7353',0x2c),
+          'PCM1862': Ossc112I2CRegisterDevice('PCM1862',0x4a,
+                        defaults={(0,0x05):0x86},page_register=0x00),
+          'IT6613': Ossc112I2CRegisterDevice('IT6613',0x4c,
+                        defaults={(0,0x01):0xca,(0,0x02):0x13},bank_register=0x0f)
+        }
+        self.i2c_video = Ossc112I2CMaster('I2C_VIDEO',self.chips.values(),
+                                          spi_callback=self._clock_lcd_spi)
         self.i2c_sd = Ossc112I2CMaster('I2C_SD')
         self.jtag_console = bytearray()
         self.signal_path = Ossc112SignalPath()
 
+
+    def _clock_lcd_spi(self, value, command):
+        # OSSC PIO0 LCD_CS_N bit6 (active low), LCD_RS bit5.
+        # SPI transaction still runs when LCD is deselected; then ignored.
+        if self.pio_output & (1<<6):
+            self._event('lcd-spi-deselected',0x21040,value)
+            return
+        is_data=bool(self.pio_output & (1<<5))
+        self.lcd.receive(value,is_data)
+        self._event('lcd-data' if is_data else 'lcd-command',0x21040,value)
 
     def _event(self, name, addr, value):
         self.guest_event_total += 1
@@ -750,7 +1209,7 @@ class Ossc112Bus(RiscvBus):
                 self._event('i2c-'+ctrl.name+'-%d'%idx,address,val)
                 self.mmio_trace.append(dict(device=ctrl.name,operation='write',
                                   address='0x%08x'%address,value='0x%02x'%val,
-                                  fidelity='I2C_NACK_UNMODELLED_DEVICES'))
+                                  fidelity='I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY'))
                 return None
         # JTAG UART Avalon data/control registers (write-through diagnostics).
         if 0x20020 <= address and address+count <= 0x20028:
@@ -838,7 +1297,7 @@ class Ossc112Bus(RiscvBus):
             else:
                 result = (self.pio_output >> ((address%4)*8)) & ((1<<(8*count))-1)
             self.mmio_trace.append(dict(device='pio_lcd',operation='read' if write is None else 'write',
-                                        address='0x%08x'%address, fidelity='REGISTER_ONLY_NO_LCD_SPI'))
+                                        address='0x%08x'%address, fidelity='PIO_LCD_SPI_SUBSET_NOT_ELECTRICAL'))
             return result
         # Fail-closed for all other MMIO devices; no fabricated ACKs.
         return super().access(address, count, write=write, fetch=fetch)
@@ -853,7 +1312,10 @@ class Ossc112Bus(RiscvBus):
                 'counter':self.timer.counter,'running':self.timer.running,
                 'timeout':self.timer.timeout,'model_clocks':self.timer.ticks},
                 'i2c':{'video_transactions':list(self.i2c_video.transactions),
-                       'sd_transactions':list(self.i2c_sd.transactions)},
+                       'sd_transactions':list(self.i2c_sd.transactions),
+                       'chip_register_models':{k:v.describe() for k,v in self.chips.items()}},
+                'lcd':{'lines':self.lcd.lines(),'character_writes':self.lcd.write_count,
+                       'commands':self.lcd.command_count,'fidelity':'DDRAM_COMMAND_SUBSET_ONLY'},
                 'jtag_uart_tx':bytes(self.jtag_console).decode('ascii','replace'),
                 'signal_path':self.signal_path.describe(self.scan_regs)}
 
@@ -1064,7 +1526,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = 'NeoOSSC bench 0.15.0 — RV32E / Avalon Timer-I2C-JTAG / OSD Neo Geo AES'
+APP_VERSION = 'NeoOSSC bench 0.18.0 — JIC lecture seule / RV32EMC / I2C LCD OSD'
 NEOGEO_AES_MASTER_HZ = 24_167_829
 NEOGEO_AES_PIXEL_HZ = NEOGEO_AES_MASTER_HZ / 4
 NEOGEO_ACTIVE_WIDTH = 320
@@ -1483,8 +1945,10 @@ class BenchUI(tk.Tk):
         self._update_menu()
         self._render_video()
         self.log('INFO', 'NeoOSSC monofichier démarré ; PCB cible : Bitfunx 1.8 ; CPU ciblé : PULPino RV32E+M')
+        self.log('INFO', 'BOARD_PROFILE=%s FW_PROFILE=%s CPU=RV32EMC EVIDENCE=MODEL_ONLY ; cycles matériels inconnus' % (BOARD_PROFILE, FW_PROFILE))
         self.log('WARN', 'Image updater FPGA .bin : CPU NON EXÉCUTABLE directement ; accepter un ELF RISC-V lié au firmware')
         self.log('INFO', 'RISC-V Avalon : OSD 0x24000, SC 0x22000, PIO 0x210d0, timer 0x20000, I2C 0x21020/40, JTAG UART 0x20020')
+        self.log('INFO', 'I2C0 registres uniquement : TVP7002=0x5c, THS7353=0x2c, PCM1862=0x4a, IT6613=0x4c ; LCD SPI ST7032 subset')
         self.log('INFO', 'Firmware local ou catalogue HTTPS ; .bin vérifié par CRC, jamais flashé')
         self.log('INFO', 'F5 : démonstration RV32E avec menu OSD écrit par de vraies instructions CPU (SYNTHÉTIQUE)')
 
@@ -1675,9 +2139,11 @@ class BenchUI(tk.Tk):
         self._render_video()
 
     def choose_local(self):
-        filename = filedialog.askopenfilename(parent=self, title='Choisir un firmware OSSC (.bin) ou ELF32 RISC-V',
+        filename = filedialog.askopenfilename(parent=self, title='Choisir un firmware OSSC ou une image CPU de laboratoire',
                                               filetypes=[('Firmware OSSC', '*.bin'),
+                                                         ('Configuration JTAG JIC (inspection)', '*.jic'),
                                                          ('RISC-V ELF32 (laboratoire)', '*.elf'),
+                                                         ('Mémoire CPU HEX + manifeste .hex.json', '*.hex'),
                                                          ('Tous les fichiers', '*.*')])
         if filename:
             self._load_firmware(filename)
@@ -1689,7 +2155,17 @@ class BenchUI(tk.Tk):
             if candidate.stat().st_size > MAX_FW_BYTES:
                 raise FirmwareError('Fichier supérieur à la limite 8 Mio')
             payload = candidate.read_bytes()
-            if payload[:4] == b'OSSC':
+            if payload[:4] == b'JIC\0':
+                _,info=inspect_ossc_jic(payload)
+                self.firmware_kind='jic'
+                self.firmware=info
+                self.firmware_path=str(candidate)
+                self.cpu=RiscvPulpinoCPU(Ossc112Bus())
+                self.cpu_active=False
+                self.fw_label.configure(text='JIC • '+info['device']+' / '+info['flash_device'],fg=ORANGE)
+                self.log('INFO','JIC CRC conforme ; flash offset=0x%x, %d octets'%(info['flash_file_offset'],info['flash_size']))
+                self.log('WARN','Configuration FPGA inspectée ; mémoire CPU non extraite, firmware NON démarré')
+            elif payload[:4] == b'OSSC':
                 info = inspect_ossc_bin(payload)
                 if metadata and info['sha256'] != metadata['sha256']:
                     raise FirmwareError('Le fichier a changé entre téléchargement et chargement')
@@ -1709,6 +2185,17 @@ class BenchUI(tk.Tk):
                 self.log('WARN', 'Image .bin : processeur RISC-V NON exécuté (bitstream FPGA ≠ ELF CPU)')
                 if info['version'] != '1.12':
                     self.log('WARN', 'Menus du banc modélisés d’après v1.12 : options possiblement différentes pour ' + info['version'])
+            elif candidate.suffix.lower() == '.hex':
+                cpu = RiscvPulpinoCPU(Ossc112Bus())
+                info = cpu.load_cpu_word_hex_file(candidate)
+                self.cpu = cpu
+                self.firmware_kind = 'cpuhex'
+                self.firmware = info
+                self.cpu_active = False
+                self.firmware_path = str(candidate)
+                self.fw_label.configure(text='CPU HEX LAB • '+info['provenance_level'],fg=ORANGE)
+                self.log('INFO', 'CPU HEX validé ; reset=0x10080 ; SHA256 mémoire='+info['memory_sha256'])
+                self.log('WARN', 'Provenance déclarée '+info['provenance_level']+' ; authenticité officielle NON vérifiée')
             elif payload[:4] == b'\x7fELF':
                 self.cpu = RiscvPulpinoCPU(Ossc112Bus())
                 info = self.cpu.load_elf32(payload)
@@ -1720,7 +2207,7 @@ class BenchUI(tk.Tk):
                 self.log('OK', f'ELF32 chargé, entrée : 0x{info["entry"]:08x} ; {info["segments"]} segments')
                 self.log('WARN', 'ELF indépendant : aucune preuve de correspondance au firmware OSSC 1.12')
             else:
-                raise FirmwareError('Format inconnu : .bin OSSC ou ELF32 RISC-V attendu')
+                raise FirmwareError('Format inconnu : .bin OSSC, JIC, ELF32 ou mémoire .hex avec .hex.json attendu')
             if self.powered:
                 self.powered = False
                 self.log('INFO', 'Alimentation du banc coupée après changement de firmware')
@@ -1832,18 +2319,28 @@ class BenchUI(tk.Tk):
                 self.cpu.bus.inject_synthetic_aes()  # laboratory-only AES signal, not ADC
                 self.cpu_active=True
                 self.log('OK','POWER ON : démonstration synthétique CPU RV32E -> Avalon OSD -> écran')
-            elif self.firmware_kind == 'bin':
+            elif self.firmware_kind in ('bin','jic'):
                 self.cpu_active = False
-                self.log('WARN', 'POWER ON : banc actif, firmware updater inspecté MAIS NON EXÉCUTÉ')
+                self.log('WARN', 'POWER ON : banc actif, conteneur de configuration inspecté MAIS NON EXÉCUTÉ')
                 self.log('ERROR', 'BOOT NON DISPONIBLE : updater .bin -> configuration Cyclone IV -> init RAM 0x10000 -> reset RV32E 0x10080 : bitstream Quartus non décodé')
                 self.log('WARN', 'Contrairement à un ELF, ce fichier ne fournit pas d’image CPU directement chargeable ; pas de menus invités authentiques')
                 self.log('INFO', 'Mire Neo Geo et menus sont des modèles hôte, pas la sortie du FPGA')
             else:
                 # True reset when powering ON, not resume of an old CPU state.
                 self.cpu = RiscvPulpinoCPU(Ossc112Bus())
-                self.cpu.load_elf32(self.firmware_path)
+                try:
+                    if self.firmware_kind == 'cpuhex':
+                        self.cpu.load_cpu_word_hex_file(self.firmware_path)
+                    else:
+                        self.cpu.load_elf32(self.firmware_path)
+                except (OSError, ValueError, RiscvFault) as exc:
+                    self.powered = False
+                    self.cpu_active = False
+                    self.log('ERROR', 'POWER ON refusé : '+str(exc))
+                    self._set_power_visual()
+                    return
                 self.cpu_active = not bool(self.cpu.halt_reason)
-                self.log('INFO', f'POWER ON : CPU ELF RV32E raccordé Avalon pc=0x{self.cpu.pc:08x}')
+                self.log('INFO', f'POWER ON : CPU LAB raccordé Avalon pc=0x{self.cpu.pc:08x}')
             self.counter = 0
         self._set_power_visual()
         self._update_menu()
@@ -1851,7 +2348,7 @@ class BenchUI(tk.Tk):
 
     def _update_menu(self):
         self.menu_list.delete(0, 'end')
-        guest=self.powered and self.firmware_kind in ('elf','demo') and isinstance(self.cpu.bus,Ossc112Bus)
+        guest=self.powered and self.firmware_kind in ('elf','cpuhex','demo') and isinstance(self.cpu.bus,Ossc112Bus)
         if guest:
             bus=self.cpu.bus
             for row in range(12):
@@ -1861,8 +2358,13 @@ class BenchUI(tk.Tk):
                     self.menu_list.insert('end',f'{row:02d}  {left}')
             if not self.menu_list.size():
                 self.menu_list.insert('end','(OSD non activé par le CPU)')
-            self.lcd_a.configure(text=bytes(bus.osd_chars[:16]).decode('cp437','replace'),fg='#77efbd')
-            self.lcd_b.configure(text=bytes(bus.osd_chars[32:48]).decode('cp437','replace'),fg='#77efbd')
+            if bus.lcd.write_count:
+                lcd_top, lcd_bottom = bus.lcd.lines()
+                self.lcd_a.configure(text=lcd_top,fg='#77efbd')
+                self.lcd_b.configure(text=lcd_bottom,fg='#77efbd')
+            else:
+                self.lcd_a.configure(text='LCD invité vide',fg=ORANGE)
+                self.lcd_b.configure(text='Aucune écriture',fg=ORANGE)
         else:
             if self.menu.group is None:
                 for label,_ in self.menu.rows():
@@ -1885,7 +2387,7 @@ class BenchUI(tk.Tk):
 
     def _menu_click(self, event):
         sel = self.menu_list.curselection()
-        if sel and not (self.powered and self.firmware_kind in ('elf','demo')):
+        if sel and not (self.powered and self.firmware_kind in ('elf','cpuhex','demo')):
             self.menu.cursor = sel[0]
             self._update_lcd_only()
 
@@ -1896,7 +2398,7 @@ class BenchUI(tk.Tk):
             self.lcd_b.configure(text=b[:22])
 
     def _menu_doubleclick(self, event):
-        if self.powered and self.firmware_kind in ('elf','demo'):
+        if self.powered and self.firmware_kind in ('elf','cpuhex','demo'):
             if self.cpu_active and self.cpu.bus.press_remote('Return'):
                 self.log('INFO', 'Entrée envoyée à PIO_1 du CPU invité')
         elif self.powered:
@@ -1931,13 +2433,13 @@ class BenchUI(tk.Tk):
             self.log('INFO','Source Neo Geo synthétique : '+('RGB','Damier','Rampe','Sprites')[self.menu.config['pattern']])
             self._render_video()
             return 'break'
-        if self.firmware_kind in ('elf','demo') and self.cpu_active:
+        if self.firmware_kind in ('elf','cpuhex','demo') and self.cpu_active:
             if self.cpu.bus.press_remote(key):
                 self.log('INFO', 'Télécommande OSSC CPU via PIO_1 : ' + key)
             else:
                 self.log('WARN', 'Touche non raccordée au firmware invité : ' + key)
             return 'break'
-        if self.firmware_kind in ('elf','demo'):
+        if self.firmware_kind in ('elf','cpuhex','demo'):
             self.log('WARN', 'CPU arrêté : navigation du firmware désactivée')
             return 'break'
         if key == 'Up':
@@ -1965,7 +2467,7 @@ class BenchUI(tk.Tk):
     def _render_video(self):
         try:
             display_cfg=self.menu.config
-            guest=self.powered and self.firmware_kind in ('elf','demo') and isinstance(self.cpu.bus,Ossc112Bus)
+            guest=self.powered and self.firmware_kind in ('elf','cpuhex','demo') and isinstance(self.cpu.bus,Ossc112Bus)
             guest_sc=False
             if guest:
                 display_cfg,guest_sc=guest_visual_settings(display_cfg,self.cpu.bus)
@@ -2009,7 +2511,7 @@ class BenchUI(tk.Tk):
                 elif self.counter % 15 == 0:
                     self.log('INFO', f'CPU LAB : {self.cpu.steps} instructions, pc=0x{self.cpu.pc:08x}')
             if self.counter % 2 == 0:
-                if self.firmware_kind in ('elf','demo') and isinstance(self.cpu.bus,Ossc112Bus) and self.cpu.bus.osd_writes:
+                if self.firmware_kind in ('elf','cpuhex','demo') and isinstance(self.cpu.bus,Ossc112Bus) and self.cpu.bus.osd_writes:
                     self._update_menu()
                 self._render_video()
         self.after(160, self._tick)
@@ -2161,7 +2663,7 @@ def offline_selftest():
         # Register is modeled but not the attached ADC chip.
         assert not b.i2c_video.transactions
         b.write(0x21048,4,0x80)
-        b.write(0x2104c,4,0xb8)
+        b.write(0x2104c,4,0xd6)
         b.write(0x21050,4,0x90)
         assert b.read(0x21050,4)&0x80  # definite NACK
     test('OpenCores I2C prescaler modeled, slave stays NACK',guest_i2c_prescaler_register_model)
@@ -2293,14 +2795,14 @@ def offline_selftest():
     def i2c_nack_and_trace():
         b=Ossc112Bus()
         b.write(0x21048,4,0x80)  # I2C video CTR enabled
-        b.write(0x2104c,4,0xb8)  # Address byte / write mode
+        b.write(0x2104c,4,0xd6)  # deliberately ABSENT address 0x6b
         b.write(0x21050,4,0x90)  # STA+WR
         status=b.read(0x21050,4)
         assert status&0x80 and not (status&2),status
-        assert b.i2c_video.transactions[-1]==('NACK_UNMODELLED_SLAVE',0x5c,0)
+        assert b.i2c_video.transactions[-1]==('NACK_UNMODELLED_SLAVE',0x6b,0)
         b.write(0x21050,4,0x41) # STOP+IACK
         assert b.read(0x21050,4)&1==0
-    test('OpenCores I2C unmodeled TVP7002 NACK, never fake ACK',i2c_nack_and_trace)
+    test('OpenCores I2C absent address NACK, never fake ACK',i2c_nack_and_trace)
 
     def jtag_uart_writes():
         b=Ossc112Bus()
@@ -2330,6 +2832,336 @@ def offline_selftest():
         else: raise AssertionError('Unexpected fake PLL ACK')
         assert not b.summary()['qualified']
     test('FPGA PLL remains fail-closed and NOT QUALIFIED',unimplemented_pll_fail_closed)
+
+    def _i2c_setup_bus():
+        b=Ossc112Bus(); b.write(0x21048,4,0x80)
+        return b
+
+    def _i2c_address(b,address,read=False):
+        b.write(0x2104c,4,(address<<1)|int(bool(read)))
+        b.write(0x21050,4,0x90)
+        return b.read(0x21050,4)
+
+    def _i2c_write(b,data,stop=False):
+        b.write(0x2104c,4,data)
+        b.write(0x21050,4,0x50 if stop else 0x10)
+        return b.read(0x21050,4)
+
+    def _i2c_read(b,stop=True):
+        b.write(0x21050,4,0x68 if stop else 0x20)
+        return b.read(0x2104c,4)
+
+    def ths7353_register_handshake():
+        b=_i2c_setup_bus()
+        assert not (_i2c_address(b,0x2c)&0x80)
+        _i2c_write(b,1);_i2c_write(b,0x18,True)
+        assert not (_i2c_address(b,0x2c)&0x80)
+        _i2c_write(b,1,True)
+        assert not (_i2c_address(b,0x2c,True)&0x80)
+        assert _i2c_read(b)==0x18
+        assert b.chips['THS7353'].writes==1
+        assert b.read(0x21050,4)&0x40==0 # STOP clears BUSY
+    test('THS7353 I2C ACK, pointer/write/read, STOP',ths7353_register_handshake)
+
+    def it6613_vendor_banked_registers():
+        b=_i2c_setup_bus()
+        for reg,expect in ((1,0xca),(2,0x13)):
+            _i2c_address(b,0x4c);_i2c_write(b,reg,True)
+            _i2c_address(b,0x4c,True)
+            assert _i2c_read(b)==expect
+        _i2c_address(b,0x4c);_i2c_write(b,0x0f);_i2c_write(b,1,True)
+        _i2c_address(b,0x4c);_i2c_write(b,0x61);_i2c_write(b,0x22,True)
+        assert b.chips['IT6613'].bank==1
+        _i2c_address(b,0x4c);_i2c_write(b,0x0f);_i2c_write(b,0,True)
+        assert b.chips['IT6613'].bank==0
+        _i2c_address(b,0x4c);_i2c_write(b,0x61,True)
+        _i2c_address(b,0x4c,True)
+        try: _i2c_read(b)
+        except RiscvFault as exc: assert 'RESET UNKNOWN' in str(exc)
+        else: raise AssertionError('Invented IT6613 bank-zero default')
+    test('IT6613 documented ID / bank isolation / unknown defaults rejected',it6613_vendor_banked_registers)
+
+    def pcm1862_id_and_dsp_busy():
+        b=_i2c_setup_bus()
+        _i2c_address(b,0x4a);_i2c_write(b,0x05,True)
+        _i2c_address(b,0x4a,True)
+        assert _i2c_read(b)==0x86
+        _i2c_address(b,0x4a);_i2c_write(b,0);_i2c_write(b,1,True)
+        _i2c_address(b,0x4a);_i2c_write(b,1);_i2c_write(b,1,True)
+        _i2c_address(b,0x4a);_i2c_write(b,1,True)
+        _i2c_address(b,0x4a,True)
+        assert (_i2c_read(b) & 0x05)==0
+        assert b.chips['PCM1862'].bank==1
+    test('PCM1862 driver ID / page selection / DSP software handshake',pcm1862_id_and_dsp_busy)
+
+    def tvp7002_register_shadow_fail_closed():
+        b=_i2c_setup_bus()
+        assert not (_i2c_address(b,0x5c)&0x80)
+        _i2c_write(b,0x3d);_i2c_write(b,0x07,True)
+        _i2c_address(b,0x5c);_i2c_write(b,0x3d,True)
+        _i2c_address(b,0x5c,True)
+        assert _i2c_read(b)==7
+        _i2c_address(b,0x5c);_i2c_write(b,0,True)
+        _i2c_address(b,0x5c,True)
+        try: _i2c_read(b)
+        except RiscvFault as exc: assert 'RESET UNKNOWN' in str(exc)
+        else: raise AssertionError('TVP7002 revision ID invented')
+    test('TVP7002 Avalon I2C write/read + chip-revision not invented',tvp7002_register_shadow_fail_closed)
+
+    def lcd_spi_command_data_ddram():
+        b=_i2c_setup_bus()
+        def byte(value):
+            b.write(0x2104c,4,value)
+            b.write(0x21050,4,0x1c)  # WR NACK SPI master, official SPI_write()
+        b.write(0x210e0,4,0) # LCD_CS_N low, RS low
+        byte(0x01) # clear
+        b.write(0x210e0,4,0x20) # RS high, LCD selected
+        byte(ord('H'));byte(ord('i'))
+        b.write(0x210e0,4,0) # RS command
+        byte(0xc0) # DDRAM second line
+        b.write(0x210e0,4,0x20)
+        byte(ord('O'));byte(ord('K'))
+        assert b.lcd.lines()[0].startswith('Hi')
+        assert b.lcd.lines()[1].startswith('OK')
+        assert b.lcd.command_count==2 and b.lcd.write_count==4
+        b.write(0x210e0,4,0x40) # LCD deselected
+        byte(ord('!'))
+        assert b.lcd.write_count==4
+    test('ST7032-like LCD PIO CS/RS + SPI guest DDRAM two rows',lcd_spi_command_data_ddram)
+
+    def rv32e_instructions_drive_ths7353():
+        # A genuine RV32E opcode stream writes through Avalon -> OpenCores
+        # START/WR/STOP -> THS7353 register shadow (no Python-side injection).
+        def addi(rd,rs,imm):
+            return ((imm&0xfff)<<20)|(rs<<15)|(rd<<7)|0x13
+        def sw(src,base,offset):
+            return (((offset>>5)&0x7f)<<25)|(src<<20)|(base<<15)|(2<<12)|((offset&31)<<7)|0x23
+        instructions=[0x000210b7,addi(1,1,0x40)]  # x1 = I2C0 0x21040
+        for txr,cr in ((0x80,8),(0x58,12),(0x90,16),
+                       (1,12),(0x10,16),(0x18,12),(0x50,16)):
+            instructions += [addi(2,0,txr), sw(2,1,cr)]
+        cpu=RiscvPulpinoCPU(Ossc112Bus())
+        cpu.load_synthetic(_rvstruct.pack('<%dI'%len(instructions),*instructions))
+        result=cpu.run(len(instructions))
+        assert result['status']=='MODEL_ONLY',result
+        chip=cpu.bus.chips['THS7353']
+        assert chip.registers[(0,1)]==0x18,chip.registers
+        assert chip.writes==1
+        assert cpu.bus.i2c_video.transactions[-1]==('REG_WRITE',0x2c,0x18)
+    test('RV32E opcodes -> Avalon MMIO -> I2C -> THS7353',rv32e_instructions_drive_ths7353)
+
+    def unknown_chip_status_not_qualified():
+        b=Ossc112Bus()
+        s=b.summary()
+        assert not s['qualified'] and not s['hdmi_emulated'] and not s['input_adc_emulated']
+        assert s['i2c']['chip_register_models']['IT6613']['fidelity'].endswith('NOT_ANALOG_OR_PHY')
+        assert s['lcd']['character_writes']==0
+        assert b.i2c_video.devices[0x5c].name=='TVP7002'
+        assert b.i2c_video.devices[0x2c].name=='THS7353'
+    test('Chip models are register shadows, NOT 100%-qualified hardware',unknown_chip_status_not_qualified)
+
+    def expect_fault(fn, text):
+        try:
+            fn()
+        except RiscvFault as exc:
+            assert text in str(exc), str(exc)
+        else:
+            raise AssertionError('Expected blocking fault: '+text)
+
+    def spi_read_does_not_write_lcd():
+        b=_i2c_setup_bus()
+        b.write(0x210e0,4,0x20)
+        b.write(0x2104c,4,ord('X'))
+        before=(b.lcd.lines(),b.lcd.write_count,list(b.i2c_video.transactions))
+        expect_fault(lambda:b.write(0x21050,4,0x2c),'SPI receive not modeled')
+        assert (b.lcd.lines(),b.lcd.write_count,list(b.i2c_video.transactions))==before
+    test('SPI RX blocked without stale TXR LCD side effect',spi_read_does_not_write_lcd)
+
+    def spi_sd_absent_is_blocking():
+        b=Ossc112Bus()
+        b.write(0x21028,4,0x80)
+        expect_fault(lambda:b.write(0x21030,4,0x1c),'SPI slave not modeled')
+        assert not b.i2c_sd.spi_bytes and not b.i2c_sd.transactions
+    test('Unmodeled SD SPI write blocks rather than completing',spi_sd_absent_is_blocking)
+
+    def i2c_direction_is_enforced():
+        b=_i2c_setup_bus()
+        _i2c_address(b,0x2c)
+        _i2c_write(b,1);_i2c_write(b,0x18,True)
+        _i2c_address(b,0x2c)
+        _i2c_write(b,1)
+        before=(b.chips['THS7353'].pointer,b.chips['THS7353'].reads)
+        expect_fault(lambda:_i2c_read(b),'direction mismatch')
+        assert (b.chips['THS7353'].pointer,b.chips['THS7353'].reads)==before
+        _i2c_address(b,0x2c,True)
+        before=dict(b.chips['THS7353'].registers)
+        expect_fault(lambda:_i2c_write(b,0xff),'direction mismatch')
+        assert b.chips['THS7353'].registers==before
+        assert _i2c_read(b)==0x18
+    test('I2C read/write direction checked before slave side effects',i2c_direction_is_enforced)
+
+    def i2c_repeated_start_pcm_driver():
+        b=_i2c_setup_bus()
+        _i2c_address(b,0x4a)
+        _i2c_write(b,5)  # no STOP: official pcm1862_readreg sequence
+        assert b.read(0x21050,4)&0x40
+        _i2c_address(b,0x4a,True)
+        assert _i2c_read(b)==0x86
+        assert not b.read(0x21050,4)&0x40
+        assert b.i2c_video.active_read is None
+    test('PCM1862 official HAL repeated START / final NACK STOP sequence',i2c_repeated_start_pcm_driver)
+
+    def i2c_invalid_commands_are_blocking():
+        b=_i2c_setup_bus()
+        before=list(b.i2c_video.transactions)
+        expect_fault(lambda:b.write(0x21050,4,0x30),'simultaneous I2C RD/WR')
+        expect_fault(lambda:b.write(0x21050,4,0xa0),'address requires STA+WR')
+        assert list(b.i2c_video.transactions)==before
+    test('Unsupported I2C command combinations block',i2c_invalid_commands_are_blocking)
+
+    def disabled_i2c_no_side_effect():
+        b=Ossc112Bus()
+        b.write(0x2104c,4,0xb8)
+        expect_fault(lambda:b.write(0x21050,4,0x90),'controller is disabled')
+        assert b.i2c_video.active_device is None
+        assert not b.i2c_video.transactions
+    test('Disabled I2C controller cannot ACK or select a slave',disabled_i2c_no_side_effect)
+
+    def report_profiles_and_cycles():
+        c=RiscvPulpinoCPU(Ossc112Bus())
+        c.load_synthetic(_rvstruct.pack('<I',0x00000013))
+        r=c.run(1)
+        assert r['board_profile']==BOARD_PROFILE and r['firmware_profile']==FW_PROFILE
+        assert r['cpu_isa']=='RV32EMC' and r['evidence_level']=='MODEL_ONLY'
+        assert r['model_ticks']==1 and r['hardware_cycles'] is None
+        assert not r['firmware_1_12_booted'] and not r['flash_permission']
+    test('Report identifies board/firmware and separates ticks from hardware cycles',report_profiles_and_cycles)
+
+    def hex_fixture():
+        memory=bytes(0x80)+_rvstruct.pack('<I',0x00000013)
+        lines=[]
+        for index in range(0,len(memory),4):
+            word=index//4
+            record=bytes((4,word>>8,word&255,0))+memory[index:index+4][::-1]
+            lines.append(':'+record.hex()+('%02x'%(-sum(record)&255)))
+        data=('\n'.join(lines)+'\n:00000001FF\n').encode('ascii')
+        manifest=dict(format='OSSC_WORD_IHEX32',cpu_isa='RV32EMC',cpu_abi='ilp32e',
+                      load_address=RV_RAM_BASE,reset_vector=RV_RESET_VECTOR,
+                      ram_size=RV_RAM_SIZE,provenance_level='SYNTHETIC',
+                      build_commit=RV_SOURCE_COMMIT,toolchain={'fixture':'selftest'},
+                      image_source='selftest NOP at hardware reset',
+                      memory_sha256=_rvhashlib.sha256(memory).hexdigest())
+        return data,manifest,memory
+
+    def cpu_hex_reset_and_provenance():
+        data,manifest,memory=hex_fixture()
+        decoded,info=inspect_cpu_word_hex(data,manifest)
+        assert decoded==memory and not info['authenticity_verified']
+        c=RiscvPulpinoCPU(Ossc112Bus())
+        c.load_cpu_word_hex(data,manifest)
+        assert c.pc==0x10080
+        result=c.run(1)
+        assert result['executed_instructions']==1 and c.pc==0x10084
+        assert not result['firmware_1_12_booted'] and not result['flash_permission']
+    test('OSSC word HEX endian/address decoding and hardware reset vector',cpu_hex_reset_and_provenance)
+
+    for key,value in [('cpu_isa','RV32IMC'),('cpu_abi','ilp32'),
+                      ('load_address',0),('reset_vector',0x10000),
+                      ('ram_size',0x100000),('build_commit','unknown'),
+                      ('provenance_level','EXTRACTED'),('memory_sha256','0'*64)]:
+        def bad_manifest(key=key,value=value):
+            data,manifest,_=hex_fixture()
+            manifest[key]=value
+            c=RiscvPulpinoCPU(Ossc112Bus())
+            old_bus=c.bus
+            expect_fault(lambda:c.load_cpu_word_hex(data,manifest),'CPU')
+            assert c.bus is old_bus and c.pc==RV_RAM_BASE and c.steps==0
+        test('CPU HEX manifest rejects '+key,bad_manifest)
+
+    def cpu_hex_corruption():
+        data,manifest,_=hex_fixture()
+        for bad in (data.replace(b':04',b':05',1),data[:-14],
+                    data+b':00000001FF\n',data.replace(b':040001',b':040004',1)):
+            expect_fault(lambda bad=bad:inspect_cpu_word_hex(bad,manifest),'CPU HEX')
+    test('CPU HEX rejects checksum, missing EOF, trailing data and byte addressing',cpu_hex_corruption)
+
+    def make_jic_fixture():
+        records=[(1,b'TEST PROGRAMMER\0'),(2,b'EP4CE15\0'),(3,b'fixture\0'),
+                 (0x1b,b'EPCS16\0'),
+                 (0x1c,bytes.fromhex('000000000000000000010100')+b'\xff'*0x200000),
+                 (0x1e,bytes(8)),(0x1a,bytes(38))]
+        data=b'JIC\0'+bytes(4)+_rvstruct.pack('<I',8)
+        for tag,payload in records:data+=_rvstruct.pack('<HI',tag,len(payload))+payload
+        data+=_rvstruct.pack('<HI',8,2)
+        return data+_rvstruct.pack('<H',jic_crc16(data)^0xffff)
+
+    def jic_integrity_and_flash():
+        data=make_jic_fixture()
+        flash,info=inspect_ossc_jic(data)
+        assert flash==b'\xff'*0x200000
+        assert info['device']=='EP4CE15' and info['flash_device']=='EPCS16'
+        assert data[info['flash_file_offset']:info['flash_file_offset']+info['flash_size']]==flash
+        assert info['integrity']=='PASS' and not info['cpu_image_extracted']
+        assert not info['authenticity_verified'] and not info['flash_permission']
+    test('JIC TLV CRC, EP4CE15/EPCS16 profile and exact flash slice',jic_integrity_and_flash)
+
+    def jic_crc_known_vector():
+        assert jic_crc16(b'123456789')^0xffff==0x906e
+    test('JIC CRC-16/IBM-SDLC published check vector',jic_crc_known_vector)
+
+    def jic_tampered_data():
+        data=bytearray(make_jic_fixture());data[1000]^=1
+        expect_fault(lambda:inspect_ossc_jic(bytes(data)),'checksum mismatch')
+    test('JIC payload corruption blocked by file CRC',jic_tampered_data)
+
+    def jic_bounds_and_footer():
+        data=make_jic_fixture()
+        for bad in (data[:-1],data+b'\0',data[:12]+_rvstruct.pack('<HI',1,0xffffffff)+data[18:]):
+            expect_fault(lambda bad=bad:inspect_ossc_jic(bad),'JIC')
+    test('JIC truncation, excess bytes and oversized TLV rejected',jic_bounds_and_footer)
+
+    def jic_wrong_chip_with_valid_crc():
+        data=make_jic_fixture().replace(b'EP4CE15\0',b'EP4CE22\0')
+        data=data[:-2]+_rvstruct.pack('<H',jic_crc16(data[:-2])^0xffff)
+        expect_fault(lambda:inspect_ossc_jic(data),'profile unsupported')
+    test('JIC incompatible FPGA rejected even with valid CRC',jic_wrong_chip_with_valid_crc)
+
+    def jic_duplicate_tlv():
+        data=make_jic_fixture()
+        first_size=int.from_bytes(data[14:18],'little')
+        pos=18+first_size
+        data=data[:pos]+b'\x01\0'+data[pos+2:]
+        expect_fault(lambda:inspect_ossc_jic(data),'duplicate tag')
+    test('JIC duplicate metadata rejected',jic_duplicate_tlv)
+
+    def sparse_decode_known_values():
+        # masks 0 (two zeros), 1/literal 5 (0005), 8/literal a (a000).
+        decoded,info=decode_sparse_nibble_candidate(bytes.fromhex('1085fa'),0)
+        assert decoded==bytes.fromhex('0000050000a0'),decoded.hex()
+        assert info['scope']=='HYPOTHESIS_NOT_COMPLETE_RBF'
+    test('Sparse nibble decoder known literal and zero cases',sparse_decode_known_values)
+
+    def sparse_decode_limit():
+        expect_fault(lambda:decode_sparse_nibble_candidate(bytes(100),0,max_output=16),'output limit')
+    test('Candidate decoder enforces bounded output',sparse_decode_limit)
+
+    def config_crc_good_and_mutation():
+        # Fixed reference vector, independently generated bit-by-bit.
+        frame=bytes(range(253))+bytes.fromhex('1351')
+        region=frame*20
+        assert crc_checked_config_region(region,0,255,20)==region
+        bad=bytearray(region);bad[255+100]^=1
+        expect_fault(lambda:crc_checked_config_region(bytes(bad),0,255,20),'CRC mismatch')
+    test('Configuration frame CRC and single-bit mutation',config_crc_good_and_mutation)
+
+    def config_crc_rolling_search():
+        frame=bytes(range(253))+bytes.fromhex('1351')
+        payload=b'prefix!'+frame*20+b'tail'
+        region,proof=find_config_crc_run(payload,255,16)
+        assert proof['decoded_offset']==7 and proof['frame_count']==20
+        assert region==frame*20
+        expect_fault(lambda:find_config_crc_run(bytes(10000),255,16),'No sufficiently long')
+    test('Rolling configuration CRC search matches direct verifier',config_crc_rolling_search)
 
     return checks
 

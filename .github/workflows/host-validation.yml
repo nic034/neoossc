@@ -22,3 +22,32 @@ jobs:
       - run: python research/videoref/test_memories.py
       - name: RV32E monofichier host regression (not FPGA qualification)
         run: python tools/neoossc_riscv_bench.pyw --self-test
+      - name: Compiled startup probe replay (synthetic alt_main, not full boot)
+        run: python tests/riscv_startup/run_tests.py
+
+  riscv-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: RV32E Windows host regression (not double-click qualification)
+        run: python tools/neoossc_riscv_bench.pyw --self-test
+      - name: Compiled startup probe replay (synthetic alt_main, not full boot)
+        run: python tests/riscv_startup/run_tests.py
+
+  m9k-solver:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.3.5
+      - name: Synthetic M9K solver oracles (not hardware qualification)
+        run: python research/ep4ce15_m9k/test_learn.py
+

@@ -1,0 +1,15 @@
+{
+  "format": "OSSC_WORD_IHEX32",
+  "cpu_isa": "RV32EMC",
+  "cpu_abi": "ilp32e",
+  "load_address": 65536,
+  "reset_vector": 65664,
+  "ram_size": 41984,
+  "provenance_level": "SYNTHETIC",
+  "build_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+  "toolchain": {
+    "gcc": "riscv64-unknown-elf-gcc (12.2.0-14+deb12u1+11+b2) 12.2.0"
+  },
+  "image_source": "Official crt0.boot_E.S plus SYNTHETIC alt_main_fixture.S; not OSSC main",
+  "memory_sha256": "353200cf91587696f76f359380afad6a343e66f49e322c8434ea051e1aa39926"
+}

@@ -1,0 +1,928 @@
+{
+  "cpu": "PULPino Zero-riscy (RV32E + M, partial C; CSR not emulated)",
+  "board_profile": "OSSC_BITFUNX_PCB_1_8",
+  "firmware_profile": "OSSC_FW_1_12_AUD",
+  "cpu_isa": "RV32EM",
+  "evidence_level": "MODEL_ONLY",
+  "model_ticks": 1000,
+  "hardware_cycles": null,
+  "clock_model": "ONE_TICK_PER_RETIRED_INSTRUCTION_NOT_CYCLE_ACCURATE",
+  "source_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+  "pc": "0x00010110",
+  "executed_instructions": 1000,
+  "registers": [
+    "0x00000000",
+    "0x000100da",
+    "0x0001a400",
+    "0x00000000",
+    "0x00000000",
+    "0x00010133",
+    "0x00021040",
+    "0x00000000",
+    "0x00000000",
+    "0x00000000",
+    "0x00000000",
+    "0x00000000",
+    "0x00000000",
+    "0x00000000",
+    "0x00010148",
+    "0x00010144"
+  ],
+  "image": {
+    "format": "OSSC_WORD_IHEX32",
+    "cpu_isa": "RV32EMC",
+    "cpu_abi": "ilp32e",
+    "load_address": 65536,
+    "reset_vector": 65664,
+    "ram_size": 41984,
+    "provenance_level": "SYNTHETIC",
+    "build_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+    "toolchain": {
+      "gcc": "12.2.0",
+      "binutils": "2.40"
+    },
+    "image_source": "Unmodified official crt0.boot_E.S plus SYNTHETIC alt_main_fixture.S; not official main",
+    "memory_sha256": "353200cf91587696f76f359380afad6a343e66f49e322c8434ea051e1aa39926",
+    "bytes": 308,
+    "entry": 65664,
+    "sha256": "535c2af0a97b51deec8a67c41ada25bdbf8cb97217875b0bb6553290db53aaa4",
+    "authenticity_verified": false,
+    "firmware_1_12_booted": false,
+    "qualifier": "NOT_QUALIFIED",
+    "flash_permission": false
+  },
+  "trace": [
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    },
+    {
+      "pc": "0x00010110",
+      "word": "0xa001",
+      "size": 2,
+      "next_pc": "0x00010110"
+    }
+  ],
+  "mmio_trace": [
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021048",
+      "value": "0x80",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "pio_lcd",
+      "operation": "write",
+      "address": "0x000210e0",
+      "fidelity": "PIO_LCD_SPI_SUBSET_NOT_ELECTRICAL"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x53",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x54",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x41",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x52",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x54",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x55",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x50",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x20",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x46",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x49",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x58",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x54",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x55",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x52",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x0002104c",
+      "value": "0x45",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    },
+    {
+      "device": "I2C_VIDEO",
+      "operation": "write",
+      "address": "0x00021050",
+      "value": "0x1c",
+      "fidelity": "I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY"
+    }
+  ],
+  "status": "MODEL_ONLY",
+  "blocked_reason": null,
+  "firmware_1_12_booted": false,
+  "lcd_from_firmware": false,
+  "full_fpga_hdmi": false,
+  "qualifier": "NOT_QUALIFIED",
+  "flash_permission": false,
+  "avalon": {
+    "osd_writes": 0,
+    "osd_config": "0x00000000",
+    "osd_active": false,
+    "scan_writes": 0,
+    "scan_config": {},
+    "remote": "0x0000",
+    "guest_events": 47,
+    "fpga_video_emulated": false,
+    "input_adc_emulated": false,
+    "hdmi_emulated": false,
+    "qualified": false,
+    "timer": {
+      "period": 4294967295,
+      "counter": 4294967295,
+      "running": false,
+      "timeout": false,
+      "model_clocks": 1000
+    },
+    "i2c": {
+      "video_transactions": [
+        [
+          "SPI_LCD_CLOCKED",
+          83,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          84,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          65,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          82,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          84,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          85,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          80,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          32,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          70,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          73,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          88,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          84,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          85,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          82,
+          28
+        ],
+        [
+          "SPI_LCD_CLOCKED",
+          69,
+          28
+        ]
+      ],
+      "sd_transactions": [],
+      "chip_register_models": {
+        "TVP7002": {
+          "i2c_address": "0x5c",
+          "bank": 0,
+          "stored_registers": 0,
+          "writes": 0,
+          "reads": 0,
+          "unmodeled_reads": 0,
+          "fidelity": "CONTROL_REGISTER_SHADOW_ONLY_NOT_ANALOG_OR_PHY"
+        },
+        "THS7353": {
+          "i2c_address": "0x2c",
+          "bank": 0,
+          "stored_registers": 0,
+          "writes": 0,
+          "reads": 0,
+          "unmodeled_reads": 0,
+          "fidelity": "CONTROL_REGISTER_SHADOW_ONLY_NOT_ANALOG_OR_PHY"
+        },
+        "PCM1862": {
+          "i2c_address": "0x4a",
+          "bank": 0,
+          "stored_registers": 1,
+          "writes": 0,
+          "reads": 0,
+          "unmodeled_reads": 0,
+          "fidelity": "CONTROL_REGISTER_SHADOW_ONLY_NOT_ANALOG_OR_PHY"
+        },
+        "IT6613": {
+          "i2c_address": "0x4c",
+          "bank": 0,
+          "stored_registers": 2,
+          "writes": 0,
+          "reads": 0,
+          "unmodeled_reads": 0,
+          "fidelity": "CONTROL_REGISTER_SHADOW_ONLY_NOT_ANALOG_OR_PHY"
+        }
+      }
+    },
+    "lcd": {
+      "lines": [
+        "STARTUP FIXTURE ",
+        "                "
+      ],
+      "character_writes": 15,
+      "commands": 0,
+      "fidelity": "DDRAM_COMMAND_SUBSET_ONLY"
+    },
+    "jtag_uart_tx": "",
+    "signal_path": {
+      "input": "DISCONNECTED",
+      "synthetic_sync": false,
+      "frontend_hw_cycle_accuracy": false,
+      "video_frames_previewed": 0,
+      "fpga_configured_output_width": 0,
+      "fpga_configured_htotal": 0,
+      "scanline_word": "0x00000000",
+      "adc_analog_model": "NOT_IMPLEMENTED",
+      "hdmi_phy_model": "NOT_IMPLEMENTED",
+      "fpga_rtl_cycle_accurate": false
+    }
+  }
+}

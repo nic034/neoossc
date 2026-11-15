@@ -1,0 +1,245 @@
+{
+  "logical_bits": 458752,
+  "candidate_physical_cells": 462848,
+  "accepted_cells": 458752,
+  "missing_bits": 0,
+  "ambiguous_bits": 0,
+  "held_out_patterns": 16,
+  "full_mapping": true,
+  "device": "EP4CE15E22C8",
+  "mode": "SP_4x2048",
+  "source_sha256": "819608c2038db54fca27069e56fa306d9728d4eab5c3c399035e2b8ef15dd17c",
+  "hardware_tested": false,
+  "flash_permission": false,
+  "sites": [
+    {
+      "bank": 0,
+      "location": "M9K_X13_Y25_N0"
+    },
+    {
+      "bank": 1,
+      "location": "M9K_X25_Y27_N0"
+    },
+    {
+      "bank": 2,
+      "location": "M9K_X13_Y20_N0"
+    },
+    {
+      "bank": 3,
+      "location": "M9K_X25_Y23_N0"
+    },
+    {
+      "bank": 4,
+      "location": "M9K_X13_Y22_N0"
+    },
+    {
+      "bank": 5,
+      "location": "M9K_X25_Y22_N0"
+    },
+    {
+      "bank": 6,
+      "location": "M9K_X13_Y21_N0"
+    },
+    {
+      "bank": 7,
+      "location": "M9K_X25_Y25_N0"
+    },
+    {
+      "bank": 8,
+      "location": "M9K_X13_Y27_N0"
+    },
+    {
+      "bank": 9,
+      "location": "M9K_X25_Y28_N0"
+    },
+    {
+      "bank": 10,
+      "location": "M9K_X13_Y26_N0"
+    },
+    {
+      "bank": 11,
+      "location": "M9K_X25_Y26_N0"
+    },
+    {
+      "bank": 12,
+      "location": "M9K_X13_Y23_N0"
+    },
+    {
+      "bank": 13,
+      "location": "M9K_X25_Y24_N0"
+    },
+    {
+      "bank": 14,
+      "location": "M9K_X13_Y28_N0"
+    },
+    {
+      "bank": 15,
+      "location": "M9K_X13_Y24_N0"
+    },
+    {
+      "bank": 16,
+      "location": "M9K_X13_Y16_N0"
+    },
+    {
+      "bank": 17,
+      "location": "M9K_X13_Y18_N0"
+    },
+    {
+      "bank": 18,
+      "location": "M9K_X13_Y17_N0"
+    },
+    {
+      "bank": 19,
+      "location": "M9K_X13_Y19_N0"
+    },
+    {
+      "bank": 20,
+      "location": "M9K_X13_Y5_N0"
+    },
+    {
+      "bank": 21,
+      "location": "M9K_X13_Y4_N0"
+    },
+    {
+      "bank": 22,
+      "location": "M9K_X13_Y2_N0"
+    },
+    {
+      "bank": 23,
+      "location": "M9K_X13_Y1_N0"
+    },
+    {
+      "bank": 24,
+      "location": "M9K_X13_Y12_N0"
+    },
+    {
+      "bank": 25,
+      "location": "M9K_X13_Y13_N0"
+    },
+    {
+      "bank": 26,
+      "location": "M9K_X13_Y15_N0"
+    },
+    {
+      "bank": 27,
+      "location": "M9K_X13_Y14_N0"
+    },
+    {
+      "bank": 28,
+      "location": "M9K_X13_Y11_N0"
+    },
+    {
+      "bank": 29,
+      "location": "M9K_X13_Y10_N0"
+    },
+    {
+      "bank": 30,
+      "location": "M9K_X13_Y9_N0"
+    },
+    {
+      "bank": 31,
+      "location": "M9K_X13_Y8_N0"
+    },
+    {
+      "bank": 32,
+      "location": "M9K_X25_Y6_N0"
+    },
+    {
+      "bank": 33,
+      "location": "M9K_X25_Y12_N0"
+    },
+    {
+      "bank": 34,
+      "location": "M9K_X25_Y9_N0"
+    },
+    {
+      "bank": 35,
+      "location": "M9K_X25_Y5_N0"
+    },
+    {
+      "bank": 36,
+      "location": "M9K_X25_Y4_N0"
+    },
+    {
+      "bank": 37,
+      "location": "M9K_X25_Y3_N0"
+    },
+    {
+      "bank": 38,
+      "location": "M9K_X25_Y2_N0"
+    },
+    {
+      "bank": 39,
+      "location": "M9K_X25_Y1_N0"
+    },
+    {
+      "bank": 40,
+      "location": "M9K_X13_Y6_N0"
+    },
+    {
+      "bank": 41,
+      "location": "M9K_X25_Y7_N0"
+    },
+    {
+      "bank": 42,
+      "location": "M9K_X13_Y7_N0"
+    },
+    {
+      "bank": 43,
+      "location": "M9K_X13_Y3_N0"
+    },
+    {
+      "bank": 44,
+      "location": "M9K_X25_Y8_N0"
+    },
+    {
+      "bank": 45,
+      "location": "M9K_X25_Y11_N0"
+    },
+    {
+      "bank": 46,
+      "location": "M9K_X25_Y13_N0"
+    },
+    {
+      "bank": 47,
+      "location": "M9K_X25_Y10_N0"
+    },
+    {
+      "bank": 48,
+      "location": "M9K_X25_Y14_N0"
+    },
+    {
+      "bank": 49,
+      "location": "M9K_X25_Y16_N0"
+    },
+    {
+      "bank": 50,
+      "location": "M9K_X25_Y17_N0"
+    },
+    {
+      "bank": 51,
+      "location": "M9K_X25_Y15_N0"
+    },
+    {
+      "bank": 52,
+      "location": "M9K_X25_Y18_N0"
+    },
+    {
+      "bank": 53,
+      "location": "M9K_X25_Y21_N0"
+    },
+    {
+      "bank": 54,
+      "location": "M9K_X25_Y20_N0"
+    },
+    {
+      "bank": 55,
+      "location": "M9K_X25_Y19_N0"
+    }
+  ],
+  "region_bytes": 501330,
+  "frame_size": 255,
+  "frame_count": 1966,
+  "mapping_sha256": "b585c0c52380d418d3671ead7a1b075093645cba4ebf61472055c6149e682a2b",
+  "polarity_sha256": "4f81904a9b06c58572a0e5769b3b4ffb99e7bd4be88ee8c2b64a804f483d9dc6"
+}

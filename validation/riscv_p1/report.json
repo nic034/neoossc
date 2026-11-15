@@ -1,0 +1,63 @@
+{
+  "version": "0.17.0",
+  "base_commit": "8d40148f6319cb490114c55f3f6446e4a9ced48f",
+  "status": "MODEL_ONLY",
+  "tests_passed": 54,
+  "python": "3.12.14",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "source_sha256": "9fd9ae4845332d5d6a3199e5d2cd38e9b30b1e0d83dd1e318c759544daba931b",
+  "startup_fixture": {
+    "status": "PASS",
+    "scope": "OFFICIAL_CRT0_WITH_SYNTHETIC_ALT_MAIN_ONLY",
+    "reset_vector": "0x10080",
+    "reset_handler": "0x10090",
+    "alt_main": "0x100da",
+    "fixture_done": "0x10110",
+    "retired_instructions": 154,
+    "lcd": [
+      "STARTUP FIXTURE ",
+      "                "
+    ],
+    "deterministic_runs": 2,
+    "official_bin2hex_matches_binary": true,
+    "source_sha256": "9fd9ae4845332d5d6a3199e5d2cd38e9b30b1e0d83dd1e318c759544daba931b",
+    "firmware_1_12_booted": false,
+    "hardware_cycles": null,
+    "qualified": false,
+    "flash_permission": false
+  },
+  "complete_audio_build": {
+    "source_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+    "image_source": "official source rebuild attempt",
+    "cpu_isa": "RV32EMC",
+    "cpu_abi": "ilp32e",
+    "reset_vector": 65664,
+    "ram_size": 41984,
+    "stack_reservation": 1200,
+    "audio_enabled": true,
+    "command": [
+      "make",
+      "-B",
+      "app",
+      "ENABLE_AUDIO=y",
+      "CROSS_COMPILE=/workspace/scratch/0a86d1aa1872/toolchain/usr/bin/riscv64-unknown-elf-",
+      "CFLAGS=--specs=/workspace/scratch/0a86d1aa1872/toolchain/usr/lib/picolibc/riscv64-unknown-elf/picolibc.specs --picolibc-prefix=/workspace/scratch/0a86d1aa1872/toolchain/usr",
+      "MAKEABLE_LIBRARY_ROOT_DIRS=",
+      "APP_LDFLAGS=-Wl,--gc-sections -nostartfiles -Tlink.riscv.ld -L../sys_controller_bsp/ -Wl,-Map=sys_controller.map"
+    ],
+    "toolchain_gcc": "riscv64-unknown-elf-gcc (12.2.0-14+deb12u1+11+b2) 12.2.0",
+    "bsp_archive_sha256": "ccdcd4b6cbc5757d69301ac4a942d3da8a5d53167d393ce8412f40cc9e0db66d",
+    "bsp_archive_origin": "prebuilt archive tracked in pinned official repository",
+    "status": "BLOCKED",
+    "ram_overflow_bytes": 556,
+    "exit_code": 2,
+    "firmware_1_12_booted": false,
+    "flash_permission": false
+  },
+  "gui": "NOT_RUN_NO_DISPLAY",
+  "windows": "NOT_RUN",
+  "remote_ci": "NOT_VERIFIED",
+  "firmware_1_12_booted": false,
+  "qualified": false,
+  "flash_permission": false
+}

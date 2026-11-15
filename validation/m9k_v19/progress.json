@@ -1,0 +1,34 @@
+{
+  "checkpoint": "M9K_v0.19_partial",
+  "calibration": "56 sites, SP4x2048, 458752 unique bits, 16 held-out patterns",
+  "firmware_booted": false,
+  "flash_permission": false,
+  "remaining": [
+    "0x12000..0x15fff code blocks",
+    "0x1a000..0x1a3ff initial RAM certification",
+    "EPCQ MMIO read 0x20108"
+  ],
+  "known_blocks": [
+    {
+      "address": 65536,
+      "size": 8192,
+      "file": "candidate_000.bin",
+      "sha256": "98f2e737742e46831fd9db5254612a984b49a9e8b447ce18376c334b5b770005",
+      "provenance": "EXTRACTED_PARTIAL_UNVERIFIED"
+    },
+    {
+      "address": 90112,
+      "size": 8192,
+      "file": "mode_table_block.bin",
+      "sha256": "748865a589427a7620dc13ac1fe2443d2b9381664d0caf43f43c67ea38583bcd",
+      "provenance": "EXTRACTED_PARTIAL_UNVERIFIED"
+    },
+    {
+      "address": 98304,
+      "size": 8192,
+      "file": "menu_data_block.bin",
+      "sha256": "f0cd7997714001d624cadf38a49c29bd87482bb244721434c05a2fcbc7388208",
+      "provenance": "EXTRACTED_PARTIAL_UNVERIFIED"
+    }
+  ]
+}

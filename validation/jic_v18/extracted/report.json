@@ -1,0 +1,210 @@
+{
+  "jic": {
+    "format": "JIC FPGA/serial-flash container; NOT CPU ELF",
+    "size": 2097376,
+    "sha256": "a27fc59ab1ee188176d38814b7b696d99722201c898049020917f721bef078bd",
+    "programmer": "Quartus Prime Programmer Version 23.1std.1 Build 993 05/14/2024 SC Lite Edition",
+    "device": "EP4CE15",
+    "flash_device": "EPCS16",
+    "records": [
+      {
+        "tag": 1,
+        "offset": 18,
+        "size": 80
+      },
+      {
+        "tag": 2,
+        "offset": 104,
+        "size": 8
+      },
+      {
+        "tag": 3,
+        "offset": 118,
+        "size": 9
+      },
+      {
+        "tag": 27,
+        "offset": 133,
+        "size": 7
+      },
+      {
+        "tag": 28,
+        "offset": 146,
+        "size": 2097164
+      },
+      {
+        "tag": 30,
+        "offset": 2097316,
+        "size": 8
+      },
+      {
+        "tag": 26,
+        "offset": 2097330,
+        "size": 38
+      },
+      {
+        "tag": 8,
+        "offset": 2097374,
+        "size": 2
+      }
+    ],
+    "integrity": "PASS",
+    "crc16": "e22b",
+    "crc_algorithm": "CRC-16/IBM-SDLC reflected CCITT init ffff xorout ffff",
+    "flash_file_offset": 158,
+    "flash_size": 2097152,
+    "flash_sha256": "24bc5404a8f86503d9beb36188e887f56debd8af2852dd1e101c6a12c32d3421",
+    "cpu_image_extracted": false,
+    "firmware_booted": false,
+    "authenticity_verified": false,
+    "qualified": false,
+    "flash_permission": false
+  },
+  "reference": {
+    "format": "OSSC updater, FPGA image / not standalone RISC-V ELF",
+    "version": "1.12",
+    "suffix": "aud",
+    "size": 322817,
+    "payload_size": 322305,
+    "crc_header": "2c8a0a5b",
+    "crc_payload": "2afbc9e2",
+    "sha256": "c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481",
+    "sha256_known_112": true,
+    "integrity": "PASS",
+    "rv32e_image_extracted": false,
+    "firmware_booted": false,
+    "full_hardware_qualification": false,
+    "flash_permission": false
+  },
+  "differences": [
+    {
+      "payload_offset": 41,
+      "jic_file_offset": 199,
+      "reference_file_offset": 553,
+      "jic": 242,
+      "reference": 250
+    },
+    {
+      "payload_offset": 73,
+      "jic_file_offset": 231,
+      "reference_file_offset": 585,
+      "jic": 77,
+      "reference": 73
+    },
+    {
+      "payload_offset": 74,
+      "jic_file_offset": 232,
+      "reference_file_offset": 586,
+      "jic": 249,
+      "reference": 153
+    }
+  ],
+  "comparison_bytes": 322305,
+  "identical_bytes": 322302,
+  "identical_after_offset_0x80": true,
+  "remaining_flash_all_ff": true,
+  "cpu_image_extracted": false,
+  "firmware_booted": false,
+  "ram_mapping": "BLOCKED_NOT_CALIBRATED_FOR_EP4CE15",
+  "qualified": false,
+  "flash_permission": false,
+  "decoder_probes": [
+    {
+      "origin": "official",
+      "decoder": {
+        "start": 32,
+        "consumed_nibbles": 644544,
+        "remaining_nibbles": 2,
+        "scope": "HYPOTHESIS_NOT_COMPLETE_RBF",
+        "cpu_image_extracted": false
+      },
+      "region": {
+        "decoded_offset": 20358,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "94270639adb8715d4a89f2df362947020ac6943b7cd0725c0a6bd592b7522d25",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "origin": "official",
+      "decoder": {
+        "start": 287,
+        "consumed_nibbles": 644034,
+        "remaining_nibbles": 2,
+        "scope": "HYPOTHESIS_NOT_COMPLETE_RBF",
+        "cpu_image_extracted": false
+      },
+      "region": {
+        "decoded_offset": 20144,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "94270639adb8715d4a89f2df362947020ac6943b7cd0725c0a6bd592b7522d25",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "origin": "jic",
+      "decoder": {
+        "start": 32,
+        "consumed_nibbles": 644544,
+        "remaining_nibbles": 2,
+        "scope": "HYPOTHESIS_NOT_COMPLETE_RBF",
+        "cpu_image_extracted": false
+      },
+      "region": {
+        "decoded_offset": 20358,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "94270639adb8715d4a89f2df362947020ac6943b7cd0725c0a6bd592b7522d25",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "origin": "jic",
+      "decoder": {
+        "start": 287,
+        "consumed_nibbles": 644034,
+        "remaining_nibbles": 2,
+        "scope": "HYPOTHESIS_NOT_COMPLETE_RBF",
+        "cpu_image_extracted": false
+      },
+      "region": {
+        "decoded_offset": 20144,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "94270639adb8715d4a89f2df362947020ac6943b7cd0725c0a6bd592b7522d25",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    }
+  ],
+  "all_four_regions_identical": true,
+  "decoded_region_sha256": "94270639adb8715d4a89f2df362947020ac6943b7cd0725c0a6bd592b7522d25",
+  "status": "CONFIG_REGION_CRC_VERIFIED_CPU_EXTRACTION_BLOCKED",
+  "analysis_script_sha256": "6c8c65fa2a85add9a33f33d0bb4b7c7d70fa95752ca3973cf5e1ac8e6b789b4e",
+  "bench_source_sha256": "8f58edc3e19708693302f8bf43e2a0646148a808bc54a189e5d6a32a888b0922"
+}

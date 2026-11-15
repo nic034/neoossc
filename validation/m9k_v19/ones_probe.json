@@ -1,0 +1,12 @@
+{
+  "device": "EP4CE15E22C8",
+  "banks": 56,
+  "width": 4,
+  "depth": 2048,
+  "pattern": "ones",
+  "size": 510856,
+  "sha256": "17bec8d9be886fdc8e09bb00fa656a5ade95294f77ef8ac5598190276a6893d2",
+  "source_sha256": "b4567b741a3ab8aa398fc0a1485f9695f72d6a5d9b90165620bf986bdada63a7",
+  "no_hardware_access": true,
+  "flash_permission": false
+}
