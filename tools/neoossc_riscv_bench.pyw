@@ -2147,7 +2147,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = 'NeoOSSC bench 0.26.0 — RV32E + external mrve32 oracle (NON QUALIFIÉ)'
+APP_VERSION = 'NeoOSSC bench 0.27.0 — MRVE32 bus-write differential audit (NON QUALIFIÉ)'
 NEOGEO_AES_MASTER_HZ = 24_167_829
 NEOGEO_AES_PIXEL_HZ = NEOGEO_AES_MASTER_HZ / 4
 NEOGEO_ACTIVE_WIDTH = 320
@@ -2306,8 +2306,9 @@ class AvalonMappedDevice:
     Device handles *data* accesses only. Instruction fetch provenance is
     enforced by fetch_checked() before every external CPU step.
     """
-    def __init__(self, bus: Any, base: int, size: int):
+    def __init__(self, bus: Any, base: int, size: int, write_log=None):
         self.bus, self.base, self.size = bus, base, size
+        self._write_log = write_log
 
     def _address(self, offset: int, width: int) -> int:
         if width not in (1, 2, 4) or not 0 <= offset <= self.size - width:
@@ -2325,11 +2326,13 @@ class AvalonMappedDevice:
         address = self._address(offset, width)
         try:
             self.bus.write(address, width, value)
+            if self._write_log is not None:
+                self._write_log.append((address, width, value & ((1 << (width * 8)) - 1)))
         except Exception as exc:
             raise StopBeforeUnknown('Unmodeled data write at 0x%08x: %s' % (address, exc)) from exc
 
 
-def new_external_machine(bus: Any, mrve: Any) -> Any:
+def new_external_machine(bus: Any, mrve: Any, *, write_log=None) -> Any:
     """Use upstream engine; native zero-initialized RAM is mapped far away."""
     engine = mrve.Emulator(
         ram_base=0xf0000000, ram_size=4096,
@@ -2338,7 +2341,7 @@ def new_external_machine(bus: Any, mrve: Any) -> Any:
     for base, size in (
         (RAM_BASE, RAM_SIZE), (MMIO_BASE, MMIO_SIZE), (XIP_BASE, XIP_SIZE),
     ):
-        engine.map_device(base, AvalonMappedDevice(bus, base, size), size=size)
+        engine.map_device(base, AvalonMappedDevice(bus, base, size, write_log=write_log), size=size)
     engine.pc = M9K_RESET_PC
     return engine
 
@@ -2366,8 +2369,21 @@ def run_differential(
             raise CompatibilityError('External source mrve32==0.1.1 not installed') from exc
     original = create_reference()
     bus = original.bus
-    runner = new_external_machine(bus, mrve)
+    # NEOOSSC_MRVE32_V27_BUS_AUDIT: compare successful bus writes per step.
+    # Unknown memory and flash remain fail-closed in the original OSSC bus.
+    external_writes = []
+    reference_writes = []
+    runner = new_external_machine(bus, mrve, write_log=external_writes)
     reference = create_reference() if compare_reference else None
+    checked_writes = 0
+    if reference is not None:
+        original_reference_write = reference.bus.write
+        def record_reference_write(address, width, value):
+            # Record AFTER a successful write: failed MMIO attempts are not
+            # claimed as device side effects.
+            original_reference_write(address, width, value)
+            reference_writes.append((address, width, value & ((1 << (width * 8)) - 1)))
+        reference.bus.write = record_reference_write
     retired, stopped, status, reason = 0, None, 'BUDGET', None
     while retired < steps:
         pc = runner.pc
@@ -2395,8 +2411,19 @@ def run_differential(
                 stopped, status = runner.pc, 'DIVERGED'
                 reason = 'Built-in CPU stopped earlier after %d steps: %s' % (retired, exc)
                 break
-            if runner.pc != reference.pc:
+            # PC/register snapshots alone are insufficient: a CPU could have
+            # performed additional RAM/MMIO side effects.
+            ext_delta = external_writes[checked_writes:]
+            ref_delta = reference_writes[checked_writes:]
+            if ext_delta != ref_delta:
                 stopped, status = runner.pc, 'DIVERGED'
+                reason = ('First Avalon write mismatch after %d instructions: '
+                          'external=%s reference=%s' %
+                          (retired, repr(ext_delta[:3]), repr(ref_delta[:3])))
+                break
+            checked_writes = len(external_writes)
+            if runner.pc != reference.pc:
+                stopped, status = runner.pc, 'DIVERGED' 
                 reason = ('First PC divergence at step %d, external %08x vs built-in %08x' %
                           (retired, runner.pc, reference.pc))
                 break
