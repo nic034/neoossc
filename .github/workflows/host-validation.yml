@@ -22,6 +22,8 @@ jobs:
       - run: python research/videoref/test_memories.py
       - name: RV32E monofichier host regression (not FPGA qualification)
         run: python tools/neoossc_riscv_bench.pyw --self-test
+      - name: Partial authentic RAM replay after EPCQ2 register integration (not boot qualification)
+        run: python tests/riscv_epcq/test_partial_boot.py
       - name: Compiled startup probe replay (synthetic alt_main, not full boot)
         run: python tests/riscv_startup/run_tests.py
 
@@ -34,6 +36,8 @@ jobs:
           python-version: '3.12'
       - name: RV32E Windows host regression (not double-click qualification)
         run: python tools/neoossc_riscv_bench.pyw --self-test
+      - name: Partial authentic RAM replay after EPCQ2 register integration (not boot qualification)
+        run: python tests/riscv_epcq/test_partial_boot.py
       - name: Compiled startup probe replay (synthetic alt_main, not full boot)
         run: python tests/riscv_startup/run_tests.py
 
