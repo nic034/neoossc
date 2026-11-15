@@ -1611,7 +1611,8 @@ class Nios2DebugSession:
             'power_loss_and_recovery_without_jtag_hardware_tested':False,
         }
         return {
-            'target':'OSSC PCB 1.8, stock firmware 1.12',
+            'target':'Bitfunx OSSC PCB 1.8, firmware 1.12 (user declared)',
+            'target_compatibility':v9_target_qualification(),
             'status':'NOT_QUALIFIED',
             'flash_permission':False,
             'guarantee_100_percent':False,
@@ -2096,12 +2097,13 @@ def n2_debugger_selftest():
 import zlib
 
 V6_BOARD_ID = 'ossc-classic-pcb1.8'
-V6_PROFILE_ID = 'ossc-classic-1.8-stock-1.12-niosiir1'
+V6_PROFILE_ID = 'synthetic-niosiir1-avalon-bench-v9'
 V6_SOURCE_SHA = '429b0f720178f98e96b7ab63ff79934ed6026536'
 V6_MAX_IMAGE = 8 * 1024 * 1024
 V6_MAX_BUNDLE = 12 * 1024 * 1024
 V6_PROFILE = {
-    'profile_id':V6_PROFILE_ID,'pcb':'1.8','cpu':'Altera Nios II Gen2/R1 tiny',
+    'profile_id':V6_PROFILE_ID,'pcb':'synthetic-map-inspired-by-legacy-ossc','cpu':'Altera Nios II Gen2/R1 tiny',
+    'scope':'synthetic-guests-only; NOT stock OSSC 1.12 CPU',
     'clock_hz_nominal':27000000,'reset_vector':N2_RESET,
     'exception_vector':N2_EXCEPTION,'source_commit':V6_SOURCE_SHA,
     'memory':{
@@ -2153,6 +2155,29 @@ def v6_validate_hardware_profile():
                                   if tier=='not-modeled'],
             'cycle_accuracy_verified':False,
             'analog_accuracy_verified':False}
+
+def v9_target_qualification():
+    """Declared target is distinct from synthetic CPU/MMIO test success."""
+    return {
+        'status':'NOT_QUALIFIED',
+        'declared_target':{'vendor':'Bitfunx','pcb':'1.8','installed_firmware':'1.12',
+                           'evidence':'user-declaration; no board dump or chip identification'},
+        'official_source_commit':V6_SOURCE_SHA,
+        'official_source_cpu':'RISC-V PULPino / Zero-riscy',
+        'current_interpreter_cpu':'Nios II R1 subset',
+        'cpu_architecture_matches':False,
+        'stock_firmware_boot_verified':False,
+        'installed_image_matches_official_download':None,
+        'flash_chip_identified':False,
+        'board_hardware_equivalence_verified':False,
+        'flash_permission':False,
+        'blockers':['CPU_ARCHITECTURE_MISMATCH','CPU_IMAGE_NOT_EXTRACTED',
+                    'STOCK_112_BOOT_NOT_VERIFIED','BITFUNX_BOARD_NOT_MEASURED',
+                    'FLASH_CHIP_AND_RECOVERY_NOT_VERIFIED'],
+        'evidence_sources':['sys.qsys:pulpino_0/USE_ZERO_RISCY',
+                            'software/sys_controller/Makefile:riscv64-unknown-elf-'],
+    }
+
 
 def v6_hexsha(data):
     return hashlib.sha256(data).hexdigest()
@@ -2338,7 +2363,8 @@ class FirmwareLabV6:
             'target_board':V6_BOARD_ID,'hardware_profile':V6_PROFILE_ID,
             'hardware_profile_sha256':V6_PROFILE_SHA256,'sections':sections,
             'executable_cpu_available':'cpu_image' in sections and sections['cpu_image']['kind'] in ('nios2-elf32','nios2-ihex','nios2-raw'),
-            'version_profile_compatibility':('baseline-still-unverified' if version=='1.12' else 'UNVERIFIED_WITH_STOCK_112_HARDWARE_MAP'),
+            'version_profile_compatibility':('CPU_ARCHITECTURE_MISMATCH' if re.match(r'^1\.12(?:$|[-_.])',version) else 'UNVERIFIED_SYNTHETIC_MAP'),
+            'target_qualification':v9_target_qualification(),
             'hardware_equivalence_verified':False,
             'firmware_authenticity_verified':False,
             'update_and_cpu_proven_same_build':False,
@@ -2452,7 +2478,7 @@ class FirmwareLabV6:
             result['firmware']=metadata
             if not metadata['executable_cpu_available']:
                 result['status']='INSPECTED_ONLY'
-                result['reason']='FPGA image inspected; no separately validated Nios II executable to run'
+                result['reason']='Update container inspected only; stock 1.12 sources use RISC-V, current interpreter is Nios II. CPU image not extracted.'
                 return result
             cpu,_=self.prepare(path)
             dbg=Nios2DebugSession(cpu)
@@ -4159,7 +4185,8 @@ def main():
                 events=validate_v6_events(events,args.run_steps)
             if args.hardware_profile:
                 report={'profile':V6_PROFILE,'sha256':V6_PROFILE_SHA256,'runtime_wiring':v6_validate_hardware_profile(),
-                        'qualification':'NOT_QUALIFIED','flash_permission':False}
+                        'qualification':'NOT_QUALIFIED','flash_permission':False,
+                        'physical_target':v9_target_qualification()}
             elif args.firmware_pack:
                 report=lab.build_bundle(args.firmware_pack,cpu_path=args.pack_cpu,update_path=args.pack_update,
                                         version=args.pack_version,raw_address=int(args.pack_load_address,0))

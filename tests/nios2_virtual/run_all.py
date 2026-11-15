@@ -13,7 +13,7 @@ def main():
     parser.add_argument('--gui', action='store_true')
     args = parser.parse_args()
     tests = ['run_tests.py', 'test_multifirmware.py', 'test_qualification.py',
-             'test_v7_pipeline.py', 'test_v8_rtl.py', 'test_elf_loader.py']
+             'test_v7_pipeline.py', 'test_v8_rtl.py', 'test_elf_loader.py', 'test_target_bitfunx.py']
     if args.gui:
         tests += ['gui_smoke_v7.py', 'gui_smoke_v8.py', 'gui_guest_v8.py']
     results = []
@@ -30,7 +30,7 @@ def main():
         results.append(result)
         print(test + ': ' + result['status'], flush=True)
     report = dict(status='PASS' if all(x['status'] == 'PASS' for x in results) else 'FAIL',
-                  source_version='v8.2', tests=results, firmware_stock_112_booted=False,
+                  source_version='v9', tests=results, firmware_stock_112_booted=False,
                   hdl_simulated=False, flash_permission=False)
     target = ROOT / 'validation/nios2_virtual/consolidated_v8.json'
     target.parent.mkdir(parents=True, exist_ok=True)

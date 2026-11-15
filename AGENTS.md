@@ -23,3 +23,7 @@ Neo Geo RGBS → traitement RGB → HDMI sur OSSC 1.8 : scanlines, masques CRT, 
 ## Gestion des commits
 
 Nicolas effectue lui-même les commits. Préparer les modifications et les tests localement ; ne créer aucun commit ni effectuer de push sans nouvelle instruction explicite de sa part.
+
+## Cible physique déclarée — Nicolas
+
+OSSC **Bitfunx PCB 1.8, firmware installé 1.12**. Distinguer cette déclaration de l'identification physique des composants et du dump installé, encore inconnus. Ne pas assimiler l'image publique à celle de sa carte sans comparaison. Les sources stock 1.12 sont RISC-V ; le moteur Nios II est un banc synthétique distinct. Voir `docs/BITFUNX_18_FW112_VALIDATION.md`.

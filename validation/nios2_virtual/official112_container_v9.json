@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "scope": "pinned public update integrity and explicit non-execution",
+  "sha256": "c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481",
+  "bytes": 322817,
+  "header_crc_valid": true,
+  "payload_crc_valid": true,
+  "cpu_boot": "NOT_EXECUTED",
+  "bitfunx_hardware": "NOT_VERIFIED",
+  "qualification": "NOT_QUALIFIED",
+  "flash_permission": false
+}

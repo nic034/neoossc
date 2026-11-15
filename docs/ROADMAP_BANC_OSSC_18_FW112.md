@@ -185,3 +185,7 @@ La consolidation est publiée sur demande explicite de Nicolas. Les notes histor
 ## Lot v8.2 — fiabilité du chargement CPU
 
 Le [chargeur ELF renforcé](BANC_V82_ELF.md) contrôle les instructions complètes au point d’entrée, les alignements et les adresses de chargement/exécution. Six suites hôte passent. Ce travail ne clôt pas P1 : aucune image CPU officielle authentifiée ni boot stock 1.12 démontré.
+
+## Banc v9 — cible Bitfunx et qualification corrigée
+
+Configuration déclarée : Bitfunx OSSC PCB 1.8 / firmware 1.12. Voir [les contrôles exécutés et les blocages](BITFUNX_18_FW112_VALIDATION.md). Sept suites hôte passent et le conteneur officiel est testé, sans boot. Le profil Nios II est désormais explicitement synthétique ; les anciens bundles mal étiquetés sont refusés. P1 doit extraire le CPU **RISC-V**, pas rechercher un ELF Nios II 1.12. Aucun essai n'établit encore l'équivalence avec la carte Bitfunx.
