@@ -151,3 +151,17 @@ pour chaque composant, sans ACK fictif.
 
 **Synthèse : `FW112_BOOTED=false`, `FULL_FPGA_HDMI=false`,
 `NOT_QUALIFIED`, `flash_permission=false`.**
+
+## Checkpoint v0.22 — motif M9K confirmé sur 96 bitplanes
+
+- [x] Prouver que les trois blocs 0x10000, 0x16000 et 0x18000 suivent les quatre mêmes schémas d'entrelacement sur 96 bitplanes.
+- [x] Publier les solveurs v0.21 et v0.22, avec filtres structurels RV32EMC et 21 tests synthétiques locaux.
+- [x] Vérifier l'ancrage sur le source officiel OSSC v1.12 : https://github.com/marqs85/ossc/tree/429b0f720178f98e96b7ab63ff79934ed6026536
+- [ ] Rejouer le solveur sur les véritables archives M9K du dépôt ; consigner empreintes et classement des hypothèses. Pas de test matériel à ce stade.
+- [ ] Vérifier les candidats avec un oracle indépendant (désassemblage / compilation v1.12) avant de reconstruire les blocs 0x12000 et 0x14000.
+- [ ] Rejouer le vrai CPU guest au-delà du PC 0x14966 seulement après extraction des octets prouvés.
+- [ ] CI Github Actions v0.22 : encore bloquée par l'absence de runner au checkpoint précédent; ne pas annoncer les 21 tests comme CI distante.
+
+[Rapport v0.21](BANC_V21_M9K_SOLVER.md) · [Rapport v0.22](BANC_V22_M9K_PATTERN.md).
+
+**État :** `FW112_BOOTED=false`, `NOT_QUALIFIED`, `flash_permission=false`.
