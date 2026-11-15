@@ -57,6 +57,7 @@ Les fichiers d'entrée restent inchangés, toute écriture flash est bloquée.
 - [Plan d'action priorisé et critères de validation](docs/ROADMAP_BANC_OSSC_18_FW112.md).
 - [Banc v0.20 : EPCQ2, replay et limites](docs/BANC_V20_EPCQ2.md).
 - [Recherche M9K v0.19 et fenêtres RAM connues](docs/BANC_V19_M9K_CHECKPOINT.md).
+- [Solveur M9K v0.21](docs/BANC_V21_M9K_SOLVER.md) et [classement RV32EMC v0.22](docs/BANC_V22_M9K_PATTERN.md) : hypothèses seulement ; aucune extraction complète du code 1.12.
 - [Architecture CPU 1.12 — correction RISC-V / Nios II](docs/OSSC112_CPU_ARCHITECTURE_CORRECTION.md).
 - [Contraintes Bitfunx PCB 1.8 / mise à jour depuis 1.12](docs/OSSC18_FW112_COMPATIBILITY.md).
 - [Source et notes amont OSSC](README_OSSC_UPSTREAM.md),
