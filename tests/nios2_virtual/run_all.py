@@ -30,7 +30,7 @@ def main():
         results.append(result)
         print(test + ': ' + result['status'], flush=True)
     report = dict(status='PASS' if all(x['status'] == 'PASS' for x in results) else 'FAIL',
-                  source_version='v9', tests=results, firmware_stock_112_booted=False,
+                  source_version='v10', tests=results, firmware_stock_112_booted=False,
                   hdl_simulated=False, flash_permission=False)
     target = ROOT / 'validation/nios2_virtual/consolidated_v8.json'
     target.parent.mkdir(parents=True, exist_ok=True)

@@ -2,6 +2,8 @@
 
 État courant du banc : [Bitfunx OSSC 1.8 / firmware 1.12 — validations et blocages](docs/BITFUNX_18_FW112_VALIDATION.md).
 
+Dernière vérification : [banc v10, contrôles exécutés et limites](docs/BANC_V10_VALIDATION.md).
+
 # NeoOSSC
 
 Firmware expérimental pour **OSSC classique 1.8**, orienté Neo Geo et effets CRT.

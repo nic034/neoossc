@@ -8,7 +8,26 @@
       "pixel_mutation": "REJECTED",
       "sync_active": "1",
       "observed_vtotal": "263",
-      "input_lines": 264
+      "input_lines": 264,
+      "waveform": {
+        "status": "PASS",
+        "scope": "separated-sync fixture HS/VS/DE/datavalid after one warmup frame",
+        "cycles_recorded": 304128,
+        "cycles_checked": 202752,
+        "active_cycles": 143360,
+        "warmup_frames_excluded": 1,
+        "last_vtotal_observed": "263",
+        "measurement_counter_verified": false,
+        "physical_timing_verified": false
+      },
+      "timing_mutations_rejected": [
+        "hs",
+        "vs",
+        "de",
+        "valid",
+        "missing_cycle",
+        "truncated"
+      ]
     },
     {
       "source": "AES PAL RGBS",
@@ -17,7 +36,26 @@
       "pixel_mutation": "REJECTED",
       "sync_active": "1",
       "observed_vtotal": "311",
-      "input_lines": 312
+      "input_lines": 312,
+      "waveform": {
+        "status": "PASS",
+        "scope": "separated-sync fixture HS/VS/DE/datavalid after one warmup frame",
+        "cycles_recorded": 359424,
+        "cycles_checked": 239616,
+        "active_cycles": 143360,
+        "warmup_frames_excluded": 1,
+        "last_vtotal_observed": "311",
+        "measurement_counter_verified": false,
+        "physical_timing_verified": false
+      },
+      "timing_mutations_rejected": [
+        "hs",
+        "vs",
+        "de",
+        "valid",
+        "missing_cycle",
+        "truncated"
+      ]
     },
     {
       "source": "MVS NTSC RGBS",
@@ -26,13 +64,33 @@
       "pixel_mutation": "REJECTED",
       "sync_active": "1",
       "observed_vtotal": "263",
-      "input_lines": 264
+      "input_lines": 264,
+      "waveform": {
+        "status": "PASS",
+        "scope": "separated-sync fixture HS/VS/DE/datavalid after one warmup frame",
+        "cycles_recorded": 304128,
+        "cycles_checked": 202752,
+        "active_cycles": 143360,
+        "warmup_frames_excluded": 1,
+        "last_vtotal_observed": "263",
+        "measurement_counter_verified": false,
+        "physical_timing_verified": false
+      },
+      "timing_mutations_rejected": [
+        "hs",
+        "vs",
+        "de",
+        "valid",
+        "missing_cycle",
+        "truncated"
+      ]
     }
   ],
   "backend": "verilator",
   "original_rtl": true,
   "initial_state": "two-state zero-initialized",
   "timing_oracle_passed": false,
+  "digital_waveform_oracle_passed": true,
   "firmware_stock_112_booted": false,
   "flash_permission": false
 }

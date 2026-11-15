@@ -1,0 +1,38 @@
+{
+  "scope": "Bitfunx OSSC 1.8 / installed firmware 1.12, user declared",
+  "host_suites_passed": 7,
+  "linux_gui_suites_passed": 3,
+  "windows_native_verified": false,
+  "official_update_integrity": {
+    "status": "PASS",
+    "scope": "pinned public update integrity and explicit non-execution",
+    "sha256": "c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481",
+    "bytes": 322817,
+    "header_crc_valid": true,
+    "payload_crc_valid": true,
+    "cpu_boot": "NOT_EXECUTED",
+    "bitfunx_hardware": "NOT_VERIFIED",
+    "qualification": "NOT_QUALIFIED",
+    "flash_permission": false
+  },
+  "rtl_backend": "verilator",
+  "digital_waveform_cycles_checked": 645120,
+  "rgb_samples_compared": 645120,
+  "waveform_mutations_rejected": 18,
+  "rgb_mutations_rejected": 3,
+  "rtl_original_source_hash_checked": true,
+  "first_frame_excluded_from_waveform_check": true,
+  "measurement_counter_verified": false,
+  "stock_firmware_booted": false,
+  "full_fpga_and_hdmi_verified": false,
+  "physical_bitfunx_equivalence_verified": false,
+  "qualification": "NOT_QUALIFIED",
+  "flash_permission": false,
+  "blockers": [
+    "RISC_V_CPU_IMAGE_NOT_EXTRACTED",
+    "RISC_V_CPU_NOT_IMPLEMENTED",
+    "FULL_FPGA_CHAIN_NOT_SIMULATED",
+    "MEASUREMENT_COUNTER_AND_STARTUP_NOT_QUALIFIED",
+    "BITFUNX_HARDWARE_NOT_MEASURED"
+  ]
+}
