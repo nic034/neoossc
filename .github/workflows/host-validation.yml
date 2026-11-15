@@ -20,4 +20,5 @@ jobs:
       - run: python tests/update_image/test_image.py
       - run: VERILATOR='python -m verilator' python research/videoref/test_raw_lut.py
       - run: python research/videoref/test_memories.py
-
+      - name: RV32E monofichier host regression (not FPGA qualification)
+        run: python tools/neoossc_riscv_bench.pyw --self-test
