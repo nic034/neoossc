@@ -32,6 +32,8 @@ jobs:
         run: python tests/riscv_debugger_v24/run_tests.py
       - name: V0.26 embedded mrve32 Avalon ISA contract (external engine stub only)
         run: python -m unittest discover -s tests/mrve32_bridge -v
+      - name: V0.27 Avalon write-order / side-effect differential regression
+        run: python -m unittest discover -s tests/mrve32_bus_audit -v
       - name: Compiled startup probe replay (synthetic alt_main, not full boot)
         run: python tests/riscv_startup/run_tests.py
 
@@ -54,6 +56,8 @@ jobs:
         run: python tests/riscv_debugger_v24/run_tests.py
       - name: V0.26 embedded mrve32 Avalon ISA contract (external engine stub only)
         run: python -m unittest discover -s tests/mrve32_bridge -v
+      - name: V0.27 Avalon write-order / side-effect differential regression
+        run: python -m unittest discover -s tests/mrve32_bus_audit -v
       - name: Compiled startup probe replay (synthetic alt_main, not full boot)
         run: python tests/riscv_startup/run_tests.py
 

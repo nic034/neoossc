@@ -133,3 +133,21 @@ oracle RV32IMAC non encore qualifié pour RV32E.
 
 **Toujours : `NOT_QUALIFIED`, `FW112_BOOTED=false`,
 `FULL_FPGA_HDMI=false`, `flash_permission=false`.**
+
+## Banc v0.27 : audit des écritures du moteur CPU externe
+
+La comparaison RV32E/MRVE32 couvre désormais le **PC, les registres
+x1..x15 et toutes les écritures RAM/MMIO acceptées**, dans leur ordre
+réel et avec leur largeur et valeur. Une divergence interdit de déclarer
+une exécution équivalente.
+
+```sh
+python -m unittest discover -s tests/mrve32_bus_audit -v
+```
+
+La bibliothèque Rust `mrve32==0.1.1` reste optionnelle et son
+exécution native doit encore être validée. La couverture des lectures
+MMIO et des effets périphériques est incomplète ; le firmware 1.12
+ne démarre toujours pas en entier.
+
+[Rapport technique v0.27](docs/MRVE32_BUS_AUDIT_V27.md).

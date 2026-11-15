@@ -273,3 +273,21 @@ Toujours `FW112_BOOTED=false`, `NOT_QUALIFIED`, `flash_permission=false`.
 Principe de développement : **sources et émulateurs existants d'abord**.
 N'inventer aucun modèle lorsque le RTL ou le pilote officiel exact
 peut être réutilisé et validé.
+
+## Checkpoint v0.27 — comparaison des écritures MRVE32
+
+- [x] Reproduire le faux positif v0.26 : effet mémoire supplémentaire
+  sans différence de PC ni des registres RV32E.
+- [x] Instrumenter les fenêtres Avalon existantes et le modèle de référence
+  pour capturer uniquement les écritures réellement acceptées.
+- [x] Comparer ordre, adresse, largeur et valeur après chaque instruction.
+- [x] Ajouter les tests `tests/mrve32_bus_audit/test_bus_audit.py` au CI Linux/Windows.
+- [ ] Valider une véritable exécution de `mrve32==0.1.1` sous Windows.
+- [ ] Auditer aussi les lectures MMIO et les effets non représentés
+  par des écritures (timers, interruptions, état périphérique).
+- [ ] Reconstruire `main()` à 0x14966, puis poursuivre le CPU stock 1.12.
+- [ ] Valider FPGA/ADC/HDMI et la compatibilité matérielle avant tout flashage.
+
+**Statut : NOT_QUALIFIED / FW112_BOOTED=false /
+flash_permission=false.** Les tests locaux du patch valident un moteur
+synthétique, pas la roue Rust MRVE32.
