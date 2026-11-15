@@ -1,0 +1,26 @@
+name: NeoOSSC Nios II virtual guest regression
+on:
+  push:
+    paths:
+      - 'tools/neoossc_nios2_bench.pyw'
+      - 'tests/nios2_virtual/**'
+      - '.github/workflows/nios2-virtual-bench.yml'
+  pull_request:
+    paths:
+      - 'tools/neoossc_nios2_bench.pyw'
+      - 'tests/nios2_virtual/**'
+      - '.github/workflows/nios2-virtual-bench.yml'
+permissions:
+  contents: read
+jobs:
+  guest-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check syntax
+        run: python -m py_compile tools/neoossc_nios2_bench.pyw tests/nios2_virtual/run_tests.py
+      - name: Execute guest ISA and peripheral regression
+        run: python tests/nios2_virtual/run_tests.py

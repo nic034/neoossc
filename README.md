@@ -30,6 +30,8 @@ préparé, avec un [prototype Python autonome](tools/neoossc_virtual_bench.pyw)
 (façade 16×2, scénario RGBS, rendu RGB/CRT et diagnostics). C'est un **modèle
 fonctionnel hôte**, pas encore l'exécution du firmware RISC-V ni du FPGA réel.
 
+Le **[banc Nios II v4](docs/OSSC_NIOSII_VIRTUAL_BENCH_V4.md)** est ajouté dans [tools/neoossc_nios2_bench.pyw](tools/neoossc_nios2_bench.pyw) : exécution d'un sous-ensemble d'instructions machine Nios II et de programmes invités de test sur bus Avalon (LCD, OSD, télécommande, TVP7002, IT6613). Il ne démarre **pas** encore le véritable firmware 1.12 ; les 115 entrées de menus restent un modèle séparé. Une suite [de tests hôte](tests/nios2_virtual/run_tests.py) couvre les scénarios de démonstration, sans remplacer une validation FPGA ou matérielle.
+
 ## État actuel — lot 006 de validation, sources ng03
 
 Accueil organisé par fonction, cadrage 320/304, trois masques CRT légers,
