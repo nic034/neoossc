@@ -1,3 +1,5 @@
+> **Correction prioritaire du 15 novembre 2026 :** les sources officielles 1.12 utilisent RISC-V/PULPino. L'identification Nios II antérieure était erronée (ancien `system.h`). Le banc Nios II synthétique ne démarre pas cette version. Voir [les preuves et le plan corrigé](OSSC112_CPU_ARCHITECTURE_CORRECTION.md).
+
 # Feuille de route — banc d'émulation OSSC 1.8 / firmware 1.12
 
 > Dernière mise à jour : 15 novembre 2026. **Périmètre prioritaire : l'outil d'émulation ; portage Videoref 4K/NeoOSSC suspendu** jusqu'à nouvel ordre.
