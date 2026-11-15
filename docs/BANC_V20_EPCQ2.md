@@ -45,8 +45,16 @@ autonomes** du modèle et du patch sur une maquette. Ces tests **ne
 valident pas encore** le replay intégré, la GUI native Windows,
 le boot complet, le contrôle RTL de l'ISA ou le PCB physique.
 
-Le replay sur le code publié s'exécute dans GitHub Actions après ce
-commit : **ne consigner ses PC/compteurs que depuis ses logs effectifs**.
+**CI distante observée : BLOQUÉE AVANT LES TESTS.** Le run
+[43738142546](https://github.com/nic034/neoossc/actions/runs/43738142546)
+s'est terminé en échec, mais les quatre jobs ont `steps=[]`, les jobs
+Linux/Windows en échec n'ont pas de runner assigné (`runner_id=0`) et
+leurs journaux ne sont pas disponibles. Le run précédent
+[43734305464](https://github.com/nic034/neoossc/actions/runs/43734305464)
+présente le même symptôme. Il faut examiner la configuration/quotas
+GitHub Actions du dépôt ; aucune erreur du code v0.20 n'est démontrée
+par ces échecs pré-exécution, mais **aucun test intégré n'est confirmé**.
+Le replay CI reste non exécuté et son prochain PC demeure inconnu.
 La base v0.19, avant EPCQ2, a atteint **1903 instructions à PC 0x103EE**
 puis s'est arrêtée sur `0x20108` (lecture RDID).
 
