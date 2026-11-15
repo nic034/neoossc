@@ -46,8 +46,12 @@ Les effets Neo Geo/CRT ne passent en priorité qu'après ces bases.
   séparer RAM invitée, flash et configuration FPGA.
 - [x] Ajouter autotests embarqués et replay des trois blocs M9K au workflow
   Linux **et** Windows, avec assertions de sécurité strictes.
-- [ ] **Vérifier l'exécution réelle de la CI** sur ce commit ; conserver le
-  résultat exact des tests/PC sans annoncer de boot complet.
+- [ ] **Débloquer GitHub Actions et exécuter réellement la CI** : le run
+  [43738142546](https://github.com/nic034/neoossc/actions/runs/43738142546)
+  est en échec avant toute étape (`steps=[]`, `runner_id=0`) pour les jobs
+  Linux/Windows ; même symptôme au checkpoint v0.19. Les causes exactes
+  (runner, facturation, politique Actions) ne sont pas encore établies.
+  Aucune suite du banc n'est donc certifiée sur le commit publié.
 - [ ] Vérifier double-clic `.pyw` et GUI native sous Windows 10/11.
 - [ ] Comparer la trace après déblocage du RDID à un oracle ISA/RTL indépendant.
 
