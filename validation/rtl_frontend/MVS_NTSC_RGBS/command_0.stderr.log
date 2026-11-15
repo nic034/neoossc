@@ -1,0 +1,116 @@
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:152:36: Operator DIV expects 32 or 4 bits on the RHS, but RHS's VARREF 'LC_SAMPLES' generates 3 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  152 | wire [2:0] LC_H_SKIP = ((H_SKIP+1) / LC_SAMPLES) - 1;
+      |                                    ^
+                      ... For warning description see https://verilator.org/warn/WIDTHEXPAND?v=0.000
+                      ... Use "/* verilator lint_off WIDTHEXPAND */" and lint_on around source to disable this message.
+%Warning-WIDTHTRUNC: tvp7002_frontend.v:152:22: Operator ASSIGNW expects 3 bits on the Assign RHS, but Assign RHS's SUB generates 32 or 4 bits.
+                                              : ... note: In instance 'neoossc_adc_tb.dut'
+  152 | wire [2:0] LC_H_SKIP = ((H_SKIP+1) / LC_SAMPLES) - 1;
+      |                      ^
+                     ... For warning description see https://verilator.org/warn/WIDTHTRUNC?v=0.000
+                     ... Use "/* verilator lint_off WIDTHTRUNC */" and lint_on around source to disable this message.
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:261:35: Operator SUB expects 32 or 12 bits on the LHS, but LHS's VARREF 'H_SYNCLEN' generates 8 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  261 |             if (h_cnt == H_SYNCLEN-1)
+      |                                   ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:293:35: Operator SUB expects 32 or 11 bits on the LHS, but LHS's VARREF 'V_SYNCLEN' generates 4 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  293 |             if (v_cnt == V_SYNCLEN-1)
+      |                                   ^
+%Warning-WIDTHTRUNC: tvp7002_frontend.v:320:56: Bit extraction of array[2:0] requires 2 bit index, not 3 bits.
+                                              : ... note: In instance 'neoossc_adc_tb.dut'
+  320 |         {R_pp[2], G_pp[2], B_pp[2]} <= lumacode_data_2s[MISC_LUMACODE_MODE-1'b1][{lc_code[1], lc_code[2]}];
+      |                                                        ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:376:36: Operator ADD expects 12 bits on the LHS, but LHS's VARREF 'H_SYNCLEN' generates 8 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  376 |     DE_pp[2] <= (h_cnt >= H_SYNCLEN+H_BACKPORCH) & (h_cnt < H_SYNCLEN+H_BACKPORCH+H_ACTIVE) & (v_cnt >= V_SYNCLEN+V_BACKPORCH) & (v_cnt < V_SYNCLEN+V_BACKPORCH+V_ACTIVE);
+      |                                    ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:376:36: Operator ADD expects 12 bits on the RHS, but RHS's VARREF 'H_BACKPORCH' generates 9 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  376 |     DE_pp[2] <= (h_cnt >= H_SYNCLEN+H_BACKPORCH) & (h_cnt < H_SYNCLEN+H_BACKPORCH+H_ACTIVE) & (v_cnt >= V_SYNCLEN+V_BACKPORCH) & (v_cnt < V_SYNCLEN+V_BACKPORCH+V_ACTIVE);
+      |                                    ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:376:70: Operator ADD expects 12 bits on the LHS, but LHS's VARREF 'H_SYNCLEN' generates 8 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  376 |     DE_pp[2] <= (h_cnt >= H_SYNCLEN+H_BACKPORCH) & (h_cnt < H_SYNCLEN+H_BACKPORCH+H_ACTIVE) & (v_cnt >= V_SYNCLEN+V_BACKPORCH) & (v_cnt < V_SYNCLEN+V_BACKPORCH+V_ACTIVE);
+      |                                                                      ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:376:70: Operator ADD expects 12 bits on the RHS, but RHS's VARREF 'H_BACKPORCH' generates 9 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  376 |     DE_pp[2] <= (h_cnt >= H_SYNCLEN+H_BACKPORCH) & (h_cnt < H_SYNCLEN+H_BACKPORCH+H_ACTIVE) & (v_cnt >= V_SYNCLEN+V_BACKPORCH) & (v_cnt < V_SYNCLEN+V_BACKPORCH+V_ACTIVE);
+      |                                                                      ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:376:114: Operator ADD expects 11 bits on the LHS, but LHS's VARREF 'V_SYNCLEN' generates 4 bits.
+                                                : ... note: In instance 'neoossc_adc_tb.dut'
+  376 |     DE_pp[2] <= (h_cnt >= H_SYNCLEN+H_BACKPORCH) & (h_cnt < H_SYNCLEN+H_BACKPORCH+H_ACTIVE) & (v_cnt >= V_SYNCLEN+V_BACKPORCH) & (v_cnt < V_SYNCLEN+V_BACKPORCH+V_ACTIVE);
+      |                                                                                                                  ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:376:114: Operator ADD expects 11 bits on the RHS, but RHS's VARREF 'V_BACKPORCH' generates 9 bits.
+                                                : ... note: In instance 'neoossc_adc_tb.dut'
+  376 |     DE_pp[2] <= (h_cnt >= H_SYNCLEN+H_BACKPORCH) & (h_cnt < H_SYNCLEN+H_BACKPORCH+H_ACTIVE) & (v_cnt >= V_SYNCLEN+V_BACKPORCH) & (v_cnt < V_SYNCLEN+V_BACKPORCH+V_ACTIVE);
+      |                                                                                                                  ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:376:148: Operator ADD expects 11 bits on the LHS, but LHS's VARREF 'V_SYNCLEN' generates 4 bits.
+                                                : ... note: In instance 'neoossc_adc_tb.dut'
+  376 |     DE_pp[2] <= (h_cnt >= H_SYNCLEN+H_BACKPORCH) & (h_cnt < H_SYNCLEN+H_BACKPORCH+H_ACTIVE) & (v_cnt >= V_SYNCLEN+V_BACKPORCH) & (v_cnt < V_SYNCLEN+V_BACKPORCH+V_ACTIVE);
+      |                                                                                                                                                    ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:376:148: Operator ADD expects 11 bits on the RHS, but RHS's VARREF 'V_BACKPORCH' generates 9 bits.
+                                                : ... note: In instance 'neoossc_adc_tb.dut'
+  376 |     DE_pp[2] <= (h_cnt >= H_SYNCLEN+H_BACKPORCH) & (h_cnt < H_SYNCLEN+H_BACKPORCH+H_ACTIVE) & (v_cnt >= V_SYNCLEN+V_BACKPORCH) & (v_cnt < V_SYNCLEN+V_BACKPORCH+V_ACTIVE);
+      |                                                                                                                                                    ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:378:25: Operator SUB expects 12 bits on the RHS, but RHS's VARREF 'H_SYNCLEN' generates 8 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  378 |     xpos_pp[2] <= (h_cnt-H_SYNCLEN-H_BACKPORCH);
+      |                         ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:378:35: Operator SUB expects 12 bits on the RHS, but RHS's VARREF 'H_BACKPORCH' generates 9 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  378 |     xpos_pp[2] <= (h_cnt-H_SYNCLEN-H_BACKPORCH);
+      |                                   ^
+%Warning-WIDTHTRUNC: tvp7002_frontend.v:378:16: Operator ASSIGNDLY expects 11 bits on the Assign RHS, but Assign RHS's SUB generates 12 bits.
+                                              : ... note: In instance 'neoossc_adc_tb.dut'
+  378 |     xpos_pp[2] <= (h_cnt-H_SYNCLEN-H_BACKPORCH);
+      |                ^~
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:379:25: Operator SUB expects 11 bits on the RHS, but RHS's VARREF 'V_SYNCLEN' generates 4 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  379 |     ypos_pp[2] <= (v_cnt-V_SYNCLEN-V_BACKPORCH);
+      |                         ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:379:35: Operator SUB expects 11 bits on the RHS, but RHS's VARREF 'V_BACKPORCH' generates 9 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  379 |     ypos_pp[2] <= (v_cnt-V_SYNCLEN-V_BACKPORCH);
+      |                                   ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:412:39: Operator SUB expects 15 bits on the LHS, but LHS's VARREF 'R_pp_prev_rlpf' generates 8 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  412 |     R_diff_s15_pre <= (R_pp_prev_rlpf - R_pp[PP_RLPF_START]);
+      |                                       ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:412:39: Operator SUB expects 15 bits on the RHS, but RHS's ARRAYSEL generates 8 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  412 |     R_diff_s15_pre <= (R_pp_prev_rlpf - R_pp[PP_RLPF_START]);
+      |                                       ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:413:39: Operator SUB expects 15 bits on the LHS, but LHS's VARREF 'G_pp_prev_rlpf' generates 8 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  413 |     G_diff_s15_pre <= (G_pp_prev_rlpf - G_pp[PP_RLPF_START]);
+      |                                       ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:413:39: Operator SUB expects 15 bits on the RHS, but RHS's ARRAYSEL generates 8 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  413 |     G_diff_s15_pre <= (G_pp_prev_rlpf - G_pp[PP_RLPF_START]);
+      |                                       ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:414:39: Operator SUB expects 15 bits on the LHS, but LHS's VARREF 'B_pp_prev_rlpf' generates 8 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  414 |     B_diff_s15_pre <= (B_pp_prev_rlpf - B_pp[PP_RLPF_START]);
+      |                                       ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:414:39: Operator SUB expects 15 bits on the RHS, but RHS's ARRAYSEL generates 8 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  414 |     B_diff_s15_pre <= (B_pp_prev_rlpf - B_pp[PP_RLPF_START]);
+      |                                       ^
+%Warning-WIDTHEXPAND: tvp7002_frontend.v:448:42: Operator COND expects 21 bits on the Conditional False, but Conditional False's SEL generates 20 bits.
+                                               : ... note: In instance 'neoossc_adc_tb.dut'
+  448 |             pcnt_field <= interlace_flag ? (pcnt_frame_ctr>>1) : pcnt_frame_ctr[19:0];
+      |                                          ^
+%Warning-WIDTHTRUNC: tvp7002_frontend.v:448:24: Operator ASSIGNDLY expects 20 bits on the Assign RHS, but Assign RHS's COND generates 21 bits.
+                                              : ... note: In instance 'neoossc_adc_tb.dut'
+  448 |             pcnt_field <= interlace_flag ? (pcnt_frame_ctr>>1) : pcnt_frame_ctr[19:0];
+      |                        ^~
+%Warning-WIDTHEXPAND: neoossc_adc_tb.sv:72:15: Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'vy' generates 11 bits.
+                                             : ... note: In instance 'neoossc_adc_tb'
+   72 |         if (vy==VTOTAL-1) vy<=0;
+      |               ^~
+%Warning-WIDTHEXPAND: neoossc_adc_tb.sv:70:13: Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'hx' generates 12 bits.
+                                             : ... note: In instance 'neoossc_adc_tb'
+   70 |       if (hx==HTOTAL-1) begin
+      |             ^~

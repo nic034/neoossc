@@ -9,10 +9,10 @@
 | Élément | Présent dans `main` | Vérification / limite |
 |---|---|---|
 | Simulateur hôte `tools/neoossc_virtual_bench.pyw` | ✅ Prototype graphique | Menus/images modélisés, **pas** de binaire invité |
-| `tools/neoossc_nios2_bench.pyw` | ✅ **v4 seulement** (commit `ecf0946`) | Nios II R1 partiel ; ROM synthétiques LCD/OSD, PIO, timer, I²C TVP7002/IT6613 ; pas de boot 1.12 |
-| Tests Nios II sous `tests/nios2_virtual/` | ✅ Suites v4 | Résultats de démonstrations, pas mesure de fidélité du FPGA |
-| Bancs v5 à v8 | ⚠️ **Disponibles seulement comme archives de travail locales, PAS fusionnés dans GitHub** | v5 : debug ; v6 : images A/B et garde de qualification ; v7 : écran vidéo modélisé ; v8 : générateur de banc RTL `tvp7002_frontend.v` |
-| Simulation effective du RTL OSSC 1.12 sous Icarus | ❌ **Non démontrée** | Les tests v8 **génèrent** le banc ; Icarus absent de l'environnement de validation |
+| `tools/neoossc_nios2_bench.pyw` | ✅ **v8.1 consolidée** | Nios II R1 partiel ; ROM synthétiques LCD/OSD, PIO, timer, I²C TVP7002/IT6613 ; pas de boot 1.12 |
+| Tests Nios II sous `tests/nios2_virtual/` | ✅ Cinq suites v8 + test RTL v8.1 | Résultats de démonstrations, pas mesure de fidélité du FPGA |
+| Bancs v5 à v8 | ✅ **Consolidés dans le banc v8.1 publié** | v5 : debug ; v6 : images A/B et garde de qualification ; v7 : écran vidéo modélisé ; v8 : générateur de banc RTL `tvp7002_frontend.v` |
+| Simulation du frontend RTL officiel 1.12 | ✅ **Exécutée sous Verilator** | 3 scénarios, 645120 échantillons RGB ; synchronisation et démarrage non qualifiés |
 | Firmware officiel 1.12 exécuté sur Nios II émulé | ❌ | Aucun démarrage authentique ni menu piloté par le binaire de référence |
 | ADC analogique, PLL physique, FPGA complet et HDMI/TMDS | ❌ | Modèles de registres et aperçu numérique uniquement |
 | Certification de flashage OSSC 1.8 | ❌ | **`NOT_QUALIFIED`, `flash_permission=false`** |
@@ -23,7 +23,7 @@
 
 ### P0 — Consolider et publier l'outil le plus récent (priorité immédiate)
 
-- [ ] Réintégrer les sources réellement vérifiées des **v5, v6, v7 et v8** dans `tools/neoossc_nios2_bench.pyw`, sans écraser le simulateur hôte d'origine ; conserver leurs tests, exemples, captures et rapports avec versions.
+- [x] Réintégrer les sources réellement vérifiées des **v5, v6, v7 et v8** dans `tools/neoossc_nios2_bench.pyw`, sans écraser le simulateur hôte d'origine ; conserver leurs tests, exemples, captures et rapports avec versions.
 - [ ] Réexécuter depuis le dépôt `main` les suites CPU, MMIO, image A/B, debug et vidéo ; rejeter toute régression par rapport à v4/v8.
 - [ ] Faire fonctionner l'application **par double-clic Windows** : écran OSSC, signal entrée/sortie, LCD, menus, A/B, journaux et débogueur ; CLI facultative pour CI seulement.
 - [ ] Corriger/diagnostiquer les **GitHub Actions** : runs précédents terminés avant les étapes (`runner_id=0`), donc CI distante non qualifiée tant que les jobs ne démarrent pas.
@@ -140,9 +140,42 @@ Toute PR/évolution du banc doit enregistrer : **version du script + commit sour
 
 ### Documents de référence
 
-- [Banc Nios II **v4 présent dans GitHub**](OSSC_NIOSII_VIRTUAL_BENCH_V4.md).
+- [Banc Nios II v8.1 publié](OSSC_NIOSII_RTL_V8.md).
 - [Banc hôte initial](OSSC_VIRTUAL_BENCH.md).
 - [Compatibilité matérielle 1.8 / firmware 1.12](OSSC18_FW112_COMPATIBILITY.md).
 - [Conservation et limites des étapes VIDEOREF A03–A06](STAGE6_VIDEOREF_A06_IMPORT.md).
 
 La feuille de route sera tenue à jour à chaque véritable validation ; cocher uniquement lorsqu'un artefact ou une trace indépendante prouve l'achèvement.
+
+
+## Historique — reprise P0 avant publication, 15 novembre 2026
+
+Base GitHub relue : `04f2f3a48c3d72e085d543ce72ce497f4877b17e`.
+La v8 a été récupérée depuis `NeoOSSC_NiosII_Banc_v8.zip` (SHA-256
+`1478630dccbdce3bb4426aa2fc38804f169a7b4fbf31748e9ca5f3b4d49182a9`).
+
+- Source v8 consolidée dans `tools/neoossc_nios2_bench.pyw`, avec tests et exemples de l'archive.
+- Commande commune : `python tests/nios2_virtual/run_all.py` ; cinq suites exécutées, cinq PASS. Rapport : `validation/nios2_virtual/consolidated_v8.json`.
+- Workflow Windows/Linux préparé, avec mode graphique `--gui`, lancement manuel et conservation du rapport. Aucun run de cette nouvelle configuration n'a encore été effectué.
+- Tests GUI v8 corrigés : répertoire RTL temporaire pour isoler les tests, attente bornée du worker, suppression de la capture obligatoire dans `/mnt/data` et de la dépendance Pillow obligatoire. Modifications GUI non exécutées ici, faute d'affichage/Tk disponible vérifié.
+- CI existante : run Nios II `43656435769`, job `132635863957`, échec avec `runner_id=0` et aucune étape. Aucun indice d'échec de test applicatif ; cause d'allocation du runner non déterminée. La modification YAML ne démontre pas la résolution de ce blocage.
+
+**P0 reste ouvert** : publication à effectuer par Nicolas conformément à `AGENTS.md`, puis exécution CI, contrôle Windows natif et double-clic. Aucun commit/push créé pendant cette reprise.
+**P1 reste bloquant** : retrouver/reconstruire l'image programme Nios II 1.12 traçable.
+**P4 reste ouvert** : Icarus et RTL officiel non exécutés pendant cette reprise.
+Le portage VIDEOREF reste en attente. Aucun démarrage stock 1.12 ni flashage validé.
+
+## Historique — préparation frontend RTL v8.1
+
+Voir [le rapport v8.1](RTL_FRONTEND_V81.md), qui complète les constats de la reprise précédente.
+
+- **P4 partiel** : RTL frontend officiel intact exécuté sous Verilator pour AES NTSC, AES PAL, MVS NTSC ; 645120 échantillons RGB comparés, zéro écart, trois corruptions volontaires rejetées ; sources, CSV, VCD et journaux conservés.
+- Configuration frontend issue des transactions SC_CONFIG d'une ROM Nios II synthétique. Aucun boot stock 1.12.
+- Correction de troncature des captures à trois trames : 210000 → 230000 échantillons maximum.
+- Backend Verilator et choix GUI ajoutés ; validation de l'interface et Windows native restent ouverts. La CI dédiée est préparée, non exécutée à distance.
+- Les compteurs vtotal 263/311 pour 264/312 lignes et l'initialisation deux états restent à arbitrer. Oracle de timing non validé. P4 n'est donc pas coché dans son ensemble.
+- P0 reste ouvert sur publication/CI/Windows. P1 reste bloquant sur l'image CPU officielle. P9 reste en attente. Aucun commit/push ni qualification matérielle.
+
+## Publication v8.1 sur GitHub — 15 novembre 2026
+
+La consolidation est publiée sur demande explicite de Nicolas. Les notes historiques ci-dessus décrivent les reprises avant publication. Voir [le rapport de publication](BANC_V81_PUBLICATION.md). Les cinq suites hôte sont réexécutées ; P0 reste ouvert pour Windows/GUI et la CI distante. P1 reste bloquant : obtenir une image programme Nios II authentifiée et démarrer le firmware officiel 1.12. P4 reste partiel : frontend numérique seulement, sans scanconverter ni HDMI complet.

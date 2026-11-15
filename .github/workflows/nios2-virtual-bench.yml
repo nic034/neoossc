@@ -1,26 +1,66 @@
-name: NeoOSSC Nios II virtual guest regression
+name: NeoOSSC Nios II v8 regression
 on:
+  workflow_dispatch:
   push:
     paths:
       - 'tools/neoossc_nios2_bench.pyw'
       - 'tests/nios2_virtual/**'
+      - 'reference112/**'
       - '.github/workflows/nios2-virtual-bench.yml'
   pull_request:
     paths:
       - 'tools/neoossc_nios2_bench.pyw'
       - 'tests/nios2_virtual/**'
+      - 'reference112/**'
       - '.github/workflows/nios2-virtual-bench.yml'
 permissions:
   contents: read
 jobs:
   guest-model:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Check syntax
-        run: python -m py_compile tools/neoossc_nios2_bench.pyw tests/nios2_virtual/run_tests.py
-      - name: Execute guest ISA and peripheral regression
-        run: python tests/nios2_virtual/run_tests.py
+        run: python -m compileall -q tools/neoossc_nios2_bench.pyw tests/nios2_virtual
+      - name: Install virtual display
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb python3-tk
+      - name: Execute Windows model and GUI regression
+        if: runner.os == 'Windows'
+        run: python tests/nios2_virtual/run_all.py --gui
+      - name: Execute Linux model and GUI regression
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python tests/nios2_virtual/run_all.py --gui
+      - name: Preserve validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nios2-v8-${{ matrix.os }}
+          path: validation/nios2_virtual/consolidated_v8.json
+
+  frontend-rtl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Verilator
+        run: python -m pip install verilator==5.48.0
+      - name: Execute original v1.12 frontend and independent RGB oracle
+        run: python tests/nios2_virtual/test_rtl_execution.py
+      - name: Preserve RTL reports and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-rtl
+          path: validation/rtl_frontend/
