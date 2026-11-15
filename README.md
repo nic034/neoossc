@@ -19,7 +19,7 @@ Voir [la règle du projet](AGENTS.md) et [les critères de compatibilité](docs/
 ## Feuille de route de l'émulateur OSSC 1.8
 
 Le [plan détaillé des travaux restants](docs/ROADMAP_BANC_OSSC_18_FW112.md)
-distingue le **banc v4 présent dans GitHub** des extensions v5–v8 encore locales,
+décrit le **banc v8.1 consolidé dans GitHub** et ses validations restantes,
 priorise le **démarrage du vrai Nios II 1.12**, la co-simulation FPGA/ADC/HDMI,
 le banc Windows graphique et les validations matérielles bloquantes.
 **Portage RT4K suspendu** pendant le développement du banc.
@@ -47,7 +47,7 @@ préparé, avec un [prototype Python autonome](tools/neoossc_virtual_bench.pyw)
 fonctionnel hôte**, pas une exécution du firmware officiel 1.12 (Nios II)
 ni du RTL FPGA réel.
 
-Le **[banc Nios II v4](docs/OSSC_NIOSII_VIRTUAL_BENCH_V4.md)** est ajouté dans [tools/neoossc_nios2_bench.pyw](tools/neoossc_nios2_bench.pyw) : exécution d'un sous-ensemble d'instructions machine Nios II et de programmes invités de test sur bus Avalon (LCD, OSD, télécommande, TVP7002, IT6613). Il ne démarre **pas** encore le véritable firmware 1.12 ; les 115 entrées de menus restent un modèle séparé. Une suite [de tests hôte](tests/nios2_virtual/run_tests.py) couvre les scénarios de démonstration, sans remplacer une validation FPGA ou matérielle.
+Le **[banc Nios II v8.1](docs/OSSC_NIOSII_RTL_V8.md)** est intégré dans [tools/neoossc_nios2_bench.pyw](tools/neoossc_nios2_bench.pyw), avec débogueur, comparaison A/B, LCD/OSD et périphériques Avalon/I²C modélisés. Les programmes invités restent synthétiques : **le firmware officiel 1.12 ne démarre pas encore**. Le [frontend RTL officiel](docs/RTL_FRONTEND_V81.md) est exécuté sous Verilator sur trois scénarios Neo Geo, avec 645 120 échantillons RGB comparés. Le scanconverter, les mémoires de ligne, l'oracle de synchronisation et le HDMI complet restent à intégrer/qualifier. Voir [l'état de publication et les tests](docs/BANC_V81_PUBLICATION.md).
 
 ## État actuel — lot 006 de validation, sources ng03
 
@@ -176,6 +176,7 @@ Projet dérivé d'OSSC, créé par Markus Hiienkari et ses contributeurs.
 Les copyrights et licences amont sont conservés. Les ajouts NeoOSSC sont
 sous GPL-3.0-or-later ; voir [LICENSE](LICENSE). Les sous-modules conservent
 leurs licences respectives.
+
 
 
 

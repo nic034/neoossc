@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NeoOSSC 1.12 virtual bench: Nios II instruction interpreter and host models.
+"""NeoOSSC v8.1: Nios II guest interpreter + independent modeled RGBS/HDMI preview.
 
 Portable monofile Python/Tk GUI; real ISA subset, OpenCores I2C0
 transaction model, no actual firmware boot and absolutely no hardware flash.
@@ -9,6 +9,7 @@ Based on OSSC v1.12 menu.c, avconfig.c and config tables at
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import copy
 import json
 import math
@@ -616,6 +617,8 @@ class MenuController:
 # Models RAM, flash-read, and a tightly bounded set of MMIO stubs. A stub is
 # NEVER evidence of actual TVP7002/HDMI/SD/PLL or full firmware boot.
 import struct
+import hashlib
+import zipfile
 from collections import deque
 
 N2_RESET = 0x00010000
@@ -658,6 +661,9 @@ class Nios2Bus:
 
     def __init__(self):
         self.ram = bytearray(N2_RAM_SIZE)
+        # Per-byte executable provenance: uninitialized RAM must never be
+        # mistaken for valid Nios II code. Not a memory-protection unit.
+        self.ram_loaded = bytearray(N2_RAM_SIZE)
         self.flash = bytearray(b'\xff' * N2_FLASH_SIZE)
         self.osd = bytearray(self.OSD_TOTAL)
         self.pio = {self.PIO0_BASE: 0x40, self.PIO1_BASE: 0x00030000}
@@ -691,6 +697,40 @@ class Nios2Bus:
         self.lcd_addr = 0
         self.lcd_history = deque(maxlen=100)
         self.unsupported = []
+        # Avalon scanconverter register bank (15 x 32-bit words, aligned with
+        # sc_config_regs.h). Writes are raw shadows, NOT scanconverter RTL.
+        self.sc_config = bytearray(60)
+        self.sc_known = bytearray(60)
+        self.sc_written = set()
+        self.sc_status_origin = 'UNKNOWN'
+        # pll_reconfig_regs.h: 32-bit status/control and 160 data bytes.
+        # Status is not synthesized; reading it faults instead of lying.
+        self.pll_data = bytearray(164)
+        self.pll_known = bytearray(164)
+        self.access_observer = None  # debugger callback, never a device side effect
+
+    def _observe(self, operation, addr, size, value, io):
+        if self.access_observer is not None:
+            self.access_observer(operation, addr, size, value, io)
+
+    def peek(self, addr, length=16):
+        """Side-effect-free memory inspector. Never reads physical/MMIO registers."""
+        if not isinstance(length, int) or not 1 <= length <= 4096:
+            raise Nios2Fault('Peek length must be 1..4096')
+        target, offset = self.segment(addr, length)
+        if target is not None:
+            return bytes(target[offset:offset+length])
+        if 0x22000 <= addr and addr+length <= 0x22000+60:
+            off=addr-0x22000
+            if not all(self.sc_known[off:off+length]):raise Nios2Fault('SC_CONFIG peek of uninitialized register blocked')
+            return bytes(self.sc_config[off:off+length])
+        if 0x28004 <= addr and addr+length <= 0x28000+164:
+            off=addr-0x28000
+            if not all(self.pll_known[off:off+length]):raise Nios2Fault('PLL peek of unknown register blocked')
+            return bytes(self.pll_data[off:off+length])
+        if self.OSD_BASE <= addr and addr+length <= self.OSD_BASE+len(self.osd):
+            return bytes(self.osd[addr-self.OSD_BASE:addr-self.OSD_BASE+length])
+        raise Nios2Fault(f'Peek refused outside RAM, flash or OSD: 0x{addr:08x}+{length}')
 
     def set_remote(self, key=None, repeat=1):
         """IR receiver PIO_1: low16=code, bits31..24=repeat counter.
@@ -729,6 +769,8 @@ class Nios2Bus:
         if buf is None:
             raise Nios2Fault(f'Binary segment unmapped: 0x{addr:08x}+{len(data)}')
         buf[offset:offset+len(data)] = data
+        if buf is self.ram:
+            self.ram_loaded[offset:offset+len(data)] = b'\x01'*len(data)
 
     def _check_align(self, addr, count):
         if count not in (1,2,4):
@@ -744,6 +786,26 @@ class Nios2Bus:
         if (addr & 3) + size > 4:
             raise Nios2Fault('Cross-register MMIO access is not supported')
         return reg, (addr & 3)*8
+
+    def inject_sc_video_status(self, source, locked=None):
+        """Host-generated FE measurement injection, never an electrical result.
+
+        Explicit user action only. Firmware access to these values is now
+        traceable to the injected scenario rather than assumed real hardware.
+        """
+        if source not in V7_VIDEO_SOURCES:
+            raise ValueError('Unknown video-signal scenario')
+        spec=V7_VIDEO_SOURCES[source]
+        if locked is None:locked=spec.pixel_clock_hz>0
+        field_cycles=round(27_000_000/spec.vertical_hz) if spec.pixel_clock_hz>0 else 0
+        if field_cycles >= 1<<20:raise ValueError('Injected frame period outside FE bitfield')
+        word0=(spec.v_total&0x7ff)|(int(bool(locked))<<12)
+        word1=(field_cycles&0xfffff)|((spec.hsync_pixels&255)<<20)
+        self.sc_config[:8]=struct.pack('<II',word0,word1)
+        self.sc_known[:8]=b'\x01'*8
+        self.sc_status_origin='INJECTED_HOST_VIDEO_SCENARIO_NOT_VERIFIED_FPGA'
+        self.mmio_trace.append(('host_injected_fe_status',source,bool(locked),hex(word0),hex(word1)))
+        return (word0,word1)
 
     def _lcd_byte(self, value):
         """ST7032-like 16x2 display model; SPI transport, not real timing."""
@@ -957,12 +1019,37 @@ class Nios2Bus:
         self._check_align(addr,count)
         buf, offset = self.segment(addr,count)
         if buf is not None:
-            return int.from_bytes(buf[offset:offset+count],'little')
+            if instruction:
+                if buf is self.flash:
+                    raise Nios2Fault(f'Flash instruction fetch not qualified at 0x{addr:08x}')
+                if any(b != 1 for b in self.ram_loaded[offset:offset+count]):
+                    raise Nios2Fault(f'Instruction fetch from uninitialized Nios II RAM: 0x{addr:08x}')
+            value=int.from_bytes(buf[offset:offset+count],'little')
+            if not instruction:self._observe('read',addr,count,value,io)
+            return value
         if instruction:
             raise Nios2Fault(f'Instruction fetch from unmapped/IO address 0x{addr:08x}')
+        if 0x22000 <= addr and addr+count <= 0x22000+60:
+            off=addr-0x22000
+            if not all(self.sc_known[off:off+count]):
+                raise Nios2Fault(f'Unknown scanconverter MMIO register at 0x{addr:08x}; no fabricated FPGA reset value')
+            value=int.from_bytes(self.sc_config[off:off+count],'little')
+            self.mmio_trace.append(('read','SC_CONFIG',hex(addr),count,hex(value)))
+            self._observe('read',addr,count,value,io)
+            return value
+        if 0x28000 <= addr and addr+count <= 0x28000+164:
+            off=addr-0x28000
+            if off<4 or not all(self.pll_known[off:off+count]):
+                raise Nios2Fault(f'PLL status or uninitialized reconfig read not verified at 0x{addr:08x}')
+            value=int.from_bytes(self.pll_data[off:off+count],'little')
+            self.mmio_trace.append(('read','PLL_RECONFIG_SHADOW',hex(addr),count,hex(value)))
+            self._observe('read',addr,count,value,io)
+            return value
         if self.OSD_BASE <= addr and addr+count <= self.OSD_BASE + len(self.osd):
             off=addr-self.OSD_BASE
-            return int.from_bytes(self.osd[off:off+count],'little')
+            value=int.from_bytes(self.osd[off:off+count],'little')
+            self._observe('read',addr,count,value,io)
+            return value
         reg,lane=self._mmio_reg(addr,count)
         if reg in self.pio and lane==0 and count==4:
             value=self.pio[reg]
@@ -983,6 +1070,7 @@ class Nios2Bus:
         else:
             raise Nios2Fault(f'Unmapped MMIO read at 0x{addr:08x} size={count}; io={io}')
         self.mmio_trace.append(('read',f'0x{addr:08x}',count,value))
+        self._observe('read',addr,count,value,io)
         return value
 
     def i2c0_addr_regs(self):
@@ -997,11 +1085,33 @@ class Nios2Bus:
             if buf is self.flash:
                 raise Nios2Fault('Flash is read-only in virtual execution (no writes)')
             buf[offset:offset+count] = value.to_bytes(count,'little')
+            if buf is self.ram: self.ram_loaded[offset:offset+count]=b'\x01'*count
+            self._observe('write',addr,count,value,io)
+            return
+        if 0x22000 <= addr and addr+count <= 0x22000+60:
+            off=addr-0x22000
+            if off<12:
+                raise Nios2Fault(f'Guest cannot write read-only scanconverter frontend status at 0x{addr:08x}')
+            self.sc_config[off:off+count]=value.to_bytes(count,'little')
+            self.sc_known[off:off+count]=b'\x01'*count
+            if all(self.sc_known[(off//4)*4:(off//4)*4+4]):self.sc_written.add(off//4)
+            self.mmio_trace.append(('write','SC_CONFIG',hex(addr),count,hex(value)))
+            self._observe('write',addr,count,value,io)
+            return
+        if 0x28000 <= addr and addr+count <= 0x28000+164:
+            off=addr-0x28000
+            # Config registers and bits get guest shadows only; no fake PLL
+            # lock, busy state or physical phase result is returned.
+            self.pll_data[off:off+count]=value.to_bytes(count,'little')
+            self.pll_known[off:off+count]=b'\x01'*count
+            self.mmio_trace.append(('write','PLL_RECONFIG_SHADOW',hex(addr),count,hex(value)))
+            self._observe('write',addr,count,value,io)
             return
         if self.OSD_BASE <= addr and addr+count <= self.OSD_BASE + len(self.osd):
             off=addr-self.OSD_BASE
             self.osd[off:off+count]=value.to_bytes(count,'little')
             self.mmio_trace.append(('write','OSD',hex(addr),count,hex(value)))
+            self._observe('write',addr,count,value,io)
             return
         reg,lane=self._mmio_reg(addr,count)
         if reg in self.pio and lane==0 and count==4:
@@ -1029,6 +1139,7 @@ class Nios2Bus:
         else:
             raise Nios2Fault(f'Unmapped MMIO write at 0x{addr:08x} size={count}; io={io}')
         self.mmio_trace.append(('write',f'0x{addr:08x}',count,hex(value)))
+        self._observe('write',addr,count,value,io)
 
     def load_elf32(self,path):
         """Strict ELF32 Nios II loader with atomic PT_LOAD validation.
@@ -1049,6 +1160,7 @@ class Nios2Bus:
         if e_entry%4 or self.segment(e_entry,4)[0] is not self.ram:
             raise Nios2Fault(f'ELF entry not in executable OSSC RAM: 0x{e_entry:08x}')
         segments=[]
+        exec_entry_covered=False
         for idx in range(e_phnum):
             typ,offset,vaddr,paddr,fsize,msize,flags,align=struct.unpack_from('<IIIIIIII',data,e_phoff+idx*e_phentsize)
             if typ!=1: continue
@@ -1057,16 +1169,23 @@ class Nios2Bus:
             base=paddr if paddr else vaddr
             if self.segment(base,msize)[0] is not self.ram:
                 raise Nios2Fault(f'ELF segment outside executable on-chip RAM: 0x{base:08x}+{msize}')
+            if flags & 1 and base <= e_entry < base+fsize:
+                exec_entry_covered=True
+            for previous_base,previous_chunk in segments:
+                if base < previous_base+len(previous_chunk) and previous_base < base+msize:
+                    raise Nios2Fault('Overlapping ELF PT_LOAD segments rejected (ambiguous initialization)')
             segments.append((base,data[offset:offset+fsize]+bytes(msize-fsize)))
         if not segments:
             raise Nios2Fault('ELF contains no PT_LOAD segments')
+        if not exec_entry_covered:
+            raise Nios2Fault('ELF entry does not point into a file-backed executable PT_LOAD')
         for base,chunk in segments:self.load(base,chunk)
         return e_entry,len(segments)
 
     def load_ihex(self,path):
         """Intel HEX RAM-image loader, with checksum and strict bounds checks."""
         data=Path(path).read_text(encoding='ascii').splitlines()
-        upper=0; writes=[]; done=False; count=0
+        upper=0; writes=[]; done=False; count=0; covered=set()
         for ln,raw in enumerate(data,1):
             line=raw.strip()
             if not line: continue
@@ -1082,6 +1201,9 @@ class Nios2Bus:
                 addr=upper+(hi<<8)+lo
                 if self.segment(addr,n)[0] is not self.ram:
                     raise Nios2Fault(f'Intel HEX writes outside on-chip RAM at 0x{addr:08x}')
+                if any(v in covered for v in range(addr,addr+n)):
+                    raise Nios2Fault(f'Overlapping Intel HEX records at 0x{addr:08x}')
+                covered.update(range(addr,addr+n))
                 writes.append((addr,payload));count+=n
             elif typ==1:
                 if n!=0:raise Nios2Fault('Invalid HEX EOF')
@@ -1092,6 +1214,8 @@ class Nios2Bus:
             else:
                 raise Nios2Fault(f'Unsupported HEX record type {typ}')
         if not done or count==0: raise Nios2Fault('Intel HEX missing EOF or data')
+        if any(N2_RESET+i not in covered for i in range(4)):
+            raise Nios2Fault('Intel HEX lacks four reset-vector instruction bytes at 0x10000')
         for addr,chunk in writes:self.load(addr,chunk)
         return count
 
@@ -1255,7 +1379,7 @@ class Nios2CPU:
             self.pc=nextpc
             self.cycles+=1
             self.bus.tick(1)
-            self.trace.append({'pc':f'0x{pc:08x}', 'word':f'0x{word:08x}', 'instruction':instruction})
+            self.trace.append({'pc':f'0x{pc:08x}', 'word':f'0x{word:08x}', 'instruction':n2_disassemble(word,pc), 'execution_note':instruction})
             return instruction
         except Nios2Fault as exc:
             self.halt_reason=str(exc)
@@ -1271,6 +1395,353 @@ class Nios2CPU:
             self.step()
         return self.cycles
 
+
+
+# -------------------- Deterministic Nios II debugging -----------------------
+N2_OP_NAMES = {
+    0x03:'ldbu',0x07:'ldb',0x0b:'ldhu',0x0f:'ldh',0x17:'ldw',
+    0x23:'ldbuio',0x27:'ldbio',0x2b:'ldhuio',0x2f:'ldhio',0x37:'ldwio',
+    0x05:'stb',0x0d:'sth',0x15:'stw',0x25:'stbio',0x2d:'sthio',0x35:'stwio',
+    0x04:'addi',0x08:'cmpgei',0x10:'cmplti',0x18:'cmpnei',0x20:'cmpeqi',
+    0x28:'cmpgeui',0x30:'cmpltui',0x0c:'andi',0x14:'ori',0x1c:'xori',
+    0x2c:'andhi',0x34:'orhi',0x3c:'xorhi',0x24:'muli',
+    0x06:'br',0x0e:'bge',0x16:'blt',0x1e:'bne',0x26:'beq',0x2e:'bgeu',0x36:'bltu',
+}
+N2_OPX_NAMES = {
+    0x31:'add',0x39:'sub',0x0e:'and',0x16:'or',0x1e:'xor',0x06:'nor',
+    0x08:'cmpge',0x10:'cmplt',0x18:'cmpne',0x20:'cmpeq',0x28:'cmpgeu',0x30:'cmpltu',
+    0x13:'sll',0x1b:'srl',0x3b:'sra',0x12:'slli',0x1a:'srli',0x3a:'srai',
+    0x02:'roli',0x03:'rol',0x0b:'ror',0x0d:'jmp',0x1d:'callr',0x05:'ret',
+    0x01:'eret',0x09:'bret',0x1c:'nextpc',0x26:'rdctl',0x2e:'wrctl',
+    0x27:'mul',0x07:'mulxuu',0x17:'mulxsu',0x1f:'mulxss',0x24:'divu',0x25:'div',
+    0x34:'break',0x2d:'trap',0x36:'sync',0x04:'flushp',0x0c:'flushi',0x29:'initi',
+}
+
+
+def n2_disassemble(word: int, pc: int) -> str:
+    """Source-guided, side-effect-free decoder for readable guest debugging.
+
+    Instruction names use Nios II classic opcode tables; the interpreter only
+    executes the subset implemented by Nios2CPU, not every displayed mnemonic.
+    """
+    word &= N2_U32
+    op=word&63
+    a=(word>>27)&31; b=(word>>22)&31; c=(word>>17)&31
+    imm=(word>>6)&65535; simm=n2_sext(imm,16)
+    if op in (0x00,0x01):
+        dest=((pc+4)&0xf0000000)|(((word>>6)&0x3ffffff)<<2)
+        return f'{"call" if op==0 else "jmpi"} 0x{dest:08x}'
+    if op==0x3a:
+        opx=(word>>11)&63; sh=(word>>6)&31
+        name=N2_OPX_NAMES.get(opx)
+        if name is None:return f'unsupported OPX 0x{opx:02x}'
+        if opx in (0x01,0x05,0x09,0x34,0x2d,0x36,0x04,0x0c,0x29):return name
+        if opx in (0x0d,0x1d):return f'{name} r{a}'
+        if opx==0x26:return f'rdctl r{c}, ctl{sh}'
+        if opx==0x2e:return f'wrctl ctl{sh}, r{a}'
+        if opx==0x1c:return f'nextpc r{c}'
+        if opx in (0x02,0x12,0x1a,0x3a):return f'{name} r{c}, r{a}, {sh}'
+        return f'{name} r{c}, r{a}, r{b}'
+    if op==0x32:return 'custom (not emulated)'
+    name=N2_OP_NAMES.get(op)
+    if name is None:return f'unsupported opcode 0x{op:02x}'
+    if op in (0x06,0x0e,0x16,0x1e,0x26,0x2e,0x36):
+        target=(pc+4+simm)&N2_U32
+        if op==0x06:return f'br 0x{target:08x}'
+        return f'{name} r{a}, r{b}, 0x{target:08x}'
+    if op in (0x03,0x07,0x0b,0x0f,0x17,0x23,0x27,0x2b,0x2f,0x37,
+              0x05,0x0d,0x15,0x25,0x2d,0x35):
+        return f'{name} r{b}, {simm}(r{a})'
+    shown=imm if op in (0x28,0x30,0x0c,0x14,0x1c) else (imm<<16 if op in (0x2c,0x34,0x3c) else simm)
+    return f'{name} r{b}, r{a}, {shown}'
+
+
+class Nios2DebugSession:
+    """Breakpoints, post-access watchpoints, portable snapshots and reports.
+
+    Breakpoints stop BEFORE executing their PC; watchpoints stop AFTER the
+    triggering instruction commits, preserving bus writes. No private CPU
+    implementation is replaced, so existing ISA tests remain valid.
+    """
+    SNAPSHOT_FORMAT='NeoOSSC-NiosII-DebugState/3'
+    def __init__(self, cpu=None):
+        self.cpu=cpu if cpu is not None else Nios2CPU()
+        self.breakpoints=set()
+        self.watchpoints=[]   # tuples (address, byte_count, 'r', 'w' or 'rw')
+        self.access_history=deque(maxlen=1024)
+        self.stop_reason=''
+        self._inside_instruction=False
+        self.cpu.bus.access_observer=self._observe_access
+
+    @staticmethod
+    def _address(address):
+        if isinstance(address, bool) or not isinstance(address,int) or not 0<=address<=N2_U32:
+            raise ValueError('Expected an unsigned 32-bit address')
+        return address
+
+    def add_breakpoint(self, address):
+        address=self._address(address)
+        if address&3:raise ValueError('Nios II breakpoint must be 4-byte aligned')
+        self.breakpoints.add(address)
+
+    def add_watchpoint(self, address, size=4, mode='rw'):
+        address=self._address(address)
+        if not isinstance(size,int) or not 1<=size<=4096 or address+size>1<<32:
+            raise ValueError('Watchpoint span must be 1..4096 bytes with no overflow')
+        if mode not in ('r','w','rw'):raise ValueError('Watchpoint mode must be r, w or rw')
+        entry=(address,size,mode)
+        if entry not in self.watchpoints:self.watchpoints.append(entry)
+
+    def clear_debug_points(self):
+        self.breakpoints.clear(); self.watchpoints.clear()
+        self.stop_reason=''
+
+    def _observe_access(self, kind, address, size, value, io):
+        if not self._inside_instruction:return
+        event={'cycle':self.cpu.cycles+1, 'pc':f'0x{self.cpu.pc:08x}',
+               'kind':kind, 'address':f'0x{address:08x}', 'width':size,
+               'value':f'0x{value:0{size*2}x}', 'io':bool(io)}
+        self.access_history.append(event)
+        for start,count,mode in self.watchpoints:
+            if (kind[0] in mode) and (address < start+count and start < address+size):
+                self.stop_reason=(f'WATCHPOINT {kind} 0x{address:08x} '
+                    f'width={size}; match 0x{start:08x}+{count}')
+                break
+
+    def step(self):
+        if self.cpu.halt_reason:
+            self.stop_reason='CPU HALT: '+self.cpu.halt_reason
+            return None
+        self.stop_reason=''
+        self._inside_instruction=True
+        try:
+            instruction=self.cpu.step()
+        except Nios2Fault as exc:
+            self.stop_reason='FAULT: '+str(exc)
+            raise
+        finally:
+            self._inside_instruction=False
+        if self.cpu.halt_reason:self.stop_reason='CPU HALT: '+self.cpu.halt_reason
+        return instruction
+
+    def run(self, max_steps=10000):
+        if not isinstance(max_steps,int) or not 1<=max_steps<=1_000_000:
+            raise ValueError('Execution budget 1..1,000,000')
+        self.stop_reason=''
+        executed=0
+        while executed<max_steps:
+            if self.cpu.halt_reason:
+                self.stop_reason='CPU HALT: '+self.cpu.halt_reason
+                break
+            if self.cpu.pc in self.breakpoints:
+                self.stop_reason=f'BREAKPOINT 0x{self.cpu.pc:08x} (not executed)'
+                break
+            self.step()
+            executed += 1
+            if self.stop_reason:break
+        if not self.stop_reason and executed==max_steps:
+            self.stop_reason=f'Budget exhausted after {executed} instructions'
+        return executed
+
+    def inspect(self, address, length=64):
+        address=self._address(address)
+        raw=self.cpu.bus.peek(address,length)
+        return '\n'.join(
+            f'{address+i:08x}  '+ ' '.join(f'{v:02x}' for v in raw[i:i+16])
+            for i in range(0,len(raw),16))
+
+    def disassemble_window(self, count=8):
+        if not 1<=count<=256:raise ValueError('Disassembly line count 1..256')
+        rows=[]
+        for i in range(count):
+            addr=(self.cpu.pc+4*i)&N2_U32
+            try:
+                word=self.cpu.bus.read(addr,4,instruction=True)
+                rows.append({'pc':f'0x{addr:08x}','word':f'0x{word:08x}',
+                             'assembly':n2_disassemble(word,addr)})
+            except Nios2Fault as exc:
+                rows.append({'pc':f'0x{addr:08x}','error':str(exc)})
+                break
+        return rows
+
+    def report(self):
+        return {'tool':'NeoOSSC Nios II virtual bench v7',
+                'target':'OSSC PCB 1.8; shipped firmware 1.12; Nios II R1 subset',
+                'execution_tier':'synthetic-guest-ISA-subset',
+                'full_firmware_1_12_booted':False,
+                'hardware_flash_tested':False,
+                'qualification':'NOT_QUALIFIED',
+                'execution_provenance':'synthetic guest or user-supplied image; never verified as official OSSC 1.12',
+                'pc':f'0x{self.cpu.pc:08x}', 'instructions_executed':self.cpu.cycles,
+                'cpu_halt_reason':self.cpu.halt_reason,
+                'debug_stop_reason':self.stop_reason,
+                'breakpoints':[f'0x{x:08x}' for x in sorted(self.breakpoints)],
+                'watchpoints':[{'address':f'0x{a:08x}','length':n,'mode':m} for a,n,m in self.watchpoints],
+                'registers':{f'r{i}':f'0x{v:08x}' for i,v in enumerate(self.cpu.r)},
+                'ctl':{f'ctl{i}':f'0x{v:08x}' for i,v in enumerate(self.cpu.ctl)},
+                'next_instructions':self.disassemble_window() if not self.cpu.halt_reason else [],
+                'lcd':list(self.cpu.bus.lcd_text()), 'osd':self.cpu.bus.osd_rows(0),
+                'osd_controls':self.cpu.bus.osd_controls(),
+                'i2c':self.cpu.bus.i2c0_summary(),
+                'trace':list(self.cpu.trace), 'data_accesses':list(self.access_history),
+                'mmio_events':list(self.cpu.bus.mmio_trace)}
+
+    def qualification(self):
+        """Fail-closed release/flash decision, not a probability estimate.
+
+        Emulator success cannot establish analog behavior or safe recovery.
+        Only measured reference-hardware evidence can remove these blocks.
+        """
+        checks={
+            'official_firmware_1_12_image_authenticated':False,
+            'full_nios_ii_r1_isa_instruction_conformance':False,
+            'exception_and_interrupt_cycle_conformance':False,
+            'all_ossc_1_8_avalon_mmio_components_modeled':False,
+            'all_i2c_devices_registers_reset_and_side_effects_matched':False,
+            'original_fpga_rtl_cosimulation_timing_closed':False,
+            'aes_rgbs_analog_jitter_adc_pll_hardware_correlated':False,
+            'hdmi_output_equivalence_measured':False,
+            'profile_migration_112_measured':False,
+            'power_loss_and_recovery_without_jtag_hardware_tested':False,
+        }
+        return {
+            'target':'OSSC PCB 1.8, stock firmware 1.12',
+            'status':'NOT_QUALIFIED',
+            'flash_permission':False,
+            'guarantee_100_percent':False,
+            'reason':'The interpreter covers an ISA/MMIO subset, not a verified full OSSC or analog board model.',
+            'criteria':checks,
+            'required_method':'reference-board measurements + differential CPU/MMIO traces + FPGA RTL cosimulation + failure injection + safe recovery validation',
+            'disallowed_claims':['100% hardware-equivalent','safe to flash','stock 1.12 booted'],
+            'execution_diagnostics':{
+                'guest_instructions':self.cpu.cycles,
+                'halt_reason':self.cpu.halt_reason or 'none',
+                'stop_reason':self.stop_reason or 'none',
+                'unsupported_device_events':len(self.cpu.bus.unsupported),
+            },
+        }
+
+    def export_json(self, path):
+        Path(path).write_text(json.dumps(self.report(),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+
+    def _checkpoint_manifest(self):
+        b=self.cpu.bus
+        return {'format':self.SNAPSHOT_FORMAT,
+                'notice':'VIRTUAL DEBUG CHECKPOINT ONLY. Not a physical firmware image.',
+                'cpu':{'pc':self.cpu.pc,'r':list(self.cpu.r),'ctl':list(self.cpu.ctl),
+                       'cycles':self.cpu.cycles,'halt_reason':self.cpu.halt_reason,
+                       'trace':list(self.cpu.trace)},
+                'debug':{'breakpoints':sorted(self.breakpoints),
+                         'watchpoints':[list(w) for w in self.watchpoints],
+                         'stop_reason':self.stop_reason,
+                         'access_history':list(self.access_history)},
+                'bus':{'pio':list(b.pio.items()),'pio_dir':list(b.pio_dir.items()),
+                       'i2c0':list(b.i2c0.items()),'i2c0_status':b.i2c0_status,
+                       'i2c0_rx':b.i2c0_rx,'i2c0_busy':b.i2c0_busy,
+                       'i2c0_target':b.i2c0_target,'i2c0_reading':b.i2c0_reading,
+                       'i2c0_need_pointer':b.i2c0_need_pointer,'i2c0_pointer':b.i2c0_pointer,
+                       'i2c0_saved_pointers':list(b.i2c0_saved_pointers.items()),
+                       'it6613_bank':b.it6613_bank,
+                       'it6613_regs':[[bank,reg,val] for (bank,reg),val in b.it6613_regs.items()],
+                       'tvp7002_regs':list(b.tvp7002_regs.items()),
+                       'i2c0_event_log':list(b.i2c0_event_log),
+                       'timer_status':b.timer_status,'timer_control':b.timer_control,
+                       'timer_period':b.timer_period,'timer_remaining':b.timer_remaining,
+                       'timer_snapshot':b.timer_snapshot,'timer_ticks':b.timer_ticks,
+                       'jtag_uart':list(b.jtag_uart),
+                       'mmio_trace':list(b.mmio_trace),
+                       'lcd_addr':b.lcd_addr,'lcd_history':list(b.lcd_history),
+                       'unsupported':list(b.unsupported),'sc_written':sorted(b.sc_written),
+                       'sc_status_origin':b.sc_status_origin}}
+
+    def save_checkpoint(self, path):
+        """ZIP/CRC+SHA256 checkpoint, never a flash image or update .bin."""
+        b=self.cpu.bus
+        data={'ram.bin':bytes(b.ram),'ram_loaded.bin':bytes(b.ram_loaded), 'flash.bin':bytes(b.flash),
+              'osd.bin':bytes(b.osd),'lcd.bin':bytes(b.lcd_lines[0]+b.lcd_lines[1]),
+              'sc_config.bin':bytes(b.sc_config), 'sc_known.bin':bytes(b.sc_known),
+              'pll_data.bin':bytes(b.pll_data), 'pll_known.bin':bytes(b.pll_known)}
+        meta=self._checkpoint_manifest()
+        meta['digests']={name:hashlib.sha256(content).hexdigest() for name,content in data.items()}
+        with zipfile.ZipFile(path,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+            z.writestr('manifest.json',json.dumps(meta,ensure_ascii=False))
+            for name,raw in data.items():z.writestr(name,raw)
+
+    def load_checkpoint(self,path):
+        """Validate a complete file before changing CPU, memory or breakpoints."""
+        source=Path(path)
+        if source.stat().st_size>16_000_000:raise Nios2Fault('Oversized debug checkpoint')
+        with zipfile.ZipFile(source,'r') as z:
+            basic={'manifest.json':1000000,'ram.bin':N2_RAM_SIZE, 'ram_loaded.bin':N2_RAM_SIZE,
+                   'flash.bin':N2_FLASH_SIZE,'osd.bin':Nios2Bus.OSD_TOTAL,'lcd.bin':32}
+            extra={'sc_config.bin':60,'sc_known.bin':60,'pll_data.bin':164,'pll_known.bin':164}
+            # A v5/v6 snapshot may be loaded; new registers start UNKNOWN, not
+            # as fabricated zero-initialized hardware state.
+            is_old='sc_config.bin' not in z.namelist()
+            required=basic if is_old else dict(basic,**extra)
+            if set(z.namelist())!=set(required):raise Nios2Fault('Unexpected checkpoint members')
+            for name,limit in required.items():
+                if z.getinfo(name).file_size>limit:raise Nios2Fault('Oversized checkpoint member '+name)
+            meta=json.loads(z.read('manifest.json'))
+            allowed=('NeoOSSC-NiosII-DebugState/2',) if is_old else (self.SNAPSHOT_FORMAT,)
+            if meta.get('format') not in allowed:
+                raise Nios2Fault('Unsupported debug state version')
+            data={name:z.read(name) for name in required if name!='manifest.json'}
+        expected={'ram.bin':N2_RAM_SIZE,'ram_loaded.bin':N2_RAM_SIZE,'flash.bin':N2_FLASH_SIZE,
+                  'osd.bin':Nios2Bus.OSD_TOTAL,'lcd.bin':32}
+        if not is_old:expected.update({'sc_config.bin':60,'sc_known.bin':60,'pll_data.bin':164,'pll_known.bin':164})
+        for name,length in expected.items():
+            if len(data[name])!=length or hashlib.sha256(data[name]).hexdigest()!=meta['digests'][name]:
+                raise Nios2Fault('Checkpoint size or digest mismatch: '+name)
+        c=meta['cpu']; m=meta['bus']; dbg=meta['debug']
+        if (len(c['r'])!=32 or len(c['ctl'])!=32 or c['pc']&3 or
+            not N2_RESET <= c['pc'] < N2_RESET+N2_RAM_SIZE or
+            type(c['cycles']) is not int or not 0<=c['cycles']<=N2_U32 or
+            any(type(v) is not int or not 0<=v<=N2_U32 for v in c['r']+c['ctl']) or
+            c['r'][0] != 0 or not isinstance(c['halt_reason'],str)):
+            raise Nios2Fault('Invalid CPU checkpoint registers')
+        new=Nios2DebugSession()
+        new.cpu.r=list(c['r']);new.cpu.ctl=list(c['ctl'])
+        new.cpu.pc=c['pc'];new.cpu.cycles=c['cycles'];new.cpu.halt_reason=c['halt_reason']
+        new.cpu.trace=deque(c['trace'][-512:],maxlen=512)
+        b=new.cpu.bus
+        if any(v not in (0,1) for v in data['ram_loaded.bin']):
+            raise Nios2Fault('Invalid executable provenance mask')
+        b.ram[:]=data['ram.bin'];b.ram_loaded[:]=data['ram_loaded.bin'];b.flash[:]=data['flash.bin'];b.osd[:]=data['osd.bin']
+        b.lcd_lines=[bytearray(data['lcd.bin'][:16]),bytearray(data['lcd.bin'][16:])]
+        if not is_old:
+            if any(x not in (0,1) for x in data['sc_known.bin']+data['pll_known.bin']):
+                raise Nios2Fault('Corrupted MMIO provenance mask')
+            b.sc_config[:]=data['sc_config.bin'];b.sc_known[:]=data['sc_known.bin']
+            b.pll_data[:]=data['pll_data.bin'];b.pll_known[:]=data['pll_known.bin']
+            b.sc_written={int(i) for i in m['sc_written']}
+            b.sc_status_origin=m.get('sc_status_origin','UNKNOWN')
+            if b.sc_status_origin not in ('UNKNOWN','INJECTED_HOST_VIDEO_SCENARIO_NOT_VERIFIED_FPGA'):
+                raise Nios2Fault('Invalid scanconverter frontend status provenance')
+            if any(i<3 or i>14 or not all(b.sc_known[i*4:i*4+4]) for i in b.sc_written):
+                raise Nios2Fault('Checkpoint scanconverter provenance inconsistent')
+        for name in ('pio','pio_dir','i2c0','i2c0_saved_pointers','tvp7002_regs'):
+            setattr(b,name,{int(k):int(v) for k,v in m[name]})
+        b.it6613_regs={(int(bank),int(reg)):int(val) for bank,reg,val in m['it6613_regs']}
+        for name in ('i2c0_status','i2c0_rx','i2c0_busy','i2c0_target','i2c0_reading',
+                     'i2c0_need_pointer','i2c0_pointer','it6613_bank','timer_status',
+                     'timer_control','timer_period','timer_remaining','timer_snapshot',
+                     'timer_ticks','lcd_addr'):
+            setattr(b,name,m[name])
+        for name,maxlen in (('i2c0_event_log',512),('mmio_trace',1024),('lcd_history',100)):
+            setattr(b,name,deque(m[name][-maxlen:],maxlen=maxlen))
+        b.jtag_uart=list(m['jtag_uart']);b.unsupported=list(m['unsupported'])
+        for addr in dbg['breakpoints']:new.add_breakpoint(addr)
+        for address,size,mode in dbg['watchpoints']:new.add_watchpoint(address,size,mode)
+        new.access_history=deque(dbg['access_history'][-1024:],maxlen=1024)
+        new.stop_reason=dbg['stop_reason']
+        # Commit the fully checked/restored object in one step.
+        self.cpu=new.cpu
+        self.breakpoints=new.breakpoints
+        self.watchpoints=new.watchpoints
+        self.access_history=new.access_history
+        self.stop_reason=new.stop_reason
+        self.cpu.bus.access_observer=self._observe_access
 
 def n2_ienc(op,a=0,b=0,imm=0):
     return ((a&31)<<27)|((b&31)<<22)|((imm&0xffff)<<6)|(op&63)
@@ -1506,8 +1977,8 @@ def n2_selftest():
     except Nios2Fault as exc:assert 'Flash is read-only' in str(exc)
     else:raise AssertionError('flash write not blocked')
     try:bus.read(0x28000,4)
-    except Nios2Fault as exc:assert 'Unmapped' in str(exc)
-    else:raise AssertionError('unmodeled FPGA MMIO silently accepted')
+    except Nios2Fault as exc:assert 'uninitialized reconfig' in str(exc)
+    else:raise AssertionError('PLL hardware status silently invented')
     keybus=Nios2Bus()
     assert keybus.read(0x210d0,4)&0x00030000 == 0x00030000
     keybus.set_remote('MENU')
@@ -1538,46 +2009,1596 @@ def n2_selftest():
             'ram_result':bus.read(0x10080,4), 'jtag_uart':bus.jtag_uart,
             'diagnostics':'unsupported opcode and non-modelled MMIO strictly rejected'}
 
+
+def n2_debugger_selftest():
+    """Bounded and reproducible host checks; no hardware/official image."""
+    import tempfile
+    d=Nios2DebugSession()
+    d.cpu.bus.load(N2_RESET,b''.join(struct.pack('<I',w) for w in n2_builtin_program()))
+    d.add_breakpoint(N2_RESET+4)
+    assert d.run(100)==1 and d.cpu.pc==N2_RESET+4
+    assert d.stop_reason.startswith('BREAKPOINT') and d.cpu.cycles==1
+    assert d.step() is not None and d.cpu.cycles==2
+    d.breakpoints.clear()
+    d.add_watchpoint(N2_RESET+0x80,4,'w')
+    assert d.run(100)==3, d.report()['debug_stop_reason']
+    assert d.cpu.cycles==5 and d.cpu.bus.read(N2_RESET+0x80,4)==0x2468
+    assert d.stop_reason.startswith('WATCHPOINT write')
+    assert d.access_history[-1]['address']=='0x00010080'
+    assert 'stw' in n2_disassemble(n2_ienc(0x15,2,5,0),N2_RESET)
+    assert n2_disassemble(n2_renc(0x31,2,3,4),N2_RESET)=='add r4, r2, r3'
+    disasm=d.disassemble_window(4)
+    assert disasm[0]['assembly'].startswith('ldw')
+    # Checkpoint must be complete enough for deterministic execution after restore.
+    with tempfile.TemporaryDirectory() as temp:
+        base=Path(temp)/'cpu.nbstate'
+        d.save_checkpoint(base)
+        assert base.stat().st_size < 500000
+        revived=Nios2DebugSession()
+        revived.load_checkpoint(base)
+        assert revived.cpu.pc==d.cpu.pc
+        assert revived.cpu.cycles==d.cpu.cycles
+        assert revived.cpu.r==d.cpu.r and revived.cpu.ctl==d.cpu.ctl
+        assert revived.cpu.bus.peek(0x10080,4)==bytes.fromhex('68 24 00 00')
+        assert revived.watchpoints==d.watchpoints
+        revived.watchpoints.clear()
+        revived.run(100)
+        d.watchpoints.clear()
+        d.run(100)
+        assert revived.cpu.halt_reason==d.cpu.halt_reason
+        assert revived.cpu.r==d.cpu.r and revived.cpu.pc==d.cpu.pc
+        # Corruption must never mutate the currently loaded CPU.
+        bad=Path(temp)/'bad.nbstate';bad.write_bytes(b'not a checkpoint')
+        oldpc=revived.cpu.pc;oldcycles=revived.cpu.cycles
+        try:revived.load_checkpoint(bad)
+        except (Nios2Fault,zipfile.BadZipFile):pass
+        else:raise AssertionError('Invalid checkpoint accepted')
+        assert revived.cpu.pc==oldpc and revived.cpu.cycles==oldcycles
+        outfile=Path(temp)/'trace.json';revived.export_json(outfile)
+        evidence=json.loads(outfile.read_text())
+        assert evidence['full_firmware_1_12_booted'] is False
+        assert evidence['execution_tier']=='synthetic-guest-ISA-subset'
+        assert evidence['cpu_halt_reason'].startswith('BREAK')
+        assert evidence['data_accesses']
+    # A pure side-effect-free peek must not append bus trace entries.
+    before=len(d.cpu.bus.mmio_trace)
+    try:d.inspect(0x210d0)
+    except Nios2Fault:pass
+    else:raise AssertionError('Peek accessed MMIO')
+    assert len(d.cpu.bus.mmio_trace)==before
+    # Image loader rejects a checksummed record that never provides a reset vector.
+    with tempfile.TemporaryDirectory() as temp:
+        path=Path(temp)/'no-reset.hex'
+        def record(addr,kind,body):
+            rec=bytes([len(body),addr>>8,addr&255,kind])+body
+            return ':'+(rec+bytes([(-sum(rec))&255])).hex().upper()
+        path.write_text('\n'.join((record(0,4,b'\x00\x01'),
+            record(0x20,0,b'\x3a\x00\x00\x00'),record(0,1,b'')))+'\n')
+        try:Nios2Bus().load_ihex(path)
+        except Nios2Fault as exc:assert 'reset-vector' in str(exc)
+        else:raise AssertionError('Intel HEX with missing reset-vector accepted')
+    return {'result':'PASS','breakpoint':'stops before executing PC',
+            'watchpoint':'stops after completed guest memory write',
+            'checkpoint':'roundtrip + rejected corruption, no state change',
+            'disassembly':'Nios II opcode names and register operands',
+            'trace':'JSON with explicit synthetic guest limitations',
+            'firmware_booted':False}
+
+# ----------------- Versioned multi-firmware lab (v6) ------------------------
+# The OSSC SD-updater image encapsulates an FPGA RBF, not executable Nios II
+# code. Its CRCs verify integrity ONLY, not provenance or boot compatibility.
+import zlib
+
+V6_BOARD_ID = 'ossc-classic-pcb1.8'
+V6_PROFILE_ID = 'ossc-classic-1.8-stock-1.12-niosiir1'
+V6_SOURCE_SHA = '429b0f720178f98e96b7ab63ff79934ed6026536'
+V6_MAX_IMAGE = 8 * 1024 * 1024
+V6_MAX_BUNDLE = 12 * 1024 * 1024
+V6_PROFILE = {
+    'profile_id':V6_PROFILE_ID,'pcb':'1.8','cpu':'Altera Nios II Gen2/R1 tiny',
+    'clock_hz_nominal':27000000,'reset_vector':N2_RESET,
+    'exception_vector':N2_EXCEPTION,'source_commit':V6_SOURCE_SHA,
+    'memory':{
+        'onchip_ram':{'base':N2_RESET,'bytes':N2_RAM_SIZE},
+        'epcq_read_window':{'base':N2_FLASH_BASE,'bytes':N2_FLASH_SIZE},
+        'flash_userdata_offset':0x100000,
+    },
+    'mmio':{
+        'timer_0':0x20000,'jtag_uart_0':0x20020,
+        'epcq_csr':0x20100,'crc32':0x21000,'i2c_1':0x21020,
+        'i2c_0':0x21040,'pio_1':0x210d0,'pio_0':0x210e0,
+        'scanconverter_config':0x22000,'osd':0x24000,'pll_reconfig':0x28000,
+    },
+    'peripheral_coverage':{
+        'timer_0':'functional-approximation','jtag_uart_0':'functional-approximation',
+        'epcq_csr':'not-modeled','crc32':'not-modeled','i2c_1':'not-modeled',
+        'i2c_0':'transaction-only','pio_0':'functional-approximation',
+        'pio_1':'functional-approximation','scanconverter_config':'not-modeled',
+        'osd':'memory-shadow','pll_reconfig':'not-modeled',
+        'tvp7002':'write/read-shadow','it6613':'write/read-shadow',
+        'analog_sync':'not-modeled','hdmi_signal':'not-modeled',
+    },
+}
+V6_PROFILE_SHA256 = hashlib.sha256(json.dumps(V6_PROFILE,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+
+def v6_validate_hardware_profile():
+    """Drift detector: a changed declarative profile must not silently change
+    interpretation of guest MMIO executed by the hardcoded Nios2Bus.
+    """
+    pairs=(
+        ('i2c_0',V6_PROFILE['mmio']['i2c_0'],Nios2Bus.I2C0_BASE),
+        ('pio_0',V6_PROFILE['mmio']['pio_0'],Nios2Bus.PIO0_BASE),
+        ('pio_1',V6_PROFILE['mmio']['pio_1'],Nios2Bus.PIO1_BASE),
+        ('timer_0',V6_PROFILE['mmio']['timer_0'],Nios2Bus.TIMER_BASE),
+        ('osd',V6_PROFILE['mmio']['osd'],Nios2Bus.OSD_BASE),
+        ('scanconverter_config',V6_PROFILE['mmio']['scanconverter_config'],0x22000),
+        ('pll_reconfig',V6_PROFILE['mmio']['pll_reconfig'],0x28000),
+        ('ram_reset',V6_PROFILE['reset_vector'],N2_RESET),
+        ('ram_size',V6_PROFILE['memory']['onchip_ram']['bytes'],N2_RAM_SIZE),
+        ('epcq_address',V6_PROFILE['memory']['epcq_read_window']['base'],N2_FLASH_BASE),
+        ('epcq_size',V6_PROFILE['memory']['epcq_read_window']['bytes'],N2_FLASH_SIZE),
+    )
+    for name,profile,engine in pairs:
+        if profile!=engine:raise Nios2Fault('Hardware profile / bus mapping drift: '+name)
+    return {'status':'PASS','checked_register_or_memory_regions':len(pairs),
+            'profile_sha256':V6_PROFILE_SHA256,
+            'missing_peripherals':[name for name,tier in V6_PROFILE['peripheral_coverage'].items()
+                                  if tier=='not-modeled'],
+            'cycle_accuracy_verified':False,
+            'analog_accuracy_verified':False}
+
+def v6_hexsha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def v6_read_file(path,max_size=V6_MAX_IMAGE):
+    p=Path(path)
+    if not p.is_file():raise Nios2Fault('Firmware file does not exist: '+str(p))
+    if p.stat().st_size>max_size:raise Nios2Fault('Firmware image exceeds bounded inspector size')
+    return p.read_bytes()
+
+
+def v6_parse_update(data):
+    """Read-only v1.12 OSSC SD-image parser based on firmware.c/create_fw_img.c.
+
+    512-byte header. First 26 bytes covered by CRC32 stored at 508..511.
+    FPGA bitstream starts at offset 512 and has data_len bytes. Never feed
+    those bytes to the Nios II CPU as a program.
+    """
+    if len(data)<512:raise Nios2Fault('Truncated OSSC update header (<512 bytes)')
+    key=data[:4]
+    if key==b'OSS2':
+        raise Nios2Fault('OSS2 secondary image incompatible with stock 1.12 updater; not Nios II code')
+    if key!=b'OSSC':
+        raise Nios2Fault('Not an OSSC v1.12 primary SD-update container')
+    major,minor=data[4],data[5]
+    suffix_raw=data[6:14].split(b'\x00',1)[0]
+    if any(x<0x20 or x>0x7e for x in suffix_raw):
+        raise Nios2Fault('Invalid non-ASCII firmware suffix')
+    hdr_len,data_len,data_crc=struct.unpack_from('>III',data,14)
+    hdr_crc=struct.unpack_from('>I',data,508)[0]
+    if not 26<=hdr_len<=508:
+        raise Nios2Fault('Invalid OSSC header length')
+    if not 1<=data_len<=0x100000:
+        raise Nios2Fault('Primary firmware exceeds conservative 1 MiB flash slot')
+    if len(data)<512+data_len:
+        raise Nios2Fault('OSSC update payload truncated')
+    calculated_h=zlib.crc32(data[:hdr_len])&N2_U32
+    if calculated_h!=hdr_crc:
+        raise Nios2Fault(f'OSSC header CRC mismatch: expected {hdr_crc:08x}, computed {calculated_h:08x}')
+    payload=data[512:512+data_len]
+    calculated_d=zlib.crc32(payload)&N2_U32
+    if calculated_d!=data_crc:
+        raise Nios2Fault(f'OSSC FPGA payload CRC mismatch: expected {data_crc:08x}, computed {calculated_d:08x}')
+    trailing=data[512+data_len:]
+    if trailing and any(x not in (0,255) for x in trailing):
+        raise Nios2Fault('Unexpected non-erased trailing bytes after firmware payload')
+    return {
+        'kind':'ossc-update','version':f'{major}.{minor:02d}',
+        'suffix':suffix_raw.decode('ascii'),'header_length':hdr_len,
+        'payload_length':data_len,'payload_sha256':v6_hexsha(payload),
+        'header_crc32':f'{hdr_crc:08x}','payload_crc32':f'{data_crc:08x}',
+        'header_crc_valid':True,'payload_crc_valid':True,
+        'trailing_padding_bytes':len(trailing),
+        'data_offset':512,'data_kind':'fpga_rbf_not_cpu_image',
+        'cpu_executable_in_update':'NOT_EXTRACTED',
+        'boot_qualified':False,'flash_permission':False,
+    }
+
+
+def v6_name_safe(name):
+    from pathlib import PurePosixPath
+    if not isinstance(name,str) or '\\' in name or name.startswith('/') or '..' in PurePosixPath(name).parts or ':' in name or not name:
+        raise Nios2Fault('Unsafe firmware bundle member: '+repr(name))
+    return name
+
+
+def v6_bundle(path):
+    """Strict, bounded .nfb ZIP bundle. Manifest hashes are consistency checks,
+    not a cryptographic signature; no code contained in the ZIP is executed on
+    the host machine. The guest program is interpreted only by Nios2CPU.
+    """
+    raw=v6_read_file(path,V6_MAX_BUNDLE)
+    if not zipfile.is_zipfile(Path(path)):
+        raise Nios2Fault('Expected ZIP-formatted .nfb firmware bundle')
+    with zipfile.ZipFile(Path(path),'r') as z:
+        entries=z.infolist()
+        if not 1<len(entries)<=8 or len({i.filename for i in entries})!=len(entries):
+            raise Nios2Fault('Invalid or duplicate firmware bundle members')
+        by_name={i.filename:i for i in entries}
+        for i in entries:
+            v6_name_safe(i.filename)
+            if i.is_dir() or i.file_size>V6_MAX_IMAGE or i.compress_size>V6_MAX_BUNDLE:
+                raise Nios2Fault('Oversized or unexpected bundle member')
+            if i.file_size>1_000_000 and i.compress_size and i.file_size>i.compress_size*500:
+                raise Nios2Fault('Suspicious compression expansion in firmware bundle')
+        if 'manifest.json' not in by_name or by_name['manifest.json'].file_size>65536:
+            raise Nios2Fault('Missing/oversized manifest.json')
+        try:meta=json.loads(z.read('manifest.json'))
+        except (ValueError,UnicodeDecodeError) as exc:raise Nios2Fault('Malformed firmware manifest') from exc
+        if type(meta) is not dict or meta.get('schema')!='NeoOSSC-Firmware-Bundle/1':
+            raise Nios2Fault('Unsupported firmware bundle schema')
+        if meta.get('board')!=V6_BOARD_ID or meta.get('hardware_profile')!=V6_PROFILE_ID:
+            raise Nios2Fault('Board/profile mismatch: refusing to emulate firmware with wrong memory map')
+        version=meta.get('version')
+        if type(version) is not str or re.fullmatch(r'[0-9]{1,3}\.[0-9]{1,3}(?:[-_.][A-Za-z0-9_-]{1,20})?',version) is None:
+            raise Nios2Fault('Invalid firmware version field')
+        kinds=[];files={};sections={}
+        for key in ('update_image','cpu_image'):
+            if key not in meta:continue
+            spec=meta[key]
+            if type(spec) is not dict or not all(k in spec for k in ('path','sha256','kind')):
+                raise Nios2Fault('Bundle image must specify path, sha256 and kind')
+            name=v6_name_safe(spec['path'])
+            if name not in by_name or name=='manifest.json' or name in files:
+                raise Nios2Fault('Referenced bundle member not present or reused')
+            kind=spec['kind']
+            if key=='update_image' and kind!='ossc-update':
+                raise Nios2Fault('Only OSSC primary SD-updater images supported')
+            if key=='cpu_image' and kind not in ('nios2-elf32','nios2-ihex','nios2-raw'):
+                raise Nios2Fault('Unsupported CPU image type')
+            data=z.read(name)
+            if type(spec['sha256']) is not str or v6_hexsha(data)!=spec['sha256'].lower():
+                raise Nios2Fault('Bundle SHA256 mismatch for '+name)
+            files[name]=data
+            section={'name':name,'kind':kind,'sha256':v6_hexsha(data),'bytes':len(data)}
+            if kind=='ossc-update':
+                section['update']=v6_parse_update(data)
+                if not (version == section['update']['version'] or
+                        version.startswith(section['update']['version']+'-') or
+                        version.startswith(section['update']['version']+'_') or
+                        version.startswith(section['update']['version']+'.')):
+                    raise Nios2Fault('Manifest/update version mismatch')
+            if kind=='nios2-raw':
+                address=spec.get('load_address')
+                if type(address) is not int or address<0 or address>N2_U32 or address%4:
+                    raise Nios2Fault('Raw Nios II image requires aligned load_address')
+                section['load_address']=address
+            sections[key]=section
+            kinds.append(name)
+        if set(by_name)-{'manifest.json'}!=set(kinds):
+            raise Nios2Fault('Unreferenced bundle members rejected')
+        if not sections:raise Nios2Fault('Empty firmware bundle')
+        return meta,sections,files
+
+
+class FirmwareLabV6:
+    """Version-neutral firmware inspection and guest execution with hard limits.
+
+    Two arbitrary images can be compared against the same immutable 1.12
+    board profile; a new hardware revision requires a new emulator model.
+    """
+    def __init__(self):
+        v6_validate_hardware_profile()
+        self.profile=json.loads(json.dumps(V6_PROFILE))
+        self.current=None
+
+    @staticmethod
+    def _single(path,kind=None):
+        data=v6_read_file(path)
+        name=Path(path).name
+        if kind is None:
+            low=name.lower()
+            if data[:4] in (b'OSSC',b'OSS2'):kind='ossc-update'
+            elif data[:4]==b'\x7fELF':kind='nios2-elf32'
+            elif low.endswith(('.hex','.ihex')):kind='nios2-ihex'
+            elif low.endswith(('.n2','.raw')):kind='nios2-raw'
+            elif low.endswith(('.rbf','.sof','.jic')):kind='fpga-raw-bitstream'
+            else:kind='unrecognized'
+        section={'name':name,'kind':kind,'sha256':v6_hexsha(data),'bytes':len(data)}
+        if kind=='ossc-update':section['update']=v6_parse_update(data)
+        if kind=='nios2-raw':
+            raise Nios2Fault('Standalone raw images require explicit load_address in a .nfb manifest')
+        if kind=='unrecognized':
+            raise Nios2Fault('Unknown firmware format: use .nfb manifest or Nios II ELF32/Intel HEX')
+        return section,data
+
+    def inspect(self,path):
+        p=Path(path)
+        if not p.is_file():raise Nios2Fault('No firmware file selected')
+        sections={};payloads={};version='unverified';packaging='single'
+        if p.suffix.lower()=='.nfb':
+            meta,sections,payloads=v6_bundle(p)
+            version=meta['version'];packaging='versioned-bundle'
+        else:
+            section,data=self._single(p)
+            sections={'update_image' if section['kind'] in ('ossc-update','fpga-raw-bitstream') else 'cpu_image':section}
+            payloads={section['name']:data}
+            if 'update' in section:version=section['update']['version']
+        file_meta={
+            'path':str(p.resolve()),'name':p.name,'sha256':v6_hexsha(v6_read_file(p,V6_MAX_BUNDLE)),
+            'bytes':p.stat().st_size,'packaging':packaging,'declared_version':version,
+            'target_board':V6_BOARD_ID,'hardware_profile':V6_PROFILE_ID,
+            'hardware_profile_sha256':V6_PROFILE_SHA256,'sections':sections,
+            'executable_cpu_available':'cpu_image' in sections and sections['cpu_image']['kind'] in ('nios2-elf32','nios2-ihex','nios2-raw'),
+            'version_profile_compatibility':('baseline-still-unverified' if version=='1.12' else 'UNVERIFIED_WITH_STOCK_112_HARDWARE_MAP'),
+            'hardware_equivalence_verified':False,
+            'firmware_authenticity_verified':False,
+            'update_and_cpu_proven_same_build':False,
+            'flash_permission':False,
+        }
+        return file_meta,payloads
+
+    def build_bundle(self,destination,*,cpu_path=None,update_path=None,version=None,raw_address=N2_RESET):
+        """Package user-supplied bytes unchanged with SHA256, never modify flash.
+
+        Manifest pairing only proves bytes in the same ZIP; it does NOT prove
+        the CPU binary was built from the FPGA bitstream in the update image.
+        """
+        if not cpu_path and not update_path:raise Nios2Fault('Specify a CPU image and/or an OSSC .bin update')
+        out=Path(destination)
+        if out.suffix.lower()!='.nfb':raise Nios2Fault('Output must use .nfb suffix')
+        if out.exists():raise Nios2Fault('Destination already exists; refusing overwrite')
+        meta={'schema':'NeoOSSC-Firmware-Bundle/1','board':V6_BOARD_ID,
+              'hardware_profile':V6_PROFILE_ID,
+              'note':'Hashes verify local consistency; pairing and hardware equivalence NOT authenticated'}
+        blobs={}
+        if update_path:
+            data=v6_read_file(update_path)
+            if data[:4]!=b'OSSC':raise Nios2Fault('Update file must use OSSC primary 1.12-style header')
+            header=v6_parse_update(data)
+            if version is None:version=header['version']
+            if version!=header['version'] and not (version.startswith(header['version']+'-') or version.startswith(header['version']+'_')):
+                raise Nios2Fault('Version label does not match OSSC update header')
+            blobs['update.bin']=data
+            meta['update_image']={'path':'update.bin','sha256':v6_hexsha(data),'kind':'ossc-update'}
+        if cpu_path:
+            source=Path(cpu_path)
+            data=v6_read_file(source)
+            if data[:4] in (b'OSSC',b'OSS2'):
+                raise Nios2Fault('Updater .bin is NOT an executable CPU image')
+            if source.suffix.lower()=='.elf' and data.startswith(b'\x7fELF'):
+                name,kind='cpu.elf','nios2-elf32'
+            elif source.suffix.lower() in ('.hex','.ihex'):
+                name,kind='cpu.hex','nios2-ihex'
+            elif source.suffix.lower() in ('.n2','.raw'):
+                name,kind='cpu.raw','nios2-raw'
+                if type(raw_address) is not int or raw_address%4 or not N2_RESET<=raw_address<N2_RESET+N2_RAM_SIZE:
+                    raise Nios2Fault('Raw entry address must be aligned within Nios II RAM')
+            else:raise Nios2Fault('Unsupported CPU file; choose Nios II ELF32, Intel HEX, .n2 or .raw')
+            blobs[name]=data
+            meta['cpu_image']={'path':name,'sha256':v6_hexsha(data),'kind':kind}
+            if kind=='nios2-raw':meta['cpu_image']['load_address']=raw_address
+        if version is None:raise Nios2Fault('Version is required when no OSSC updater image is supplied')
+        if type(version) is not str or re.fullmatch(r'[0-9]{1,3}\.[0-9]{1,3}(?:[-_.][A-Za-z0-9_-]{1,20})?',version) is None:
+            raise Nios2Fault('Invalid version label')
+        meta['version']=version
+        out.parent.mkdir(parents=True,exist_ok=True)
+        try:
+            with zipfile.ZipFile(out,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+                z.writestr('manifest.json',json.dumps(meta,indent=2,sort_keys=True).encode('utf-8'))
+                for name,data in blobs.items():z.writestr(name,data)
+            # Gate the generated artifact using the same parser as incoming data.
+            v6_bundle(out)
+        except Exception:
+            try:out.unlink()
+            except OSError:pass
+            raise
+        return self.inspect(out)[0]
+
+    def prepare(self,path):
+        record,payloads=self.inspect(path)
+        section=record['sections'].get('cpu_image')
+        if not record['executable_cpu_available']:
+            raise Nios2Fault('Image inspected but not executable: update .bin contains FPGA bitstream; provide Nios II ELF/HEX via .nfb')
+        if record['packaging']=='single' and section['kind']=='nios2-raw':
+            raise Nios2Fault('Unmapped CPU raw image: bundle with load_address')
+        cpu=Nios2CPU()
+        # Existing strict loaders validate ELF headers and HEX checksums.
+        # Use temporary files for ZIP members, remove them immediately.
+        if record['packaging']=='single':
+            source=path
+            if section['kind']=='nios2-elf32':cpu.pc,_=cpu.bus.load_elf32(source)
+            elif section['kind']=='nios2-ihex':cpu.bus.load_ihex(source)
+        else:
+            import tempfile
+            with tempfile.TemporaryDirectory(prefix='neoossc_guest_') as directory:
+                source=Path(directory)/('guest.elf' if section['kind']=='nios2-elf32' else 'guest.hex')
+                if section['kind']!='nios2-raw':
+                    source.write_bytes(payloads[section['name']])
+                    if section['kind']=='nios2-elf32':cpu.pc,_=cpu.bus.load_elf32(source)
+                    else:cpu.bus.load_ihex(source)
+            if section['kind']=='nios2-raw':
+                raw=payloads[section['name']]
+                addr=section['load_address']
+                if not raw or len(raw)%4 or len(raw)>N2_RAM_SIZE or cpu.bus.segment(addr,len(raw))[0] is not cpu.bus.ram:
+                    raise Nios2Fault('Raw Nios II image is not aligned or outside 1.12 RAM')
+                cpu.bus.load(addr,raw)
+                cpu.pc=addr
+        # Intel HEX requires actual executable bytes at reset, not a blank map.
+        cpu.bus.read(cpu.pc,4,instruction=True)
+        return cpu,record
+
+    def run(self,path,max_steps=10000,events=None):
+        if type(max_steps) is not int or not 1<=max_steps<=1_000_000:
+            raise ValueError('Maximum Nios II instructions must be 1..1,000,000')
+        result={'path':str(path),'status':'NOT_RUN','target':V6_BOARD_ID,
+                'qualification':'NOT_QUALIFIED','flash_permission':False,
+                'full_original_firmware_booted':False,'hardware_equivalence_proven':False}
+        cpu=None
+        try:
+            scheduled=validate_v6_events(events or [],max_steps)
+            result['stimulus']={'time_base':'guest_instructions_not_real_cycles',
+                'events':scheduled,
+                'sha256':v6_hexsha(json.dumps(scheduled,sort_keys=True).encode('utf-8'))}
+            metadata,_=self.inspect(path)
+            result['firmware']=metadata
+            if not metadata['executable_cpu_available']:
+                result['status']='INSPECTED_ONLY'
+                result['reason']='FPGA image inspected; no separately validated Nios II executable to run'
+                return result
+            cpu,_=self.prepare(path)
+            dbg=Nios2DebugSession(cpu)
+            count=0
+            # Single-threaded deterministic host model. Event scheduling is by
+            # instruction count, NOT real time or CPU clock cycles.
+            for event in scheduled:
+                span=event['at_instruction']-count
+                if span:
+                    dbg.run(span)
+                    count+=span if dbg.stop_reason.startswith('Budget exhausted') else 0
+                    if count!=event['at_instruction']:break
+                if event['action']=='ir':cpu.bus.set_remote(event['key'],event.get('repeat',1))
+                elif event['action']=='release':cpu.bus.set_remote(None)
+                else:cpu.bus.set_pushbuttons(event.get('pb0',False),event.get('pb1',False))
+            if count<max_steps and not cpu.halt_reason and (not dbg.stop_reason or dbg.stop_reason.startswith('Budget exhausted')):
+                dbg.run(max_steps-count)
+            result['status']='EMULATED_PARTIAL'
+            result['guest']={
+                'pc':f'0x{cpu.pc:08x}','instructions':cpu.cycles,
+                'halt_reason':cpu.halt_reason,'stop_reason':dbg.stop_reason,
+                'lcd':list(cpu.bus.lcd_text()),
+                'osd_control':cpu.bus.osd_controls(),
+                'i2c_event_count':len(cpu.bus.i2c0_event_log),
+                'mmio_event_count':len(cpu.bus.mmio_trace),
+                'trace_tail':list(cpu.trace)[-30:],
+                'mmio_tail':list(cpu.bus.mmio_trace)[-30:],
+            }
+            return result
+        except (Nios2Fault,ValueError,OSError,UnicodeError,struct.error,zipfile.BadZipFile) as exc:
+            result['status']='BLOCKED'
+            result['reason']=str(exc)
+            if cpu is not None:
+                result['guest_at_fault']={'pc':f'0x{cpu.pc:08x}',
+                    'instructions':cpu.cycles,
+                    'trace_tail':list(cpu.trace)[-20:],
+                    'mmio_tail':list(cpu.bus.mmio_trace)[-20:]}
+            return result
+
+    def compare(self,path_a,path_b,max_steps=10000,events=None):
+        a=self.run(path_a,max_steps,events)
+        b=self.run(path_b,max_steps,events)
+        fm_a=a.get('firmware',{});fm_b=b.get('firmware',{})
+        report={'tool':'NeoOSSC multi-firmware lab v7','hardware_profile':V6_PROFILE_ID,
+                'hardware_profile_sha256':V6_PROFILE_SHA256,
+                'a':a,'b':b,'summary':{
+                    'identical_input_sha256':bool(fm_a and fm_b and fm_a['sha256']==fm_b['sha256']),
+                    'both_guest_ran':a['status']=='EMULATED_PARTIAL' and b['status']=='EMULATED_PARTIAL',
+                    'any_execution_blocked':a['status']=='BLOCKED' or b['status']=='BLOCKED',
+                    'same_lcd':a.get('guest',{}).get('lcd')==b.get('guest',{}).get('lcd') if a.get('guest') and b.get('guest') else None,
+                    'same_mmio_tail':a.get('guest',{}).get('mmio_tail')==b.get('guest',{}).get('mmio_tail') if a.get('guest') and b.get('guest') else None,
+                    'flash_permission':False,'hardware_qualified':False,
+                },
+        }
+        return report
+
+
+def validate_v6_events(events,max_steps):
+    if type(events) is not list or len(events)>200:
+        raise Nios2Fault('Stimulus must be a list of at most 200 events')
+    clean=[];last=-1
+    for e in events:
+        if type(e) is not dict:raise Nios2Fault('Stimulus entry must be an object')
+        at=e.get('at_instruction');action=e.get('action')
+        if type(at) is not int or not 0<=at<max_steps or at<last:
+            raise Nios2Fault('Stimulus must be ordered by instruction count within the budget')
+        last=at
+        if action=='ir':
+            if e.get('key') not in Nios2Bus.REMOTE_CODES:raise Nios2Fault('Unknown IR key')
+            repeat=e.get('repeat',1)
+            if type(repeat) is not int or not 1<=repeat<=255:raise Nios2Fault('Invalid repeat')
+            clean.append({'at_instruction':at,'action':'ir','key':e['key'],'repeat':repeat})
+        elif action=='release':clean.append({'at_instruction':at,'action':'release'})
+        elif action=='buttons':
+            if type(e.get('pb0',False)) is not bool or type(e.get('pb1',False)) is not bool:
+                raise Nios2Fault('Pushbutton values must be booleans')
+            clean.append({'at_instruction':at,'action':'buttons','pb0':e.get('pb0',False),'pb1':e.get('pb1',False)})
+        else:raise Nios2Fault('Unknown event action')
+    return clean
+
+# ================== v7: RGBS to digital-video visual bench ==================
+# Provenance: v1.12 RTL interfaces rtl/scanconverter.v, rtl/tvp7002_frontend.v,
+# rtl/ossc.v and ip/sc_config/inc/sc_config_regs.h at SOURCE_COMMIT.
+# Deliberately NOT a Verilator RTL run, analog TVP7002 SPICE model or HDMI TMDS.
+
+@dataclass(frozen=True)
+class V7VideoTiming:
+    title: str
+    pixel_clock_hz: float
+    h_total: int
+    v_total: int
+    hsync_pixels: int
+    h_backporch: int
+    visible_width: int = 320
+    visible_height: int = 224
+
+    @property
+    def horizontal_hz(self):
+        return self.pixel_clock_hz/self.h_total
+
+    @property
+    def vertical_hz(self):
+        return self.horizontal_hz/self.v_total
+
+
+# NeoGeo Development Wiki / Framerate and Display timing (AES vs MVS clocks).
+V7_VIDEO_SOURCES = {
+    'AES NTSC RGBS': V7VideoTiming('AES NTSC RGBS',24_167_829/4,384,264,28,28),
+    'AES PAL RGBS': V7VideoTiming('AES PAL RGBS',24_167_829/4,384,312,28,28),
+    'MVS NTSC RGBS': V7VideoTiming('MVS NTSC RGBS',24_000_000/4,384,264,28,28),
+    'AES NTSC jitter': V7VideoTiming('AES NTSC jitter',24_167_829/4,384,264,28,28),
+    'No input signal': V7VideoTiming('No input signal',0,384,264,28,28),
+}
+V7_PREVIEW_W=640
+V7_PREVIEW_H=448
+
+
+def v7_clamp(value):
+    return max(0,min(255,int(value)))
+
+
+def v7_ppm_header(width,height):
+    return f'P6\n{width} {height}\n255\n'.encode('ascii')
+
+
+def v7_decode_sc_config(bus):
+    """Guest MMIO word shadows, never assume uninitialized FPGA registers."""
+    names=('fe_status','fe_status2','lt_status','hv_in','hv_in2','hv_in3',
+           'hv_out','hv_out2','hv_out3','xy_out','xy_out2','misc','sl','sl2','sl3')
+    return {names[i]:(int.from_bytes(bus.sc_config[i*4:i*4+4],'little')
+                       if i in bus.sc_written else None)
+            for i in range(15)}
+
+
+def v7_guest_video_config(bus):
+    """Read only guest-written fields; no silent reinterpretation of missing settings."""
+    regs=v7_decode_sc_config(bus)
+    if not all(regs[k] is not None for k in ('hv_out','hv_out2','misc','sl')):
+        return None
+    misc,sl,hi,hi2=regs['misc'],regs['sl'],regs['hv_out'],regs['hv_out2']
+    # Bits taken verbatim from 1.12 sc_config_regs.h. Y repeat needs XY2;
+    # without XY2 it is NOT a decoded line-multiplier.
+    return {'h_total':hi&0xfff,'h_active':(hi>>12)&0xfff,
+            'v_total':(hi2>>9)&0x7ff,'v_active':(hi2>>20)&0x7ff,
+            'shadow_mask_code':(misc>>21)&3,'mask_brightness':misc&15,
+            'sl_method':(sl>>30)&1,'sl_altern':(sl>>31)&1,
+            'sl_overlay_bits':(sl>>24)&63,
+            'source':'GUEST_AVALON_REGISTER_SHADOW_NOT_RTL'}
+
+
+def v7_render_pipeline(source, pattern, settings, frame_index=0, jitter_us=0.0,
+                       bus=None, from_guest=False):
+    """Deterministic functional approximation producing a real RGB pixel buffer.
+
+    Returns source and output PPM bitmaps and metadata. The interpretation of
+    TVP/PLL lock, analog gain, scanlines and masks is *only an engineering host
+    approximation*. Never use these frame bytes as proof of RTL / HDMI match.
+    """
+    if source not in V7_VIDEO_SOURCES:
+        raise ValueError('Unsupported signal preset: '+str(source))
+    if pattern not in ('RGB bars','Checkerboard','Grid / gradient'):
+        raise ValueError('Unsupported test image')
+    if type(frame_index) is not int or not 0<=frame_index<=1_000_000:
+        raise ValueError('Invalid test frame index')
+    if not isinstance(jitter_us,(int,float)) or not math.isfinite(jitter_us) or not 0<=jitter_us<=20:
+        raise ValueError('Jitter must be 0..20 microseconds')
+    if not isinstance(settings,dict):raise ValueError('Settings dictionary required')
+    spec=V7_VIDEO_SOURCES[source]
+    values=dict(settings)
+    guest_regs=v7_guest_video_config(bus) if from_guest and bus is not None else None
+    # Guest registers are not assumed equivalent to host menu choices.
+    if from_guest and guest_regs is None:
+        return {'status':'NO_GUEST_VIDEO_CONFIGURATION','source':source,'guest':True,
+                'reason':'Guest has not initialized hv_out/hv_out2/misc/sl via Avalon',
+                'source_ppm':v7_ppm_header(WIDTH,HEIGHT)+bytes(WIDTH*HEIGHT*3),
+                'output_ppm':v7_ppm_header(V7_PREVIEW_W,V7_PREVIEW_H)+bytes(V7_PREVIEW_W*V7_PREVIEW_H*3),
+                'qualified':False,'flash_permission':False}
+    if from_guest:
+        # GUI preview can depict guest mask code, but scanline intensity and
+        # line repetition cannot be inferred from this subset. Do not invent.
+        values={'sl_mode':0,'sl_str':0,'sl_type':0,
+                'pm_240p':0,'shmask_mode':guest_regs['shadow_mask_code'],
+                'mask_br':guest_regs['mask_brightness'],
+                'gamma':0,'levels':0,'fir':0,
+                'col.r_f_gain':26,'col.g_f_gain':26,'col.b_f_gain':26,
+                'col.r_f_off':128,'col.g_f_off':128,'col.b_f_off':128}
+    tolerance_ticks=int(values.get('linelen_tol',6))
+    jitter_ticks=round(jitter_us*6.5)  # TVP internal clock = 6.5MHz; heuristic ONLY
+    if source=='AES NTSC jitter' and jitter_us==0:jitter_ticks=13
+    signal_present=spec.pixel_clock_hz>0
+    sync_lock=signal_present and jitter_ticks<=tolerance_ticks
+    line_rate=spec.horizontal_hz if signal_present else 0.0
+    frame_rate=spec.vertical_hz if signal_present else 0.0
+    hsync_low_us=(spec.hsync_pixels/spec.pixel_clock_hz)*1e6 if signal_present else 0.0
+    # The input frame is synthetic digital RGB, not a sampled analog waveform.
+    pixels=test_pattern(pattern,frame_index)
+    source_body=bytearray(WIDTH*HEIGHT*3)
+    digital=[]
+    k=0
+    for row in pixels:
+        converted=[]
+        for rgb in row:
+            converted.append(tuple(v7_clamp((int(v)-128)*max(0,int(values.get('col.'+ch+'_f_gain',26)))//26+128+
+                                          (int(values.get('col.'+ch+'_f_off',128))-128)//2)
+                                   for ch,v in zip(('r','g','b'),rgb)))
+            source_body[k:k+3]=bytes(rgb);k+=3
+        digital.append(converted)
+    source_ppm=v7_ppm_header(WIDTH,HEIGHT)+(bytes(source_body) if signal_present else bytes(len(source_body)))
+    multiplier=int(values.get('pm_240p',1))+1
+    if multiplier not in range(1,7):raise ValueError('Line multiplier must be 1..6')
+    cfg=VirtualController(gamma=int(values.get('gamma',0)),levels=int(values.get('levels',0)),
+                          fir=int(values.get('fir',0)),source='AES modeled' if source.startswith('AES') else 'MVS modeled',
+                          locked=sync_lock)
+    if not from_guest:
+        digital=[process_row(r,cfg) for r in digital]
+    mask_mode=int(values.get('shmask_mode',0))
+    mask_br=int(values.get('mask_br',8))
+    sl_mode=int(values.get('sl_mode',0))
+    sl_type=int(values.get('sl_type',0))
+    sl_str=int(values.get('sl_str',0))
+    if not 0<=mask_mode<=3 or not 0<=mask_br<=15 or not 0<=sl_mode<=2 or not 0<=sl_str<=15 or not 0<=sl_type<=3:
+        raise ValueError('Video setting outside stock 1.12 bounds')
+    output=bytearray(V7_PREVIEW_W*V7_PREVIEW_H*3)
+    # Visualization sampled at constant 2x: the conceptual output active size
+    # is 320*n by 224*n, but the monitor shows a fixed 640x448 proxy.
+    # It is NOT a cycle/pixel-identical scanconverter output for n!=2.
+    if sync_lock:
+        for y in range(HEIGHT):
+            row=digital[y]
+            for sub in range(2):
+                screen_y=y*2+sub
+                internal_line=min(multiplier-1,(sub*multiplier)//2)
+                weakened=(sl_mode==2 or sl_mode==1 and multiplier>1) and multiplier>1 and internal_line==multiplier-1
+                factor=(255-((sl_str+1)*15)) if weakened else 255
+                for x,rgb in enumerate(row):
+                    if mask_mode:
+                        # Only illustrative patterns, not exact scanconverter.v masks.
+                        phase=x%3
+                        rgb=tuple(v if (idx==phase or mask_mode==2 and y%2==0)
+                                  else v*(150+7*mask_br)//255 for idx,v in enumerate(rgb))
+                    if weakened:rgb=tuple(v*factor//255 for v in rgb)
+                    pos=(screen_y*V7_PREVIEW_W+x*2)*3
+                    sample=bytes(rgb)
+                    output[pos:pos+3]=sample
+                    output[pos+3:pos+6]=sample
+    # Modelled pixel clock at active resolution: display link and DE/HS/VS
+    # counters only. No IT6613 TMDS encoder, PLL phase, or HDMI compliance.
+    output_ppm=v7_ppm_header(V7_PREVIEW_W,V7_PREVIEW_H)+bytes(output)
+    metadata={
+        'status':'FUNCTIONAL_HOST_VIDEO_PREVIEW' if sync_lock else 'NO_SYNC',
+        'source':source,'pattern':pattern,'pixel_clock_hz':spec.pixel_clock_hz,
+        'horizontal_hz':line_rate,'vertical_hz':frame_rate,
+        'total_pixels_per_line':spec.h_total,'total_lines_per_frame':spec.v_total,
+        'hsync_pulse_us':round(hsync_low_us,4),
+        'hsync_width_pixels':spec.hsync_pixels,'backporch_pixels':spec.h_backporch,
+        'active_input':[WIDTH,HEIGHT],
+        'configured_hsync_tolerance_ticks':tolerance_ticks,
+        'injected_jitter_peak_6_5mhz_ticks':jitter_ticks,
+        'sync_lock_heuristic':bool(sync_lock),
+        'input_present':bool(signal_present),'adc_class':'8-bit RGB numerical approximation',
+        'adc_device':'TVP7002','adc_guest_i2c_transactions':len(bus.i2c0_event_log) if bus else 0,
+        'fpga_stage':'Python RGB mapping + line-replication/CRT illustration, NOT RTL',
+        'multiplier_n':multiplier,'conceptual_active_output':[WIDTH*multiplier,HEIGHT*multiplier],
+        'preview_resolution':[V7_PREVIEW_W,V7_PREVIEW_H],
+        'preview_resampled':multiplier!=2,
+        'rgb_bus_bits':24,'de_generated_model':bool(sync_lock),
+        'hsync_vsync_generated_model':bool(sync_lock),
+        'hdmi_transmitter':'IT6613','hdmi_tmds_modeled':False,
+        'hdmi_guest_known_registers':len(bus.it6613_regs) if bus else 0,
+        'osd_guest_rows_present':len([x for x in bus.osd_rows(0) if x]) if bus else 0,
+        'source_ppm':source_ppm,'output_ppm':output_ppm,
+        'pixel_digest_sha256':hashlib.sha256(output).hexdigest(),
+        'settings_source':'guest Avalon write shadows (incomplete)' if from_guest else 'OSSC v1.12 host menu approximation',
+        'guest_sc_regs':guest_regs if from_guest else None,
+        'qualified':False,'flash_permission':False,
+        'limits':['No TVP7002 analog electrical model','No RTL gate/cycle cosimulation',
+                  'No PLL jitter or CDC model','No true IT6613 TMDS / HDMI protocol output',
+                  'No complete official firmware 1.12 execution'],
+    }
+    return metadata
+
+
+def v7_monitor_selftest():
+    values=MenuController().values
+    nominal=v7_render_pipeline('AES NTSC RGBS','RGB bars',values)
+    pal=v7_render_pipeline('AES PAL RGBS','RGB bars',values)
+    mvs=v7_render_pipeline('MVS NTSC RGBS','RGB bars',values)
+    assert nominal['status']=='FUNCTIONAL_HOST_VIDEO_PREVIEW'
+    assert abs(nominal['vertical_hz']-59.599)<0.01 and abs(pal['vertical_hz']-50.429)<0.01
+    assert abs(mvs['vertical_hz']-59.1856)<0.01
+    assert nominal['conceptual_active_output']==[640,448]
+    assert nominal['output_ppm']!=v7_render_pipeline('No input signal','RGB bars',values)['output_ppm']
+    assert set(v7_render_pipeline('No input signal','RGB bars',values)['output_ppm'].split(b'\n',3)[-1])=={0}
+    no_sync=v7_render_pipeline('AES NTSC jitter','RGB bars',values)
+    assert no_sync['status']=='NO_SYNC'
+    loose=dict(values,linelen_tol=20)
+    assert v7_render_pipeline('AES NTSC jitter','RGB bars',loose)['status']=='FUNCTIONAL_HOST_VIDEO_PREVIEW'
+    scanned=dict(values,sl_mode=2,sl_str=10)
+    assert v7_render_pipeline('AES NTSC RGBS','RGB bars',scanned)['pixel_digest_sha256']!=nominal['pixel_digest_sha256']
+    for n in range(6):
+        assert v7_render_pipeline('AES NTSC RGBS','RGB bars',dict(values,pm_240p=n))['conceptual_active_output']==[WIDTH*(n+1),HEIGHT*(n+1)]
+    assert not nominal['hdmi_tmds_modeled'] and not nominal['flash_permission']
+    bus=Nios2Bus()
+    assert v7_render_pipeline('AES NTSC RGBS','RGB bars',values,bus=bus,from_guest=True)['status']=='NO_GUEST_VIDEO_CONFIGURATION'
+    # Guest-visible shadow register tests and fail-closed FE status.
+    for reg,v in ((6,384|(320<<12)|(28<<24)),(7,28|(264<<9)|(224<<20)),(11,0),(12,0x12345678)):
+        bus.write(0x22000+4*reg,4,v,io=True)
+        assert bus.read(0x22000+4*reg,4,io=True)==v
+    decoded=v7_guest_video_config(bus)
+    assert decoded['h_total']==384 and decoded['h_active']==320
+    assert v7_render_pipeline('AES NTSC RGBS','RGB bars',values,bus=bus,from_guest=True)['status']=='FUNCTIONAL_HOST_VIDEO_PREVIEW'
+    try:bus.read(0x22000,4,io=True)
+    except Nios2Fault:pass
+    else:raise AssertionError('Fabricated unwritten FE status was returned')
+    try:bus.write(0x22000,4,1,io=True)
+    except Nios2Fault:pass
+    else:raise AssertionError('Guest write to read-only FE status accepted')
+    try:bus.read(0x28000,4,io=True)
+    except Nios2Fault:pass
+    else:raise AssertionError('Fabricated PLL reset/readback was returned')
+    # Missing FE status is never guessed, but explicit host injection is readable.
+    try:bus.read(0x22000,4,io=True)
+    except Nios2Fault:pass
+    else:raise AssertionError('Frontend was modeled without injection')
+    v0,v1=bus.inject_sc_video_status('AES NTSC RGBS',True)
+    assert bus.read(0x22000,4,io=True)==v0 and v0&0x7ff==264
+    assert bus.read(0x22004,4,io=True)==v1
+    assert bus.sc_status_origin.startswith('INJECTED_HOST')
+    bus.inject_sc_video_status('No input signal',False)
+    assert bus.read(0x22000,4,io=True)&(1<<12)==0
+    assert 'TMDS' in ', '.join(nominal['limits'][-2:]+nominal['limits'][:1]) or 'TMDS' in str(nominal['limits'])
+    return {'test':'video-preview/source-ADC-FPGA-HDMI-boundaries','cases':23,
+            'source_rates_hz':{k:round(v.vertical_hz,3) for k,v in V7_VIDEO_SOURCES.items()},
+            'guest_sc_shadow':'pass','invalid_read_rejected':True,
+            'real_rtl_cosimulation':False,'hdmi_tmds_output':False,
+            'official_firmware_boot':False,'qualified':False}
+# ======================= end v7 video extension ============================
+
+def v7_guest_sc_program():
+    """Synthetic Nios II machine program to write and read SC_CONFIG fields."""
+    seq=[]
+    def emit(op,a=0,b=0,imm=0):seq.append(n2_ienc(op,a,b,imm))
+    def mov32(reg,value):
+        emit(0x34,0,reg,(value>>16)&0xffff)
+        emit(0x14,reg,reg,value&0xffff)
+    mov32(8,0x22000)
+    for offset,value in ((24,384|(320<<12)|(28<<24)),
+                         (28,28|(264<<9)|(224<<20)),
+                         (44,0x00000000),(48,0x10000000)):
+        mov32(5,value)
+        emit(0x35,8,5,offset)
+    emit(0x37,8,6,24) # ldwio r6,24(r8) to verify mirror
+    seq.append(n2_renc(0x34))
+    return seq
+
+
 # ------------------- GUI with separated provenance tiers ------------------
+
+# ---------------------------------------------------------------------------
+# v8 RTL laboratory: simulator-optional, source-reproducible, no RTL claim unless
+# a pinned official Verilog module actually ran in Icarus and yielded a trace.
+# All processing happens in the desktop application; no shell required.
+# ---------------------------------------------------------------------------
+import shutil
+import subprocess
+import tempfile
+import threading
+import urllib.request
+import queue
+
+V8_RTL_COMMIT = '429b0f720178f98e96b7ab63ff79934ed6026536'
+V8_RTL_PINS = {
+    'rtl/tvp7002_frontend.v': '6e99bdb2fb0286a9f591ff9f19a3cc5d7e5a097e',
+    'rtl/scanconverter.v': 'fe5c8efecca27feeee67a68cdea514926e871207',
+    'rtl/linebuf.v': '4190b1f7fc745bceaff9beed42c15ef59a0ea0fd',
+    'rtl/linebuf_top.v': '0c2ff812513744df0552cb2831ec9974bbb9de7e',
+    'rtl/lpm_mult_sl.v': '7818116395114ba5b9413c9742d0719bd947c58b',
+    'rtl/lpm_mult_8x5_9.v': 'e27b9dc8a65fcbbef06a5b425d28beb43e05d3dc',
+    'rtl/videogen.v': '935f789647e8bd9c1a5f736a8d3d3d97962fd309',
+    'rtl/ossc.v': '474bf1038b9cbba53e403fdbccafb477a3cf05b2',
+}
+V8_ANALOG_UNMODELED = ('TVP7002 analog PLL, ADC capture, clamp, analogue sync thresholds, '
+                       'FPGA PLL phase, full scanconverter, IT6613 TMDS/HDCP/EDID/HDMI electrical output')
+
+
+def v8_git_blob_sha1(data):
+    """Git blob SHA (not plain SHA1), to pin to a historical OSSC source tree."""
+    if not isinstance(data, bytes):
+        raise ValueError('Expected file bytes')
+    return hashlib.sha1(b'blob '+str(len(data)).encode('ascii')+b'\0'+data).hexdigest()
+
+
+def v8_read_pinned_rtl(directory, rel='rtl/tvp7002_frontend.v'):
+    if rel not in V8_RTL_PINS:
+        raise ValueError('Unknown official Verilog file')
+    path=Path(directory)/rel
+    data=path.read_bytes()
+    if not (100 < len(data) <= 131072):
+        raise ValueError('Wrong official source length: '+rel)
+    observed=v8_git_blob_sha1(data)
+    if observed != V8_RTL_PINS[rel]:
+        raise ValueError('OFFICIAL RTL SOURCE HASH MISMATCH: '+rel+'  got '+observed)
+    return data
+
+
+def v8_probe_tools(iverilog='',vvp=''):
+    paths = {}
+    for key,hint in [('iverilog',iverilog),('vvp',vvp)]:
+        resolved=shutil.which(str(hint).strip()) if hint else shutil.which(key)
+        paths[key]=str(Path(resolved).resolve()) if resolved and Path(resolved).is_file() else None
+    return paths
+
+
+def v8_rtl_environment(directory,iverilog='',vvp='',backend='icarus'):
+    tools=v8_probe_tools(iverilog,vvp)
+    report={'rtl_source_revision':V8_RTL_COMMIT,'board':'OSSC classic 1.8',
+            'firmware_target':'v1.12', 'official_sources':{},'simulators':tools,
+            'rtl_source_verified':False,'simulator_ready':all(tools.values()),
+            'full_fpga_emulated':False,'analog_adc_emulated':False,
+            'hdmi_tmds_emulated':False,'qualified':False,'flash_permission':False}
+    for rel in V8_RTL_PINS:
+        try:
+            v8_read_pinned_rtl(directory,rel)
+            report['official_sources'][rel]='VERIFIED'
+        except (OSError,ValueError):
+            report['official_sources'][rel]='MISSING_OR_HASH_INVALID'
+    if backend=='verilator':
+        report['simulators']['verilator']=shutil.which('verilator') or ('python -m verilator' if importlib.util.find_spec('verilator') is not None else None)
+        report['simulator_ready']=bool(report['simulators']['verilator'])
+    report['backend']=backend
+    report['rtl_source_verified']=report['official_sources']['rtl/tvp7002_frontend.v']=='VERIFIED'
+    report['status']='READY_TO_RUN_ISOLATED_ADC_RTL' if report['rtl_source_verified'] and report['simulator_ready'] else 'DEPENDENCY_MISSING'
+    report['scope']='Only official tvp7002_frontend.v RTL is runnable; FPGA scanconverter and analogue + HDMI remain unmodeled.'
+    return report
+
+
+def v8_download_official_sources(directory, scope='frontend'):
+    """Download byte-for-byte v1.12 HDL; never overwrite files with unverified bytes."""
+    if scope not in ('frontend','all'):
+        raise ValueError('Unknown scope')
+    targets=['rtl/tvp7002_frontend.v'] if scope=='frontend' else list(V8_RTL_PINS)
+    root=Path(directory)
+    records=[]
+    for rel in targets:
+        source=f'https://raw.githubusercontent.com/marqs85/ossc/{V8_RTL_COMMIT}/{rel}'
+        with urllib.request.urlopen(urllib.request.Request(source,headers={'User-Agent':'NeoOSSC-RTL-Source-Verification/8'}),timeout=25) as resp:
+            body=resp.read(131073)
+        if len(body)>131072 or v8_git_blob_sha1(body)!=V8_RTL_PINS[rel]:
+            raise ValueError('Unexpected upstream content or hash: '+rel)
+        target=root/rel
+        target.parent.mkdir(parents=True,exist_ok=True)
+        # After verifying, atomic replacement protects a previously correct copy.
+        with tempfile.NamedTemporaryFile(mode='wb',dir=target.parent,prefix='download_',delete=False) as tmp:
+            tmp.write(body); pending=Path(tmp.name)
+        try:pending.replace(target)
+        finally:
+            if pending.exists():pending.unlink()
+        records.append({'source':rel,'size':len(body),'git_sha1':V8_RTL_PINS[rel]})
+    return {'result':'VERIFIED_DOWNLOAD','revision':V8_RTL_COMMIT,'files':records,
+            'full_fpga_emulated':False,'flash_permission':False}
+
+
+def v8_guest_adc_program(source='AES NTSC RGBS'):
+    """Synthetic Nios II guest program, writes official SC_CONFIG frontend words.
+
+    This validates CPU -> Avalon MMIO -> RTL testbench provenance. It does NOT
+    execute the genuine OSSC 1.12 program and does NOT program physical FPGA.
+    """
+    if source not in ('AES NTSC RGBS','AES PAL RGBS','MVS NTSC RGBS'):
+        raise ValueError('Unrecognized Nios II guest ADC stimulus')
+    spec=V7_VIDEO_SOURCES[source]
+    seq=[]
+    def emit(op,a=0,b=0,imm=0):seq.append(n2_ienc(op,a,b,imm))
+    def mov32(reg,value):
+        emit(0x34,0,reg,(value>>16)&0xffff)
+        emit(0x14,reg,reg,value&0xffff)
+    mov32(8,0x22000)
+    for offset,value in ((12,(28<<24)|(320<<12)|384),
+                         (16,(224<<20)|(spec.v_total<<9)|28),
+                         (20,3|(1<<4))):
+        mov32(5,value)
+        emit(0x35,8,5,offset)
+    emit(0x37,8,6,12)
+    seq.append(n2_renc(0x34))
+    return seq
+
+
+def v8_guest_adc_registers(bus,source):
+    """Read only Nios-II-authored MMIO words; reject mismatched test signals."""
+    if not all(i in bus.sc_written for i in (3,4,5)):
+        raise Nios2Fault('Frontend RTL requires guest writes hv_in/hv_in2/hv_in3')
+    words=tuple(int.from_bytes(bus.sc_config[i*4:i*4+4],'little') for i in (3,4,5))
+    ht=(words[0]&0xfff);ha=(words[0]>>12)&0xfff
+    vt=(words[1]>>9)&0x7ff;va=(words[1]>>20)&0x7ff
+    if source not in ('AES NTSC RGBS','AES PAL RGBS','MVS NTSC RGBS'):
+        raise ValueError('Unsupported RTL digital input')
+    expected=V7_VIDEO_SOURCES[source]
+    if (ht,ha,vt,va)!=(expected.h_total,320,expected.v_total,224):
+        raise Nios2Fault(f'Guest frontend MMIO conflicts with stimulus: {(ht,ha,vt,va)}')
+    return words
+
+
+def v8_make_adc_testbench(source='AES NTSC RGBS', frames=2, guest_registers=None):
+    """Produce plain SystemVerilog deterministic RGB digital stimulus.
+
+    This drives the RTL module's *digital* pins, not a SPICE TVP7002/ADC model.
+    It is an acquisition-module smoke test only; no actual HDMI is generated.
+    """
+    if source not in ('AES NTSC RGBS','AES PAL RGBS','MVS NTSC RGBS'):
+        raise ValueError('Unsupported RTL stimulus')
+    if type(frames) is not int or not 1<=frames<=3:
+        raise ValueError('Frames must be 1..3')
+    timing=V7_VIDEO_SOURCES[source]
+    hp=1e9/(2.0*timing.pixel_clock_hz)
+    v_total=timing.v_total
+    count=timing.h_total*v_total*frames
+    if guest_registers is not None:
+        if not isinstance(guest_registers,tuple) or len(guest_registers)!=3 or not all(type(w) is int and 0<=w<=0xffffffff for w in guest_registers):
+            raise ValueError('Invalid guest-authored SC_CONFIG words')
+    words=guest_registers or ((28<<24)|(320<<12)|384,(224<<20)|(v_total<<9)|28,3|(1<<4))
+    # Only portable Icarus Verilog constructs; dump *post-RTL* DE/RGB/pos.
+    # For this smoke test both digital sync pins receive identical edges.
+    return '''`timescale 1ns/1ps
+module neoossc_adc_tb;
+  localparam integer HTOTAL = 384;
+  localparam integer VTOTAL = %d;
+  localparam integer TOTAL = %d;
+  localparam real PIXEL_HALF_NS = %.9f;
+  reg PCLK_i=0, CLK_MEAS_i=0, reset_n=0;
+  reg [11:0] hx=0;
+  reg [10:0] vy=0;
+  integer sampled=0, captured=0, fd;
+  wire [7:0] R_i=hx[7:0], G_i=vy[7:0], B_i=hx[7:0]^vy[7:0];
+  wire HS_i=(hx >= 28);
+  wire VS_i=(vy >= 3);
+  wire DE_i=(hx >= 64 && hx < 384 && vy >= 20 && vy < 244);
+  wire [7:0] R_o,G_o,B_o;
+  wire HSYNC_o,VSYNC_o,DE_o,FID_o,interlace_flag,datavalid_o;
+  wire [10:0] xpos_o,ypos_o,vtotal;
+  wire frame_change,sof_scaler,sync_active;
+  wire [19:0] pcnt_field;
+  wire [7:0] hsync_width;
+  wire [31:0] hv_in_config=32'h%08x;
+  wire [31:0] hv_in_config2=32'h%08x;
+  wire [31:0] hv_in_config3=32'h%08x;
+  always #(PIXEL_HALF_NS) PCLK_i=~PCLK_i;
+  always #18.518518519 CLK_MEAS_i=~CLK_MEAS_i; // 27 MHz reference
+  tvp7002_frontend dut (
+    .PCLK_i(PCLK_i), .CLK_MEAS_i(CLK_MEAS_i), .reset_n(reset_n),
+    .R_i(R_i), .G_i(G_i), .B_i(B_i),
+    .HS_i(HS_i), .VS_i(VS_i), .HSYNC_i(HS_i), .VSYNC_i(VS_i),
+    .DE_i(DE_i), .FID_i(1'b0), .sogref_update_i(1'b0), .vsync_i_type(1'b0),
+    .hv_in_config(hv_in_config), .hv_in_config2(hv_in_config2), .hv_in_config3(hv_in_config3), .misc_config(32'b0),
+    .R_o(R_o), .G_o(G_o), .B_o(B_o), .HSYNC_o(HSYNC_o), .VSYNC_o(VSYNC_o),
+    .DE_o(DE_o), .FID_o(FID_o), .interlace_flag(interlace_flag),
+    .datavalid_o(datavalid_o), .xpos_o(xpos_o), .ypos_o(ypos_o),
+    .vtotal(vtotal), .frame_change(frame_change), .sof_scaler(sof_scaler),
+    .pcnt_field(pcnt_field), .hsync_width(hsync_width), .sync_active(sync_active)
+  );
+  initial begin
+    fd=$fopen("rtl_output.csv","w");
+    if (fd==0) $fatal(1,"Cannot open output trace");
+    $fdisplay(fd,"cycle,x,y,r,g,b,de,hs,vs");
+    repeat(12) @(negedge PCLK_i);
+    reset_n=1'b1;
+    wait (sampled >= TOTAL);
+    $fclose(fd);
+    $display("NEOOSSC_RTL_DONE sampled=%%0d captured=%%0d lock=%%b vtotal=%%0d",sampled,captured,sync_active,vtotal);
+    $finish;
+  end
+  always @(posedge PCLK_i) begin
+    if (!reset_n) begin
+      hx<=0; vy<=0; sampled<=0; captured<=0;
+    end else begin
+      sampled <= sampled+1;
+      if (DE_o === 1'b1 && datavalid_o === 1'b1 &&
+          (^({R_o,G_o,B_o,xpos_o,ypos_o}) !== 1'bx) && captured < 230000) begin
+        $fdisplay(fd,"%%0d,%%0d,%%0d,%%0d,%%0d,%%0d,1,%%0d,%%0d",
+                  sampled,xpos_o,ypos_o,R_o,G_o,B_o,HSYNC_o,VSYNC_o);
+        captured <= captured+1;
+      end
+      if (hx==HTOTAL-1) begin
+        hx<=0;
+        if (vy==VTOTAL-1) vy<=0;
+        else vy<=vy+1;
+      end else hx<=hx+1;
+    end
+  end
+endmodule
+''' % (v_total,count,hp,*words)
+
+
+def v8_rtl_csv_preview(data,max_rows=230000):
+    """Reconstruct the visible *captured RTL* pixels with strict trace bounds.
+
+    No interpolation; missing pixels stay black and are marked incomplete.
+    The RTL's outputs, not the old Python postprocessing, fill this buffer.
+    """
+    if isinstance(data, bytes):
+        data=data.decode('ascii','strict')
+    if len(data)>25_000_000:raise ValueError('RTL trace too large')
+    lines=data.splitlines()
+    if not lines or lines[0]!='cycle,x,y,r,g,b,de,hs,vs':
+        raise ValueError('Unrecognized RTL trace CSV')
+    if len(lines)-1>max_rows:raise ValueError('RTL trace exceeds limit')
+    rgb=bytearray(320*224*3)
+    seen=set()
+    active=0
+    for row in lines[1:]:
+        fields=row.split(',')
+        if len(fields)!=9 or not all(re.fullmatch(r'\d+',x) for x in fields):
+            raise ValueError('Invalid RTL trace row')
+        vals=[int(x) for x in fields]
+        cycle,x,y,r,g,b,de,hs,vs=vals
+        if cycle>2_000_000 or not all(0<=v<=255 for v in (r,g,b)) or de!=1 or hs>1 or vs>1:
+            raise ValueError('Out-of-range RTL output')
+        if 0<=x<320 and 0<=y<224:
+            index=(y*320+x)*3
+            rgb[index:index+3]=bytes((r,g,b))
+            seen.add((x,y));active+=1
+    return {'ppm':v7_ppm_header(320,224)+bytes(rgb),
+            'unique_pixels':len(seen),'captured_visible_samples':active,
+            'pixel_coverage':round(len(seen)/(320*224),4),
+            'frame_digest_sha256':hashlib.sha256(rgb).hexdigest()}
+
+
+def v8_run_frontend_rtl(directory,source='AES NTSC RGBS',frames=2,iverilog='',vvp='',guest_registers=None,backend='icarus',artifacts=None):
+    """Run the *official RTL* in Icarus, if present. No simulator => BLOCKED."""
+    original=v8_read_pinned_rtl(directory)
+    if backend not in ('icarus','verilator'):
+        raise ValueError('Unknown RTL backend')
+    tools=v8_probe_tools(iverilog,vvp)
+    if backend=='icarus' and (not tools['iverilog'] or not tools['vvp']):
+        raise RuntimeError('Icarus Verilog (iverilog et vvp) est requis pour exécuter le RTL officiel')
+    if backend=='verilator':
+        executable=shutil.which('verilator')
+        if executable:
+            verilator=[executable]
+        elif importlib.util.find_spec('verilator') is not None:
+            verilator=[sys.executable,'-m','verilator']
+        else:
+            raise RuntimeError('Verilator is required for this RTL backend')
+    bench=v8_make_adc_testbench(source,frames,guest_registers)
+    if artifacts:
+        # Request output-pin waves for the last frame. Verilator may ignore
+        # dumpvars/dumpoff scope; trace-depth limits its hierarchy to the top.
+        wave='''  initial begin
+    $dumpfile("frontend.vcd");
+    $dumpvars(0,neoossc_adc_tb.PCLK_i,neoossc_adc_tb.R_o,neoossc_adc_tb.G_o,
+                 neoossc_adc_tb.B_o,neoossc_adc_tb.HSYNC_o,neoossc_adc_tb.VSYNC_o,
+                 neoossc_adc_tb.DE_o,neoossc_adc_tb.datavalid_o,
+                 neoossc_adc_tb.xpos_o,neoossc_adc_tb.ypos_o);
+    $dumpoff;
+    wait(sampled >= TOTAL-HTOTAL*VTOTAL);
+    $dumpon;
+  end
+'''
+        bench=bench.replace('  initial begin',wave+'  initial begin',1)
+
+    with tempfile.TemporaryDirectory(prefix='neoossc_rtl_v8_') as tmp:
+        work=Path(tmp)
+        (work/'tvp7002_frontend.v').write_bytes(original)
+        (work/'neoossc_adc_tb.sv').write_text(bench,encoding='ascii')
+        commands=[
+            [tools['iverilog'],'-g2012','-s','neoossc_adc_tb','-o','rtl_sim.vvp','neoossc_adc_tb.sv','tvp7002_frontend.v'],
+            [tools['vvp'],'rtl_sim.vvp'],
+        ]
+        if backend=='verilator':
+            commands=[verilator+['--binary','--timing','--trace','--trace-depth','1','-Wno-fatal','-j','2',
+                        '--top-module','neoossc_adc_tb','--Mdir','obj_dir',
+                        'neoossc_adc_tb.sv','tvp7002_frontend.v'],
+                      [str(work/'obj_dir'/'Vneoossc_adc_tb')]]
+        logs=[]
+        for command_index,cmd in enumerate(commands):
+            run=subprocess.run(cmd,cwd=work,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                               timeout=120,text=True,errors='replace')
+            if artifacts:
+                logdir=Path(artifacts)
+                logdir.mkdir(parents=True,exist_ok=True)
+                (logdir/f'command_{command_index}.stdout.log').write_text(run.stdout,encoding='utf-8')
+                (logdir/f'command_{command_index}.stderr.log').write_text(run.stderr,encoding='utf-8')
+            logs.append({'program':Path(cmd[0]).name,'returncode':run.returncode,
+                         'stdout':run.stdout[-6000:],'stderr':run.stderr[-6000:]})
+            if run.returncode!=0:
+                raise RuntimeError('RTL compile/simulation FAILED ('+Path(cmd[0]).name+'): '+run.stderr[-2000:])
+        log=logs[-1]['stdout']
+        m=re.search(r'NEOOSSC_RTL_DONE sampled=(\d+) captured=(\d+) lock=([01xXzZ]) vtotal=([0-9xXzZ]+)',log)
+        if not m:raise RuntimeError('RTL simulation missing completion handshake')
+        trace=work/'rtl_output.csv'
+        if not trace.exists() or trace.stat().st_size>25_000_000:
+            raise RuntimeError('RTL trace missing/oversized')
+        result=v8_rtl_csv_preview(trace.read_bytes())
+        sample_count,capture_count=int(m.group(1)),int(m.group(2))
+        if sample_count!=V7_VIDEO_SOURCES[source].h_total*V7_VIDEO_SOURCES[source].v_total*frames:
+            raise RuntimeError('RTL clock-cycle budget mismatch')
+        if capture_count < result['captured_visible_samples']:
+            raise RuntimeError('RTL capture counter inconsistency')
+        report={'status':'RTL_EXECUTED_UNQUALIFIED','source':source,
+                'backend':backend,
+                'initialization_model':('two-state zero-initialized; reset_n unused by official module' if backend=='verilator' else 'four-state; uninitialized state may remain X'),
+                'timing_oracle_passed':False,
+                'official_rtl_git_blob_sha1':V8_RTL_PINS['rtl/tvp7002_frontend.v'],
+                'official_commit':V8_RTL_COMMIT,'module':'rtl/tvp7002_frontend.v',
+                'stimulus':'digital RGB/HS/VS/DE, 27MHz measurement clock; no ADC electrical model',
+                'frames_stimulated':frames,'input_cycles':sample_count,
+                'frontend_register_source':('NIOS_II_GUEST_SC_CONFIG' if guest_registers is not None else 'TESTBENCH_DIGITAL_FIXTURE'),
+                'frontend_words':[f'0x{w:08x}' for w in (guest_registers or ((28<<24)|(320<<12)|384,(224<<20)|(V7_VIDEO_SOURCES[source].v_total<<9)|28,19))],
+                'samples_reported':capture_count,'sync_active_final':m.group(3),
+                'rtl_vtotal_final':m.group(4),
+                'frame_digest_sha256':result['frame_digest_sha256'],
+                'unique_visible_pixels':result['unique_pixels'],
+                'pixel_coverage':result['pixel_coverage'],
+                'tool_logs':logs,'full_fpga_emulated':False,'analog_adc_emulated':False,
+                'hdmi_tmds_emulated':False,'firmware_boot_verified':False,
+                'flash_permission':False,'qualification':'NOT_QUALIFIED'}
+        if artifacts:
+            target=Path(artifacts)
+            target.mkdir(parents=True,exist_ok=True)
+            for name in ('tvp7002_frontend.v','neoossc_adc_tb.sv','rtl_output.csv','frontend.vcd'):
+                if (work/name).exists():
+                    shutil.copyfile(work/name,target/name)
+            (target/'preview.ppm').write_bytes(result['ppm'])
+            report['artifact_sha256']={f.name:hashlib.sha256(f.read_bytes()).hexdigest()
+                                      for f in target.iterdir() if f.name in ('tvp7002_frontend.v','neoossc_adc_tb.sv','rtl_output.csv','frontend.vcd','preview.ppm')}
+            (target/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+        return report,result['ppm']
+
+
+def v8_rtl_selftest():
+    payload=b'deterministic blob bytes'
+    assert v8_git_blob_sha1(payload)==hashlib.sha1(b'blob 24\0'+payload).hexdigest()
+    expected=v8_make_adc_testbench('AES NTSC RGBS',2)
+    assert 'tvp7002_frontend dut' in expected and 'TOTAL = 202752' in expected
+    expected_pal=v8_make_adc_testbench('AES PAL RGBS',1)
+    assert "32'h1c140180" in expected
+    guest=Nios2CPU()
+    program=v8_guest_adc_program('AES PAL RGBS')
+    guest.bus.load(N2_RESET,b''.join(struct.pack('<I',w) for w in program))
+    guest.run(len(program))
+    guest_regs=v8_guest_adc_registers(guest.bus,'AES PAL RGBS')
+    assert 'NIOS_II' not in v8_make_adc_testbench('AES PAL RGBS',1,guest_regs)
+    assert guest_regs[1]>>9 & 0x7ff == 312
+    try:v8_guest_adc_registers(guest.bus,'MVS NTSC RGBS')
+    except Nios2Fault:pass
+    else:raise AssertionError('Guest/source mismatch must fail closed')
+    assert 'TOTAL = 119808' in expected_pal
+    try:v8_make_adc_testbench('No input signal',1)
+    except ValueError:pass
+    else:raise AssertionError('Must reject non-RGBS RTL stimulus')
+    try:v8_read_pinned_rtl(tempfile.gettempdir())
+    except (OSError,ValueError):pass
+    else:raise AssertionError('Unpinned RTL should not pass')
+    trace='cycle,x,y,r,g,b,de,hs,vs\n0,0,0,12,23,34,1,1,0\n1,319,223,255,1,2,1,0,1\n'
+    result=v8_rtl_csv_preview(trace)
+    assert result['unique_pixels']==2
+    assert result['ppm'].startswith(b'P6\n320 224\n255\n')
+    assert result['ppm'][-3:]==bytes((255,1,2))
+    for attack in ['cycle,x,y,r,g,b,de,hs,vs\n0,0,0,X,2,3,1,0,1\n',
+                   'cycle,x,y,r,g,b,de,hs,vs\n0,0,0,999,2,3,1,0,1\n',
+                   'cycle,x,y,r,g,b,de,hs,vs\n0,0,0,5,2,3,0,0,1\n']:
+        try:v8_rtl_csv_preview(attack)
+        except ValueError:pass
+        else:raise AssertionError('Invalid RTL output was accepted')
+    return {'result':'PASS','scope':'RTL bridge generation, Git source provenance, CSV validation; no HDL executed here',
+            'official_commit':V8_RTL_COMMIT,'generated_iverilog_testbench':True,
+            'capture_csv_validated':True,'guest_mmio_provenance':True,'simulator_executed':False,'flash_permission':False}
 
 class NeoOSSCBenchV2(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title('NeoOSSC | OSSC 1.8 / firmware 1.12 | Nios II laboratory v4')
+        self.title('NeoOSSC | OSSC 1.8 | Nios II + RTL co-sim lab v8')
         self.configure(background='#141d29')
         self.minsize(1140,710)
-        self.geometry('1260x800')
+        self.geometry('1320x850')
         self.menu_controller=MenuController()  # host-only transcription of menu.c
         self.cpu=Nios2CPU()  # actual Nios II opcodes, NOT connected to menu callbacks
+        self.debugger=Nios2DebugSession(self.cpu)
+        self.break_addr=tk.StringVar(value='0x10020')
+        self.watch_addr=tk.StringVar(value='0x10080')
+        self.watch_mode=tk.StringVar(value='rw')
+        self.memory_addr=tk.StringVar(value='0x10000')
         self.video_cfg=VirtualController()
         self.pattern=tk.StringVar(value='RGB bars')
         self.mask=tk.StringVar(value='None')
         self.signal=tk.StringVar(value='AES NTSC (scenario)')
         self.guest_status=tk.StringVar(value='No Nios II ELF or raw instruction image loaded.')
         self.guest_entry=tk.StringVar(value='0x10000')
+        self.fw_lab=FirmwareLabV6()
+        self.fw_a=tk.StringVar(value='')
+        self.fw_b=tk.StringVar(value='')
+        self.fw_steps=tk.StringVar(value='10000')
+        self.fw_last_report=None
         self.photo=None
+        self.v7_source=tk.StringVar(value='AES NTSC RGBS')
+        self.v7_pattern=tk.StringVar(value='RGB bars')
+        self.v7_control=tk.StringVar(value='Menu 1.12 (modèle)')
+        self.v7_jitter=tk.DoubleVar(value=0)
+        self.v7_live=tk.BooleanVar(value=False)
+        self.v7_show_osd=tk.BooleanVar(value=True)
+        self.v7_guest_message=tk.StringVar(value='CPU : aucune image du firmware officiel 1.12 exécutée')
+        self.v7_frame_counter=0
+        self.v7_monitor_photo=None
+        self.v7_adc_photo=None
+        self.v7_last_frame=None
+        self.v8_rtl_dir=tk.StringVar(value=str(Path.home()/'NeoOSSC'/'official_ossc_1_12'))
+        self.v8_iverilog=tk.StringVar(value=shutil.which('iverilog') or '')
+        self.v8_backend=tk.StringVar(value='verilator')
+        self.v8_vvp=tk.StringVar(value=shutil.which('vvp') or '')
+        self.v8_source=tk.StringVar(value='AES NTSC RGBS')
+        self.v8_frames=tk.IntVar(value=2)
+        self.v8_guest_mmio=tk.BooleanVar(value=False)
+        self.v8_events=queue.Queue()
+        self.v8_busy=False
+        self.v8_photo=None
+        self.v8_last_report=None
         self._make()
         self._update_front()
         self._update_video()
         self._update_cpu()
+        self._update_monitor()
+        self.after(850,self._v7_timer)
+        self.after(150,self._v8_poll)
 
     def _make(self):
         title=tk.Frame(self,bg='#141d29');title.pack(fill='x',padx=16,pady=(13,8))
         tk.Label(title,text='NeoOSSC   •   OSSC PCB 1.8 / firmware 1.12',font=('Segoe UI',18,'bold'),fg='#e9f2fa',bg='#141d29').pack(anchor='w')
-        tk.Label(title,text='MENU MODEL : HOST ONLY   •   guest LCD/OSD : REAL NIOS II OPCODES via simulated Avalon/SPI   •   NO official firmware boot',fg='#ffce7a',bg='#141d29',font=('Segoe UI',10)).pack(anchor='w',pady=(4,0))
+        tk.Label(title,text='NON QUALIFIÉ POUR FLASHAGE • FPGA/ADC/HDMI : aperçu fonctionnel, sans RTL ni TMDS • pas de démarrage complet FW 1.12',fg='#ffce7a',bg='#141d29',font=('Segoe UI',10)).pack(anchor='w',pady=(4,0))
         nb=ttk.Notebook(self);nb.pack(fill='both',expand=True,padx=16,pady=(0,12))
+        self.v7_notebook=nb
+        screen=tk.Frame(nb,bg='#1d2a3a');nb.add(screen,text='  ÉCRAN OSSC / HDMI  ')
         front=tk.Frame(nb,bg='#1d2a3a');nb.add(front,text='  LCD / menus 1.12 + image  ')
         guest=tk.Frame(nb,bg='#1d2a3a');nb.add(guest,text='  CPU Nios II / machine code  ')
         diag=tk.Frame(nb,bg='#1d2a3a');nb.add(diag,text='  Diagnostics et limites  ')
+        fw=tk.Frame(nb,bg='#1d2a3a');nb.add(fw,text='  Lab multi-firmware A/B  ')
+        self._build_monitor(screen)
         self._build_front(front)
         self._build_guest(guest)
         self._build_diag(diag)
+        self._build_firmware(fw)
+        rtl=tk.Frame(nb,bg='#1d2a3a');nb.add(rtl,text='  RTL FPGA / TVP7002  ')
+        self._build_rtl_lab(rtl)
         self.bind('<Up>',lambda e:self._menu_button('UP'))
         self.bind('<Down>',lambda e:self._menu_button('DOWN'))
         self.bind('<Left>',lambda e:self._menu_button('LEFT'))
         self.bind('<Right>',lambda e:self._menu_button('RIGHT'))
         self.bind('<Return>',lambda e:self._menu_button('OK'))
         self.bind('<Escape>',lambda e:self._menu_button('BACK'))
+
+    # ---------------------- v8 RTL lab: real HDL when Icarus is present ------
+    def _build_rtl_lab(self,parent):
+        tk.Label(parent,text='Laboratoire RTL OSSC 1.12 — Cyclone IV E / TVP7002',
+                 bg='#1d2a3a',fg='#eff4ff',font=('Segoe UI',15,'bold')).pack(anchor='w',padx=17,pady=(13,3))
+        tk.Label(parent,text='Mode réel : simulateur HDL externe, Verilog officiel épinglé • stimulation RGB numérique uniquement • ni ADC analogique, ni HDMI TMDS',
+                 bg='#1d2a3a',fg='#ffc783',font=('Segoe UI',10)).pack(anchor='w',padx=17,pady=(0,10))
+        paths=tk.Frame(parent,bg='#1d2a3a');paths.pack(fill='x',padx=17)
+        tk.Label(paths,text='Sources RTL 1.12',bg='#1d2a3a',fg='#cce2f8',width=16,anchor='w').grid(row=0,column=0,sticky='w')
+        tk.Entry(paths,textvariable=self.v8_rtl_dir,width=84).grid(row=0,column=1,sticky='ew',padx=5)
+        tk.Button(paths,text='Dossier…',command=self._v8_choose_rtl).grid(row=0,column=2,padx=4)
+        tk.Button(paths,text='Télécharger le RTL officiel',command=self._v8_download_rtl,bg='#386187',fg='white').grid(row=0,column=3,padx=5)
+        tk.Label(paths,text='Icarus / iverilog',bg='#1d2a3a',fg='#cce2f8',width=16,anchor='w').grid(row=1,column=0,sticky='w',pady=4)
+        tk.Entry(paths,textvariable=self.v8_iverilog,width=84).grid(row=1,column=1,sticky='ew',padx=5)
+        tk.Button(paths,text='Choisir…',command=lambda:self._v8_choose_exec(self.v8_iverilog)).grid(row=1,column=2,padx=4)
+        tk.Label(paths,text='Icarus / vvp',bg='#1d2a3a',fg='#cce2f8',width=16,anchor='w').grid(row=2,column=0,sticky='w',pady=4)
+        tk.Entry(paths,textvariable=self.v8_vvp,width=84).grid(row=2,column=1,sticky='ew',padx=5)
+        tk.Button(paths,text='Choisir…',command=lambda:self._v8_choose_exec(self.v8_vvp)).grid(row=2,column=2,padx=4)
+        ttk.Combobox(paths,textvariable=self.v8_backend,state='readonly',values=('verilator','icarus'),width=15).grid(row=3,column=1,sticky='w',padx=5)
+        tk.Label(paths,text='Simulateur RTL',bg='#1d2a3a',fg='#cce2f8').grid(row=3,column=0,sticky='w')
+        paths.grid_columnconfigure(1,weight=1)
+        controls=tk.Frame(parent,bg='#1d2a3a');controls.pack(fill='x',padx=17,pady=(9,9))
+        tk.Label(controls,text='Signal numérique',bg='#1d2a3a',fg='#d6e6f6').pack(side='left')
+        ttk.Combobox(controls,textvariable=self.v8_source,width=19,state='readonly',
+                     values=('AES NTSC RGBS','AES PAL RGBS','MVS NTSC RGBS')).pack(side='left',padx=7)
+        tk.Label(controls,text='Trames',bg='#1d2a3a',fg='#d6e6f6').pack(side='left',padx=(9,0))
+        tk.Spinbox(controls,textvariable=self.v8_frames,from_=1,to=3,width=4).pack(side='left',padx=6)
+        tk.Checkbutton(controls,text='Depuis CPU Nios II',variable=self.v8_guest_mmio,
+                       bg='#1d2a3a',fg='#dfeefa',selectcolor='#20364f',
+                       activebackground='#1d2a3a',activeforeground='#dfeefa').pack(side='left',padx=3)
+        tk.Button(controls,text='ROM test ADC',command=self._v8_guest_adc_demo).pack(side='left',padx=3)
+        tools_row=tk.Frame(parent,bg='#1d2a3a');tools_row.pack(fill='x',padx=17,pady=(0,8))
+        tk.Button(tools_row,text='Vérifier dépendances',command=self._v8_check_rtl,bg='#386187',fg='white').pack(side='left',padx=(0,8))
+        self.v8_go=tk.Button(tools_row,text='Exécuter RTL TVP7002',command=self._v8_run_rtl,bg='#29694e',fg='white')
+        self.v8_go.pack(side='left',padx=5)
+        tk.Button(tools_row,text='Afficher écran (modèle)',command=lambda:self.v7_notebook.select(0)).pack(side='left',padx=5)
+        self.v8_status=tk.StringVar(value='Non exécuté. Les images du premier onglet sont uniquement des modèles Python.')
+        tk.Label(parent,textvariable=self.v8_status,bg='#202a36',fg='#ffcd85',font=('Consolas',10),
+                 justify='left',anchor='w',wraplength=1220).pack(fill='x',padx=17,pady=(0,10))
+        lower=tk.Frame(parent,bg='#1d2a3a');lower.pack(fill='both',expand=True,padx=17,pady=(0,13))
+        left=tk.Frame(lower,bg='#1d2a3a');left.pack(side='left',padx=(0,12),anchor='n')
+        tk.Label(left,text='PIXELS DE SORTIE DU RTL FRONTEND (si réellement exécuté)',
+                 fg='#d5e8f6',bg='#1d2a3a',font=('Segoe UI',10,'bold')).pack(anchor='w',pady=(0,4))
+        self.v8_canvas=tk.Canvas(left,width=640,height=448,bg='#080d15',highlightbackground='#7495af',highlightthickness=1)
+        self.v8_canvas.pack(anchor='nw')
+        self.v8_canvas.create_text(320,210,text='AUCUN RTL EXÉCUTÉ',fill='#ffbf8a',font=('Consolas',20,'bold'))
+        self.v8_canvas.create_text(320,245,text='L’aperçu Python n’est pas réutilisé ici',fill='#9cb4c9',font=('Consolas',11))
+        right=tk.Frame(lower,bg='#1d2a3a');right.pack(side='left',fill='both',expand=True,anchor='n')
+        tk.Label(right,text='PROVENANCE / DIAGNOSTICS',bg='#1d2a3a',fg='#d5e8f6',font=('Segoe UI',10,'bold')).pack(anchor='w',pady=(0,4))
+        scroll=tk.Scrollbar(right,orient='vertical');scroll.pack(side='right',fill='y')
+        self.v8_report=tk.Text(right,font=('Consolas',10),fg='#d8e6f5',bg='#101c2b',height=25,
+                               wrap='word',yscrollcommand=scroll.set,state='disabled')
+        self.v8_report.pack(fill='both',expand=True);scroll.config(command=self.v8_report.yview)
+        self._v8_show_report({'status':'NOT_RUN','board':'OSSC 1.8','firmware_target':'1.12',
+                              'task':'Run OFFICIAL v1.12 tvp7002_frontend Verilog with Icarus, if installed.',
+                              'unmodeled':V8_ANALOG_UNMODELED,'qualification':'NOT_QUALIFIED','flash_permission':False})
+
+    def _v8_show_report(self,report):
+        self.v8_last_report=report
+        if not hasattr(self,'v8_report'):return
+        self.v8_report.config(state='normal');self.v8_report.delete('1.0','end')
+        self.v8_report.insert('1.0',json.dumps(report,indent=2,ensure_ascii=False,default=str))
+        self.v8_report.config(state='disabled')
+
+    def _v8_choose_rtl(self):
+        from tkinter import filedialog
+        folder=filedialog.askdirectory(title='Répertoire contenant rtl/tvp7002_frontend.v')
+        if folder:self.v8_rtl_dir.set(folder)
+
+    def _v8_choose_exec(self,var):
+        from tkinter import filedialog
+        filename=filedialog.askopenfilename(title='Sélectionner exécutable Icarus')
+        if filename:var.set(filename)
+
+    def _v8_check_rtl(self):
+        report=v8_rtl_environment(self.v8_rtl_dir.get(),self.v8_iverilog.get(),self.v8_vvp.get(),self.v8_backend.get())
+        self._v8_show_report(report)
+        if report['status']=='READY_TO_RUN_ISOLATED_ADC_RTL':
+            self.v8_status.set('RTL officiel vérifié et Icarus trouvé. Simulation FPGA frontend autorisée (non qualifiante).')
+        else:self.v8_status.set('Dépendance manquante : vérifier la source et installer Icarus Verilog (iverilog + vvp).')
+
+    def _v8_async(self,fn,task_name):
+        if self.v8_busy:return
+        self.v8_busy=True
+        self.v8_go.config(state='disabled')
+        self.v8_status.set(task_name+'… aucune exécution de firmware 1.12 complet')
+        def worker():
+            try:self.v8_events.put(('ok',fn()))
+            except Exception as exc:self.v8_events.put(('error',str(exc)))
+        threading.Thread(target=worker,daemon=True).start()
+
+    def _v8_download_rtl(self):
+        target=self.v8_rtl_dir.get()
+        self._v8_async(lambda:v8_download_official_sources(target,'frontend'),'Téléchargement de la source RTL épinglée')
+
+    def _v8_guest_adc_demo(self):
+        try:
+            program=v8_guest_adc_program(self.v8_source.get())
+            self._cpu_reset()
+            self.cpu.bus.load(N2_RESET,b''.join(struct.pack('<I',w) for w in program))
+            self.debugger.run(len(program))
+            words=v8_guest_adc_registers(self.cpu.bus,self.v8_source.get())
+            self.v8_guest_mmio.set(True)
+            self._update_cpu()
+            self.v8_status.set('ROM Nios II de TEST exécutée : %d instructions ; SC_CONFIG=%s (pas le FW 1.12)' % (
+                len(program),','.join('0x%08x'%w for w in words)))
+        except (ValueError,Nios2Fault) as exc:
+            self.v8_status.set('Configuration CPU bloquée : '+str(exc))
+
+    def _v8_run_rtl(self):
+        folder=self.v8_rtl_dir.get();src=self.v8_source.get()
+        try:count=int(self.v8_frames.get())
+        except (ValueError,tk.TclError):
+            self.v8_status.set('Nombre de trames invalide (1 à 3)');return
+        tool=self.v8_iverilog.get();runner=self.v8_vvp.get();backend=self.v8_backend.get()
+        try:guest_regs=v8_guest_adc_registers(self.cpu.bus,src) if self.v8_guest_mmio.get() else None
+        except (ValueError,Nios2Fault) as exc:
+            self.v8_status.set('RTL bloqué (registres CPU absents/incompatibles) : '+str(exc));return
+        self._v8_async(lambda:v8_run_frontend_rtl(folder,src,count,tool,runner,guest_regs,backend=backend),'Simulation du RTL officiel TVP7002')
+
+    def _v8_poll(self):
+        while True:
+            try:kind,payload=self.v8_events.get_nowait()
+            except queue.Empty:break
+            self.v8_busy=False
+            self.v8_go.config(state='normal')
+            if kind=='error':
+                self.v8_status.set('BLOQUÉ : '+payload[:300])
+                self._v8_show_report({'status':'BLOCKED','reason':payload,'qualified':False,'flash_permission':False})
+            else:
+                if isinstance(payload,tuple):
+                    report,ppm=payload
+                    self.v8_photo=tk.PhotoImage(data=ppm,format='PPM').zoom(2,2)
+                    self.v8_canvas.delete('all')
+                    self.v8_canvas.create_image(0,0,anchor='nw',image=self.v8_photo)
+                    self.v8_status.set('Verilog officiel exécuté : %d cycles, pixels visibles %d / 71680. NON QUALIFIÉ.' %(
+                        report['input_cycles'],report['unique_visible_pixels']))
+                    self._v8_show_report(report)
+                else:
+                    self.v8_status.set('Fichier RTL officiel téléchargé, vérifié SHA de blob Git. Simulation non lancée.')
+                    self._v8_show_report(payload)
+        if self.winfo_exists():self.after(150,self._v8_poll)
+
+    # ---------------- v7 new monitor: visualization, not RTL ----------------
+    def _build_monitor(self,parent):
+        tk.Label(parent,text='Écran OSSC virtuel • RGBS → ADC → Cyclone IV → RGB/DE/HS/VS → IT6613',
+                 bg='#1d2a3a',fg='#eef5ff',font=('Segoe UI',14,'bold')).pack(anchor='w',padx=14,pady=(10,3))
+        tk.Label(parent,text='APERÇU NUMÉRIQUE FONCTIONNEL : sortie HDMI/TMDS, PLL, ADC analogique et FPGA cycle-exact NON émulés',
+                 bg='#1d2a3a',fg='#ffc77e',font=('Segoe UI',10)).pack(anchor='w',padx=14,pady=(0,8))
+        toolbar=tk.Frame(parent,bg='#1d2a3a');toolbar.pack(fill='x',padx=14,pady=(0,9))
+        tk.Label(toolbar,text='Source',bg='#1d2a3a',fg='#d7e9fa').pack(side='left')
+        combo=ttk.Combobox(toolbar,textvariable=self.v7_source,width=18,state='readonly',values=list(V7_VIDEO_SOURCES))
+        combo.pack(side='left',padx=(6,12));combo.bind('<<ComboboxSelected>>',lambda _:self._update_monitor())
+        tk.Label(toolbar,text='Mire',bg='#1d2a3a',fg='#d7e9fa').pack(side='left')
+        combo=ttk.Combobox(toolbar,textvariable=self.v7_pattern,width=18,state='readonly',
+                           values=['RGB bars','Checkerboard','Grid / gradient'])
+        combo.pack(side='left',padx=(6,12));combo.bind('<<ComboboxSelected>>',lambda _:self._update_monitor())
+        tk.Label(toolbar,text='Réglages',bg='#1d2a3a',fg='#d7e9fa').pack(side='left')
+        combo=ttk.Combobox(toolbar,textvariable=self.v7_control,width=27,state='readonly',
+                           values=['Menu 1.12 (modèle)','Registres FPGA Nios II'])
+        combo.pack(side='left',padx=(6,10));combo.bind('<<ComboboxSelected>>',lambda _:self._update_monitor())
+        tk.Label(toolbar,text='Jitter ± µs',bg='#1d2a3a',fg='#d7e9fa').pack(side='left')
+        tk.Spinbox(toolbar,textvariable=self.v7_jitter,from_=0,to=20,increment=0.5,width=5).pack(side='left',padx=(5,10))
+        tk.Button(toolbar,text='Actualiser',command=self._update_monitor,bg='#315c83',fg='white').pack(side='left')
+        tk.Button(toolbar,text='Injecter RGBS au CPU (modèle)',command=self._v7_inject_fe,
+                  bg='#746043',fg='white').pack(side='left',padx=(8,0))
+        display=tk.Frame(parent,bg='#1d2a3a');display.pack(fill='both',expand=True,padx=14,pady=(0,10))
+        left=tk.Frame(display,bg='#1d2a3a');left.pack(side='left',anchor='n',padx=(0,12))
+        tk.Label(left,text='SORTIE RGB numérique vers IT6613  •  fenêtre 640 × 448',
+                 fg='#d5e8f6',bg='#1d2a3a',font=('Segoe UI',10,'bold')).pack(anchor='w',pady=(0,4))
+        self.v7_output_canvas=tk.Canvas(left,width=V7_PREVIEW_W,height=V7_PREVIEW_H,
+                                       bg='#05070b',highlightbackground='#688aaa',highlightthickness=1)
+        self.v7_output_canvas.pack(anchor='nw')
+        bar=tk.Frame(left,bg='#1d2a3a');bar.pack(fill='x',pady=(8,3))
+        tk.Checkbutton(bar,text='Lecture animée',variable=self.v7_live,bg='#1d2a3a',fg='#e2efff',
+                       selectcolor='#233c59',activebackground='#1d2a3a',activeforeground='#e2efff').pack(side='left')
+        tk.Checkbutton(bar,text='Superposer OSD Nios II',variable=self.v7_show_osd,
+                       command=self._update_monitor,bg='#1d2a3a',fg='#e2efff',
+                       selectcolor='#233c59',activebackground='#1d2a3a',activeforeground='#e2efff').pack(side='left',padx=10)
+        tk.Button(bar,text='Enregistrer image PPM',command=self._v7_export_image,
+                  bg='#315c83',fg='white').pack(side='right')
+        right=tk.Frame(display,bg='#1d2a3a');right.pack(side='left',fill='both',expand=True,anchor='n')
+        tk.Label(right,text='ENTRÉE RGBS / MODELE ADC',fg='#d5e8f6',bg='#1d2a3a',
+                 font=('Segoe UI',10,'bold')).pack(anchor='w',pady=(0,4))
+        self.v7_input_canvas=tk.Canvas(right,width=WIDTH,height=HEIGHT,bg='#05070b',highlightbackground='#688aaa',highlightthickness=1)
+        self.v7_input_canvas.pack(anchor='nw')
+        self.v7_signal_state=tk.StringVar(value='ACQUISITION : non initialisée')
+        self.v7_adc_state=tk.StringVar(value='ADC : non initialisé')
+        self.v7_fpga_state=tk.StringVar(value='FPGA : non initialisé')
+        self.v7_hdmi_state=tk.StringVar(value='HDMI : non initialisé')
+        for v in (self.v7_signal_state,self.v7_adc_state,self.v7_fpga_state,self.v7_hdmi_state):
+            tk.Label(right,textvariable=v,fg='#bad6f3',bg='#1d2a3a',justify='left',anchor='w',
+                     wraplength=335,font=('Consolas',10)).pack(fill='x',pady=(10,0))
+        self.v7_detail=tk.StringVar(value='Source de preuve : calcul Python, pas simulation RTL')
+        tk.Label(right,textvariable=self.v7_detail,fg='#ffca89',bg='#1d2a3a',justify='left',anchor='w',
+                 wraplength=335,font=('Segoe UI',10)).pack(fill='x',pady=(18,0))
+        self.v7_guest_lcd_label=tk.Label(right,text='LCD invité : aucune image Nios II chargée',
+                                         fg='#b9f79f',bg='#17291c',justify='left',anchor='w',
+                                         font=('Consolas',10),pady=6)
+        self.v7_guest_lcd_label.pack(fill='x',pady=(15,0))
+        tk.Label(right,text='Le firmware officiel 1.12 n\'est pas encore démarré.\n'
+                            'Aucune image affichée ici ne valide le flashage.',
+                 bg='#1d2a3a',fg='#e7bb77',font=('Segoe UI',10),justify='left').pack(anchor='w',pady=(12,0))
+
+    def _v7_timer(self):
+        try:
+            if self.v7_live.get():
+                self.v7_frame_counter=(self.v7_frame_counter+1)%1_000_001
+                self._update_monitor()
+        finally:
+            if self.winfo_exists():self.after(850,self._v7_timer)
+
+    def _update_monitor(self):
+        if not hasattr(self,'v7_output_canvas'):
+            return
+        try:
+            guest=(self.v7_control.get()=='Registres FPGA Nios II')
+            frame=v7_render_pipeline(self.v7_source.get(),self.v7_pattern.get(),
+                    self.menu_controller.values,self.v7_frame_counter,
+                    float(self.v7_jitter.get()),bus=self.cpu.bus,from_guest=guest)
+        except (ValueError,Nios2Fault,tk.TclError) as exc:
+            self.v7_detail.set('SCÉNARIO BLOQUÉ : '+str(exc))
+            return
+        self.v7_last_frame=frame
+        self.v7_monitor_photo=tk.PhotoImage(data=frame['output_ppm'],format='PPM')
+        self.v7_adc_photo=tk.PhotoImage(data=frame['source_ppm'],format='PPM')
+        self.v7_output_canvas.delete('all')
+        self.v7_output_canvas.create_image(0,0,anchor='nw',image=self.v7_monitor_photo)
+        self.v7_input_canvas.delete('all')
+        self.v7_input_canvas.create_image(0,0,anchor='nw',image=self.v7_adc_photo)
+        if frame['status']=='NO_GUEST_VIDEO_CONFIGURATION':
+            self.v7_output_canvas.create_text(320,220,text='FPGA non configuré par le CPU invité',
+                                              fill='#ffba74',font=('Consolas',16,'bold'))
+            self.v7_signal_state.set('RGBS: '+frame['source'])
+            self.v7_adc_state.set('ADC: données synthétiques disponibles')
+            self.v7_fpga_state.set('FPGA: configuration invité absente')
+            self.v7_hdmi_state.set('HDMI: aucune sortie numérique valide')
+            self.v7_detail.set(frame['reason'])
+        else:
+            if not frame['sync_lock_heuristic']:
+                self.v7_output_canvas.create_text(320,225,text='NO SYNC — sortie noire',
+                                                 fill='#ffba74',font=('Consolas',19,'bold'))
+            self.v7_signal_state.set('RGBS : '+('LOCK (heuristique)' if frame['sync_lock_heuristic'] else 'NO LOCK')+
+                     '\nH %.3f kHz / V %.3f Hz'%(frame['horizontal_hz']/1000,frame['vertical_hz']))
+            self.v7_adc_state.set('ADC TVP7002 : modèle 8 bits\nI²C invité : %d événements'%frame['adc_guest_i2c_transactions'])
+            self.v7_fpga_state.set('FPGA Cyclone IV : aperçu ×%d (%d × %d actif)\nRTL cycle-exact : NON'%(
+                frame['multiplier_n'],*frame['conceptual_active_output']))
+            self.v7_hdmi_state.set('IT6613 : RGB 24 bits + DE/HS/VS\nTMDS HDMI réel : NON | I²C invité : %d registres'%frame['hdmi_guest_known_registers'])
+            self.v7_detail.set('Image %d • SHA256 %s…\nSource : %s'%(
+                self.v7_frame_counter,frame['pixel_digest_sha256'][:16],frame['settings_source']))
+            # The bitmap only displays the guest OSD as a Tk graphical overlay,
+            # not as a pixel-accurate HDL OSD generator.
+            if self.v7_show_osd.get():
+                lines=[s for s in self.cpu.bus.osd_rows(0) if s][:9]
+                ctrl=self.cpu.bus.osd_controls()
+                if lines and (ctrl['config']&1 or ctrl['section_0_mask']):
+                    self.v7_output_canvas.create_rectangle(15,13,280,24+len(lines)*18,
+                            fill='#13203a',outline='#d2e6ff',width=1)
+                    for idx,row in enumerate(lines):
+                        self.v7_output_canvas.create_text(25,20+18*idx,anchor='nw',text=row[:16],
+                                font=('Consolas',12,'bold'),fill='#f6f4c8')
+        self.v7_guest_lcd_label.configure(text='LCD invité (bus SPI):\n'+'\n'.join(self.cpu.bus.lcd_text()))
+
+    def _v7_inject_fe(self):
+        try:
+            timing=self.v7_last_frame
+            if timing is None or timing['status']=='NO_GUEST_VIDEO_CONFIGURATION':
+                # Acquisition heuristic independent of guest register state.
+                timing=v7_render_pipeline(self.v7_source.get(),self.v7_pattern.get(),
+                        self.menu_controller.values,self.v7_frame_counter,float(self.v7_jitter.get()))
+            self.cpu.bus.inject_sc_video_status(self.v7_source.get(),
+                                                 bool(timing.get('sync_lock_heuristic',False)))
+            self._update_cpu()
+            self._update_monitor()
+            self.v7_detail.set('FRONTEND INJECTÉ : mesures RGBS HOST, non calibrées avec FPGA réel')
+        except (ValueError,Nios2Fault,tk.TclError) as exc:self.v7_detail.set('Injection bloquée : '+str(exc))
+
+    def _v7_show_screen(self):
+        self.v7_control.set('Registres FPGA Nios II')
+        self._update_monitor()
+        self.v7_notebook.select(0)
+
+    def _v7_export_image(self):
+        from tkinter import filedialog
+        if not self.v7_last_frame:return
+        name=filedialog.asksaveasfilename(title='Exporter sortie numérique virtuelle (PPM, pas HDMI)',
+                                          defaultextension='.ppm',filetypes=[('PPM RGB','*.ppm')])
+        if not name:return
+        try:
+            Path(name).write_bytes(self.v7_last_frame['output_ppm'])
+            self.v7_detail.set('PPM virtuel exporté : '+name+' (aucun signal TMDS)')
+        except OSError as exc:self.v7_detail.set('EXPORT ERROR: '+str(exc))
+
+    def _load_v7_fpga_guest_demo(self):
+        self._cpu_reset()
+        program=v7_guest_sc_program()
+        self.cpu.bus.load(N2_RESET,b''.join(struct.pack('<I',w) for w in program))
+        try:self.debugger.run(len(program))
+        except Nios2Fault as exc:self.guest_status.set('TEST SC_CONFIG STOP: '+str(exc))
+        else:self.guest_status.set('Guest SC_CONFIG test ROM: %d instructions, %d registers written. Synthetic, NOT official FW 1.12.'%(
+             self.cpu.cycles,len(self.cpu.bus.sc_written)))
+        self.v7_control.set('Registres FPGA Nios II')
+        self._update_cpu()
+        self._update_monitor()
+
 
     def _build_front(self,parent):
         left=tk.Frame(parent,bg='#1d2a3a');left.pack(side='left',fill='y',padx=18,pady=16)
@@ -1619,6 +3640,7 @@ class NeoOSSCBenchV2(tk.Tk):
         tk.Label(guest_peripherals,text='Nios II peripheral ROMs:',bg='#1d2a3a',fg='#d6e3f4').pack(side='left',padx=(0,8))
         tk.Button(guest_peripherals,text='Guest TVP7002 I2C test',command=self._load_i2c_guest_demo,bg='#467650',fg='white').pack(side='left',padx=(0,10))
         tk.Button(guest_peripherals,text='Guest IT6613 HDMI-register test',command=self._load_it_guest_demo,bg='#467650',fg='white').pack(side='left',padx=(0,10))
+        tk.Button(guest_peripherals,text='Guest FPGA SC_CONFIG test',command=self._load_v7_fpga_guest_demo,bg='#467650',fg='white').pack(side='left',padx=(0,10))
 
         guest_inputs=tk.Frame(parent,bg='#1d2a3a');guest_inputs.pack(fill='x',padx=20,pady=(0,8))
         tk.Label(guest_inputs,text='Guest IR PIO_1:',bg='#1d2a3a',fg='#d6e3f4').pack(side='left',padx=(0,4))
@@ -1632,16 +3654,39 @@ class NeoOSSCBenchV2(tk.Tk):
         self.guest_osd=tk.Label(parent,text='',bg='#1d2a3a',fg='#bedaf4',justify='left',anchor='w',font=('Consolas',10))
         self.guest_osd.pack(anchor='w',padx=20,pady=(0,8))
         row2=tk.Frame(parent,bg='#1d2a3a');row2.pack(fill='x',padx=20,pady=(0,10))
-        for label,fn in [('Step one instruction',self._cpu_step),('Run 1 000 instructions',lambda:self._cpu_run(1000)),('Run 10 000 instructions',lambda:self._cpu_run(10000)),('Reset VM',self._cpu_reset)]:
+        for label,fn in [('Step one instruction',self._cpu_step),('Run 1 000 instructions',lambda:self._cpu_run(1000)),('Run 10 000 instructions',lambda:self._cpu_run(10000)),('Reset VM',self._cpu_reset),('Voir écran virtuel',self._v7_show_screen)]:
             tk.Button(row2,text=label,command=fn,bg='#36577a',fg='white').pack(side='left',padx=(0,8))
+        debug_row=tk.Frame(parent,bg='#1d2a3a');debug_row.pack(fill='x',padx=20,pady=(0,6))
+        tk.Label(debug_row,text='Breakpoint PC',bg='#1d2a3a',fg='#d6e3f4').pack(side='left')
+        tk.Entry(debug_row,textvariable=self.break_addr,width=12).pack(side='left',padx=(5,4))
+        tk.Button(debug_row,text='Add',command=self._add_bp).pack(side='left')
+        tk.Label(debug_row,text=' Watch address',bg='#1d2a3a',fg='#d6e3f4').pack(side='left',padx=(12,0))
+        tk.Entry(debug_row,textvariable=self.watch_addr,width=12).pack(side='left',padx=4)
+        ttk.Combobox(debug_row,textvariable=self.watch_mode,values=['rw','r','w'],width=3,state='readonly').pack(side='left')
+        tk.Button(debug_row,text='Watch 4 B',command=self._add_wp).pack(side='left',padx=4)
+        tk.Button(debug_row,text='Clear points',command=self._clear_points).pack(side='left',padx=3)
+        more=tk.Frame(parent,bg='#1d2a3a');more.pack(fill='x',padx=20,pady=(0,6))
+        tk.Button(more,text='Export diagnostic JSON',command=self._export_guest_trace).pack(side='left',padx=(0,6))
+        tk.Button(more,text='Qualification report',command=self._export_qualification).pack(side='left',padx=(0,6))
+        tk.Button(more,text='Save checkpoint',command=self._save_guest_state).pack(side='left',padx=(0,6))
+        tk.Button(more,text='Restore checkpoint',command=self._restore_guest_state).pack(side='left',padx=(0,6))
+        tk.Label(more,text='RAM inspect',bg='#1d2a3a',fg='#d6e3f4').pack(side='left',padx=(10,0))
+        tk.Entry(more,textvariable=self.memory_addr,width=12).pack(side='left',padx=5)
+        tk.Button(more,text='Peek 64 bytes',command=self._peek_guest).pack(side='left')
         tk.Label(parent,textvariable=self.guest_status,bg='#1d2a3a',fg='#ffd189',wraplength=1000,justify='left').pack(fill='x',padx=20,pady=(4,10))
         mid=tk.Frame(parent,bg='#1d2a3a');mid.pack(fill='both',expand=True,padx=20,pady=(0,18))
         reg_frame=tk.Frame(mid,bg='#1d2a3a');reg_frame.pack(side='left',fill='both',expand=True,padx=(0,10))
         tk.Label(reg_frame,text='CPU registers / control',bg='#1d2a3a',fg='#eff3fb').pack(anchor='w')
-        self.cpu_regs=tk.Text(reg_frame,font=('Consolas',11),fg='#dbebfa',bg='#122233',height=18,state='disabled');self.cpu_regs.pack(fill='both',expand=True)
+        reg_sc=tk.Scrollbar(reg_frame,orient='vertical');reg_sc.pack(side='right',fill='y')
+        self.cpu_regs=tk.Text(reg_frame,font=('Consolas',11),fg='#dbebfa',bg='#122233',height=18,state='disabled',yscrollcommand=reg_sc.set)
+        self.cpu_regs.pack(side='left',fill='both',expand=True)
+        reg_sc.config(command=self.cpu_regs.yview)
         trace_frame=tk.Frame(mid,bg='#1d2a3a');trace_frame.pack(side='left',fill='both',expand=True)
         tk.Label(trace_frame,text='Real guest machine-code trace / MMIO',bg='#1d2a3a',fg='#eff3fb').pack(anchor='w')
-        self.cpu_trace=tk.Text(trace_frame,font=('Consolas',10),fg='#dbebfa',bg='#122233',height=18,state='disabled');self.cpu_trace.pack(fill='both',expand=True)
+        tr_sc=tk.Scrollbar(trace_frame,orient='vertical');tr_sc.pack(side='right',fill='y')
+        self.cpu_trace=tk.Text(trace_frame,font=('Consolas',10),fg='#dbebfa',bg='#122233',height=18,state='disabled',yscrollcommand=tr_sc.set)
+        self.cpu_trace.pack(side='left',fill='both',expand=True)
+        tr_sc.config(command=self.cpu_trace.yview)
 
     def _build_diag(self,parent):
         self.diagnostics=tk.Text(parent,font=('Consolas',11),fg='#e2edf8',bg='#142132',wrap='word')
@@ -1665,7 +3710,10 @@ class NeoOSSCBenchV2(tk.Tk):
             'To run the full firmware, authentic Nios II memory image and exhaustive\n'
             'hardware models are still required. The .bin update container is NOT\n'
             'a raw Nios II code image; never load it as a CPU program.\n'
-            'All emulator write operations are confined to process memory.\n')
+            'All emulator write operations are confined to process memory.\n'
+            'FLASH RELEASE GATE: NOT QUALIFIED. No pure emulator can prove 100% reliability.\n'
+            'To qualify, reproduce traces against a real PCB 1.8 and validate FPGA/analog/power-loss behavior.\n'
+            'Guest instruction fetches from never-loaded RAM fail closed.\n')
         self.diagnostics.config(state='disabled')
 
     def _menu_button(self,key):
@@ -1708,13 +3756,124 @@ class NeoOSSCBenchV2(tk.Tk):
         pic=tk.PhotoImage(data=raw,format='PPM')
         self.photo=pic.zoom(2,2)
         self.preview.configure(image=self.photo)
+        self.after_idle(self._update_monitor)
         self.video_info.configure(text=f"Settings source: HOST MENU MODEL (not the CPU)\n"
             f"SL mode: {c.values.get('sl_mode',0)}   Mask: {c.values.get('shmask_mode',0)}\n"
             f"Neo Geo ext.: gamma={self.video_cfg.gamma}, levels={self.video_cfg.levels}, FIR={self.video_cfg.fir}\n"
             f"Real video path: NOT emulated")
 
+    def _build_firmware(self,parent):
+        tk.Label(parent,text='OSSC 1.8 / Nios II — banc multi-firmware v7',bg='#1d2a3a',fg='#deebfa',
+                 font=('Segoe UI',15,'bold')).pack(anchor='w',padx=20,pady=(16,3))
+        tk.Label(parent,text='Firmware .bin = image FPGA, pas instructions CPU. Pour exécuter : ELF32/Intel HEX Nios II ou bundle .nfb.',
+                 bg='#1d2a3a',fg='#ffce7a',font=('Segoe UI',10)).pack(anchor='w',padx=20,pady=(2,10))
+        for letter,var in [('A',self.fw_a),('B',self.fw_b)]:
+            row=tk.Frame(parent,bg='#1d2a3a');row.pack(fill='x',padx=20,pady=5)
+            tk.Label(row,text='Firmware '+letter,fg='#e6f1ff',bg='#1d2a3a',width=12,anchor='w').pack(side='left')
+            tk.Entry(row,textvariable=var,width=94).pack(side='left',fill='x',expand=True,padx=(0,8))
+            tk.Button(row,text='Parcourir…',command=lambda v=var:self._fw_browse(v)).pack(side='left')
+            tk.Button(row,text='Inspecter',command=lambda l=letter:self._fw_inspect(l)).pack(side='left',padx=5)
+        row=tk.Frame(parent,bg='#1d2a3a');row.pack(fill='x',padx=20,pady=(10,8))
+        tk.Label(row,text='Budget instructions',bg='#1d2a3a',fg='#d7e7fa').pack(side='left')
+        tk.Entry(row,textvariable=self.fw_steps,width=10).pack(side='left',padx=(8,16))
+        for title,fn in [('Exécuter A',lambda:self._fw_run('A')),
+                         ('Exécuter B',lambda:self._fw_run('B')),
+                         ('Comparer A / B',self._fw_compare),
+                         ('Créer bundle .nfb',self._fw_bundle),
+                         ('A → CPU/debug',self._fw_load_guest),
+                         ('Exporter rapport JSON',self._fw_export)]:
+            tk.Button(row,text=title,command=fn,bg='#345a7e',fg='white').pack(side='left',padx=(0,8))
+        tk.Label(parent,text='Les deux versions partagent le même profil matériel épinglé. Tout autre mapping CPU/MMIO doit être modélisé explicitement.',
+                 bg='#1d2a3a',fg='#bdcce0',anchor='w').pack(fill='x',padx=20,pady=(2,8))
+        frame=tk.Frame(parent,bg='#1d2a3a');frame.pack(fill='both',expand=True,padx=20,pady=(0,14))
+        self.fw_log=tk.Text(frame,wrap='none',bg='#101b28',fg='#dce7f5',insertbackground='white',
+                            font=('Consolas',10),height=19)
+        scroll=ttk.Scrollbar(frame,command=self.fw_log.yview);self.fw_log.configure(yscrollcommand=scroll.set)
+        self.fw_log.pack(side='left',fill='both',expand=True);scroll.pack(side='left',fill='y')
+        self._fw_show({'profile':V6_PROFILE,'profile_sha256':V6_PROFILE_SHA256,
+                       'status':'NOT_QUALIFIED','firmware_booted':False,
+                       'hint':'Importer un .bin officiel pour inspecter; fournir une image CPU ELF/HEX pour exécuter.'})
+
+    def _fw_show(self,result):
+        self.fw_last_report=result
+        self.fw_log.configure(state='normal');self.fw_log.delete('1.0','end')
+        self.fw_log.insert('1.0',json.dumps(result,indent=2,ensure_ascii=False,default=str))
+        self.fw_log.configure(state='disabled')
+
+    def _fw_browse(self,var):
+        from tkinter import filedialog
+        path=filedialog.askopenfilename(title='Firmware OSSC ou programme Nios II',
+            filetypes=[('Images OSSC/Nios II','*.bin *.nfb *.elf *.hex *.ihex *.rbf *.raw *.n2'),('Tous','*.*')])
+        if path:var.set(path)
+
+    def _fw_budget(self):
+        n=int(self.fw_steps.get(),0)
+        if not 1<=n<=1000000:raise ValueError('Budget 1..1000000')
+        return n
+
+    def _fw_path(self,letter):
+        name=(self.fw_a if letter=='A' else self.fw_b).get().strip()
+        if not name:raise Nios2Fault('Sélectionner firmware '+letter)
+        return name
+
+    def _fw_inspect(self,letter):
+        try:report,_=self.fw_lab.inspect(self._fw_path(letter))
+        except (OSError,Nios2Fault,ValueError,zipfile.BadZipFile) as exc:report={'status':'BLOCKED','reason':str(exc)}
+        self._fw_show(report)
+
+    def _fw_run(self,letter):
+        try:report=self.fw_lab.run(self._fw_path(letter),self._fw_budget())
+        except (OSError,Nios2Fault,ValueError) as exc:report={'status':'BLOCKED','reason':str(exc)}
+        self._fw_show(report)
+
+    def _fw_compare(self):
+        try:report=self.fw_lab.compare(self._fw_path('A'),self._fw_path('B'),self._fw_budget())
+        except (OSError,Nios2Fault,ValueError) as exc:report={'status':'BLOCKED','reason':str(exc)}
+        self._fw_show(report)
+
+    def _fw_load_guest(self):
+        try:
+            guest,record=self.fw_lab.prepare(self._fw_path('A'))
+            self.cpu=guest
+            self.debugger=Nios2DebugSession(guest)
+            self.guest_status.set('Image Nios II externe chargée en RAM (émulation partielle, non qualifiée). '+record['name'])
+            self._fw_show({'load_guest':'OK','firmware':record,
+                           'qualification':'NOT_QUALIFIED','flash_permission':False})
+            self._update_cpu()
+        except (OSError,Nios2Fault,ValueError) as exc:self._fw_show({'load_guest':'BLOCKED','reason':str(exc)})
+
+    def _fw_bundle(self):
+        from tkinter import filedialog, simpledialog
+        update=filedialog.askopenfilename(title='Image OSSC .bin (Annuler si aucune)',
+               filetypes=[('OSSC update image','*.bin'),('Tous','*.*')])
+        cpu=filedialog.askopenfilename(title='Programme Nios II ELF/HEX/RAW (Annuler si aucun)',
+               filetypes=[('Nios II executable','*.elf *.hex *.ihex *.n2 *.raw'),('Tous','*.*')])
+        if not update and not cpu:return
+        output=filedialog.asksaveasfilename(title='Créer un bundle multi-firmware .nfb',
+                   defaultextension='.nfb',filetypes=[('NeoOSSC firmware bundle','*.nfb')])
+        if not output:return
+        version=None
+        if not update:
+            version=simpledialog.askstring('Version firmware','Version (exemple : 1.12-lab)',parent=self)
+            if not version:return
+        try:
+            result=self.fw_lab.build_bundle(output,update_path=update or None,cpu_path=cpu or None,version=version)
+            self.fw_a.set(output)
+            self._fw_show({'package_created':result,'warning':'SHA256 is not authentication; no physical flashing validation'})
+        except (OSError,Nios2Fault,ValueError) as exc:self._fw_show({'package':'BLOCKED','reason':str(exc)})
+
+    def _fw_export(self):
+        from tkinter import filedialog
+        if self.fw_last_report is None:return
+        target=filedialog.asksaveasfilename(title='Enregistrer rapport firmware A/B',
+                defaultextension='.json',filetypes=[('JSON','*.json')])
+        if target:
+            try:Path(target).write_text(json.dumps(self.fw_last_report,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+            except OSError as exc:self._fw_show({'export':'FAILED','reason':str(exc)})
+
     def _cpu_reset(self):
         self.cpu=Nios2CPU()
+        self.debugger=Nios2DebugSession(self.cpu)
         self.guest_status.set('CPU reset; memory cleared. Load a Nios II executable.')
         self._update_cpu()
 
@@ -1793,18 +3952,89 @@ class NeoOSSCBenchV2(tk.Tk):
 
     def _cpu_step(self):
         try:
-            self.cpu.step()
-            self.guest_status.set(f'Stepped one real Nios II instruction: PC=0x{self.cpu.pc:08x}; cycles={self.cpu.cycles}')
+            self.debugger.step()
+            why=self.debugger.stop_reason or 'one instruction executed'
+            self.guest_status.set(f'Step: PC=0x{self.cpu.pc:08x}; cycles={self.cpu.cycles} — {why}')
         except Nios2Fault as exc:self.guest_status.set('EXECUTION STOP: '+str(exc))
         self._update_cpu()
 
     def _cpu_run(self,budget):
         try:
-            self.cpu.run(budget)
-            suffix=('HALT: '+self.cpu.halt_reason) if self.cpu.halt_reason else 'step budget exhausted'
+            self.debugger.run(budget)
+            suffix=self.debugger.stop_reason
             self.guest_status.set(f'CPU cycles={self.cpu.cycles}, PC=0x{self.cpu.pc:08x}. {suffix}')
         except Nios2Fault as exc:self.guest_status.set('EXECUTION STOP: '+str(exc))
         self._update_cpu()
+        self._update_monitor()
+
+    def _add_bp(self):
+        try:
+            self.debugger.add_breakpoint(int(self.break_addr.get(),0))
+            self.guest_status.set('Breakpoints: '+str([hex(x) for x in sorted(self.debugger.breakpoints)]))
+        except (ValueError,Nios2Fault) as exc:self.guest_status.set('BREAKPOINT ERROR: '+str(exc))
+        self._update_cpu()
+
+    def _add_wp(self):
+        try:
+            self.debugger.add_watchpoint(int(self.watch_addr.get(),0),4,self.watch_mode.get())
+            self.guest_status.set('Watchpoints: '+str(self.debugger.watchpoints))
+        except (ValueError,Nios2Fault) as exc:self.guest_status.set('WATCHPOINT ERROR: '+str(exc))
+        self._update_cpu()
+
+    def _clear_points(self):
+        self.debugger.clear_debug_points()
+        self.guest_status.set('All breakpoints and watchpoints cleared')
+        self._update_cpu()
+
+    def _export_guest_trace(self):
+        from tkinter import filedialog
+        path=filedialog.asksaveasfilename(title='Export virtual guest diagnostic JSON',
+             defaultextension='.json',filetypes=[('JSON','*.json')])
+        if not path:return
+        try:
+            self.debugger.export_json(path)
+            self.guest_status.set('Guest diagnostic JSON exported: '+path)
+        except OSError as exc:self.guest_status.set('EXPORT ERROR: '+str(exc))
+
+    def _export_qualification(self):
+        from tkinter import filedialog
+        path=filedialog.asksaveasfilename(title='Export hardware fidelity qualification status',
+             defaultextension='.json',filetypes=[('JSON','*.json')])
+        if not path:return
+        try:
+            Path(path).write_text(json.dumps(self.debugger.qualification(),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+            self.guest_status.set('NOT QUALIFIED - Flash gate exported: '+path)
+        except OSError as exc:self.guest_status.set('QUALIFICATION EXPORT ERROR: '+str(exc))
+
+    def _save_guest_state(self):
+        from tkinter import filedialog
+        path=filedialog.asksaveasfilename(title='Save virtual Nios II CPU state',
+             defaultextension='.nbstate',filetypes=[('NeoOSSC debug checkpoint','*.nbstate')])
+        if not path:return
+        try:
+            self.debugger.save_checkpoint(path)
+            self.guest_status.set('Virtual CPU checkpoint saved (NOT firmware): '+path)
+        except (OSError,Nios2Fault) as exc:self.guest_status.set('SAVE ERROR: '+str(exc))
+
+    def _restore_guest_state(self):
+        from tkinter import filedialog
+        path=filedialog.askopenfilename(title='Restore virtual CPU state',
+             filetypes=[('NeoOSSC debug checkpoint','*.nbstate'),('All','*.*')])
+        if not path:return
+        try:
+            self.debugger.load_checkpoint(path)
+            self.cpu=self.debugger.cpu
+            self.guest_status.set('Virtual CPU checkpoint restored: '+path)
+        except (OSError,Nios2Fault,ValueError,KeyError,TypeError,zipfile.BadZipFile,UnicodeDecodeError) as exc:
+            self.guest_status.set('RESTORE REJECTED: '+str(exc))
+        self._update_cpu()
+
+    def _peek_guest(self):
+        try:
+            addr=int(self.memory_addr.get(),0)
+            from tkinter import messagebox
+            messagebox.showinfo('Guest RAM / OSD / flash — read only',self.debugger.inspect(addr,64))
+        except (ValueError,Nios2Fault) as exc:self.guest_status.set('PEEK ERROR: '+str(exc))
 
     def _update_cpu(self):
         cpu=self.cpu
@@ -1814,9 +4044,14 @@ class NeoOSSCBenchV2(tk.Tk):
         self.guest_osd.configure(text='GUEST OSD (Avalon): '+repr(visible)+'  ctrl='+hex(cpu.bus.osd_controls()['config'])+
                                  ' | I2C0 TVP='+str(len(cpu.bus.tvp7002_regs))+' HDMI='+str(len(cpu.bus.it6613_regs))+' status='+hex(cpu.bus.i2c0_status))
         regs=f'PC  = 0x{cpu.pc:08X}    cycles={cpu.cycles}\n'
+        regs+='Breakpoints: '+repr([hex(x) for x in sorted(self.debugger.breakpoints)])+'\n'
+        regs+='Watchpoints: '+repr(self.debugger.watchpoints)+'\n'
         regs+='\n'.join(f'r{i:02d} = 0x{cpu.r[i]:08X}   r{i+16:02d} = 0x{cpu.r[i+16]:08X}' for i in range(16))
         regs+='\n\nCTL status=0x%08X estatus=0x%08X ienable=0x%08X'%(cpu.ctl[0],cpu.ctl[1],cpu.ctl[3])
-        traces='\n'.join(f"{x['pc']} {x['word']} {x.get('instruction',x.get('fault','?'))}" for x in list(cpu.trace)[-35:])
+        current=('CPU HALTED: '+cpu.halt_reason if cpu.halt_reason else
+            '\n'.join(f"{x['pc']} {x.get('word','')} {x.get('assembly',x.get('error',''))}" for x in self.debugger.disassemble_window(5)))
+        traces='\n'.join(f"{x['pc']} {x['word']} {x.get('instruction',x.get('fault','?'))}" for x in list(cpu.trace)[-28:])
+        traces='NEXT INSTRUCTIONS:\n'+current+'\n\nHISTORY:\n'+traces
         mmio='\n'.join(str(e) for e in list(cpu.bus.mmio_trace)[-8:])
         mmio+='\nI2C0: '+str(cpu.bus.i2c0_summary()['events'][-8:])
         for w,txt in ((self.cpu_regs,regs),(self.cpu_trace,traces+'\n\nMMIO events:\n'+mmio)):
@@ -1852,19 +4087,141 @@ def menu_selftest():
 
 def main():
     parser=argparse.ArgumentParser(description='OSSC 1.12 host menu/RTL preview + Nios II R1 ISA interpreter (not full device emulation)')
+    parser.add_argument('--rtl-backend',choices=['icarus','verilator'],default='icarus')
+    parser.add_argument('--rtl-artifacts',metavar='OUTPUT_DIR',help='preserve original RTL, testbench, CSV, VCD and report')
+    parser.add_argument('--rtl-selftest',action='store_true',help='verify v8 frontend RTL testbench generator and trace guards')
+    parser.add_argument('--rtl-run',metavar='RTL_DIR',help='optional headless Icarus co-sim of pinned OSSC v1.12 frontend RTL')
+    parser.add_argument('--rtl-source',choices=['AES NTSC RGBS','AES PAL RGBS','MVS NTSC RGBS'],default='AES NTSC RGBS')
+    parser.add_argument('--rtl-frames',type=int,default=2)
+    parser.add_argument('--video-selftest',action='store_true',help='v7 video stage, SC_CONFIG, and visualization smoke tests')
     parser.add_argument('--selftest',action='store_true',help='headless host-model and machine instruction tests')
     parser.add_argument('--cpu-selftest',action='store_true',help='Nios II instruction decoder selftest')
+    parser.add_argument('--debug-selftest',action='store_true',help='headless v5 debugger/watchpoint/checkpoint suite')
     parser.add_argument('--elf',type=str,help='execute Nios II ELF32 guest instructions headless')
     parser.add_argument('--hex',type=str,help='load a validated Intel HEX RAM image')
     parser.add_argument('--demo-lcd',action='store_true',help='run real Nios II LCD+OSD bus demo headless')
     parser.add_argument('--demo-i2c',action='store_true',help='run Nios II guest transaction ROM against TVP7002 I2C register model')
     parser.add_argument('--demo-hdmi-regs',action='store_true',help='run Nios II guest transaction ROM against IT6613 HDMI register shadow model')
     parser.add_argument('--run-steps',type=int,default=10000,help='max guest instructions for headless ELF execution')
+    # Headless guest debugger: the GUI and the same ISA/MMIO models share this backend.
+    group=parser.add_mutually_exclusive_group()
+    group.add_argument('--debug-demo',choices=['isa','lcd','tvp','hdmi'],help='run synthetic guest in headless debugger')
+    group.add_argument('--debug-elf',metavar='PATH',help='load a linked Nios II ELF32 and debug it (experimental)')
+    group.add_argument('--debug-hex',metavar='PATH',help='load an Intel HEX RAM image and debug it')
+    group.add_argument('--debug-restore',metavar='PATH',help='restore a .nbstate virtual checkpoint and continue')
+    parser.add_argument('--break-at',action='append',default=[],metavar='ADDRESS',help='headless debugger breakpoint (repeatable)')
+    parser.add_argument('--watch-at',action='append',default=[],metavar='ADDRESS[:SIZE[:MODE]]',
+                        help='headless debugger watchpoint (repeatable), mode r/w/rw')
+    parser.add_argument('--debug-report',metavar='FILE',help='write detailed diagnostic JSON for a headless debug run')
+    parser.add_argument('--qualification-report',metavar='FILE',help='write fail-closed hardware-fidelity release gate JSON')
+    parser.add_argument('--require-qualified',action='store_true',help='exit nonzero if hardware-equivalence evidence is incomplete')
+    parser.add_argument('--debug-save',metavar='FILE',help='save a virtual .nbstate after headless debug run')
+    parser.add_argument('--firmware-inspect',metavar='FILE',help='read-only identify/CRC-check any supported firmware update/bundle/ELF')
+    parser.add_argument('--firmware-run',metavar='FILE',help='run user supplied guest ELF/HEX/.nfb in partial Nios II emulator')
+    parser.add_argument('--firmware-compare',nargs=2,metavar=('A','B'),help='compare two firmware variants using one board profile')
+    parser.add_argument('--hardware-profile',action='store_true',help='print pinned OSSC 1.8 v1.12 memory/MMIO map and fidelity limits')
+    parser.add_argument('--firmware-stimulus',metavar='JSON',help='optional ordered input events by guest instruction number')
+    parser.add_argument('--firmware-report',metavar='FILE',help='save full multi-firmware JSON result')
+    parser.add_argument('--firmware-pack',metavar='OUTPUT.nfb',help='create a read-only provenance bundle for future firmware versions')
+    parser.add_argument('--pack-cpu',metavar='CPU_FILE',help='Nios II ELF/HEX/RAW image to package')
+    parser.add_argument('--pack-update',metavar='OSSC.bin',help='OSSC FPGA updater image to package')
+    parser.add_argument('--pack-version',metavar='VERSION',help='bundle version if update header is absent')
+    parser.add_argument('--pack-load-address',default='0x10000',help='load address for raw guest instruction bytes')
     args=parser.parse_args()
+    if args.rtl_selftest:
+        print(json.dumps(v8_rtl_selftest(),indent=2))
+        return
+    if args.rtl_run:
+        try:
+            report,_=v8_run_frontend_rtl(args.rtl_run,args.rtl_source,args.rtl_frames,backend=args.rtl_backend,artifacts=args.rtl_artifacts)
+            print(json.dumps(report,indent=2))
+        except (OSError,ValueError,RuntimeError,subprocess.TimeoutExpired) as exc:
+            print(json.dumps({'status':'BLOCKED','reason':str(exc),'flash_permission':False},indent=2))
+            raise SystemExit(2)
+        return
+    if args.video_selftest:
+        print(json.dumps(v7_monitor_selftest(),indent=2))
+        return
+    if args.hardware_profile or args.firmware_inspect or args.firmware_run or args.firmware_compare or args.firmware_pack:
+        if sum((bool(args.hardware_profile),bool(args.firmware_inspect),bool(args.firmware_run),bool(args.firmware_compare),bool(args.firmware_pack)))!=1:
+            parser.error('Select exactly one firmware laboratory operation')
+        lab=FirmwareLabV6()
+        try:
+            events=[]
+            if args.firmware_stimulus:
+                events=json.loads(v6_read_file(args.firmware_stimulus,100000).decode('utf-8'))
+                events=validate_v6_events(events,args.run_steps)
+            if args.hardware_profile:
+                report={'profile':V6_PROFILE,'sha256':V6_PROFILE_SHA256,'runtime_wiring':v6_validate_hardware_profile(),
+                        'qualification':'NOT_QUALIFIED','flash_permission':False}
+            elif args.firmware_pack:
+                report=lab.build_bundle(args.firmware_pack,cpu_path=args.pack_cpu,update_path=args.pack_update,
+                                        version=args.pack_version,raw_address=int(args.pack_load_address,0))
+            elif args.firmware_inspect:
+                report,_=lab.inspect(args.firmware_inspect)
+            elif args.firmware_run:
+                report=lab.run(args.firmware_run,args.run_steps,events)
+            else:report=lab.compare(args.firmware_compare[0],args.firmware_compare[1],args.run_steps,events)
+            if args.firmware_report:
+                Path(args.firmware_report).write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+            print(json.dumps(report,indent=2,ensure_ascii=False))
+            # Successful container inspection is 0. Failed execution is 2.
+            # A correct non-booted firmware comparison is still NOT hardware qualified.
+            if args.require_qualified:raise SystemExit(3)
+            if report.get('status')=='BLOCKED' or report.get('summary',{}).get('any_execution_blocked'):
+                raise SystemExit(2)
+            return
+        except (OSError,Nios2Fault,ValueError,UnicodeError,zipfile.BadZipFile,struct.error) as exc:
+            print(json.dumps({'status':'BLOCKED','reason':str(exc),'flash_permission':False},indent=2,ensure_ascii=False))
+            raise SystemExit(2)
     if args.cpu_selftest:
         print(json.dumps(n2_selftest(),indent=2))
+    elif args.debug_selftest:
+        print(json.dumps(n2_debugger_selftest(),indent=2))
     elif args.selftest:
         print(json.dumps({'machine_instruction_test':n2_selftest(),'extended_isa_mmio':n2_extended_selftest(), 'i2c_guest_transactions':n2_i2c_selftest(), 'source_menu_test':menu_selftest()},indent=2))
+    elif args.debug_demo or args.debug_elf or args.debug_hex or args.debug_restore:
+        debugger=Nios2DebugSession()
+        try:
+            if args.debug_restore:
+                debugger.load_checkpoint(args.debug_restore)
+            elif args.debug_elf:
+                debugger.cpu.pc,_=debugger.cpu.bus.load_elf32(args.debug_elf)
+            elif args.debug_hex:
+                debugger.cpu.bus.load_ihex(args.debug_hex)
+            else:
+                chosen={'isa':n2_builtin_program,'lcd':n2_guest_lcd_program,
+                        'tvp':n2_guest_tvp_program,
+                        'hdmi':lambda:n2_guest_tvp_program(slave=0x4c,reg=0x20,data=0x64)}
+                words=chosen[args.debug_demo]()
+                debugger.cpu.bus.load(N2_RESET,b''.join(struct.pack('<I',w) for w in words))
+            for address in args.break_at:
+                debugger.add_breakpoint(int(address,0))
+            for value in args.watch_at:
+                parts=value.split(':')
+                if not 1<=len(parts)<=3:raise ValueError('Watchpoint syntax: ADDRESS[:SIZE[:MODE]]')
+                address=int(parts[0],0)
+                size=int(parts[1],0) if len(parts)>1 else 4
+                mode=parts[2] if len(parts)>2 else 'rw'
+                debugger.add_watchpoint(address,size,mode)
+            debugger.run(args.run_steps)
+            if args.debug_report:
+                debugger.export_json(args.debug_report)
+            if args.qualification_report:
+                Path(args.qualification_report).write_text(json.dumps(debugger.qualification(),ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+            if args.debug_save:
+                debugger.save_checkpoint(args.debug_save)
+            summary=debugger.report()
+            summary['source']='restored-virtual-state' if args.debug_restore else ('experimental-elf-or-hex' if args.debug_elf or args.debug_hex else 'synthetic-test-program')
+            summary['files_written']={'report':args.debug_report, 'checkpoint':args.debug_save}
+            print(json.dumps(summary,ensure_ascii=False,indent=2))
+            if args.require_qualified:
+                raise SystemExit(3)
+        except (OSError,Nios2Fault,ValueError,KeyError,TypeError,zipfile.BadZipFile) as exc:
+            print(json.dumps({'mode':'headless-Nios-II-debugger','error':str(exc),
+                'pc':f'0x{debugger.cpu.pc:08x}',
+                'full_firmware_1_12_booted':False},ensure_ascii=False,indent=2))
+            raise SystemExit(2)
     elif args.elf or args.hex or args.demo_lcd or args.demo_i2c or args.demo_hdmi_regs:
         guest=Nios2CPU()
         try:

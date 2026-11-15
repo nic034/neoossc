@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "source_version": "v8",
+  "tests": [
+    {
+      "test": "run_tests.py",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "{\n  \"result\": \"PASS\",\n  \"type\": \"synthetic Nios II guest and host-model checks; NOT firmware 1.12 boot\",\n  \"cpu_lcd_instructions\": 157,\n  \"cpu_tvp_instructions\": 32,\n  \"cpu_it6613_instructions\": 32,\n  \"menu_model_items\": 115,\n  \"firmware_boot_verified\": false\n}\n",
+      "stderr": "",
+      "seconds": 0.68
+    },
+    {
+      "test": "test_multifirmware.py",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "{\n  \"result\": \"PASS\",\n  \"corrupt_image_cases_rejected\": 7,\n  \"ossc_update_112\": \"crc verified; FPGA only; no Nios II extracted\",\n  \"two_firmware_guest_execution\": \"PASS with synthetic Nios II guests\",\n  \"multi_firmware_comparison\": \"PASS\",\n  \"zip_slip_wrong_board_raw_without_manifest\": \"REJECTED\",\n  \"require_qualified_exit\": 3,\n  \"original_ossc_112_booted\": false,\n  \"flash_permission\": false\n}\n",
+      "stderr": "",
+      "seconds": 0.746
+    },
+    {
+      "test": "test_qualification.py",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "{\n  \"result\": \"PASS\",\n  \"unknown_executable_ram\": \"reject\",\n  \"snapshot_provenance\": \"preserved and integrity checked\",\n  \"qualification_status\": \"NOT_QUALIFIED\",\n  \"require_qualified_exit_code\": 3,\n  \"official_firmware_112_executed\": false,\n  \"hardware_equivalence_proven\": false\n}\n",
+      "stderr": "",
+      "seconds": 0.404
+    },
+    {
+      "test": "test_v7_pipeline.py",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "{\n  \"status\": \"PASS\",\n  \"cases\": [\n    \"timing_AES NTSC RGBS\",\n    \"timing_AES PAL RGBS\",\n    \"timing_MVS NTSC RGBS\",\n    \"input_disconnected_goes_black\",\n    \"jitter_tolerance_heuristic\",\n    \"pixel_digest_repeatable\",\n    \"guest_sc_config_rtl_struct_alignment\",\n    \"explicit_guest_fe_status_injection\",\n    \"checkpoint_v7_includes_video_mmio\",\n    \"input_bounds\"\n  ],\n  \"count\": 10,\n  \"flash_permission\": false,\n  \"firmware_1_12_booted\": false,\n  \"analog_equivalent\": false,\n  \"fpga_rtl_equivalent\": false,\n  \"hdmi_tmds_equivalent\": false\n}\n",
+      "stderr": "",
+      "seconds": 2.19
+    },
+    {
+      "test": "test_v8_rtl.py",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "{\n  \"result\": \"PASS\",\n  \"cases\": [\n    \"source_git_hash_enforced\",\n    \"bad_source_denied\",\n    \"missing_simulator_fail_closed\",\n    \"cpu_mmio_guest_origin\",\n    \"source_timing_mismatch_denied\",\n    \"machine_generated_testbench\",\n    \"rtl_trace_parse_bounded\",\n    \"flash_permission_false\"\n  ],\n  \"hdl_simulated\": false,\n  \"firmware_stock_112_booted\": false,\n  \"flash_permission\": false\n}\n",
+      "stderr": "",
+      "seconds": 0.277
+    }
+  ],
+  "firmware_stock_112_booted": false,
+  "hdl_simulated": false,
+  "flash_permission": false
+}

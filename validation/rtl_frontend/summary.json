@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "tests": [
+    {
+      "source": "AES NTSC RGBS",
+      "rgb_samples": 215040,
+      "RGB_oracle": "PASS",
+      "pixel_mutation": "REJECTED",
+      "sync_active": "1",
+      "observed_vtotal": "263",
+      "input_lines": 264
+    },
+    {
+      "source": "AES PAL RGBS",
+      "rgb_samples": 215040,
+      "RGB_oracle": "PASS",
+      "pixel_mutation": "REJECTED",
+      "sync_active": "1",
+      "observed_vtotal": "311",
+      "input_lines": 312
+    },
+    {
+      "source": "MVS NTSC RGBS",
+      "rgb_samples": 215040,
+      "RGB_oracle": "PASS",
+      "pixel_mutation": "REJECTED",
+      "sync_active": "1",
+      "observed_vtotal": "263",
+      "input_lines": 264
+    }
+  ],
+  "backend": "verilator",
+  "original_rtl": true,
+  "initial_state": "two-state zero-initialized",
+  "timing_oracle_passed": false,
+  "firmware_stock_112_booted": false,
+  "flash_permission": false
+}
