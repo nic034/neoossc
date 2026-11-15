@@ -180,3 +180,96 @@ pour chaque composant, sans ACK fictif.
 Trace CPU v0.19 + EPCQ modèle attendue : 1 958 instructions, PC 0x14966, arrêt faute d'instruction connue.
 Ceci ne qualifie pas un boot stock 1.12. Toujours `NOT_QUALIFIED`, `flash_permission=false`.
 Voir [le rapport v0.23](BANC_V23_GUI_M9K_DEBUG.md).
+
+
+## Checkpoint v0.24 — débogage CPU / traçage de la mémoire M9K
+
+- [x] Augmenter la trace du banc de 512 à 16 384 entrées en conservant le
+  budget d'exécution borné. Les 1 958 instructions M9K ainsi que l'exception
+  de fin doivent être visibles dans `instruction_trace`.
+- [x] Implémenter des points d'arrêt **avant** fetch à une adresse alignée en
+  demi-mots, dans la RAM `0x10000..0x1A3FF`, sans modifier le guest.
+- [x] Ajouter un point d'arrêt configurable à la GUI Tk et isoler sa saisie
+  des touches de télécommande OSSC.
+- [x] Rendre le replay M9K exportable en JSON sans GUI et sans écrasement d'un
+  fichier existant.
+- [x] 12 tests sur fixture/unitaires réussis et 13/13 ancres validées dans la
+  v0.23 de GitHub.
+- [ ] Appliquer le correctif au monofichier dans un clone et exécuter
+  `test_integration_v24.py`, puis `--trace-m9k` sur ce même monofichier.
+- [ ] Activer ou rétablir les runners GitHub Actions afin de valider sous
+  Windows et Linux ; ne pas assimiler l'échec pré-runner à un test logiciel.
+- [ ] Réutiliser la trace intégrale pour vérifier les branches vers
+  `0x14000..0x15FFF` et reconstruire le bloc `0x14966` avec provenance
+  cryptographiquement contrôlée / références indépendantes.
+- [ ] Émuler les vrais périphériques du firmware 1.12, le FPGA/ADC/HDMI et
+  qualifier les écarts sur hardware Bitfunx PCB 1.8.
+
+Le replay partiel **n'est pas un démarrage 1.12 complet**.
+Le banc reste `NOT_QUALIFIED`, `flash_permission=false`.
+
+
+## Checkpoint v0.25 — point d'entrée `main()` et classement M9K aligné
+
+- [x] Retrouver dans les octets authentiques de `candidate_000.bin` le
+  `JAL x0` de `0x100FA` à `0x14966` (`opcode=0x06d0406f`).
+- [x] Vérifier l'appel `crt0 → alt_main → main()` par rapprochement avec les
+  sources officielles marqs85/ossc v1.12 (`429b0f7`).
+- [x] Corriger la phase d'analyse : `0x14966` est sur le demi-mot HAUT du
+  mot physique 601, et les RV32 de 32 bits traversent deux mots M9K.
+- [x] Développer une recherche structurelle *upper-halfword-first* en faisceau
+  et un décodeur RV32EMC ancré sur l'entrée probable de `main()`.
+- [x] Refuser toute production d'image exécutable à partir de seuls scores
+  heuristiques ; fournir un JSON `verified=false` et des SHA256 candidats.
+- [x] Rejouer 36 tests locaux (6+15 v0.21/v0.22, 15 v0.25) sur données synthétiques.
+- [ ] Exécuter la recherche sur le bitstream M9K réel du clone et conserver
+  les hypothèses, les empreintes, les collisions et la durée.
+- [ ] Obtenir un oracle binaire indépendant de `main()` compilé dans les
+  mêmes conditions que l'OSSC v1.12 d'origine pour certifier les 32 bitplanes.
+- [ ] Extraire le bloc authentique 0x14000–0x15FFF et vérifier la progression
+  au-delà de 0x14966, sans remplir les trous de mémoire.
+- [ ] Exécuter réellement la CI Linux/Windows et les essais GUI en double clic.
+- [ ] Valider FPGA/ADC/HDMI et la carte Bitfunx avant toute image flashable.
+
+Voir [le rapport v0.25](BANC_V25_MAIN_ENTRY_ORACLE.md).
+Toujours `FW112_BOOTED=false`, `NOT_QUALIFIED`, `flash_permission=false`.
+
+
+## Lot v0.26 — source-first et moteur RISC-V existant (à intégrer dans roadmap)
+
+- [x] Chercher l'IP OSSC v1.12 et le RTL PULPino zéro-riscy avant de produire un nouveau code.
+- [x] Comparer `mrve32`, `tinyrv`, PULPino RTL, et I²C OpenCores ; consigner licences et limites ISA.
+- [x] Préparer un adaptateur minimal **MRVE32 Rust/ Python → bus Avalon OSSC** sans recopier le moteur CPU.
+- [x] Prévenir les accès à une instruction dont la provenance M9K n'est pas certifiée.
+- [x] Refuser x16..x31, les opcodes A/F non pris en charge, et toutes les écritures XIP/flash du modèle OSSC.
+- [x] Intégrer au monofichier le bouton facultatif **MRVE32 SOURCE** et la commande `--mrve32-crosscheck`.
+- [x] Garder les 24 Kio M9K SHA-256 déjà validés, sans fabriquer les 16 Kio absents.
+- [x] Tests sur substitut d'API et patcher : **19 tests locaux** ; ancres vérifiées sur main GitHub.
+- [ ] Installer et exécuter **mrve32==0.1.1 réel** sur Windows ; identifier tout premier écart ISA/MMIO et comparer au RTL zero-riscy.
+- [ ] Vérifier la GUI par double-clic sur Windows 10/11 avec le backend externe installé et sans backend installé.
+- [ ] Qualifier le vrai boot 1.12 avec les 16 Kio M9K manquants authentifiés, OSD et périphériques.
+- [ ] Exécuter GitHub Actions une fois les jobs/runners accessibles : les échecs précédents surviennent avant les tests.
+- [ ] Brancher simulation réelle du frontend FPGA/ADC/HDMI d'après le RTL amont, sans « simuler » arbitrairement les composants.
+
+État : `FW112_BOOTED=false`, `NOT_QUALIFIED`, `flash_permission=false`.
+
+## Statut de publication GitHub v0.26
+
+- Intégration v0.24 + v0.25 + v0.26 : **code et tests publiés**, avec
+  réserve que les tests complets sur le monofichier assemblé n'ont pas
+  pu être lancés depuis ce client.
+- Tests locaux vérifiés dans leurs archives indépendantes : 51 cas
+  (7 + 5 v0.24, 15 + 5 v0.25, 19 v0.26).
+- La CI GitHub est à vérifier : les runs précédents échouaient
+  avant allocation de runner ; ne pas assimiler création de tests à
+  validation CI passée.
+- Le chemin `0x100fa -> 0x14966` est validé sur le checkpoint M9K,
+  mais les octets à `0x14966` ne sont pas reconstruits.
+- Moteur MRVE32 : **connexion optionnelle, non validée avec la vraie
+  roue Rust**. Les contrôles RV32E et l'accès MMIO restent bloquants
+  pour les cas incompatibles.
+- Chaine FPGA/ADC/HDMI et vrai menu firmware 1.12 : **non qualifiés**.
+
+Principe de développement : **sources et émulateurs existants d'abord**.
+N'inventer aucun modèle lorsque le RTL ou le pilote officiel exact
+peut être réutilisé et validé.

@@ -427,7 +427,7 @@ class RiscvPulpinoCPU:
         self.x = [0] * 16
         self.pc = RV_RAM_BASE
         self.steps = 0
-        self.trace = _rvdeque(maxlen=512)
+        self.trace = _rvdeque(maxlen=16384)
         self.halt_reason = None
         self.image_info = None
 
@@ -713,6 +713,38 @@ class RiscvPulpinoCPU:
                 break
         return self.report(fault)
 
+    def run_until(self, max_steps=1000, stop_before_pcs=()):
+        """Run guest code until an exact pre-instruction PC breakpoint.
+
+        Breakpoints are host controls only: they do not patch guest RAM, skip
+        instructions, advance device timers, or synthesize an interrupt.
+        """
+        if not isinstance(max_steps, int) or not 1 <= max_steps <= 1000000:
+            raise RiscvFault('Instruction budget out of bounds')
+        stops = frozenset(stop_before_pcs)
+        if len(stops) > 64:
+            raise RiscvFault('Too many CPU breakpoints')
+        for address in stops:
+            if (type(address) is not int or address & 1 or
+                    not RV_RAM_BASE <= address < RV_RAM_BASE + RV_RAM_SIZE):
+                raise RiscvFault('Invalid CPU breakpoint address')
+        if self.halt_reason:
+            return self.report(self.halt_reason)
+        for _ in range(max_steps):
+            if self.pc in stops:
+                result = self.report()
+                result['status'] = 'BREAKPOINT'
+                result['stop_reason'] = 'PRE_INSTRUCTION_PC_MATCH'
+                result['breakpoint_pc'] = '0x%08x' % self.pc
+                return result
+            try:
+                self.step()
+            except RiscvFault as exc:
+                return self.report(str(exc))
+        result = self.report()
+        result['stop_reason'] = 'INSTRUCTION_BUDGET'
+        return result
+
     def report(self, fault=None):
         return dict(cpu='PULPino Zero-riscy (RV32E + M, partial C; CSR not emulated)',
                     board_profile=BOARD_PROFILE, firmware_profile=FW_PROFILE,
@@ -728,6 +760,22 @@ class RiscvPulpinoCPU:
                     firmware_1_12_booted=False, lcd_from_firmware=False,
                     full_fpga_hdmi=False, qualifier='NOT_QUALIFIED', flash_permission=False,
                     avalon=self.bus.summary() if hasattr(self.bus,'summary') else None)
+
+    def full_debug_report(self):
+        """Bounded diagnostic export, never a full firmware boot certificate."""
+        result = self.report()
+        trace = list(self.trace)
+        committed = sum('word' in record for record in trace)
+        result['instruction_trace'] = trace
+        result['instruction_trace_records'] = len(trace)
+        result['trace_capacity'] = self.trace.maxlen
+        result['trace_truncated'] = committed < self.steps
+        result['cpu_registers_at_stop'] = ['0x%08x' % value for value in self.x]
+        result['firmware_1_12_booted'] = False
+        result['full_fpga_hdmi'] = False
+        result['qualifier'] = 'NOT_QUALIFIED'
+        result['flash_permission'] = False
+        return result
 
 
 
@@ -2099,7 +2147,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = 'NeoOSSC bench 0.23.0 — mode M9K 1.12 partiel et débogueur RV32E (NON QUALIFIÉ)'
+APP_VERSION = 'NeoOSSC bench 0.26.0 — RV32E + external mrve32 oracle (NON QUALIFIÉ)'
 NEOGEO_AES_MASTER_HZ = 24_167_829
 NEOGEO_AES_PIXEL_HZ = NEOGEO_AES_MASTER_HZ / 4
 NEOGEO_ACTIVE_WIDTH = 320
@@ -2123,6 +2171,282 @@ BRIGHT = '#eaf3fb'
 MUTED = '#9cb1c4'
 ORANGE = '#ffbf69'
 RED = '#fb6478'
+
+
+# NEOOSSC_MRVE32_V26_START: optional audited source-first CPU backend
+# -*- coding: utf-8 -*-
+"""NeoOSSC external-core differential harness.
+
+Reuses mrve32 (Apache-2.0, external wheel) for RV32IMAC execution.
+The original v1.12 RV32EMC/zero-riscy model remains authoritative for its
+ISA constraints, its Avalon bus and per-byte memory provenance.
+
+This file is deliberately a *bus/ISA adapter*, not another CPU emulator.
+See docs/SOURCE_FIRST_V26.md before choosing the core in a real GUI.
+"""
+
+import importlib
+from dataclasses import dataclass
+from typing import Any
+
+RAM_BASE = 0x10000
+RAM_SIZE = 0xA400
+MMIO_BASE = 0x20000
+MMIO_SIZE = 0x10000
+XIP_BASE = 0x800000
+XIP_SIZE = 0x200000
+M9K_RESET_PC = 0x10080
+
+
+class CompatibilityError(RuntimeError):
+    """Experiment cannot be compared faithfully with a 16-register core."""
+
+
+class StopBeforeUnknown(RuntimeError):
+    """Instruction coverage, ROM provenance or bus model stopped a CPU step."""
+
+
+@dataclass(frozen=True)
+class DifferentialResult:
+    source: str
+    engine: str
+    status: str
+    retired: int
+    pc: str
+    stopped_at: str | None
+    reason: str | None
+    epcq_reads: int
+    reference_retired: int | None
+    reference_pc: str | None
+    same_checkpoint: bool | None
+    firmware_1_12_booted: bool = False
+    fpga_hdmi_qualified: bool = False
+    flash_permission: bool = False
+
+
+def check_rv32e_instruction(word: int, size: int) -> None:
+    """Enforce 16-register OSSC Zero-riscy subset *before* external CPU runs.
+
+    This validation is not an instruction decoder or cycle-accurate emulation.
+    mrve32 itself decodes and executes the instruction. We only reject the
+    features in RV32IMAC not available on the OSSC RV32EMC core.
+    """
+    word &= 0xffffffff
+    if size == 2:
+        h = word & 0xffff
+        quadrant, funct = h & 3, (h >> 13) & 7
+        if quadrant == 3:
+            raise CompatibilityError('Compressed guard received 32-bit instruction')
+        if quadrant == 0 and funct not in (0, 2, 6):
+            raise CompatibilityError('Unimplemented quadrant-0 extension')
+        if quadrant == 1:
+            if funct in (0, 2, 3):
+                rd = (h >> 7) & 31
+                if rd > 15:
+                    raise CompatibilityError('RV32E forbids C instruction rd=x%d' % rd)
+            # Other register references are the compact x8..x15 bank, or implicit x0/x1.
+            if funct == 4 and ((h >> 12) & 1) and ((h >> 10) & 3) == 3:
+                raise CompatibilityError('Compressed RV64-only ALU extension')
+        elif quadrant == 2:
+            if funct not in (0, 2, 4, 6):
+                raise CompatibilityError('Unimplemented quadrant-2 extension')
+            rd, rs2 = (h >> 7) & 31, (h >> 2) & 31
+            if funct in (0, 2, 4) and rd > 15:
+                raise CompatibilityError('RV32E forbids C instruction rd=x%d' % rd)
+            if funct in (4, 6) and rs2 > 15:
+                raise CompatibilityError('RV32E forbids C instruction rs2=x%d' % rs2)
+        return
+
+    if size != 4 or (word & 3) != 3:
+        raise CompatibilityError('Invalid RISC-V instruction width/length')
+    opcode = word & 0x7f
+    rd = (word >> 7) & 31
+    rs1 = (word >> 15) & 31
+    rs2 = (word >> 20) & 31
+    f3 = (word >> 12) & 7
+    if opcode in (0x37, 0x17, 0x6f):
+        regs = (rd,)
+    elif opcode in (0x67, 0x03, 0x13):
+        regs = (rd, rs1)
+    elif opcode in (0x23, 0x63):
+        regs = (rs1, rs2)
+    elif opcode == 0x33:
+        regs = (rd, rs1, rs2)
+    elif opcode == 0x73:
+        # CSR instructions require rs1 only for register forms (not CSRxI).
+        regs = (rd, rs1) if f3 in (1, 2, 3) else (rd,)
+    elif opcode == 0x0f:
+        regs = ()
+    else:
+        raise CompatibilityError('RV32EMC unsupported opcode 0x%02x' % opcode)
+    for r in regs:
+        if r > 15:
+            raise CompatibilityError('RV32E forbids register x%d (opcode 0x%02x)' % (r, opcode))
+
+
+def fetch_checked(bus: Any, pc: int) -> tuple[int, int]:
+    """Never fetch unknown RAM or beyond true M9K sub-intervals."""
+    if pc & 1:
+        raise StopBeforeUnknown('Misaligned instruction PC 0x%08x' % pc)
+    if pc < RAM_BASE or pc + 2 > RAM_BASE + RAM_SIZE:
+        raise StopBeforeUnknown('Unqualified instruction fetch outside on-chip RAM: 0x%08x' % pc)
+    try:
+        low = bus.read(pc, 2, fetch=True)
+        if low & 3 != 3:
+            return low, 2
+        high = bus.read(pc + 2, 2, fetch=True)
+        return (low | high << 16) & 0xffffffff, 4
+    except Exception as exc:
+        raise StopBeforeUnknown('Unverified fetch at 0x%08x: %s' % (pc, exc)) from exc
+
+
+class AvalonMappedDevice:
+    """Existing OSSC bus exposed through mrve32's documented Python protocol.
+
+    Device handles *data* accesses only. Instruction fetch provenance is
+    enforced by fetch_checked() before every external CPU step.
+    """
+    def __init__(self, bus: Any, base: int, size: int):
+        self.bus, self.base, self.size = bus, base, size
+
+    def _address(self, offset: int, width: int) -> int:
+        if width not in (1, 2, 4) or not 0 <= offset <= self.size - width:
+            raise StopBeforeUnknown('Out-of-bounds device request')
+        return self.base + offset
+
+    def read(self, offset: int, width: int) -> int:
+        address = self._address(offset, width)
+        try:
+            return self.bus.read(address, width)
+        except Exception as exc:
+            raise StopBeforeUnknown('Unmodeled data read at 0x%08x: %s' % (address, exc)) from exc
+
+    def write(self, offset: int, width: int, value: int) -> None:
+        address = self._address(offset, width)
+        try:
+            self.bus.write(address, width, value)
+        except Exception as exc:
+            raise StopBeforeUnknown('Unmodeled data write at 0x%08x: %s' % (address, exc)) from exc
+
+
+def new_external_machine(bus: Any, mrve: Any) -> Any:
+    """Use upstream engine; native zero-initialized RAM is mapped far away."""
+    engine = mrve.Emulator(
+        ram_base=0xf0000000, ram_size=4096,
+        clint_base=None, compressed=True,
+    )
+    for base, size in (
+        (RAM_BASE, RAM_SIZE), (MMIO_BASE, MMIO_SIZE), (XIP_BASE, XIP_SIZE),
+    ):
+        engine.map_device(base, AvalonMappedDevice(bus, base, size), size=size)
+    engine.pc = M9K_RESET_PC
+    return engine
+
+
+def run_differential(
+    create_reference: Any,
+    *,
+    steps: int = 4000,
+    mrve: Any = None,
+    compare_reference: bool = True,
+    expected_stop: int = 0x14966,
+) -> DifferentialResult:
+    """Run the existing RAM/MMIO with an independent upstream CPU engine.
+
+    create_reference is a factory returning the repo's RiscvPulpinoCPU
+    (e.g. lambda: load_m9k_v19_partial(repo_root)); it must create fresh
+    guest/bus instances each time, including for the built-in comparator.
+    """
+    if not 1 <= steps <= 1_000_000:
+        raise ValueError('Instruction budget 1..1000000 required')
+    if mrve is None:
+        try:
+            mrve = importlib.import_module('mrve32')
+        except ImportError as exc:
+            raise CompatibilityError('External source mrve32==0.1.1 not installed') from exc
+    original = create_reference()
+    bus = original.bus
+    runner = new_external_machine(bus, mrve)
+    reference = create_reference() if compare_reference else None
+    retired, stopped, status, reason = 0, None, 'BUDGET', None
+    while retired < steps:
+        pc = runner.pc
+        try:
+            word, size = fetch_checked(bus, pc)
+            check_rv32e_instruction(word, size)
+            trap = runner.step()
+            if trap is not None:
+                # A trap path in RV32IMAC is not assumed to equal PULPino v1.12.
+                raise CompatibilityError('External CPU trapped: %s' % getattr(trap, 'description', trap))
+            # One guest instruction == one Ossc112Bus model tick, not hardware cycles.
+            bus.clock_guest(1)
+        except (StopBeforeUnknown, CompatibilityError) as exc:
+            stopped, status, reason = pc, 'BLOCKED', str(exc)
+            break
+        retired += 1
+        if getattr(runner, 'instret', retired) != retired:
+            stopped, status = runner.pc, 'DIVERGED'
+            reason = 'External engine retired instruction count differs'
+            break
+        if reference is not None:
+            try:
+                reference.step()
+            except Exception as exc:
+                stopped, status = runner.pc, 'DIVERGED'
+                reason = 'Built-in CPU stopped earlier after %d steps: %s' % (retired, exc)
+                break
+            if runner.pc != reference.pc:
+                stopped, status = runner.pc, 'DIVERGED'
+                reason = ('First PC divergence at step %d, external %08x vs built-in %08x' %
+                          (retired, runner.pc, reference.pc))
+                break
+            # The first wrong register is more actionable than a late PC mismatch.
+            for reg in range(1,16):
+                a, b = runner.read_reg(reg), reference.x[reg]
+                if a != b:
+                    stopped, status = runner.pc, 'DIVERGED'
+                    reason = ('First RV32E register mismatch after %d instructions: x%d '
+                              'external %08x, built-in %08x' % (retired,reg,a,b))
+                    break
+            if status == 'DIVERGED':
+                break
+    reference_retired = reference_pc = same = None
+    if reference is not None:
+        reference_retired = reference.steps
+        reference_pc = '0x%08x' % reference.pc
+        same = (status != 'DIVERGED' and retired == reference_retired and
+                ('0x%08x' % runner.pc) == reference_pc)
+        if not same and status != 'DIVERGED':
+            status = 'DIVERGED'
+            reason = (reason or '') + (' | built-in engine: %d %s' %
+                                       (reference_retired, reference_pc))
+    epcq_reads = getattr(getattr(bus, 'epcq', None), 'csr_reads', 0)
+    return DifferentialResult(
+        source='M9K v0.19 24KiB candidate; NOT original complete FW112',
+        engine='mrve32 RV32IMAC + RV32E preflight + OSSC Avalon bus',
+        status=status, retired=retired, pc='0x%08x' % runner.pc,
+        stopped_at=('0x%08x' % stopped if stopped is not None else None),
+        reason=reason, epcq_reads=epcq_reads,
+        reference_retired=reference_retired,
+        reference_pc=reference_pc, same_checkpoint=same,
+    )
+
+# NEOOSSC_MRVE32_V26_END
+
+
+def _neoossc_mrve32_compare(repo_root, install=False):
+    """One-shot external Rust engine vs built-in RV32E model, in own thread."""
+    if install:
+        import subprocess as _nsprocess
+        import sys as _nsys
+        cmd=[_nsys.executable,'-m','pip','install',
+             '--disable-pip-version-check','mrve32==0.1.1']
+        proc=_nsprocess.run(cmd,capture_output=True,text=True,timeout=180)
+        if proc.returncode:
+            raise CompatibilityError('MRVE32 install failed: '+proc.stderr[-1200:])
+        importlib.invalidate_caches()
+    result=run_differential(lambda:load_m9k_v19_partial(repo_root),steps=10000)
+    return result.__dict__.copy()
 
 
 class FirmwareError(ValueError):
@@ -2499,6 +2823,7 @@ class BenchUI(tk.Tk):
         self.menu = HostMenu()
         self.powered = False
         self.cpu_active = False
+        self.cpu_breakpoints = frozenset()
         self.firmware = None
         self.firmware_path = None
         self.firmware_kind = None
@@ -2585,9 +2910,16 @@ class BenchUI(tk.Tk):
         self._button(diagnostics, 'PAUSE / REPRISE', self.toggle_cpu_pause, bg='#284159').pack(side='left', padx=(0, 8))
         self._button(diagnostics, 'PAS CPU', self.step_guest_cpu, bg='#284159').pack(side='left', padx=(0, 8))
         self._button(diagnostics, 'RESET CPU', self.reset_guest_cpu, bg='#284159').pack(side='left', padx=(0, 8))
+        self._button(diagnostics, 'MRVE32 SOURCE', self.verify_mrve32, bg='#284159').pack(side='left', padx=(0, 8))
         self._button(diagnostics, 'EXPORT TRACE', self.export_cpu_trace, bg='#284159').pack(side='left', padx=(0, 8))
         self.debug_label = self._label(diagnostics, 'PC=0x00010000  •  0 instructions', 9, MUTED)
         self.debug_label.pack(side='right')
+        self._button(diagnostics, 'BREAK PC', self.set_cpu_breakpoint, bg='#284159').pack(side='left', padx=(0, 5))
+        self.breakpoint_var = tk.StringVar(value='')
+        self.breakpoint_entry = tk.Entry(diagnostics, textvariable=self.breakpoint_var,
+              width=12, bg='#0a1322', fg=BRIGHT, insertbackground=BRIGHT)
+        self.breakpoint_entry.pack(side='left', padx=(0, 8))
+        self.breakpoint_entry.bind('<Return>', lambda event: self.set_cpu_breakpoint())
 
         center = tk.Frame(self, bg=DARK)
         center.pack(fill='both', expand=True, padx=24, pady=(0, 8))
@@ -2768,6 +3100,26 @@ class BenchUI(tk.Tk):
         self._render_video()
         return True
 
+    def set_cpu_breakpoint(self):
+        """Set an exact pre-instruction PC; blank clears it."""
+        raw = self.breakpoint_var.get().strip()
+        if not raw:
+            self.cpu_breakpoints = frozenset()
+            self.log('INFO', 'Point arrêt CPU supprimé')
+            return True
+        try:
+            if len(raw) > 12 or not raw.lower().startswith('0x'):
+                raise ValueError('use hex address, e.g. 0x14966')
+            address = int(raw, 16)
+            if address & 1 or not RV_RAM_BASE <= address < RV_RAM_BASE + RV_RAM_SIZE:
+                raise ValueError('PC outside halfword-aligned v1.12 RAM')
+        except ValueError as exc:
+            self.log('ERROR', 'Point arrêt refusé : ' + str(exc))
+            return False
+        self.cpu_breakpoints = frozenset((address,))
+        self.log('INFO', 'Point arrêt AVANT instruction PC=0x%08x' % address)
+        return True
+
     def toggle_cpu_pause(self):
         if not self.powered or self.firmware_kind not in ('elf', 'cpuhex', 'demo', 'm9k_partial'):
             self.log('WARN', 'PAUSE : aucun CPU invité actif')
@@ -2820,13 +3172,30 @@ class BenchUI(tk.Tk):
         if not filename:
             return
         try:
-            report = self.cpu.report()
+            report = self.cpu.full_debug_report()
             report['bench_version'] = APP_VERSION
             report['current_mode'] = self.firmware_kind
             Path(filename).write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
             self.log('OK', 'Trace CPU enregistrée : ' + filename)
         except (OSError, ValueError) as exc:
             self.log('ERROR', 'Export CPU refusé : ' + str(exc))
+
+    def verify_mrve32(self):
+        if self.firmware_kind != 'm9k_partial':
+            self.log('WARN', 'MRVE32 : sélectionner le checkpoint M9K 1.12 partiel (F6)')
+            return
+        try:
+            import mrve32 as _ignored
+            kind='mrve32'
+        except ImportError:
+            if not messagebox.askyesno('Moteur RISC-V externe',
+                   'Installer mrve32==0.1.1 (Apache-2.0) depuis PyPI ?\n'
+                   'Ce moteur Rust est une vérification indépendante, pas un boot certifié.'):
+                return
+            kind='mrve32_install'
+        self.log('INFO', 'Comparaison CPU original vs mrve32 en tâche isolée; firmware partiel')
+        root=Path(__file__).resolve().parent.parent
+        self._async(kind, lambda: _neoossc_mrve32_compare(root,install=kind=='mrve32_install'))
 
     def choose_local(self):
         filename = filedialog.askopenfilename(parent=self, title='Choisir un firmware OSSC ou une image CPU de laboratoire',
@@ -2994,9 +3363,19 @@ class BenchUI(tk.Tk):
                 dialog = getattr(self, '_online_dialog', None)
                 alive = dialog is not None and dialog.winfo_exists()
                 if status != 'ok':
-                    self.log('ERROR', f'Réseau {kind} : {result}')
+                    self.log('ERROR', f'{"Moteur externe" if kind.startswith("mrve32") else "Réseau"} {kind} : {result}')
                     if alive:
                         self._online_status.set('Erreur réseau : ' + str(result))
+                elif kind in ('mrve32','mrve32_install'):
+                    self._mrve32_last_result=result
+                    safe=bool(result.get('same_checkpoint')) and result.get('retired')==1958
+                    self.log('OK' if safe else 'WARN',
+                        'MRVE32: %s, %d instructions, PC=%s, référence=%s/%s' %
+                        (result['status'],result['retired'],result['pc'],
+                         result['reference_retired'],result['reference_pc']))
+                    if not safe:
+                        self.log('WARN','DIVERGENCE OU MODÈLE NON VALIDÉ : '+str(result.get('reason')))
+                    self.log('WARN','Rappel: mrve32 est RV32IMAC, vrai OSSC RV32EMC ; ADC/FPGA/HDMI absents')
                 elif kind == 'catalog':
                     if alive:
                         lb = self._online_lb
@@ -3143,6 +3522,8 @@ class BenchUI(tk.Tk):
     def _key(self, event):
         if event.widget.winfo_toplevel() is not self:
             return
+        if isinstance(event.widget, (tk.Entry, tk.Text)):
+            return  # typing a breakpoint must not send remote/OSSC controls
         key = event.keysym
         if key == 'F5':
             self.toggle_guest_demo()
@@ -3220,7 +3601,7 @@ class BenchUI(tk.Tk):
         if self.powered:
             self.counter += 1
             if self.cpu_active:
-                result = self.cpu.run(80)
+                result = self.cpu.run_until(80, self.cpu_breakpoints)
                 if isinstance(self.cpu.bus, Ossc112Bus):
                     self.cpu.bus.tick()
                     if self.counter % 12 == 0 and self.cpu.bus.guest_events:
@@ -3228,7 +3609,11 @@ class BenchUI(tk.Tk):
                         self.log('INFO', 'MMIO CPU : %s @0x%08x =0x%08x ; OSD=%d SC=%d' %
                                  (last[0],last[1],rv_u32(last[2]),
                                   self.cpu.bus.osd_writes,self.cpu.bus.scan_writes))
-                if result['status'] == 'BLOCKED':
+                if result['status'] == 'BREAKPOINT':
+                    self.cpu_active = False
+                    self.log('INFO', 'BREAK PC=0x%08x : CPU en pause AVANT instruction ; PAS CPU pour avancer' % self.cpu.pc)
+                    self._set_power_visual()
+                elif result['status'] == 'BLOCKED':
                     self.cpu_active = False
                     self.log('ERROR', 'CPU expérimental arrêté : ' + str(result['blocked_reason']))
                     for item in result['mmio_trace'][-3:]:
@@ -3942,8 +4327,38 @@ def main():
     parser = argparse.ArgumentParser(description=APP_VERSION)
     parser.add_argument('--self-test', action='store_true', help='run built-in offline checks')
     parser.add_argument('--replay-m9k', action='store_true', help='verify stock 1.12 24 KiB partial guest checkpoint without GUI')
+    parser.add_argument('--mrve32-crosscheck', action='store_true', help='cross-check stock M9K partial guest using optional mrve32 Rust engine')
+    parser.add_argument('--trace-m9k', metavar='FILE', help='export complete 24 KiB guest execution trace JSON (creates new file)')
     parser.add_argument('--smoke-gui', action='store_true', help='short Xvfb GUI test')
     opts = parser.parse_args()
+    if opts.trace_m9k:
+        cpu = load_m9k_v19_partial(Path(__file__).resolve().parent.parent)
+        cpu.run(10000)
+        baseline = replay_m9k_v19(Path(__file__).resolve().parent.parent)
+        output = cpu.full_debug_report()
+        output['checkpoint_match'] = baseline['checkpoint_match']
+        output['source_manifest'] = list(M9K_V19_REPLAY_BLOCKS)
+        try:
+            # Exclusive create: never overwrite a user diagnostic.
+            with open(opts.trace_m9k, 'x', encoding='utf-8') as out:
+                json.dump(output, out, indent=2, ensure_ascii=False)
+                out.write('\n')
+        except OSError as exc:
+            print('TRACE_EXPORT_ERROR: ' + str(exc))
+            raise SystemExit(2)
+        print('TRACE_M9K_EXPORTED: %s; retired=%d; checkpoint_match=%s' % (
+              opts.trace_m9k, cpu.steps, baseline['checkpoint_match']))
+        raise SystemExit(0 if baseline['checkpoint_match'] else 2)
+    if opts.mrve32_crosscheck:
+        try:
+            result=_neoossc_mrve32_compare(Path(__file__).resolve().parent.parent)
+        except (CompatibilityError, StopBeforeUnknown, OSError) as exc:
+            print('MRVE32_NOT_VALIDATED:', str(exc))
+            raise SystemExit(3)
+        print(json.dumps(result,indent=2,ensure_ascii=False))
+        raise SystemExit(0 if result['same_checkpoint'] and
+                         result['retired']==1958 and
+                         result['pc']=='0x00014966' else 2)
     if opts.replay_m9k:
         result = replay_m9k_v19(Path(__file__).resolve().parent.parent)
         print(json.dumps(result, indent=2))
