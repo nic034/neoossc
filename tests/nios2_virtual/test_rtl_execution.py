@@ -2,7 +2,8 @@
 
 RGB oracle follows only the stimulus and five registered pixel stages
 (PP_PL_END=5 plus pre-NBA observation), not the DUT's output coordinates.
-HS/VS, measurement counters, analog behavior and startup are not certified.
+HS/VS/DE are checked for this declared separated-sync fixture after warmup.
+Measurement counters, analog behavior and startup are not certified.
 """
 import csv
 import json
@@ -47,6 +48,30 @@ def main():
         assert report['unique_visible_pixels']==320*224
         # This tests visibility only; final lock is logged, not a physical oracle.
         assert report['flash_permission'] is False
+        waveform=report['digital_waveform_oracle']
+        assert waveform['status']=='PASS'
+        assert waveform['cycles_checked']==2*384*n['V7_VIDEO_SOURCES'][source].v_total
+        assert waveform['active_cycles']==2*320*224
+        timing_lines=(dest/'rtl_timing.csv').read_text().splitlines()
+        mutant=dest/'mutated_timing.csv'
+        rejected=[]
+        try:
+            for signal in ('hs','vs','de','valid','missing_cycle','truncated'):
+                changed=timing_lines.copy()
+                index=384*n['V7_VIDEO_SOURCES'][source].v_total+20
+                if signal=='missing_cycle': del changed[index]
+                elif signal=='truncated': changed.pop()
+                else:
+                    fields=changed[index].split(',')
+                    column={'hs':1,'vs':2,'de':3,'valid':4}[signal]
+                    fields[column]=str(1-int(fields[column]))
+                    changed[index]=','.join(fields)
+                mutant.write_text('\n'.join(changed)+'\n')
+                try:n['v10_validate_timing_trace'](mutant,n['V7_VIDEO_SOURCES'][source].v_total,3)
+                except ValueError:rejected.append(signal)
+                else:raise AssertionError('Timing oracle accepted corruption: '+signal)
+        finally:mutant.unlink(missing_ok=True)
+        assert len(rejected)==6
         # Prove the RGB oracle catches corruption instead of blessing any trace.
         data=(dest/'rtl_output.csv').read_text()
         lines=data.splitlines()
@@ -60,10 +85,11 @@ def main():
         finally: corrupt.unlink()
         results.append(dict(source=source,rgb_samples=count,RGB_oracle='PASS',
                             pixel_mutation='REJECTED',sync_active=report['sync_active_final'],
-                            observed_vtotal=report['rtl_vtotal_final'],input_lines=n['V7_VIDEO_SOURCES'][source].v_total))
+                            observed_vtotal=report['rtl_vtotal_final'],input_lines=n['V7_VIDEO_SOURCES'][source].v_total,
+                            waveform=waveform,timing_mutations_rejected=rejected))
     summary=dict(status='PASS',tests=results,backend='verilator',
                  original_rtl=True,initial_state='two-state zero-initialized',
-                 timing_oracle_passed=False,firmware_stock_112_booted=False,flash_permission=False)
+                 timing_oracle_passed=False,digital_waveform_oracle_passed=True,firmware_stock_112_booted=False,flash_permission=False)
     (ROOT/'validation/rtl_frontend/summary.json').write_text(json.dumps(summary,indent=2))
     print(json.dumps(summary,indent=2))
 

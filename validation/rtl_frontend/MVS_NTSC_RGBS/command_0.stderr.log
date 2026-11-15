@@ -106,11 +106,11 @@
                                               : ... note: In instance 'neoossc_adc_tb.dut'
   448 |             pcnt_field <= interlace_flag ? (pcnt_frame_ctr>>1) : pcnt_frame_ctr[19:0];
       |                        ^~
-%Warning-WIDTHEXPAND: neoossc_adc_tb.sv:72:15: Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'vy' generates 11 bits.
+%Warning-WIDTHEXPAND: neoossc_adc_tb.sv:77:15: Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'vy' generates 11 bits.
                                              : ... note: In instance 'neoossc_adc_tb'
-   72 |         if (vy==VTOTAL-1) vy<=0;
+   77 |         if (vy==VTOTAL-1) vy<=0;
       |               ^~
-%Warning-WIDTHEXPAND: neoossc_adc_tb.sv:70:13: Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'hx' generates 12 bits.
+%Warning-WIDTHEXPAND: neoossc_adc_tb.sv:75:13: Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'hx' generates 12 bits.
                                              : ... note: In instance 'neoossc_adc_tb'
-   70 |       if (hx==HTOTAL-1) begin
+   75 |       if (hx==HTOTAL-1) begin
       |             ^~

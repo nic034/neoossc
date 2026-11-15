@@ -3010,7 +3010,7 @@ module neoossc_adc_tb;
   reg PCLK_i=0, CLK_MEAS_i=0, reset_n=0;
   reg [11:0] hx=0;
   reg [10:0] vy=0;
-  integer sampled=0, captured=0, fd;
+  integer sampled=0, captured=0, fd, timing_fd;
   wire [7:0] R_i=hx[7:0], G_i=vy[7:0], B_i=hx[7:0]^vy[7:0];
   wire HS_i=(hx >= 28);
   wire VS_i=(vy >= 3);
@@ -3039,6 +3039,9 @@ module neoossc_adc_tb;
     .pcnt_field(pcnt_field), .hsync_width(hsync_width), .sync_active(sync_active)
   );
   initial begin
+    timing_fd=$fopen("rtl_timing.csv","w");
+    if (timing_fd==0) $fatal(1,"Cannot open timing trace");
+    $fdisplay(timing_fd,"cycle,hs,vs,de,valid,vtotal");
     fd=$fopen("rtl_output.csv","w");
     if (fd==0) $fatal(1,"Cannot open output trace");
     $fdisplay(fd,"cycle,x,y,r,g,b,de,hs,vs");
@@ -3046,6 +3049,7 @@ module neoossc_adc_tb;
     reset_n=1'b1;
     wait (sampled >= TOTAL);
     $fclose(fd);
+    $fclose(timing_fd);
     $display("NEOOSSC_RTL_DONE sampled=%%0d captured=%%0d lock=%%b vtotal=%%0d",sampled,captured,sync_active,vtotal);
     $finish;
   end
@@ -3053,6 +3057,7 @@ module neoossc_adc_tb;
     if (!reset_n) begin
       hx<=0; vy<=0; sampled<=0; captured<=0;
     end else begin
+      $fdisplay(timing_fd,"%%0d,%%0d,%%0d,%%0d,%%0d,%%0d",sampled,HSYNC_o,VSYNC_o,DE_o,datavalid_o,vtotal);
       sampled <= sampled+1;
       if (DE_o === 1'b1 && datavalid_o === 1'b1 &&
           (^({R_o,G_o,B_o,xpos_o,ypos_o}) !== 1'bx) && captured < 230000) begin
@@ -3103,6 +3108,53 @@ def v8_rtl_csv_preview(data,max_rows=230000):
             'unique_pixels':len(seen),'captured_visible_samples':active,
             'pixel_coverage':round(len(seen)/(320*224),4),
             'frame_digest_sha256':hashlib.sha256(rgb).hexdigest()}
+
+
+def v10_validate_timing_trace(path, vtotal, frames):
+    """Check the declared separated-sync digital fixture, without DUT coordinates.
+
+    Contract: H=384, HS=28, H-back=28, active=320x224, VS=3,
+    V-back=1. Official regenerated VS is shortened by one line (source stage 1).
+    Registered output observation is delayed 5 cycles. Skip first startup frame.
+    This does not validate analogue lock, measurement counters, or other modes.
+    """
+    import csv
+    if vtotal not in (264,312) or frames not in (1,2,3):
+        raise ValueError('Unsupported digital timing contract')
+    path=Path(path)
+    if not path.is_file() or path.stat().st_size>30_000_000:
+        raise ValueError('Missing or oversized full-cycle timing trace')
+    expected_cycles=384*vtotal*frames
+    checked=active=seen=0
+    last_vtotal=None
+    with path.open(newline='') as f:
+        reader=csv.DictReader(f)
+        if reader.fieldnames!=['cycle','hs','vs','de','valid','vtotal']:
+            raise ValueError('Invalid timing trace columns')
+        for row in reader:
+            cycle=int(row['cycle'])
+            if cycle!=seen or seen>=expected_cycles:
+                raise ValueError('Missing, duplicate or excess timing cycle')
+            seen+=1
+            if cycle<384*vtotal:continue
+            delayed=cycle-5
+            x=delayed%384
+            y=(delayed//384)%vtotal
+            expected={'hs':int(x>=28),'vs':int(not 1<=y<3),
+                      'de':int(56<=x<376 and 4<=y<228),'valid':1}
+            for signal,value in expected.items():
+                if int(row[signal])!=value:
+                    raise ValueError(f'Timing mismatch at cycle {cycle}: {signal}')
+            checked+=1
+            active+=expected['de']
+            last_vtotal=row['vtotal']
+    if seen!=expected_cycles:
+        raise ValueError('Truncated timing trace')
+    return {'status':'PASS' if checked else 'NOT_CHECKED_STARTUP_ONLY',
+            'scope':'separated-sync fixture HS/VS/DE/datavalid after one warmup frame',
+            'cycles_recorded':seen,'cycles_checked':checked,'active_cycles':active,
+            'warmup_frames_excluded':1,'last_vtotal_observed':last_vtotal,
+            'measurement_counter_verified':False,'physical_timing_verified':False}
 
 
 def v8_run_frontend_rtl(directory,source='AES NTSC RGBS',frames=2,iverilog='',vvp='',guest_registers=None,backend='icarus',artifacts=None):
@@ -3170,6 +3222,7 @@ def v8_run_frontend_rtl(directory,source='AES NTSC RGBS',frames=2,iverilog='',vv
         trace=work/'rtl_output.csv'
         if not trace.exists() or trace.stat().st_size>25_000_000:
             raise RuntimeError('RTL trace missing/oversized')
+        waveform=v10_validate_timing_trace(work/'rtl_timing.csv',V7_VIDEO_SOURCES[source].v_total,frames)
         result=v8_rtl_csv_preview(trace.read_bytes())
         sample_count,capture_count=int(m.group(1)),int(m.group(2))
         if sample_count!=V7_VIDEO_SOURCES[source].h_total*V7_VIDEO_SOURCES[source].v_total*frames:
@@ -3180,6 +3233,7 @@ def v8_run_frontend_rtl(directory,source='AES NTSC RGBS',frames=2,iverilog='',vv
                 'backend':backend,
                 'initialization_model':('two-state zero-initialized; reset_n unused by official module' if backend=='verilator' else 'four-state; uninitialized state may remain X'),
                 'timing_oracle_passed':False,
+                'digital_waveform_oracle':waveform,
                 'official_rtl_git_blob_sha1':V8_RTL_PINS['rtl/tvp7002_frontend.v'],
                 'official_commit':V8_RTL_COMMIT,'module':'rtl/tvp7002_frontend.v',
                 'stimulus':'digital RGB/HS/VS/DE, 27MHz measurement clock; no ADC electrical model',
@@ -3197,12 +3251,12 @@ def v8_run_frontend_rtl(directory,source='AES NTSC RGBS',frames=2,iverilog='',vv
         if artifacts:
             target=Path(artifacts)
             target.mkdir(parents=True,exist_ok=True)
-            for name in ('tvp7002_frontend.v','neoossc_adc_tb.sv','rtl_output.csv','frontend.vcd'):
+            for name in ('tvp7002_frontend.v','neoossc_adc_tb.sv','rtl_output.csv','rtl_timing.csv','frontend.vcd'):
                 if (work/name).exists():
                     shutil.copyfile(work/name,target/name)
             (target/'preview.ppm').write_bytes(result['ppm'])
             report['artifact_sha256']={f.name:hashlib.sha256(f.read_bytes()).hexdigest()
-                                      for f in target.iterdir() if f.name in ('tvp7002_frontend.v','neoossc_adc_tb.sv','rtl_output.csv','frontend.vcd','preview.ppm')}
+                                      for f in target.iterdir() if f.name in ('tvp7002_frontend.v','neoossc_adc_tb.sv','rtl_output.csv','rtl_timing.csv','frontend.vcd','preview.ppm')}
             (target/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
         return report,result['ppm']
 

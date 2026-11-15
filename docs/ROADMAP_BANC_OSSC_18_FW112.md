@@ -189,3 +189,7 @@ Le [chargeur ELF renforcé](BANC_V82_ELF.md) contrôle les instructions complèt
 ## Banc v9 — cible Bitfunx et qualification corrigée
 
 Configuration déclarée : Bitfunx OSSC PCB 1.8 / firmware 1.12. Voir [les contrôles exécutés et les blocages](BITFUNX_18_FW112_VALIDATION.md). Sept suites hôte passent et le conteneur officiel est testé, sans boot. Le profil Nios II est désormais explicitement synthétique ; les anciens bundles mal étiquetés sont refusés. P1 doit extraire le CPU **RISC-V**, pas rechercher un ELF Nios II 1.12. Aucun essai n'établit encore l'équivalence avec la carte Bitfunx.
+
+## Banc v10 — contrôles effectivement exécutés
+
+Voir [la validation v10](BANC_V10_VALIDATION.md) et `validation/bench_v10_acceptance.json`. Sept suites hôte et trois suites GUI Linux passent. Le frontend officiel est exécuté sur trois scénarios : RGB et, désormais, HS/VS/DE/datavalid par cycle après stabilisation ; 18 mutations de signaux/traces sont rejetées. Ce lot ne clôt ni P1 (image CPU RISC-V/boot), ni le FPGA complet, ni la validation physique Bitfunx. Le compteur vtotal et Windows natif restent non qualifiés.
