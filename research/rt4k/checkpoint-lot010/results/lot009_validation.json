@@ -1,0 +1,67 @@
+{
+  "application_function_identified": false,
+  "application_source_recovered": false,
+  "catalog": {
+    "ce": {
+      "classes": 66,
+      "distinct_low16": 1488,
+      "records": 29080
+    },
+    "pro": {
+      "classes": 78,
+      "distinct_low16": 1852,
+      "records": 56480
+    }
+  },
+  "catalog_reproducible": true,
+  "cross_variant_classes": {
+    "ce_only": 6,
+    "ce_only_representatives": [
+      "0186",
+      "01a9",
+      "01aa",
+      "06f6",
+      "167e",
+      "16e9"
+    ],
+    "pro_only": 18,
+    "pro_only_representatives": [
+      "0016",
+      "006b",
+      "011b",
+      "0199",
+      "0356",
+      "036f",
+      "03c5",
+      "03c7",
+      "03d7",
+      "03de",
+      "066f",
+      "06f0",
+      "06f9",
+      "07f2",
+      "16bc",
+      "177e",
+      "1be4",
+      "6996"
+    ],
+    "shared": 60
+  },
+  "firmware_hashes_verified": true,
+  "hardware_verified": false,
+  "hypotheses_per_raw_table": 768,
+  "nextpnr_evidence": {
+    "input_polarity_todo_line": 1061,
+    "output_polarity_todo_line": 1075,
+    "sha256": "0082b0b2636d9cec1dfaa9c938c28271f67bf8ffbb00e8bd98a8b1f42a9659a0"
+  },
+  "parent_checkpoint": "REA_RT4K_checkpoint_20261114_lot008.zip",
+  "parent_manifest_verified": true,
+  "parent_sha256": "24d83e7a4a9df3cb3c195f276214c51170406d75310c2121f90e2d3790dd4b09",
+  "portable_c_compiles_strictly": true,
+  "quartus_on_path": false,
+  "test_suite": {
+    "failures": 0,
+    "tests": 56
+  }
+}

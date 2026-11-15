@@ -24,6 +24,14 @@ priorise le **démarrage du vrai Nios II 1.12**, la co-simulation FPGA/ADC/HDMI,
 le banc Windows graphique et les validations matérielles bloquantes.
 **Portage RT4K suspendu** pendant le développement du banc.
 
+## Checkpoint de recherche REA RT4K — lot 010
+
+Le [checkpoint lot 010](research/rt4k/checkpoint-lot010/DEPOT.md) conserve les
+sources, tests, rapports et résultats de rapprochement LUT A5/A7 : 11 couples
+structurels un-à-un et deux groupes ambigus. Le [plan du lot](research/rt4k/checkpoint-lot010/PLAN.md)
+précise les travaux restants ; l'archive complète est référencée avec son empreinte.
+Cet import de recherche ne modifie pas le firmware NeoOSSC ni la priorité du banc.
+
 ## Stage 6 / RT4K A06 — import et banc OSSC virtuel
 
 Le [stage 6 RT4K A06](docs/STAGE6_RT4K_A06_IMPORT.md) reprend les preuves
@@ -168,5 +176,6 @@ Projet dérivé d'OSSC, créé par Markus Hiienkari et ses contributeurs.
 Les copyrights et licences amont sont conservés. Les ajouts NeoOSSC sont
 sous GPL-3.0-or-later ; voir [LICENSE](LICENSE). Les sous-modules conservent
 leurs licences respectives.
+
 
 

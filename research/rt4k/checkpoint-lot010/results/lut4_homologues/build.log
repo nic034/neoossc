@@ -1,0 +1,4043 @@
+{
+  "ambiguous_groups": [
+    {
+      "ce": [
+        {
+          "alm": 5,
+          "block": "LAB.053.029",
+          "canonical_low16": "3cc3",
+          "configuration_provenance": {
+            "lut_mask": {
+              "file": "results/routing/ce.bt",
+              "line": 608779,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.053.029:LUT_MASK.5",
+              "value": "faa0a55a.fcc0c33c"
+            },
+            "mode": {
+              "file": "results/routing/ce.bt",
+              "line": 608806,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.053.029:TMODE.5",
+              "value": "E_0"
+            },
+            "output_selector": {
+              "file": "results/routing/ce.bt",
+              "line": 608794,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.053.029:TDFF0.5",
+              "value": "NLUT"
+            }
+          },
+          "input_frontier": [
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.053.029.5:A",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 48605,
+              "pin": "A",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "LAB.053.029.4:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.053.029.5:B",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 35429,
+              "pin": "B",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "LAB.053.029.1:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              "destination": "LAB.053.029.5:C",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 87699,
+              "pin": "C",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "DSP.052.033:RESULT.0"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              "destination": "LAB.053.029.5:E0",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 91203,
+              "pin": "E0",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "DSP.052.029:RESULT.0"
+            }
+          ],
+          "mode": "E_0",
+          "orbit_size": 8,
+          "output_frontier": {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "C"
+            },
+            "destination": "LAB.054.029.5:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 76252,
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.053.029.5:FFT0"
+          },
+          "raw_low16": "c33c",
+          "raw_lut_mask": "faa0a55a.fcc0c33c",
+          "signature": {
+            "canonical_low16": "3cc3",
+            "mode": "E_0",
+            "ordered_input_descriptors": [
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              }
+            ],
+            "output_descriptor": {
+              "block_type": "LAB",
+              "port": "C"
+            }
+          },
+          "variant": "ce"
+        },
+        {
+          "alm": 5,
+          "block": "LAB.053.036",
+          "canonical_low16": "3cc3",
+          "configuration_provenance": {
+            "lut_mask": {
+              "file": "results/routing/ce.bt",
+              "line": 609619,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.053.036:LUT_MASK.5",
+              "value": "fcc0c33c.faa0a55a"
+            },
+            "mode": {
+              "file": "results/routing/ce.bt",
+              "line": 609646,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.053.036:TMODE.5",
+              "value": "E_0"
+            },
+            "output_selector": {
+              "file": "results/routing/ce.bt",
+              "line": 609634,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.053.036:TDFF0.5",
+              "value": "NLUT"
+            }
+          },
+          "input_frontier": [
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.053.036.5:A",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 42248,
+              "pin": "A",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "LAB.053.036.4:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.053.036.5:B",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 80892,
+              "pin": "B",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "LAB.053.036.1:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              "destination": "LAB.053.036.5:C",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 143078,
+              "pin": "C",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "DSP.052.035:RESULT.0"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              "destination": "LAB.053.036.5:E0",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 19242,
+              "pin": "E0",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "DSP.052.039:RESULT.0"
+            }
+          ],
+          "mode": "E_0",
+          "orbit_size": 8,
+          "output_frontier": {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "C"
+            },
+            "destination": "LAB.054.036.5:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 146326,
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.053.036.5:FFT0"
+          },
+          "raw_low16": "a55a",
+          "raw_lut_mask": "fcc0c33c.faa0a55a",
+          "signature": {
+            "canonical_low16": "3cc3",
+            "mode": "E_0",
+            "ordered_input_descriptors": [
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              }
+            ],
+            "output_descriptor": {
+              "block_type": "LAB",
+              "port": "C"
+            }
+          },
+          "variant": "ce"
+        }
+      ],
+      "pairable_minimum": 2,
+      "pro": [
+        {
+          "alm": 5,
+          "block": "LAB.029.027",
+          "canonical_low16": "3cc3",
+          "configuration_provenance": {
+            "lut_mask": {
+              "file": "results/routing/pro.bt",
+              "line": 839268,
+              "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+              "target": "LAB.029.027:LUT_MASK.5",
+              "value": "faa0a55a.fcc0c33c"
+            },
+            "mode": {
+              "file": "results/routing/pro.bt",
+              "line": 839296,
+              "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+              "target": "LAB.029.027:TMODE.5",
+              "value": "E_0"
+            },
+            "output_selector": {
+              "file": "results/routing/pro.bt",
+              "line": 839283,
+              "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+              "target": "LAB.029.027:TDFF0.5",
+              "value": "NLUT"
+            }
+          },
+          "input_frontier": [
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.029.027.5:A",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 25298,
+              "pin": "A",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "LAB.029.027.0:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.029.027.5:B",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 143987,
+              "pin": "B",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "LAB.029.027.5:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              "destination": "LAB.029.027.5:C",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 136370,
+              "pin": "C",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "DSP.032.026:RESULT.0"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              "destination": "LAB.029.027.5:E0",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 234975,
+              "pin": "E0",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "DSP.020.026:RESULT.0"
+            }
+          ],
+          "mode": "E_0",
+          "orbit_size": 8,
+          "output_frontier": {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "C"
+            },
+            "destination": "LAB.030.027.5:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 163102,
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.029.027.5:FFT0"
+          },
+          "raw_low16": "c33c",
+          "raw_lut_mask": "faa0a55a.fcc0c33c",
+          "signature": {
+            "canonical_low16": "3cc3",
+            "mode": "E_0",
+            "ordered_input_descriptors": [
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              }
+            ],
+            "output_descriptor": {
+              "block_type": "LAB",
+              "port": "C"
+            }
+          },
+          "variant": "pro"
+        },
+        {
+          "alm": 5,
+          "block": "LAB.033.033",
+          "canonical_low16": "3cc3",
+          "configuration_provenance": {
+            "lut_mask": {
+              "file": "results/routing/pro.bt",
+              "line": 863771,
+              "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+              "target": "LAB.033.033:LUT_MASK.5",
+              "value": "faa0a55a.fcc0c33c"
+            },
+            "mode": {
+              "file": "results/routing/pro.bt",
+              "line": 863799,
+              "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+              "target": "LAB.033.033:TMODE.5",
+              "value": "E_0"
+            },
+            "output_selector": {
+              "file": "results/routing/pro.bt",
+              "line": 863787,
+              "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+              "target": "LAB.033.033:TDFF0.5",
+              "value": "NLUT"
+            }
+          },
+          "input_frontier": [
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.033.033.5:A",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 237329,
+              "pin": "A",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "LAB.033.033.0:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.033.033.5:B",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 210571,
+              "pin": "B",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "LAB.033.033.1:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              "destination": "LAB.033.033.5:C",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 35487,
+              "pin": "C",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "DSP.032.035:RESULT.0"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              "destination": "LAB.033.033.5:E0",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 153033,
+              "pin": "E0",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "DSP.032.033:RESULT.0"
+            }
+          ],
+          "mode": "E_0",
+          "orbit_size": 8,
+          "output_frontier": {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "C"
+            },
+            "destination": "LAB.033.031.5:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 117121,
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.033.033.5:FFT0"
+          },
+          "raw_low16": "c33c",
+          "raw_lut_mask": "faa0a55a.fcc0c33c",
+          "signature": {
+            "canonical_low16": "3cc3",
+            "mode": "E_0",
+            "ordered_input_descriptors": [
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.0"
+              }
+            ],
+            "output_descriptor": {
+              "block_type": "LAB",
+              "port": "C"
+            }
+          },
+          "variant": "pro"
+        }
+      ],
+      "qualification": "ambiguous_structural_group_no_pair_selected",
+      "signature": {
+        "canonical_low16": "3cc3",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "LAB",
+            "port": "FFT1L"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFT1L"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.0"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.0"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "LAB",
+          "port": "C"
+        }
+      }
+    },
+    {
+      "ce": [
+        {
+          "alm": 1,
+          "block": "LAB.053.028",
+          "canonical_low16": "3cc3",
+          "configuration_provenance": {
+            "lut_mask": {
+              "file": "results/routing/ce.bt",
+              "line": 608650,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.053.028:LUT_MASK.1",
+              "value": "fcc0c33c.faa0a55a"
+            },
+            "mode": {
+              "file": "results/routing/ce.bt",
+              "line": 608679,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.053.028:TMODE.1",
+              "value": "E_0"
+            },
+            "output_selector": {
+              "file": "results/routing/ce.bt",
+              "line": 608671,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.053.028:TDFF0.1",
+              "value": "NLUT"
+            }
+          },
+          "input_frontier": [
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.053.028.1:A",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 103405,
+              "pin": "A",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "LAB.053.028.8:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.053.028.1:B",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 13627,
+              "pin": "B",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "LAB.053.028.7:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              },
+              "destination": "LAB.053.028.1:C",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 39006,
+              "pin": "C",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "DSP.052.029:RESULT.12"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              },
+              "destination": "LAB.053.028.1:E0",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 146070,
+              "pin": "E0",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "DSP.052.033:RESULT.12"
+            }
+          ],
+          "mode": "E_0",
+          "orbit_size": 8,
+          "output_frontier": {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "E0"
+            },
+            "destination": "LAB.054.028.1:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 31632,
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.053.028.1:FFT0"
+          },
+          "raw_low16": "a55a",
+          "raw_lut_mask": "fcc0c33c.faa0a55a",
+          "signature": {
+            "canonical_low16": "3cc3",
+            "mode": "E_0",
+            "ordered_input_descriptors": [
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              }
+            ],
+            "output_descriptor": {
+              "block_type": "LAB",
+              "port": "E0"
+            }
+          },
+          "variant": "ce"
+        },
+        {
+          "alm": 1,
+          "block": "LAB.065.051",
+          "canonical_low16": "3cc3",
+          "configuration_provenance": {
+            "lut_mask": {
+              "file": "results/routing/ce.bt",
+              "line": 659506,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.065.051:LUT_MASK.1",
+              "value": "fcc0c33c.faa0a55a"
+            },
+            "mode": {
+              "file": "results/routing/ce.bt",
+              "line": 659534,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.065.051:TMODE.1",
+              "value": "E_0"
+            },
+            "output_selector": {
+              "file": "results/routing/ce.bt",
+              "line": 659526,
+              "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+              "target": "LAB.065.051:TDFF0.1",
+              "value": "NLUT"
+            }
+          },
+          "input_frontier": [
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.065.051.1:A",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 115765,
+              "pin": "A",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "LAB.065.051.8:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.065.051.1:B",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 124167,
+              "pin": "B",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "LAB.065.051.7:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              },
+              "destination": "LAB.065.051.1:C",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 27818,
+              "pin": "C",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "DSP.066.053:RESULT.12"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              },
+              "destination": "LAB.065.051.1:E0",
+              "file": "results/routing/ce_frontier.txt",
+              "line": 23994,
+              "pin": "E0",
+              "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+              "source": "DSP.066.051:RESULT.12"
+            }
+          ],
+          "mode": "E_0",
+          "orbit_size": 8,
+          "output_frontier": {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "E0"
+            },
+            "destination": "LAB.065.049.1:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 16353,
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.065.051.1:FFT0"
+          },
+          "raw_low16": "a55a",
+          "raw_lut_mask": "fcc0c33c.faa0a55a",
+          "signature": {
+            "canonical_low16": "3cc3",
+            "mode": "E_0",
+            "ordered_input_descriptors": [
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              }
+            ],
+            "output_descriptor": {
+              "block_type": "LAB",
+              "port": "E0"
+            }
+          },
+          "variant": "ce"
+        }
+      ],
+      "pairable_minimum": 1,
+      "pro": [
+        {
+          "alm": 1,
+          "block": "LAB.029.026",
+          "canonical_low16": "3cc3",
+          "configuration_provenance": {
+            "lut_mask": {
+              "file": "results/routing/pro.bt",
+              "line": 839135,
+              "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+              "target": "LAB.029.026:LUT_MASK.1",
+              "value": "fcc0c33c.faa0a55a"
+            },
+            "mode": {
+              "file": "results/routing/pro.bt",
+              "line": 839163,
+              "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+              "target": "LAB.029.026:TMODE.1",
+              "value": "E_0"
+            },
+            "output_selector": {
+              "file": "results/routing/pro.bt",
+              "line": 839156,
+              "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+              "target": "LAB.029.026:TDFF0.1",
+              "value": "NLUT"
+            }
+          },
+          "input_frontier": [
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.029.026.1:A",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 39701,
+              "pin": "A",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "LAB.029.026.8:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              "destination": "LAB.029.026.1:B",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 247348,
+              "pin": "B",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "LAB.029.026.7:FFT1L"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              },
+              "destination": "LAB.029.026.1:C",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 10628,
+              "pin": "C",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "DSP.020.026:RESULT.12"
+            },
+            {
+              "descriptor": {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              },
+              "destination": "LAB.029.026.1:E0",
+              "file": "results/routing/pro_frontier.txt",
+              "line": 92256,
+              "pin": "E0",
+              "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+              "source": "DSP.032.026:RESULT.12"
+            }
+          ],
+          "mode": "E_0",
+          "orbit_size": 8,
+          "output_frontier": {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "E0"
+            },
+            "destination": "LAB.030.026.1:E0",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 172722,
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.029.026.1:FFT0"
+          },
+          "raw_low16": "a55a",
+          "raw_lut_mask": "fcc0c33c.faa0a55a",
+          "signature": {
+            "canonical_low16": "3cc3",
+            "mode": "E_0",
+            "ordered_input_descriptors": [
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "LAB",
+                "port": "FFT1L"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              },
+              {
+                "block_type": "DSP",
+                "port": "RESULT.12"
+              }
+            ],
+            "output_descriptor": {
+              "block_type": "LAB",
+              "port": "E0"
+            }
+          },
+          "variant": "pro"
+        }
+      ],
+      "qualification": "ambiguous_structural_group_no_pair_selected",
+      "signature": {
+        "canonical_low16": "3cc3",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "LAB",
+            "port": "FFT1L"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFT1L"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.12"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.12"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "LAB",
+          "port": "E0"
+        }
+      }
+    }
+  ],
+  "common_signature_groups": 13,
+  "hardware_verified": false,
+  "limits": [
+    "The fingerprint ignores placement coordinates and source ALM indices; uniqueness is only within this declared abstraction.",
+    "Canonical LUT equivalence retains all 768 input/output hypotheses and does not establish Cyclone V pin polarity.",
+    "A structural candidate is not proof of common original RTL, hardware equivalence, or application/video role.",
+    "Sequential state, clocks, resets, enables, upper LUT mask slices, MLAB/LUTRAM and timing are outside this lot."
+  ],
+  "pairable_minimum_across_common_groups": 14,
+  "scope": "LAB low LUT4-A tables in supported modes with NLUT output and exactly one frontier edge per modeled port",
+  "signature_definition": "canonical table under 768 hypotheses + mode + ordered source block-type/port descriptors + output block-type/port descriptor; coordinates are deliberately ignored",
+  "source_original_recovered": false,
+  "strict_one_to_one_pairs": [
+    {
+      "ce": {
+        "alm": 1,
+        "block": "LAB.064.058",
+        "canonical_low16": "0003",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/ce.bt",
+            "line": 654079,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.064.058:LUT_MASK.1",
+            "value": "fffffaff.fffffffc"
+          },
+          "mode": {
+            "file": "results/routing/ce.bt",
+            "line": 654099,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.064.058:TMODE.1",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/ce.bt",
+            "line": 654095,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.064.058:TDFF0.1",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1"
+            },
+            "destination": "LAB.064.058.1:A",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 43728,
+            "pin": "A",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.064.059.4:FFB1"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1"
+            },
+            "destination": "LAB.064.058.1:B",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 130382,
+            "pin": "B",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.064.059.8:FFB1"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            "destination": "LAB.064.058.1:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 24223,
+            "pin": "C",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.064.059.3:FFT1"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1"
+            },
+            "destination": "LAB.064.058.1:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 34496,
+            "pin": "E0",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.064.059.5:FFB1"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 64,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          },
+          "destination": "LAB.065.058.3:C",
+          "file": "results/routing/ce_frontier.txt",
+          "line": 55923,
+          "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+          "source": "LAB.064.058.1:FFT0"
+        },
+        "raw_low16": "fffc",
+        "raw_lut_mask": "fffffaff.fffffffc",
+        "signature": {
+          "canonical_low16": "0003",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFB1"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          }
+        },
+        "variant": "ce"
+      },
+      "common_original_rtl_proven": false,
+      "hardware_equivalence_proven": false,
+      "mask_relation": {
+        "distinct_input_xor_patterns": 6,
+        "distinct_permutations": 6,
+        "identity_mapping_present": false,
+        "mapping_hypotheses": 12,
+        "output_xor_values": [
+          0
+        ]
+      },
+      "pro": {
+        "alm": 8,
+        "block": "LAB.067.046",
+        "canonical_low16": "0003",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/pro.bt",
+            "line": 1037478,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.067.046:LUT_MASK.8",
+            "value": "f0f0f0af.ffffffcf"
+          },
+          "mode": {
+            "file": "results/routing/pro.bt",
+            "line": 1037500,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.067.046:TMODE.8",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/pro.bt",
+            "line": 1037484,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.067.046:TDFF0.8",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1"
+            },
+            "destination": "LAB.067.046.8:A",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 70965,
+            "pin": "A",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.066.047.6:FFB1"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1"
+            },
+            "destination": "LAB.067.046.8:B",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 247941,
+            "pin": "B",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.066.049.4:FFB1"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            "destination": "LAB.067.046.8:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 250767,
+            "pin": "C",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.066.049.7:FFT1"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1"
+            },
+            "destination": "LAB.067.046.8:E0",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 230937,
+            "pin": "E0",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.063.047.6:FFB1"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 64,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          },
+          "destination": "LAB.066.046.5:C",
+          "file": "results/routing/pro_frontier.txt",
+          "line": 219152,
+          "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+          "source": "LAB.067.046.8:FFT0"
+        },
+        "raw_low16": "ffcf",
+        "raw_lut_mask": "f0f0f0af.ffffffcf",
+        "signature": {
+          "canonical_low16": "0003",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFB1"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          }
+        },
+        "variant": "pro"
+      },
+      "qualification": "unique_for_this_structural_signature_in_each_variant",
+      "signature": {
+        "canonical_low16": "0003",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "LAB",
+            "port": "FFB1"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFB1"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFT1"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFB1"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "LAB",
+          "port": "C"
+        }
+      }
+    },
+    {
+      "ce": {
+        "alm": 7,
+        "block": "LAB.022.005",
+        "canonical_low16": "000f",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/ce.bt",
+            "line": 491733,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.022.005:LUT_MASK.7",
+            "value": "f0aaccff.fa0ac0c0"
+          },
+          "mode": {
+            "file": "results/routing/ce.bt",
+            "line": 491758,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.022.005:TMODE.7",
+            "value": "D_F"
+          },
+          "output_selector": {
+            "file": "results/routing/ce.bt",
+            "line": 491748,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.022.005:TDFF0.7",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.022.005.7:A",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 74682,
+            "pin": "A",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.022.005.0:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            "destination": "LAB.022.005.7:B",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 116808,
+            "pin": "B",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.022.005.2:FFB1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            "destination": "LAB.022.005.7:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 32707,
+            "pin": "C",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.036.010.1:FFT1"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            "destination": "LAB.022.005.7:D",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 26762,
+            "pin": "D",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.022.005.7:FFB1L"
+          }
+        ],
+        "mode": "D_F",
+        "orbit_size": 48,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "F0"
+          },
+          "destination": "LAB.022.008.7:F0",
+          "file": "results/routing/ce_frontier.txt",
+          "line": 111887,
+          "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+          "source": "LAB.022.005.7:FFT0"
+        },
+        "raw_low16": "c0c0",
+        "raw_lut_mask": "f0aaccff.fa0ac0c0",
+        "signature": {
+          "canonical_low16": "000f",
+          "mode": "D_F",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "F0"
+          }
+        },
+        "variant": "ce"
+      },
+      "common_original_rtl_proven": false,
+      "hardware_equivalence_proven": false,
+      "mask_relation": {
+        "distinct_input_xor_patterns": 4,
+        "distinct_permutations": 4,
+        "identity_mapping_present": true,
+        "mapping_hypotheses": 16,
+        "output_xor_values": [
+          0
+        ]
+      },
+      "pro": {
+        "alm": 6,
+        "block": "LAB.075.012",
+        "canonical_low16": "000f",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/pro.bt",
+            "line": 1081467,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.075.012:LUT_MASK.6",
+            "value": "f0aaccff.fa0ac0c0"
+          },
+          "mode": {
+            "file": "results/routing/pro.bt",
+            "line": 1081497,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.075.012:TMODE.6",
+            "value": "D_F"
+          },
+          "output_selector": {
+            "file": "results/routing/pro.bt",
+            "line": 1081482,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.075.012:TDFF0.6",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.075.012.6:A",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 17448,
+            "pin": "A",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.075.012.9:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            "destination": "LAB.075.012.6:B",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 205040,
+            "pin": "B",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.075.012.6:FFB1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            "destination": "LAB.075.012.6:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 239363,
+            "pin": "C",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.067.017.7:FFT1"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            "destination": "LAB.075.012.6:D",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 68751,
+            "pin": "D",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.075.012.9:FFB1L"
+          }
+        ],
+        "mode": "D_F",
+        "orbit_size": 48,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "F0"
+          },
+          "destination": "LAB.063.012.2:F0",
+          "file": "results/routing/pro_frontier.txt",
+          "line": 126680,
+          "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+          "source": "LAB.075.012.6:FFT0"
+        },
+        "raw_low16": "c0c0",
+        "raw_lut_mask": "f0aaccff.fa0ac0c0",
+        "signature": {
+          "canonical_low16": "000f",
+          "mode": "D_F",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "F0"
+          }
+        },
+        "variant": "pro"
+      },
+      "qualification": "unique_for_this_structural_signature_in_each_variant",
+      "signature": {
+        "canonical_low16": "000f",
+        "mode": "D_F",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "LAB",
+            "port": "FFT1L"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFB1L"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFT1"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFB1L"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "LAB",
+          "port": "F0"
+        }
+      }
+    },
+    {
+      "ce": {
+        "alm": 0,
+        "block": "LAB.067.029",
+        "canonical_low16": "000f",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/ce.bt",
+            "line": 662538,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.067.029:LUT_MASK.0",
+            "value": "f5a0f5a0.f330ff33"
+          },
+          "mode": {
+            "file": "results/routing/ce.bt",
+            "line": 662571,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.067.029:TMODE.0",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/ce.bt",
+            "line": 662561,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.067.029:TDFF0.0",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT0"
+            },
+            "destination": "LAB.067.029.0:A",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 60757,
+            "pin": "A",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.065.030.6:FFT0"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            "destination": "LAB.067.029.0:B",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 143239,
+            "pin": "B",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.067.029.4:FFB0"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            "destination": "LAB.067.029.0:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 96785,
+            "pin": "C",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.064.031.2:FFB0"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT0"
+            },
+            "destination": "LAB.067.029.0:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 19909,
+            "pin": "E0",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.064.031.3:FFT0"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 48,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "A"
+          },
+          "destination": "LAB.067.028.5:A",
+          "file": "results/routing/ce_frontier.txt",
+          "line": 17814,
+          "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+          "source": "LAB.067.029.0:FFT0"
+        },
+        "raw_low16": "ff33",
+        "raw_lut_mask": "f5a0f5a0.f330ff33",
+        "signature": {
+          "canonical_low16": "000f",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFT0"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT0"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "A"
+          }
+        },
+        "variant": "ce"
+      },
+      "common_original_rtl_proven": false,
+      "hardware_equivalence_proven": false,
+      "mask_relation": {
+        "distinct_input_xor_patterns": 4,
+        "distinct_permutations": 4,
+        "identity_mapping_present": false,
+        "mapping_hypotheses": 16,
+        "output_xor_values": [
+          0
+        ]
+      },
+      "pro": {
+        "alm": 1,
+        "block": "LAB.010.038",
+        "canonical_low16": "000f",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/pro.bt",
+            "line": 749258,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.010.038:LUT_MASK.1",
+            "value": "0033fafa.000fffaa"
+          },
+          "mode": {
+            "file": "results/routing/pro.bt",
+            "line": 749281,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.010.038:TMODE.1",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/pro.bt",
+            "line": 749272,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.010.038:TDFF0.1",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT0"
+            },
+            "destination": "LAB.010.038.1:A",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 86069,
+            "pin": "A",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.010.034.5:FFT0"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            "destination": "LAB.010.038.1:B",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 239300,
+            "pin": "B",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.010.034.0:FFB0"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            "destination": "LAB.010.038.1:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 49659,
+            "pin": "C",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.010.034.0:FFB0"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT0"
+            },
+            "destination": "LAB.010.038.1:E0",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 37150,
+            "pin": "E0",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.007.038.7:FFT0"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 48,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "A"
+          },
+          "destination": "LAB.011.038.1:A",
+          "file": "results/routing/pro_frontier.txt",
+          "line": 203906,
+          "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+          "source": "LAB.010.038.1:FFT0"
+        },
+        "raw_low16": "ffaa",
+        "raw_lut_mask": "0033fafa.000fffaa",
+        "signature": {
+          "canonical_low16": "000f",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFT0"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT0"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "A"
+          }
+        },
+        "variant": "pro"
+      },
+      "qualification": "unique_for_this_structural_signature_in_each_variant",
+      "signature": {
+        "canonical_low16": "000f",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "LAB",
+            "port": "FFT0"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFB0"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFB0"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFT0"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "LAB",
+          "port": "A"
+        }
+      }
+    },
+    {
+      "ce": {
+        "alm": 5,
+        "block": "LAB.043.013",
+        "canonical_low16": "0ff0",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/ce.bt",
+            "line": 568680,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.043.013:LUT_MASK.5",
+            "value": "faa0a55a.fcfcc3c3"
+          },
+          "mode": {
+            "file": "results/routing/ce.bt",
+            "line": 568706,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.043.013:TMODE.5",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/ce.bt",
+            "line": 568698,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.043.013:TDFF0.5",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.043.013.5:A",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 138094,
+            "pin": "A",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.043.013.3:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.043.013.5:B",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 125029,
+            "pin": "B",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.043.013.1:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            "destination": "LAB.043.013.5:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 107861,
+            "pin": "C",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.048.013.1:FFB0"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            "destination": "LAB.043.013.5:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 82579,
+            "pin": "E0",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.048.013.4:FFT1"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 12,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "F1"
+          },
+          "destination": "LAB.041.011.3:F1",
+          "file": "results/routing/ce_frontier.txt",
+          "line": 119560,
+          "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+          "source": "LAB.043.013.5:FFT0"
+        },
+        "raw_low16": "c3c3",
+        "raw_lut_mask": "faa0a55a.fcfcc3c3",
+        "signature": {
+          "canonical_low16": "0ff0",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "F1"
+          }
+        },
+        "variant": "ce"
+      },
+      "common_original_rtl_proven": false,
+      "hardware_equivalence_proven": false,
+      "mask_relation": {
+        "distinct_input_xor_patterns": 16,
+        "distinct_permutations": 4,
+        "identity_mapping_present": false,
+        "mapping_hypotheses": 64,
+        "output_xor_values": [
+          0,
+          1
+        ]
+      },
+      "pro": {
+        "alm": 5,
+        "block": "LAB.067.068",
+        "canonical_low16": "0ff0",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/pro.bt",
+            "line": 1039545,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.067.068:LUT_MASK.5",
+            "value": "fcc0c33c.fafaa5a5"
+          },
+          "mode": {
+            "file": "results/routing/pro.bt",
+            "line": 1039575,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.067.068:TMODE.5",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/pro.bt",
+            "line": 1039567,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.067.068:TDFF0.5",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.067.068.5:A",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 12003,
+            "pin": "A",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.067.068.4:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.067.068.5:B",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 181370,
+            "pin": "B",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.067.068.5:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            "destination": "LAB.067.068.5:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 52442,
+            "pin": "C",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.061.068.3:FFB0"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            "destination": "LAB.067.068.5:E0",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 146095,
+            "pin": "E0",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.068.068.9:FFT1"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 12,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "F1"
+          },
+          "destination": "LAB.068.068.6:F1",
+          "file": "results/routing/pro_frontier.txt",
+          "line": 226137,
+          "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+          "source": "LAB.067.068.5:FFT0"
+        },
+        "raw_low16": "a5a5",
+        "raw_lut_mask": "fcc0c33c.fafaa5a5",
+        "signature": {
+          "canonical_low16": "0ff0",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "F1"
+          }
+        },
+        "variant": "pro"
+      },
+      "qualification": "unique_for_this_structural_signature_in_each_variant",
+      "signature": {
+        "canonical_low16": "0ff0",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "LAB",
+            "port": "FFT1L"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFT1L"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFB0"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFT1"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "LAB",
+          "port": "F1"
+        }
+      }
+    },
+    {
+      "ce": {
+        "alm": 2,
+        "block": "LAB.018.044",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/ce.bt",
+            "line": 483353,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.018.044:LUT_MASK.2",
+            "value": "fcc0c33c.faa0a55a"
+          },
+          "mode": {
+            "file": "results/routing/ce.bt",
+            "line": 483376,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.018.044:TMODE.2",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/ce.bt",
+            "line": 483369,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.018.044:TDFF0.2",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.14"
+            },
+            "destination": "LAB.018.044.2:A",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 55565,
+            "pin": "A",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.024.043:RESULT.14"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.15"
+            },
+            "destination": "LAB.018.044.2:B",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 35060,
+            "pin": "B",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.024.043:RESULT.15"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.51"
+            },
+            "destination": "LAB.018.044.2:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 11833,
+            "pin": "C",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.016.045:RESULT.51"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.14"
+            },
+            "destination": "LAB.018.044.2:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 108790,
+            "pin": "E0",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.024.045:RESULT.14"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "MLAB",
+            "port": "E0"
+          },
+          "destination": "MLAB.019.044.2:E0",
+          "file": "results/routing/ce_frontier.txt",
+          "line": 16359,
+          "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+          "source": "LAB.018.044.2:FFT0"
+        },
+        "raw_low16": "a55a",
+        "raw_lut_mask": "fcc0c33c.faa0a55a",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "DSP",
+              "port": "RESULT.14"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.15"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.51"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.14"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "MLAB",
+            "port": "E0"
+          }
+        },
+        "variant": "ce"
+      },
+      "common_original_rtl_proven": false,
+      "hardware_equivalence_proven": false,
+      "mask_relation": {
+        "distinct_input_xor_patterns": 16,
+        "distinct_permutations": 6,
+        "identity_mapping_present": true,
+        "mapping_hypotheses": 96,
+        "output_xor_values": [
+          0,
+          1
+        ]
+      },
+      "pro": {
+        "alm": 2,
+        "block": "LAB.027.059",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/pro.bt",
+            "line": 835059,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.027.059:LUT_MASK.2",
+            "value": "fcc0c33c.faa0a55a"
+          },
+          "mode": {
+            "file": "results/routing/pro.bt",
+            "line": 835085,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.027.059:TMODE.2",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/pro.bt",
+            "line": 835074,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.027.059:TDFF0.2",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.14"
+            },
+            "destination": "LAB.027.059.2:A",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 252294,
+            "pin": "A",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.032.059:RESULT.14"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.15"
+            },
+            "destination": "LAB.027.059.2:B",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 74143,
+            "pin": "B",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.032.059:RESULT.15"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.51"
+            },
+            "destination": "LAB.027.059.2:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 22434,
+            "pin": "C",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.063:RESULT.51"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.14"
+            },
+            "destination": "LAB.027.059.2:E0",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 125294,
+            "pin": "E0",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.059:RESULT.14"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "MLAB",
+            "port": "E0"
+          },
+          "destination": "MLAB.028.059.2:E0",
+          "file": "results/routing/pro_frontier.txt",
+          "line": 124875,
+          "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+          "source": "LAB.027.059.2:FFT0"
+        },
+        "raw_low16": "a55a",
+        "raw_lut_mask": "fcc0c33c.faa0a55a",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "DSP",
+              "port": "RESULT.14"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.15"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.51"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.14"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "MLAB",
+            "port": "E0"
+          }
+        },
+        "variant": "pro"
+      },
+      "qualification": "unique_for_this_structural_signature_in_each_variant",
+      "signature": {
+        "canonical_low16": "3cc3",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "DSP",
+            "port": "RESULT.14"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.15"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.51"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.14"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "MLAB",
+          "port": "E0"
+        }
+      }
+    },
+    {
+      "ce": {
+        "alm": 7,
+        "block": "LAB.053.025",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/ce.bt",
+            "line": 608270,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.053.025:LUT_MASK.7",
+            "value": "faa0a55a.fcc0c33c"
+          },
+          "mode": {
+            "file": "results/routing/ce.bt",
+            "line": 608295,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.053.025:TMODE.7",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/ce.bt",
+            "line": 608283,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.053.025:TDFF0.7",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.5"
+            },
+            "destination": "LAB.053.025.7:A",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 114728,
+            "pin": "A",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.052.025:RESULT.5"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.053.025.7:B",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 143884,
+            "pin": "B",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.053.025.2:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.4"
+            },
+            "destination": "LAB.053.025.7:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 10034,
+            "pin": "C",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.052.023:RESULT.4"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.4"
+            },
+            "destination": "LAB.053.025.7:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 86270,
+            "pin": "E0",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.052.025:RESULT.4"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          },
+          "destination": "LAB.054.025.7:E0",
+          "file": "results/routing/ce_frontier.txt",
+          "line": 6596,
+          "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+          "source": "LAB.053.025.7:FFT0"
+        },
+        "raw_low16": "c33c",
+        "raw_lut_mask": "faa0a55a.fcc0c33c",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "DSP",
+              "port": "RESULT.5"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.4"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.4"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          }
+        },
+        "variant": "ce"
+      },
+      "common_original_rtl_proven": false,
+      "hardware_equivalence_proven": false,
+      "mask_relation": {
+        "distinct_input_xor_patterns": 16,
+        "distinct_permutations": 6,
+        "identity_mapping_present": true,
+        "mapping_hypotheses": 96,
+        "output_xor_values": [
+          0,
+          1
+        ]
+      },
+      "pro": {
+        "alm": 7,
+        "block": "LAB.029.027",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/pro.bt",
+            "line": 839270,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.029.027:LUT_MASK.7",
+            "value": "faa0a55a.fcc0c33c"
+          },
+          "mode": {
+            "file": "results/routing/pro.bt",
+            "line": 839298,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.029.027:TMODE.7",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/pro.bt",
+            "line": 839285,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.029.027:TDFF0.7",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.5"
+            },
+            "destination": "LAB.029.027.7:A",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 140959,
+            "pin": "A",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.026:RESULT.5"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.029.027.7:B",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 147426,
+            "pin": "B",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.029.027.7:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.4"
+            },
+            "destination": "LAB.029.027.7:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 12174,
+            "pin": "C",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.032.026:RESULT.4"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.4"
+            },
+            "destination": "LAB.029.027.7:E0",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 15109,
+            "pin": "E0",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.026:RESULT.4"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          },
+          "destination": "LAB.030.027.7:E0",
+          "file": "results/routing/pro_frontier.txt",
+          "line": 231472,
+          "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+          "source": "LAB.029.027.7:FFT0"
+        },
+        "raw_low16": "c33c",
+        "raw_lut_mask": "faa0a55a.fcc0c33c",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "DSP",
+              "port": "RESULT.5"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.4"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.4"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          }
+        },
+        "variant": "pro"
+      },
+      "qualification": "unique_for_this_structural_signature_in_each_variant",
+      "signature": {
+        "canonical_low16": "3cc3",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "DSP",
+            "port": "RESULT.5"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFT1L"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.4"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.4"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "LAB",
+          "port": "E0"
+        }
+      }
+    },
+    {
+      "ce": {
+        "alm": 9,
+        "block": "LAB.018.045",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/ce.bt",
+            "line": 483467,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.018.045:LUT_MASK.9",
+            "value": "faa0a55a.fcc0c33c"
+          },
+          "mode": {
+            "file": "results/routing/ce.bt",
+            "line": 483488,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.018.045:TMODE.9",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/ce.bt",
+            "line": 483480,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.018.045:TDFF0.9",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.9"
+            },
+            "destination": "LAB.018.045.9:A",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 60644,
+            "pin": "A",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.024.043:RESULT.9"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.8"
+            },
+            "destination": "LAB.018.045.9:B",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 85827,
+            "pin": "B",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.024.045:RESULT.8"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.8"
+            },
+            "destination": "LAB.018.045.9:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 127572,
+            "pin": "C",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.024.043:RESULT.8"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.45"
+            },
+            "destination": "LAB.018.045.9:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 64873,
+            "pin": "E0",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.016.045:RESULT.45"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "MLAB",
+            "port": "C"
+          },
+          "destination": "MLAB.019.045.9:C",
+          "file": "results/routing/ce_frontier.txt",
+          "line": 14356,
+          "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+          "source": "LAB.018.045.9:FFT0"
+        },
+        "raw_low16": "c33c",
+        "raw_lut_mask": "faa0a55a.fcc0c33c",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "DSP",
+              "port": "RESULT.9"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.8"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.8"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.45"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "MLAB",
+            "port": "C"
+          }
+        },
+        "variant": "ce"
+      },
+      "common_original_rtl_proven": false,
+      "hardware_equivalence_proven": false,
+      "mask_relation": {
+        "distinct_input_xor_patterns": 16,
+        "distinct_permutations": 6,
+        "identity_mapping_present": true,
+        "mapping_hypotheses": 96,
+        "output_xor_values": [
+          0,
+          1
+        ]
+      },
+      "pro": {
+        "alm": 9,
+        "block": "LAB.027.060",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/pro.bt",
+            "line": 835173,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.027.060:LUT_MASK.9",
+            "value": "faa0a55a.fcc0c33c"
+          },
+          "mode": {
+            "file": "results/routing/pro.bt",
+            "line": 835195,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.027.060:TMODE.9",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/pro.bt",
+            "line": 835185,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.027.060:TDFF0.9",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.9"
+            },
+            "destination": "LAB.027.060.9:A",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 74023,
+            "pin": "A",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.032.059:RESULT.9"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.8"
+            },
+            "destination": "LAB.027.060.9:B",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 170296,
+            "pin": "B",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.032.059:RESULT.8"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.8"
+            },
+            "destination": "LAB.027.060.9:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 160918,
+            "pin": "C",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.059:RESULT.8"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.45"
+            },
+            "destination": "LAB.027.060.9:E0",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 141196,
+            "pin": "E0",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.063:RESULT.45"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "MLAB",
+            "port": "C"
+          },
+          "destination": "MLAB.028.060.4:C",
+          "file": "results/routing/pro_frontier.txt",
+          "line": 171579,
+          "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+          "source": "LAB.027.060.9:FFT0"
+        },
+        "raw_low16": "c33c",
+        "raw_lut_mask": "faa0a55a.fcc0c33c",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "DSP",
+              "port": "RESULT.9"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.8"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.8"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.45"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "MLAB",
+            "port": "C"
+          }
+        },
+        "variant": "pro"
+      },
+      "qualification": "unique_for_this_structural_signature_in_each_variant",
+      "signature": {
+        "canonical_low16": "3cc3",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "DSP",
+            "port": "RESULT.9"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.8"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.8"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.45"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "MLAB",
+          "port": "C"
+        }
+      }
+    },
+    {
+      "ce": {
+        "alm": 5,
+        "block": "LAB.065.026",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/ce.bt",
+            "line": 656750,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.065.026:LUT_MASK.5",
+            "value": "faa0a55a.fcc0c33c"
+          },
+          "mode": {
+            "file": "results/routing/ce.bt",
+            "line": 656779,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.065.026:TMODE.5",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/ce.bt",
+            "line": 656770,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.065.026:TDFF0.5",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            "destination": "LAB.065.026.5:A",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 23772,
+            "pin": "A",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.067.023.0:FFB0"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            "destination": "LAB.065.026.5:B",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 138789,
+            "pin": "B",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.065.026.6:FFB1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            "destination": "LAB.065.026.5:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 95935,
+            "pin": "C",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.066.027:RESULT.20"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            "destination": "LAB.065.026.5:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 85941,
+            "pin": "E0",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.066.025:RESULT.20"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          },
+          "destination": "LAB.065.028.5:E0",
+          "file": "results/routing/ce_frontier.txt",
+          "line": 144141,
+          "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+          "source": "LAB.065.026.5:FFT0"
+        },
+        "raw_low16": "c33c",
+        "raw_lut_mask": "faa0a55a.fcc0c33c",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          }
+        },
+        "variant": "ce"
+      },
+      "common_original_rtl_proven": false,
+      "hardware_equivalence_proven": false,
+      "mask_relation": {
+        "distinct_input_xor_patterns": 16,
+        "distinct_permutations": 6,
+        "identity_mapping_present": false,
+        "mapping_hypotheses": 96,
+        "output_xor_values": [
+          0,
+          1
+        ]
+      },
+      "pro": {
+        "alm": 5,
+        "block": "LAB.019.006",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/pro.bt",
+            "line": 798238,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.019.006:LUT_MASK.5",
+            "value": "fcc0c33c.faa0a55a"
+          },
+          "mode": {
+            "file": "results/routing/pro.bt",
+            "line": 798267,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.019.006:TMODE.5",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/pro.bt",
+            "line": 798259,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.019.006:TDFF0.5",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            "destination": "LAB.019.006.5:A",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 19198,
+            "pin": "A",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.019.002.9:FFB0"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            "destination": "LAB.019.006.5:B",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 16762,
+            "pin": "B",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.019.006.6:FFB1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            "destination": "LAB.019.006.5:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 114849,
+            "pin": "C",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.006:RESULT.20"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            "destination": "LAB.019.006.5:E0",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 131064,
+            "pin": "E0",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.004:RESULT.20"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          },
+          "destination": "LAB.019.008.5:E0",
+          "file": "results/routing/pro_frontier.txt",
+          "line": 51615,
+          "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+          "source": "LAB.019.006.5:FFT0"
+        },
+        "raw_low16": "a55a",
+        "raw_lut_mask": "fcc0c33c.faa0a55a",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFB0"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          }
+        },
+        "variant": "pro"
+      },
+      "qualification": "unique_for_this_structural_signature_in_each_variant",
+      "signature": {
+        "canonical_low16": "3cc3",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "LAB",
+            "port": "FFB0"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFB1L"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.20"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.20"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "LAB",
+          "port": "E0"
+        }
+      }
+    },
+    {
+      "ce": {
+        "alm": 6,
+        "block": "LAB.053.046",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/ce.bt",
+            "line": 610849,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.053.046:LUT_MASK.6",
+            "value": "faa0a55a.fcc0c33c"
+          },
+          "mode": {
+            "file": "results/routing/ce.bt",
+            "line": 610877,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.053.046:TMODE.6",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/ce.bt",
+            "line": 610864,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.053.046:TDFF0.6",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            "destination": "LAB.053.046.6:A",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 27148,
+            "pin": "A",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.053.046.3:FFB1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.2"
+            },
+            "destination": "LAB.053.046.6:B",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 69233,
+            "pin": "B",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.052.045:RESULT.2"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            "destination": "LAB.053.046.6:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 62839,
+            "pin": "C",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.053.046.0:FFB1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.2"
+            },
+            "destination": "LAB.053.046.6:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 55018,
+            "pin": "E0",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.052.047:RESULT.2"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          },
+          "destination": "LAB.054.046.6:C",
+          "file": "results/routing/ce_frontier.txt",
+          "line": 67674,
+          "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+          "source": "LAB.053.046.6:FFT0"
+        },
+        "raw_low16": "c33c",
+        "raw_lut_mask": "faa0a55a.fcc0c33c",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.2"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.2"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          }
+        },
+        "variant": "ce"
+      },
+      "common_original_rtl_proven": false,
+      "hardware_equivalence_proven": false,
+      "mask_relation": {
+        "distinct_input_xor_patterns": 16,
+        "distinct_permutations": 6,
+        "identity_mapping_present": true,
+        "mapping_hypotheses": 96,
+        "output_xor_values": [
+          0,
+          1
+        ]
+      },
+      "pro": {
+        "alm": 6,
+        "block": "LAB.019.007",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/pro.bt",
+            "line": 798361,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.019.007:LUT_MASK.6",
+            "value": "faa0a55a.fcc0c33c"
+          },
+          "mode": {
+            "file": "results/routing/pro.bt",
+            "line": 798386,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.019.007:TMODE.6",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/pro.bt",
+            "line": 798376,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.019.007:TDFF0.6",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            "destination": "LAB.019.007.6:A",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 200897,
+            "pin": "A",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.019.007.3:FFB1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.2"
+            },
+            "destination": "LAB.019.007.6:B",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 172684,
+            "pin": "B",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.006:RESULT.2"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            "destination": "LAB.019.007.6:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 23896,
+            "pin": "C",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.019.007.0:FFB1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.2"
+            },
+            "destination": "LAB.019.007.6:E0",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 118777,
+            "pin": "E0",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.004:RESULT.2"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          },
+          "destination": "LAB.019.009.6:C",
+          "file": "results/routing/pro_frontier.txt",
+          "line": 175520,
+          "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+          "source": "LAB.019.007.6:FFT0"
+        },
+        "raw_low16": "c33c",
+        "raw_lut_mask": "faa0a55a.fcc0c33c",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.2"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFB1L"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.2"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          }
+        },
+        "variant": "pro"
+      },
+      "qualification": "unique_for_this_structural_signature_in_each_variant",
+      "signature": {
+        "canonical_low16": "3cc3",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "LAB",
+            "port": "FFB1L"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.2"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFB1L"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.2"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "LAB",
+          "port": "C"
+        }
+      }
+    },
+    {
+      "ce": {
+        "alm": 5,
+        "block": "LAB.067.054",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/ce.bt",
+            "line": 665080,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.067.054:LUT_MASK.5",
+            "value": "faa0a55a.fcc0c33c"
+          },
+          "mode": {
+            "file": "results/routing/ce.bt",
+            "line": 665109,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.067.054:TMODE.5",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/ce.bt",
+            "line": 665099,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.067.054:TDFF0.5",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            "destination": "LAB.067.054.5:A",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 124910,
+            "pin": "A",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.067.058.1:FFT1"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT0"
+            },
+            "destination": "LAB.067.054.5:B",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 30755,
+            "pin": "B",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.067.058.8:FFT0"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            "destination": "LAB.067.054.5:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 104084,
+            "pin": "C",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.066.055:RESULT.20"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            "destination": "LAB.067.054.5:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 123280,
+            "pin": "E0",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.066.057:RESULT.20"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          },
+          "destination": "LAB.065.054.5:C",
+          "file": "results/routing/ce_frontier.txt",
+          "line": 140876,
+          "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+          "source": "LAB.067.054.5:FFT0"
+        },
+        "raw_low16": "c33c",
+        "raw_lut_mask": "faa0a55a.fcc0c33c",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT0"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          }
+        },
+        "variant": "ce"
+      },
+      "common_original_rtl_proven": false,
+      "hardware_equivalence_proven": false,
+      "mask_relation": {
+        "distinct_input_xor_patterns": 16,
+        "distinct_permutations": 6,
+        "identity_mapping_present": false,
+        "mapping_hypotheses": 96,
+        "output_xor_values": [
+          0,
+          1
+        ]
+      },
+      "pro": {
+        "alm": 5,
+        "block": "LAB.029.026",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/pro.bt",
+            "line": 839139,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.029.026:LUT_MASK.5",
+            "value": "fcc0c33c.faa0a55a"
+          },
+          "mode": {
+            "file": "results/routing/pro.bt",
+            "line": 839167,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.029.026:TMODE.5",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/pro.bt",
+            "line": 839159,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.029.026:TDFF0.5",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            "destination": "LAB.029.026.5:A",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 235591,
+            "pin": "A",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.033.031.4:FFT1"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT0"
+            },
+            "destination": "LAB.029.026.5:B",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 83771,
+            "pin": "B",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.033.027.8:FFT0"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            "destination": "LAB.029.026.5:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 94763,
+            "pin": "C",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.026:RESULT.20"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            "destination": "LAB.029.026.5:E0",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 166008,
+            "pin": "E0",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.032.026:RESULT.20"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          },
+          "destination": "LAB.030.026.5:C",
+          "file": "results/routing/pro_frontier.txt",
+          "line": 245915,
+          "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+          "source": "LAB.029.026.5:FFT0"
+        },
+        "raw_low16": "a55a",
+        "raw_lut_mask": "fcc0c33c.faa0a55a",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFT1"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT0"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.20"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "C"
+          }
+        },
+        "variant": "pro"
+      },
+      "qualification": "unique_for_this_structural_signature_in_each_variant",
+      "signature": {
+        "canonical_low16": "3cc3",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "LAB",
+            "port": "FFT1"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFT0"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.20"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.20"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "LAB",
+          "port": "C"
+        }
+      }
+    },
+    {
+      "ce": {
+        "alm": 5,
+        "block": "LAB.065.027",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/ce.bt",
+            "line": 656874,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.065.027:LUT_MASK.5",
+            "value": "faa0a55a.fcc0c33c"
+          },
+          "mode": {
+            "file": "results/routing/ce.bt",
+            "line": 656898,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.065.027:TMODE.5",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/ce.bt",
+            "line": 656888,
+            "sha256": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+            "target": "LAB.065.027:TDFF0.5",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.065.027.5:A",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 71119,
+            "pin": "A",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.065.027.0:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.065.027.5:B",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 43693,
+            "pin": "B",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "LAB.065.027.1:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.0"
+            },
+            "destination": "LAB.065.027.5:C",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 59112,
+            "pin": "C",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.066.025:RESULT.0"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.0"
+            },
+            "destination": "LAB.065.027.5:E0",
+            "file": "results/routing/ce_frontier.txt",
+            "line": 118264,
+            "pin": "E0",
+            "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+            "source": "DSP.066.027:RESULT.0"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          },
+          "destination": "LAB.065.029.5:E0",
+          "file": "results/routing/ce_frontier.txt",
+          "line": 96614,
+          "sha256": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933",
+          "source": "LAB.065.027.5:FFT0"
+        },
+        "raw_low16": "c33c",
+        "raw_lut_mask": "faa0a55a.fcc0c33c",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.0"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.0"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          }
+        },
+        "variant": "ce"
+      },
+      "common_original_rtl_proven": false,
+      "hardware_equivalence_proven": false,
+      "mask_relation": {
+        "distinct_input_xor_patterns": 16,
+        "distinct_permutations": 6,
+        "identity_mapping_present": false,
+        "mapping_hypotheses": 96,
+        "output_xor_values": [
+          0,
+          1
+        ]
+      },
+      "pro": {
+        "alm": 5,
+        "block": "LAB.019.007",
+        "canonical_low16": "3cc3",
+        "configuration_provenance": {
+          "lut_mask": {
+            "file": "results/routing/pro.bt",
+            "line": 798360,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.019.007:LUT_MASK.5",
+            "value": "fcc0c33c.faa0a55a"
+          },
+          "mode": {
+            "file": "results/routing/pro.bt",
+            "line": 798385,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.019.007:TMODE.5",
+            "value": "E_0"
+          },
+          "output_selector": {
+            "file": "results/routing/pro.bt",
+            "line": 798375,
+            "sha256": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+            "target": "LAB.019.007:TDFF0.5",
+            "value": "NLUT"
+          }
+        },
+        "input_frontier": [
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.019.007.5:A",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 140970,
+            "pin": "A",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.019.007.0:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            "destination": "LAB.019.007.5:B",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 200656,
+            "pin": "B",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "LAB.019.007.1:FFT1L"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.0"
+            },
+            "destination": "LAB.019.007.5:C",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 253926,
+            "pin": "C",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.004:RESULT.0"
+          },
+          {
+            "descriptor": {
+              "block_type": "DSP",
+              "port": "RESULT.0"
+            },
+            "destination": "LAB.019.007.5:E0",
+            "file": "results/routing/pro_frontier.txt",
+            "line": 209701,
+            "pin": "E0",
+            "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+            "source": "DSP.020.006:RESULT.0"
+          }
+        ],
+        "mode": "E_0",
+        "orbit_size": 8,
+        "output_frontier": {
+          "descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          },
+          "destination": "LAB.019.009.5:E0",
+          "file": "results/routing/pro_frontier.txt",
+          "line": 112381,
+          "sha256": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee",
+          "source": "LAB.019.007.5:FFT0"
+        },
+        "raw_low16": "a55a",
+        "raw_lut_mask": "fcc0c33c.faa0a55a",
+        "signature": {
+          "canonical_low16": "3cc3",
+          "mode": "E_0",
+          "ordered_input_descriptors": [
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "LAB",
+              "port": "FFT1L"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.0"
+            },
+            {
+              "block_type": "DSP",
+              "port": "RESULT.0"
+            }
+          ],
+          "output_descriptor": {
+            "block_type": "LAB",
+            "port": "E0"
+          }
+        },
+        "variant": "pro"
+      },
+      "qualification": "unique_for_this_structural_signature_in_each_variant",
+      "signature": {
+        "canonical_low16": "3cc3",
+        "mode": "E_0",
+        "ordered_input_descriptors": [
+          {
+            "block_type": "LAB",
+            "port": "FFT1L"
+          },
+          {
+            "block_type": "LAB",
+            "port": "FFT1L"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.0"
+          },
+          {
+            "block_type": "DSP",
+            "port": "RESULT.0"
+          }
+        ],
+        "output_descriptor": {
+          "block_type": "LAB",
+          "port": "E0"
+        }
+      }
+    }
+  ],
+  "variants": {
+    "ce": {
+      "distinct_signatures": 556,
+      "exclusions": {
+        "constant_low16_table": 20,
+        "incomplete_or_ambiguous_frontier": 1356,
+        "output_not_nlut": 11396,
+        "qualified_nonconstant": 575,
+        "unsupported_or_missing_mode": 5885
+      },
+      "ir_database": "results/ir/ce.sqlite",
+      "ir_sha256": "2f53dc9dca0ddd0e6ab38bcb53ac75af647512de85ba85013400eae699bf9615",
+      "qualified_nonconstant_records": 575
+    },
+    "pro": {
+      "distinct_signatures": 979,
+      "exclusions": {
+        "constant_low16_table": 21,
+        "incomplete_or_ambiguous_frontier": 2528,
+        "output_not_nlut": 21156,
+        "qualified_nonconstant": 988,
+        "unsupported_or_missing_mode": 10621
+      },
+      "ir_database": "results/ir/pro.sqlite",
+      "ir_sha256": "8c2902dec94a4081b90eb2bc6f3fc51f73d6897e402455859e06aad45bd265ef",
+      "qualified_nonconstant_records": 988
+    }
+  },
+  "video_function_identified": false
+}
