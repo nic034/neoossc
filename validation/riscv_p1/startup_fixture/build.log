@@ -1,0 +1,13 @@
+["/workspace/scratch/0a86d1aa1872/toolchain/usr/bin/riscv64-unknown-elf-gcc", "-march=rv32emc", "-mabi=ilp32e", "-c", "/workspace/scratch/0a86d1aa1872/upstream112/software/sys_controller/crt0.boot_E.S", "-I/workspace/scratch/0a86d1aa1872/upstream112/software/sys_controller", "-o", "/workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/crt0.o"]
+
+["/workspace/scratch/0a86d1aa1872/toolchain/usr/bin/riscv64-unknown-elf-gcc", "-march=rv32emc", "-mabi=ilp32e", "-c", "/workspace/scratch/0a86d1aa1872/neoossc/tests/riscv_startup/alt_main_fixture.S", "-o", "/workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/probe.o"]
+
+["/workspace/scratch/0a86d1aa1872/toolchain/usr/bin/riscv64-unknown-elf-ld", "-m", "elf32lriscv", "-e", "0x10080", "-T", "/workspace/scratch/0a86d1aa1872/upstream112/software/sys_controller/link.common.ld", "/workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/crt0.o", "/workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/probe.o", "-o", "/workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/startup.elf"]
+/workspace/scratch/0a86d1aa1872/toolchain/usr/bin/riscv64-unknown-elf-ld: warning: /workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/startup.elf has a LOAD segment with RWX permissions
+
+["/workspace/scratch/0a86d1aa1872/toolchain/usr/bin/riscv64-unknown-elf-objcopy", "--change-addresses", "-0x10000", "-O", "binary", "--gap-fill", "0", "/workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/startup.elf", "/workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/startup.bin"]
+
+["gcc", "/workspace/scratch/0a86d1aa1872/upstream112/tools/bin2hex.c", "-o", "/workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/bin2hex"]
+
+["/workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/bin2hex", "4", "/workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/startup.bin", "/workspace/scratch/0a86d1aa1872/neoossc/validation/riscv_p1/startup_fixture/startup.hex"]
+size: 308 bytes

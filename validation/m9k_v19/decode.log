@@ -1,0 +1,10 @@
+{
+  "status": "BANKS_DECODED_CPU_ASSEMBLY_UNVERIFIED",
+  "matches": [],
+  "region_sha256": "94270639adb8715d4a89f2df362947020ac6943b7cd0725c0a6bd592b7522d25",
+  "prefix_sha256": "e14e3b06f5ee1f4ca803b269cb01f4f56a2485ed20354b146e3b99f984b90d43",
+  "expected_prefix_bytes": 184,
+  "cpu_image_reconstructed": false,
+  "firmware_booted": false,
+  "flash_permission": false
+}

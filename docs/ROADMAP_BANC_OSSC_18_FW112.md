@@ -3,21 +3,128 @@
 **Mis à jour le 15 novembre 2026.** Référence active du projet : `nic034/neoossc`, branche `main`.  
 **Priorité : faire démarrer le VRAI firmware, puis qualifier les périphériques et la chaîne vidéo.** Le portage des effets RT4K reste secondaire.
 
+> **Progression M9K du 15 novembre — checkpoint v0.19 :** la cartographie des
+> **56 M9K EP4CE15** en mode SP 4×2048 est mesurée et vérifiée : 458752 bits,
+> aucun manquant/ambigu, 16 motifs aléatoires indépendants. Trois blocs CPU de
+> 8 Kio sont reconstruits partiellement et recoupés (0x10000, 0x16000, 0x18000).
+> Deux blocs de code et le dernier segment RAM restent non certifiés. Le guest
+> atteint 1903 instructions puis bloque sur flash_control 0x20108 à PC 0x103ee.
+> **Pas de boot complet**. Voir [les preuves et la suite](BANC_V19_M9K_CHECKPOINT.md).
+
 > **Correction fondamentale** : le **PCB 1.8** est une révision matérielle ; **1.12-aud** est une version logicielle. Le SoC du firmware officiel 1.12 utilise un **PULPino zero-riscy, RV32E+M**, instancié dans le FPGA Cyclone IV E. Le moteur Nios II historique est conservé pour la recherche, mais **ne doit plus servir de référence de boot de ce firmware**. [Preuves CPU](OSSC112_CPU_ARCHITECTURE_CORRECTION.md). [Historique de l'ancienne feuille de route](ROADMAP_BANC_OSSC_18_FW112_HISTORIQUE_NIOS2.md).
 
 ## 1. Photographie de l'état vérifié
 
 | Couche | État | Preuve / réserve |
 |---|---|---|
-| Monofichier Windows/Tkinter | **Prototype disponible**, pas qualifié Windows | `tools/neoossc_riscv_bench.pyw` (checkpoint v0.15). Double-clic Windows natif non vérifié |
-| Moteur RV32E+M et chargement ELF32 | **Expérimental** | 30 autotests locaux et test GUI Linux/Xvfb rapportés pour v0.15 ; pas encore de référence d'ISA exhaustive |
+| Monofichier Windows/Tkinter | **v0.18.0 locale**, pas qualifié Windows | Inspection JIC en lecture seule, ELF32 et HEX mémoire avec manifeste ; double-clic Windows et nouveaux chemins GUI non vérifiés |
+| Moteur RV32EMC et images CPU | **Expérimental** | 64 autotests locaux ; sonde compilée avec startup officiel rejouée deux fois identiquement ; pas d'oracle ISA exhaustif |
 | Bus Avalon, OSD, PIO, timer, JTAG UART, I²C | **Sous-ensemble simulé** | Programmation d'OSD par ELF synthétique ; aucune preuve de boot officiel |
-| TVP7002, THS7353, PCM1862, IT6613, LCD SPI | **Lot v0.16 local, non committé** | 37 autotests locaux rapportés. Modèles de registres, **pas** de simulation analogique/HDMI |
+| TVP7002, THS7353, PCM1862, IT6613, LCD SPI | **Intégrés localement**, non committés | Corrections v0.16.1 conservées ; LCD écrit par la sonde CPU. Modèles de registres, **pas** de simulation analogique/HDMI |
+| Reconstruction application complète 1.12-aud | **BLOCKED : RAM +556 octets** | GCC 12.2/Picolibc 1.8, options applicatives d'origine, mémoire et pile inchangées. Pas d'ELF complet livré |
+| Startup officiel seul + sonde alt_main | **LOCAL_PASS, SYNTHETIC** | 154 instructions jusqu'à la fin de sonde ; reset 0x10080, pile 0x1a400, BSS effacé, LCD `STARTUP FIXTURE`. Ce n'est pas le programme OSSC complet |
+| JIC fourni EP4CE15/EPCS16 | **Intégrité et zone flash vérifiées** | CRC e22b ; flash 2 Mio à l'offset fichier 0x9e ; seulement 3 octets différents de la charge officielle comparée |
+| Région de configuration décompressée | **CRC vérifiés, RAM CPU partiellement reconstruite** | 1966 trames × 255 octets ; carte physique SP 4×2048 mesurée sur les 56 M9K. Restent l'assemblage des deux blocs de code manquants et la certification de l'image complète |
 | Firmware authentique `ossc_1.12-aud.bin` | **Conteneur inspecté, CPU non démarré** | 322817 octets ; SHA-256 `c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481` ; vérifier à chaque acquisition |
 | RTL FPGA original | **Frontend partiellement exécuté** | Verilator sur 3 scénarios et 645120 cycles de pixels dans le banc antérieur ; pas de scanconverter/HDMI en cosimulation |
 | HIL sur Bitfunx OSSC PCB 1.8 | **Non effectué** | `NOT_QUALIFIED` ; `flash_permission=false` |
 
 **Le voyant vert signifie « banc allumé », pas « firmware authentique démarré ».** Aucune réussite d'autotest ou de simulation seule ne permet d'affirmer une fidélité de 100 % ni l'absence de risque de flashage.
+
+### Lot préparé v0.16.1 — 15 novembre 2026 (non committé)
+
+Base GitHub lue : `8d40148f6319cb490114c55f3f6446e4a9ced48f`.
+Le monofichier principal intègre localement le checkpoint v0.16 I²C/LCD.
+Revalidation : **30/30** tests base v0.15, **37/37** checkpoint v0.16,
+**44/44** version corrigée v0.16.1. Le rapport
+[`BANC_V16_1_VALIDATION.md`](BANC_V16_1_VALIDATION.md) détaille les corrections,
+les preuves et les limites ; journaux et empreinte dans `validation/riscv_v16/`.
+
+- Lecture SPI : blocage explicite, plus d'écriture LCD à partir du TXR périmé.
+- SPI SD absent : blocage explicite, plus de transfert présenté comme terminé.
+- Sens lecture/écriture I²C vérifié ; commandes ambiguës bloquées.
+- Séquence repeated-start du pilote PCM1862 testée ; LCD distinct de l'OSD.
+- Identification board/firmware/ISA dans le rapport ; ticks distincts des cycles matériels.
+- Job Windows de régression proposé dans le workflow ; **pas encore exécuté**.
+
+P0/A reste **partiel** : pas de commit, CI distante non vérifiée, test GUI bloqué
+par l'absence de serveur d'affichage et double-clic Windows non vérifié.
+P1/B reste **bloquant** : aucune image programme officielle extraite/recompilée.
+L'audit mémoire est désormais réalisé localement dans le lot v0.17 ci-dessous ;
+l'acquisition d'une image CPU complète reste bloquante.
+
+### Lot préparé v0.17.0 — audit mémoire et startup (non committé)
+
+- Build officiel confirmé `-march=rv32emc -mabi=ilp32e` ; startup et offsets
+  recoupés avec les sous-modules RTL épinglés.
+- Chemin ELF -> binaire relocalisé -> HEX de mots audité. Le HEX généré n'est
+  pas suivi dans le dépôt officiel ; `mem_init.mk` conserve des recettes Nios
+  historiques et ne doit pas déterminer l'architecture.
+- Importeur `OSSC_WORD_IHEX32` et manifeste : empreinte, bornes RAM, ISA/ABI,
+  reset et source contrôlés avant remplacement de l'état CPU. Une déclaration
+  d'extraction authentique est refusée tant qu'elle n'est pas vérifiable.
+- **54/54** autotests et **2 relectures identiques** de la sonde compilée,
+  comparée au binaire grâce au convertisseur `bin2hex.c` officiel.
+- La reconstruction complète avec audio échoue de manière reproductible à
+  **+556 octets** ; essais d'options additionnelles à +196/+164 octets, toujours
+  bloqués. Ni extension de RAM, ni réduction de pile, ni suppression d'audio.
+
+Preuves et limites : [BANC_V17_CPU_MEMORY.md](BANC_V17_CPU_MEMORY.md),
+`validation/riscv_p1/`. GUI et CI distante non exécutées pour ce lot.
+
+**Actions de la voie reconstruction ELF** (la voie JIC v0.18 ci-dessous est désormais également ouverte) :
+
+1. Reconstituer une toolchain/libc compatible et suffisamment compacte : tester
+   une Picolibc compilée pour RV32EMC au lieu du repli multilib RV32EM observé,
+   puis comparer taille, désassemblage et empreintes à configuration audio fixe.
+2. Produire l'ELF/HEX complet dans les 41984 octets avec les 1200 octets de pile
+   réservés ; classer l'image `REBUILT_UNVERIFIED` et documenter chaque écart.
+3. Rejouer depuis 0x10080 jusqu'au premier blocage réel et implémenter uniquement
+   les périphériques/instructions fondés sur les sources/RTL correspondants.
+4. Conserver la voie d'extraction RBF ouverte ; aucune correspondance à la
+   release officielle ne sera affirmée sur la seule base d'une reconstruction.
+5. Vérifier GUI Windows et CI sur la révision publiée ; seuls les essais locaux
+   décrits ici sont acquis. Les cases de qualification restent ouvertes.
+
+### Lot préparé v0.18.0 — JIC et décompression partielle (non committé)
+
+Le JIC fourni par Nicolas est analysé sans modification. La référence officielle
+1.12-aud a été reacquise avec le SHA256 épinglé et les deux CRC conformes.
+La comparaison prouve 322302/322305 octets identiques ; les écarts sont 0x29,
+0x49 et 0x4a de la charge. Aucune signification de ces écarts n'est supposée.
+
+Le décodeur expérimental sparse-nibble suivi d'une recherche CRC trouve une
+région de 1966 trames de 255 octets. Deux départs de décodage sur les deux
+entrées donnent la même région SHA256
+`94270639adb8715d4a89f2df362947020ac6943b7cd0725c0a6bd592b7522d25`.
+Ce sont des données de configuration vérifiées, **pas une image CPU ni un RBF
+non compressé complet**. Pas de cartographie des bits M9K vers la RAM logique.
+
+Preuves, outil reproductible et sources GitHub/internet :
+[BANC_V18_JIC_EXTRACTION.md](BANC_V18_JIC_EXTRACTION.md),
+`tools/analyze_ossc_jic.py`, `validation/jic_v18/`.
+**64/64** autotests, sonde startup conservée, GUI/Windows/CI non vérifiés.
+
+**Prochain lot de la voie JIC :**
+
+**Mise à jour v0.19 :** les points 1 et une partie de 2 ci-dessous sont réalisés
+sur sondes Quartus locales. Sites : X13/X25, Y1..Y28. Les trois plages prouvées
+et leurs limites sont détaillées dans `BANC_V19_M9K_CHECKPOINT.md`. Reprendre
+par les blocs 0x12000..0x15fff et le premier accès EPCQ bloquant ; ne pas refaire
+la recherche de géométrie déjà mesurée.
+
+1. Établir les coordonnées et le mode des M9K EP4CE15. Chercher rapports
+   de placement/netlists/SOF correspondant à 1.12 ou produire des probes Quartus
+   épinglés ; conserver les échecs et oracles. Les tables EP4CE6/10 ne sont pas
+   transposables telles quelles.
+2. Extraire et ordonner les bits de RAM, puis valider les vecteurs 0x10000/0x10080
+   et le startup contre les sources et un désassembleur indépendant.
+3. Construire un manifeste CPU uniquement après cette validation, puis tester
+   l'exécution invitée et ses premiers blocages. Ne pas injecter les trames
+   physiques de configuration dans la RAM CPU.
+4. Si cette voie bloque, poursuivre la voie reconstruction libc/ELF compacte
+   décrite ci-dessus. Les origines restent distinctes, sans assimilation à une
+   extraction officielle.
 
 ## 2. Lots ordonnés par dépendance
 
@@ -27,18 +134,18 @@
 - [x] Ajouter l'autotest RV32E au workflow Linux `.github/workflows/host-validation.yml` ; son **exécution distante doit encore être vérifiée**.
 - [ ] Intégrer le lot local v0.16 (I²C TVP7002/THS7353/PCM1862/IT6613 + LCD) dans le monofichier principal, après vérification des 37 tests **depuis la source committée**, contrôle des diffs et non-régression.
 - [ ] Confirmer le double-clic Windows 10/11, sans ligne de commande ni modules Python obligatoires supplémentaires.
-- [ ] Ajouter au journal une identification systématique `BOARD_PROFILE=OSSC_BITFUNX_PCB_1_8`, `FW_PROFILE=OSSC_FW_1_12_AUD`, `CPU=RV32EM`, niveau de preuve, PC, cycles et erreurs bloquantes.
+- [ ] Ajouter au journal une identification systématique `BOARD_PROFILE=OSSC_BITFUNX_PCB_1_8`, `FW_PROFILE=OSSC_FW_1_12_AUD`, `CPU=RV32EMC`, niveau de preuve, PC, cycles et erreurs bloquantes — profils et rapports locaux ajoutés, cycles réels toujours inconnus.
 
 **Critère de sortie :** même révision exécutée dans la CI et sur Windows, tests verts et provenance de chaque artefact.
 
 ### P1 — Retrouver l'image CPU exacte du firmware 1.12 [BLOQUANT]
 
-- [ ] Télécharger/archiver l'original depuis `http://www.infocult.com/m/ossc/fw/v1-series/` avec empreinte, taille, CRC en-tête/payload et version ; garder le parseur read-only et limiter la taille.
-- [ ] Examiner la charge `.rbf` contenue dans le `.bin` et les métadonnées Quartus Cyclone IV : rechercher les contenus de RAM embarqués, adresses, réinitialisation et éventuelle compression/initialisation mémoire.
-- [ ] Examiner les scripts du build officiel : `Makefile`, `link.common.ld`, `crt0.boot_E.S`, `mem_init.mk`, `sys_onchip_memory2_0.hex`, `meminit.qip` et `scripts/rv-reprogram.tcl`.
+- [ ] Télécharger/archiver l'original depuis `http://www.infocult.com/m/ossc/fw/v1-series/` : **LOCAL_PASS v0.18**, 322817 octets, SHA256 épinglé, CRC en-tête/payload conformes ; journal et comparaison enregistrés. Publication/validation depuis révision publiée restantes.
+- [ ] Examiner charge et métadonnées Quartus Cyclone IV : **partiel v0.18**, zone flash JIC extraite, compression confirmée dans le COF, région de configuration à CRC valides isolée ; cartographie des contenus RAM toujours manquante.
+- [ ] Examiner les scripts du build officiel : **LOCAL_PASS v0.17**, revue de `Makefile`, `link.common.ld`, `crt0.boot_E.S`, `mem_init.mk`, `meminit.qip` et `scripts/rv-reprogram.tcl` ; HEX CPU généré absent du dépôt. Validation depuis révision publiée restante.
 - [ ] **Voie A** : extraire du bitstream officiel une image mémoire RV32E vérifiable ; enregistrer offsets, transformations, checksums, désassemblage et correspondance du vecteur de reset `0x10080`.
 - [ ] **Voie B si A impossible** : recompiler les **sources épinglées** `429b0f720178f98e96b7ab63ff79934ed6026536` avec chaîne d'outils figée, produire ELF + hex mémoire et énumérer **tous les écarts** par rapport au conteneur officiel. Ne pas qualifier cette image de « binaire extrait authentique ».
-- [ ] Établir un manifeste `image_source / build_commit / toolchain / memory_sha256 / cpu_isa / reset_vector / provenance_level`, avec test de refus des images non RV32E ou de tailles/adresses incompatibles.
+- [ ] Établir un manifeste `image_source / build_commit / toolchain / memory_sha256 / cpu_isa / reset_vector / provenance_level` : **LOCAL_PASS v0.17** pour la sonde et l'importeur ; manque l'image complète et sa validation depuis révision publiée.
 
 **Critère de sortie :** image programme exécutable `0x10000..0x1a3ff` (RAM 41984 octets) et vecteur de reset `0x10080` documentés, fidélité par rapport à la release explicitement classée `EXTRACTED`, `REBUILT_UNVERIFIED` ou `BLOCKED`.
 
@@ -117,8 +224,8 @@
 
 | Ordre | Lot | Actions concrètes | Artefacts / preuve requise |
 |---|---|---|---|
-| **A** | Stabilisation | Publier v0.16 après revalidation des 37 autotests ; vérifier CI et monofichier | `.pyw`, journal tests, régressions v0.15/v0.16 |
-| **B — bloquant** | Extraction 1.12 | Analyser RBF, contenus SRAM ; reconstruire via Quartus si extraction échoue | mémoire 0x10000/0x10080, ELF/HEX, SHA/provenance, désassemblage |
+| **A** | Stabilisation | Intégration locale v0.18 prête, 64 tests ; publication par Nicolas puis CI/Windows à vérifier | `.pyw`, patch, journaux, sonde compilée et analyse JIC |
+| **B — bloquant** | Image CPU 1.12 | Carte physique SP 4×2048 acquise ; terminer l'ordre des blocs 0x12000..0x15fff et certifier la RAM complète. Alternative ELF compacte conservée | Image CPU logique complète, masque de couverture, trace et provenance |
 | **C** | Démarrage RV32E | ISA/CSR/IRQ, démarrer `alt_main`/menus, tracer MMIO | captures OSD/LCD invité + PC/reg/IRQ déterministes |
 | **D** | Périphériques | Tester I²C quatre puces, SD/EPCQ, PLL, télécommande/LCD | tests d'initialisation et cas négatifs, traces I²C |
 | **E** | RTL vidéo | Co-simuler frontend/scanconverter/OSD/HDMI numérique | VCD, RGB/HS/VS/DE comparés et reports |
@@ -138,3 +245,4 @@
 **Suivi vivant :** [Issue #1 — émulation matérielle et validation](https://github.com/nic034/neoossc/issues/1).  
 **État des périphériques :** [checkpoint v0.15](OSSC_V15_EMULATOR_COMPONENT_CHECKPOINT.md).  
 **Archive :** [feuille de route historique Nios II](ROADMAP_BANC_OSSC_18_FW112_HISTORIQUE_NIOS2.md).
+

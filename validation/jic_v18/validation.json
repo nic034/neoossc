@@ -1,0 +1,40 @@
+{
+  "version": "0.18.0",
+  "source_sha256": "8f58edc3e19708693302f8bf43e2a0646148a808bc54a189e5d6a32a888b0922",
+  "tests_passed": 64,
+  "input_jic_sha256": "a27fc59ab1ee188176d38814b7b696d99722201c898049020917f721bef078bd",
+  "reference_url": "http://www.infocult.com/m/ossc/fw/v1-series/ossc_1.12-aud.bin",
+  "reference_sha256": "c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481",
+  "repositories": {
+    "cyclone_mapper": "221f790286eda0bb47e03080c6f7ab0e72377bb6",
+    "debit": "0f7c25a062a1b08bbab8876d67c3250207641c2c",
+    "mistral": "de01f8ed2fc654c8035c9c36c4672fe071ed0045"
+  },
+  "startup_regression": {
+    "status": "PASS",
+    "scope": "OFFICIAL_CRT0_WITH_SYNTHETIC_ALT_MAIN_ONLY",
+    "reset_vector": "0x10080",
+    "reset_handler": "0x10090",
+    "alt_main": "0x100da",
+    "fixture_done": "0x10110",
+    "retired_instructions": 154,
+    "lcd": [
+      "STARTUP FIXTURE ",
+      "                "
+    ],
+    "deterministic_runs": 2,
+    "official_bin2hex_matches_binary": true,
+    "source_sha256": "8f58edc3e19708693302f8bf43e2a0646148a808bc54a189e5d6a32a888b0922",
+    "firmware_1_12_booted": false,
+    "hardware_cycles": null,
+    "qualified": false,
+    "flash_permission": false
+  },
+  "gui": "NOT_RUN",
+  "windows": "NOT_RUN",
+  "remote_ci": "NOT_VERIFIED",
+  "cpu_image_extracted": false,
+  "firmware_booted": false,
+  "qualified": false,
+  "flash_permission": false
+}

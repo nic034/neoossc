@@ -1,0 +1,31 @@
+PASS OSSC updater format CRC
+PASS OSSC payload tamper rejection
+PASS OSSC header tamper rejection
+PASS OSSC length rejection
+PASS Secure online catalog
+PASS Remote filename path traversal rejected
+PASS Keyboard menu controller
+PASS Neo Geo 320x224 PPM framebuffer
+PASS RV32E arithmetic smoke
+PASS RV32E x16 forbidden
+PASS FPGA MMIO blocked without hardware model
+PASS Standard library only
+PASS CPU OSD Avalon and ROM-font composition
+PASS CPU scanconverter Avalon byte enable
+PASS Keyboard remote code exposed to PIO guest
+PASS OpenCores I2C prescaler modeled, slave stays NACK
+PASS RISC-V CPU writes OSD over real MMIO bus
+PASS RISC-V CPU reads keyboard from PIO MMIO
+PASS Neo Geo AES timing 384x264 / 59.60 Hz
+PASS RV32E binary really draws ten OSD rows
+PASS Keyboard Up Down changes guest OSD via CPU
+PASS Guest toggles SC scanline register and preview
+PASS Authentic OSSC 8x8 ROM composited on RGBS
+PASS Clang RV32EM ELF32 PT_LOAD overlap and MUL/STORE
+PASS Altera Avalon TIMER start / timeout / acknowledge
+PASS Altera TIMER continuous count and snapshot
+PASS OpenCores I2C unmodeled TVP7002 NACK, never fake ACK
+PASS Avalon JTAG UART TX and empty RX
+PASS Neo Geo AES synthetic FE_STATUS MMIO provenance
+PASS FPGA PLL remains fail-closed and NOT QUALIFIED
+SELFTEST_PASS

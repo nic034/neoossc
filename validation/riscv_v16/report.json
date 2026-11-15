@@ -1,0 +1,25 @@
+{
+  "base_commit": "8d40148f6319cb490114c55f3f6446e4a9ced48f",
+  "board_profile": "OSSC_BITFUNX_PCB_1_8",
+  "firmware_profile": "OSSC_FW_1_12_AUD",
+  "upstream_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+  "version": "0.16.1",
+  "python": "3.12.14",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "source_sha256": "64066152991dd4e35f388306e17064d59f4936819ca829af3b0056e1c09cdac4",
+  "imported_v16_sha256": "33c7e88d96b94941a23dce9dc11dbb5f2bb8c61852eeb80f01ded50ea425847f",
+  "tests": {
+    "baseline_v15": 30,
+    "imported_v16": 37,
+    "final": 44,
+    "status": "PASS"
+  },
+  "gui_smoke": "BLOCKED_NO_DISPLAY",
+  "windows": "NOT_RUN",
+  "remote_ci": "NOT_VERIFIED",
+  "evidence_level": "MODEL_ONLY",
+  "hardware_cycles": null,
+  "firmware_1_12_booted": false,
+  "fpga_rtl_executed": false,
+  "flash_permission": false
+}

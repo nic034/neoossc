@@ -1,0 +1,28 @@
+{
+  "source_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+  "image_source": "official source rebuild attempt",
+  "cpu_isa": "RV32EMC",
+  "cpu_abi": "ilp32e",
+  "reset_vector": 65664,
+  "ram_size": 41984,
+  "stack_reservation": 1200,
+  "audio_enabled": true,
+  "command": [
+    "make",
+    "-B",
+    "app",
+    "ENABLE_AUDIO=y",
+    "CROSS_COMPILE=/workspace/scratch/0a86d1aa1872/toolchain/usr/bin/riscv64-unknown-elf-",
+    "CFLAGS=--specs=/workspace/scratch/0a86d1aa1872/toolchain/usr/lib/picolibc/riscv64-unknown-elf/picolibc.specs --picolibc-prefix=/workspace/scratch/0a86d1aa1872/toolchain/usr",
+    "MAKEABLE_LIBRARY_ROOT_DIRS=",
+    "APP_LDFLAGS=-Wl,--gc-sections -nostartfiles -Tlink.riscv.ld -L../sys_controller_bsp/ -Wl,-Map=sys_controller.map"
+  ],
+  "toolchain_gcc": "riscv64-unknown-elf-gcc (12.2.0-14+deb12u1+11+b2) 12.2.0",
+  "bsp_archive_sha256": "ccdcd4b6cbc5757d69301ac4a942d3da8a5d53167d393ce8412f40cc9e0db66d",
+  "bsp_archive_origin": "prebuilt archive tracked in pinned official repository",
+  "status": "BLOCKED",
+  "ram_overflow_bytes": 556,
+  "exit_code": 2,
+  "firmware_1_12_booted": false,
+  "flash_permission": false
+}

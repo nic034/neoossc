@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "scope": "OFFICIAL_CRT0_WITH_SYNTHETIC_ALT_MAIN_ONLY",
+  "reset_vector": "0x10080",
+  "reset_handler": "0x10090",
+  "alt_main": "0x100da",
+  "fixture_done": "0x10110",
+  "retired_instructions": 154,
+  "lcd": [
+    "STARTUP FIXTURE ",
+    "                "
+  ],
+  "deterministic_runs": 2,
+  "official_bin2hex_matches_binary": true,
+  "source_sha256": "9fd9ae4845332d5d6a3199e5d2cd38e9b30b1e0d83dd1e318c759544daba931b",
+  "firmware_1_12_booted": false,
+  "hardware_cycles": null,
+  "qualified": false,
+  "flash_permission": false
+}

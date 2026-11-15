@@ -1,0 +1,876 @@
+{
+  "logical_bits": 458752,
+  "candidate_physical_cells": 462848,
+  "accepted_cells": 458752,
+  "missing_bits": 0,
+  "ambiguous_bits": 0,
+  "held_out_patterns": 16,
+  "full_mapping": true,
+  "device": "EP4CE15E22C8",
+  "mode": "SP_4x2048",
+  "probes": [
+    {
+      "path": "zero.rbf",
+      "sha256": "99f71293a34f0643cb873753e1736d5376ed6f55a382a1fc8d5605ab6ed29b59",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "b32889e418f02b10b4f753a2358824fbbecd4cefb9b78390b890fe84212723da",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "ones.rbf",
+      "sha256": "17bec8d9be886fdc8e09bb00fa656a5ade95294f77ef8ac5598190276a6893d2",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "886de39fae4c7fc73674be1746b7bc649723abaa3ad7c49a110ead8a7b104b15",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_0.rbf",
+      "sha256": "2fef00abebf05123fdb45e28065c0bf369839b69a23d259f25bdf6abc8221aa9",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "83d4892144eb4dc692f01084898d08ce3f6f5920c6f8be855fc8f4d265c953c6",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_1.rbf",
+      "sha256": "aa4905b200749b769eea52facb9ccce117503d697811c2c1f1273e3a126a4aaf",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "72125d01e9693a085c7a0228193f3999f028f9d4b6623e2dcb2a1c3dd898b659",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_2.rbf",
+      "sha256": "a3c6297bceb31cc0ba3c80dddabf7548b576ee4aeea588e0ea18779d6ed4b18d",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "60951e742ce95b9d8fb219e4cb45b9edda33907df5c6ff2572e9b6e989bf2023",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_3.rbf",
+      "sha256": "0e0e7762ea0646778ec528698b8b41973155885f69b5a46edcbfd50f473bea32",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "f64355ff8c101cc9569382234f6586b0ce2b44e94125cc182d87236d404f5a62",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_4.rbf",
+      "sha256": "d2eaa1e473872a77e4139d16c8f6edb6f07bdc052a23ee7e5d257cf6cd48e228",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "8970a70f6e12a4cd05f19653e624cf1b53ccdba58c9dbc3f6e66618fa367a5d3",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_5.rbf",
+      "sha256": "0df9994afd50b2cd26031eac259bdba37fbdd6738dbbbbebde2d2167d3a5c5f1",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "b6994039b827d6bde96aa2613e1707fc2dc4619b2d1357168b955a2ecefd1b46",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_6.rbf",
+      "sha256": "558ea1886fc3c29775dbb8a4aaef63973e50bc10e552954a7150178ac3dc478a",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "a3a53b55471066e078a9b0abbc4110133268a47f306bf0ab44cd1bed0dbad16a",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_7.rbf",
+      "sha256": "9f1ad4fefe55e126d96d3e3b8ebbc09961a544755c79fd8750eb580d4c7e04ab",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "eedf8f87d3ed244c90eb88179ab67f21da106784366500d1993e4e35dc585d93",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_8.rbf",
+      "sha256": "1194aded4afe3e404fb9a4d07e4090b6a1508cc3d94a8402f9a9f94272ba6359",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "d2c20df4df7707ed42b2cef6920b85108acc293b64f21dadc41e5cbdc6f1cd7e",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_9.rbf",
+      "sha256": "ea5ff9e65bbdea187b957336fc215d2a6ab6cff784de8caa50a13f14e3e1d7ce",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "7b400b3f5b24d49c71833216313ecf0e19f5cb916f2493b6ade49deb9d71fe16",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_10.rbf",
+      "sha256": "624e2989a1d0d068bde33b618116039b8dca01178c49013e10c89c6f8947e4a4",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "385b066e680bc6fca0084053c37643742cdc980f7b6ec9afa6fed4e6b28d6364",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_11.rbf",
+      "sha256": "12cea8a685296c0d312b74a1437b581ef5ecf8e9fc121ea8912ac5ef8b05ea77",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "4ca0789c98e9ff45a49162c799acc8ff242ed33c66171aa090013d3a7b1fe75d",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_12.rbf",
+      "sha256": "1e4e13824e2bac6eed44cea7f6025967ed8d14355a21f3b6445e4176f68be524",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "882ddd0568bc024e695e6dade60be60cd602397da4791a8a054d0ed57c2eda97",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_13.rbf",
+      "sha256": "2af6e14690a4578975427022d8347352c9c70f9b527718dbcb33ef9b1c3ee905",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "4bfee12989c2912e215054249cc7ad27452f0dbef94af395f65c5e74a0de67b6",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_14.rbf",
+      "sha256": "77a6b076a92096afb10eedf2524fd507197a112ceed81e5728af36d0dcb7c11b",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "76a79feda0ea3e0f6e9b9f116bba8f958d733123fd2c5b921cc55c6103abd147",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_15.rbf",
+      "sha256": "72aded915812372acfccb58c65bb45cd054c77e0f1e639db0d70586eee931612",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "759986f5a3acd98ac28fc547aec0fefe59e3356f41c7f0d9d327d3bb77d90aed",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_16.rbf",
+      "sha256": "991517299a9de2e09058c44f59dae1d565c1f4b33fd4ce01fb2c0fe888037bef",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "8345a74a324154804a5e57475461c43a0732f52ac19633f016ebf61651f623a3",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_17.rbf",
+      "sha256": "f62153b2f73ac74e5032db426cc31d7990b0935d3118eab41d08a9924f830e1d",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "f6988b44bcdc459d16cb279698a80be5ef2d8ac8e704fabd9759f464a51e5019",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "plane_18.rbf",
+      "sha256": "124437597168dc348a92af44be90733f97ec9b81c0c40d015ad196cdf8a891d5",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "610c7825a9bf0f1254487d947aaaf07f41630c61e48ca2d01cf4c51f1b35f402",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19000.rbf",
+      "sha256": "c593b8bc3f09a639d2b67751fc866b72d1e33ec029f7b99fb03904ea6b15ee67",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "d899723ef92807eabe7e1a7b57d572809f6da088afcf6eca8fcbe3e68378a962",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19001.rbf",
+      "sha256": "42d4ec4e5c01183f036e930a1a33602852414de886334652da039b32e08dd16c",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "d29445c9f9d16cac78f93b363fb7b27236e096f095507ed1045371860bb9322d",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19002.rbf",
+      "sha256": "151944e6023d1792f360c15c96e7688f88f5919d6eafc04aa92626f92db80514",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "b8d110b9ded07ab7c352604aed0ff783ee26306f2fedf9cd981cb348162339bf",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19003.rbf",
+      "sha256": "ffa4de83de45bbb753650b49ebfc3bee57feb983f0a205a9515c1c59de768faa",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "901c5989b6b0460efd7ef81c926906faf9169e235e42776a8194568c745904ec",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19004.rbf",
+      "sha256": "b4ba58cc9c4cf2bd15886fce7420411879124b914401db68c6fa31fd3be0d375",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "53f289de49f39d2a1639c3a37004e80263d9ca4e801ad90f45a476f2a0eb6e73",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19005.rbf",
+      "sha256": "fd4d5c148c48fa1a2c5f0c19998d631a5b8ac13d25b171df3437bf5b939d9bf9",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "a4b52c7136141160c921833dc36bb8b89908fa2ab68a0ee53158e5c3cb256d6c",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19006.rbf",
+      "sha256": "863af30876e5be7562199263fa84b749f23cecc93921f7237546a0e44a390019",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "2fd6bc8fc43b52bf36205abb9d1efa3c767160eb89ac46dea801d7e45e0e44d5",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19007.rbf",
+      "sha256": "7e6053b909b7faf95667aef69ff5d25ec6b991ac8f2aa97b914b5d5b42768e94",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "8f5229a263e6fb35762295b50277f32b830965d2e585f417007b14ab9b3fbf0d",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19008.rbf",
+      "sha256": "d9de5bfa3bbb0de1d9b0cb7e7e9367499d33652a7314ed572c383eaccaab9d77",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "3614699854ce29ab1b6221fa94ed8f805736fec238097d943fbe2351f70012fa",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19009.rbf",
+      "sha256": "0c7356a2686967ebcf0cb63d40cd66afe25d06492e3ff961fdd851dc95380235",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "874a62db76615ffecd26082e3def8525cda9cb5ef9360e308790b8f3bfbef04d",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19010.rbf",
+      "sha256": "5e71bf25e6e0ba381e064647f8a34a2e9db4ffcab4ca61dffb6d12dbdbee2ce9",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "4816b4b6474ac47069919ef24e3ff2030b412b3ff708af40e869e20bd99afa28",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19011.rbf",
+      "sha256": "2d050de5a9a3eb113f6854c613cef04fef53fa7450ac1bea2da7dd25baa84d74",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "5725ee8281f99370ef181c0d7356763f53162ed2acdb39c117cd4782f3245a93",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19012.rbf",
+      "sha256": "e146375658c1e2c2fdbfc068e023b796bcd9e3373e9a0954054812e082ad3a92",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "e7e28826930b80800f28c377aff425cb68c00e57e5a0e60dc89b15d10f2399f7",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19013.rbf",
+      "sha256": "0fcb663aeebaf8829bc4235e2410b65ecb4f6fab0208cfbc9f6625b8226a8393",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "a4acf4f3b76c96462ce7d5392d86d94edee50b16d05303da633d8e1cbcc0e50a",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19014.rbf",
+      "sha256": "fcab00a046000fe64de9d7e9c3906bc7bc2fe474b74ab703c3eeb3e555d303a4",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "79fcc47fda50ecf5fdcbb5fca002de2b3e0640801479fc35dc85920dcfc14313",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    },
+    {
+      "path": "random_19015.rbf",
+      "sha256": "01821f2e78a76b185577818db428aee949c6c27e2f6012c8d81b5bd104533624",
+      "region": {
+        "decoded_offset": 9467,
+        "frame_size": 255,
+        "frame_count": 1966,
+        "bytes": 501330,
+        "sha256": "c0e654d2905abee269b81f7347fd3d02b876b12d11a5875e7db70c72895d1fb3",
+        "crc_init": "fe54",
+        "crc_reflected_polynomial": "a001",
+        "residue": "0000",
+        "scope": "PARTIAL_CONFIGURATION_REGION_NOT_CPU_MEMORY",
+        "cpu_image_extracted": false,
+        "firmware_booted": false
+      }
+    }
+  ],
+  "source_sha256": "819608c2038db54fca27069e56fa306d9728d4eab5c3c399035e2b8ef15dd17c",
+  "hardware_tested": false,
+  "flash_permission": false,
+  "sites": [
+    {
+      "bank": 0,
+      "location": "M9K_X13_Y25_N0"
+    },
+    {
+      "bank": 1,
+      "location": "M9K_X25_Y27_N0"
+    },
+    {
+      "bank": 2,
+      "location": "M9K_X13_Y20_N0"
+    },
+    {
+      "bank": 3,
+      "location": "M9K_X25_Y23_N0"
+    },
+    {
+      "bank": 4,
+      "location": "M9K_X13_Y22_N0"
+    },
+    {
+      "bank": 5,
+      "location": "M9K_X25_Y22_N0"
+    },
+    {
+      "bank": 6,
+      "location": "M9K_X13_Y21_N0"
+    },
+    {
+      "bank": 7,
+      "location": "M9K_X25_Y25_N0"
+    },
+    {
+      "bank": 8,
+      "location": "M9K_X13_Y27_N0"
+    },
+    {
+      "bank": 9,
+      "location": "M9K_X25_Y28_N0"
+    },
+    {
+      "bank": 10,
+      "location": "M9K_X13_Y26_N0"
+    },
+    {
+      "bank": 11,
+      "location": "M9K_X25_Y26_N0"
+    },
+    {
+      "bank": 12,
+      "location": "M9K_X13_Y23_N0"
+    },
+    {
+      "bank": 13,
+      "location": "M9K_X25_Y24_N0"
+    },
+    {
+      "bank": 14,
+      "location": "M9K_X13_Y28_N0"
+    },
+    {
+      "bank": 15,
+      "location": "M9K_X13_Y24_N0"
+    },
+    {
+      "bank": 16,
+      "location": "M9K_X13_Y16_N0"
+    },
+    {
+      "bank": 17,
+      "location": "M9K_X13_Y18_N0"
+    },
+    {
+      "bank": 18,
+      "location": "M9K_X13_Y17_N0"
+    },
+    {
+      "bank": 19,
+      "location": "M9K_X13_Y19_N0"
+    },
+    {
+      "bank": 20,
+      "location": "M9K_X13_Y5_N0"
+    },
+    {
+      "bank": 21,
+      "location": "M9K_X13_Y4_N0"
+    },
+    {
+      "bank": 22,
+      "location": "M9K_X13_Y2_N0"
+    },
+    {
+      "bank": 23,
+      "location": "M9K_X13_Y1_N0"
+    },
+    {
+      "bank": 24,
+      "location": "M9K_X13_Y12_N0"
+    },
+    {
+      "bank": 25,
+      "location": "M9K_X13_Y13_N0"
+    },
+    {
+      "bank": 26,
+      "location": "M9K_X13_Y15_N0"
+    },
+    {
+      "bank": 27,
+      "location": "M9K_X13_Y14_N0"
+    },
+    {
+      "bank": 28,
+      "location": "M9K_X13_Y11_N0"
+    },
+    {
+      "bank": 29,
+      "location": "M9K_X13_Y10_N0"
+    },
+    {
+      "bank": 30,
+      "location": "M9K_X13_Y9_N0"
+    },
+    {
+      "bank": 31,
+      "location": "M9K_X13_Y8_N0"
+    },
+    {
+      "bank": 32,
+      "location": "M9K_X25_Y6_N0"
+    },
+    {
+      "bank": 33,
+      "location": "M9K_X25_Y12_N0"
+    },
+    {
+      "bank": 34,
+      "location": "M9K_X25_Y9_N0"
+    },
+    {
+      "bank": 35,
+      "location": "M9K_X25_Y5_N0"
+    },
+    {
+      "bank": 36,
+      "location": "M9K_X25_Y4_N0"
+    },
+    {
+      "bank": 37,
+      "location": "M9K_X25_Y3_N0"
+    },
+    {
+      "bank": 38,
+      "location": "M9K_X25_Y2_N0"
+    },
+    {
+      "bank": 39,
+      "location": "M9K_X25_Y1_N0"
+    },
+    {
+      "bank": 40,
+      "location": "M9K_X13_Y6_N0"
+    },
+    {
+      "bank": 41,
+      "location": "M9K_X25_Y7_N0"
+    },
+    {
+      "bank": 42,
+      "location": "M9K_X13_Y7_N0"
+    },
+    {
+      "bank": 43,
+      "location": "M9K_X13_Y3_N0"
+    },
+    {
+      "bank": 44,
+      "location": "M9K_X25_Y8_N0"
+    },
+    {
+      "bank": 45,
+      "location": "M9K_X25_Y11_N0"
+    },
+    {
+      "bank": 46,
+      "location": "M9K_X25_Y13_N0"
+    },
+    {
+      "bank": 47,
+      "location": "M9K_X25_Y10_N0"
+    },
+    {
+      "bank": 48,
+      "location": "M9K_X25_Y14_N0"
+    },
+    {
+      "bank": 49,
+      "location": "M9K_X25_Y16_N0"
+    },
+    {
+      "bank": 50,
+      "location": "M9K_X25_Y17_N0"
+    },
+    {
+      "bank": 51,
+      "location": "M9K_X25_Y15_N0"
+    },
+    {
+      "bank": 52,
+      "location": "M9K_X25_Y18_N0"
+    },
+    {
+      "bank": 53,
+      "location": "M9K_X25_Y21_N0"
+    },
+    {
+      "bank": 54,
+      "location": "M9K_X25_Y20_N0"
+    },
+    {
+      "bank": 55,
+      "location": "M9K_X25_Y19_N0"
+    }
+  ],
+  "region_bytes": 501330,
+  "frame_size": 255,
+  "frame_count": 1966,
+  "mapping_sha256": "b585c0c52380d418d3671ead7a1b075093645cba4ebf61472055c6149e682a2b",
+  "polarity_sha256": "4f81904a9b06c58572a0e5769b3b4ffb99e7bd4be88ee8c2b64a804f483d9dc6"
+}

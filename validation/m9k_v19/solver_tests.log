@@ -1,0 +1,4 @@
+PASS logical permutation/polarity recovered; parity-like false cell rejected
+PASS ambiguous_bits blocks map certification
+PASS missing_bits blocks map certification
+PASS insufficient held-out evidence blocks map certification

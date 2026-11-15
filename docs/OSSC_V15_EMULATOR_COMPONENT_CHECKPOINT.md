@@ -50,3 +50,4 @@ Le voyant vert du banc signifie que l'application virtuelle est allumée, **pas*
 Références : `https://github.com/marqs85/ossc_pcb/tree/v1.8`, `https://github.com/marqs85/ossc/tree/429b0f720178f98e96b7ab63ff79934ed6026536`.
 
 Prochain lot : modèle I²C transactionnel testable des quatre circuits, LCD SPI, tests de démarrage RV32E réels puis qualification vidéo.
+

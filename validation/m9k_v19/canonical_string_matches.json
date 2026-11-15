@@ -1,0 +1,35 @@
+[
+  {
+    "string": "%u.%.2ukHz %u.%.2uHz",
+    "source": "upstream112/software/sys_controller/ossc/av_controller.c",
+    "alignment": 0,
+    "skip": 0,
+    "offset": 1613,
+    "roles": {
+      "21": [
+        22
+      ],
+      "20": [
+        38
+      ],
+      "26": [
+        2
+      ],
+      "27": [
+        16
+      ],
+      "51": [
+        54
+      ],
+      "44": [
+        42
+      ],
+      "32": [
+        45
+      ],
+      "46": [
+        48
+      ]
+    }
+  }
+]
