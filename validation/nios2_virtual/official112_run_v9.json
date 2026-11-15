@@ -1,0 +1,87 @@
+{
+  "path": "ossc_1.12-aud.bin",
+  "status": "INSPECTED_ONLY",
+  "target": "ossc-classic-pcb1.8",
+  "qualification": "NOT_QUALIFIED",
+  "flash_permission": false,
+  "full_original_firmware_booted": false,
+  "hardware_equivalence_proven": false,
+  "stimulus": {
+    "time_base": "guest_instructions_not_real_cycles",
+    "events": [],
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "firmware": {
+    "path": "/workspace/scratch/271a75bae85f/ossc_1.12-aud.bin",
+    "name": "ossc_1.12-aud.bin",
+    "sha256": "c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481",
+    "bytes": 322817,
+    "packaging": "single",
+    "declared_version": "1.12",
+    "target_board": "ossc-classic-pcb1.8",
+    "hardware_profile": "synthetic-niosiir1-avalon-bench-v9",
+    "hardware_profile_sha256": "299530865f42fa6df1c49eca2d2b436bcd047e240bf09e6993a1d5ce92da164e",
+    "sections": {
+      "update_image": {
+        "name": "ossc_1.12-aud.bin",
+        "kind": "ossc-update",
+        "sha256": "c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481",
+        "bytes": 322817,
+        "update": {
+          "kind": "ossc-update",
+          "version": "1.12",
+          "suffix": "aud",
+          "header_length": 26,
+          "payload_length": 322305,
+          "payload_sha256": "52c486d41953d353f51f4b2fe93628cc95f9a3e2a24e27f14084fa5af1a8f4cb",
+          "header_crc32": "2c8a0a5b",
+          "payload_crc32": "2afbc9e2",
+          "header_crc_valid": true,
+          "payload_crc_valid": true,
+          "trailing_padding_bytes": 0,
+          "data_offset": 512,
+          "data_kind": "fpga_rbf_not_cpu_image",
+          "cpu_executable_in_update": "NOT_EXTRACTED",
+          "boot_qualified": false,
+          "flash_permission": false
+        }
+      }
+    },
+    "executable_cpu_available": false,
+    "version_profile_compatibility": "CPU_ARCHITECTURE_MISMATCH",
+    "target_qualification": {
+      "status": "NOT_QUALIFIED",
+      "declared_target": {
+        "vendor": "Bitfunx",
+        "pcb": "1.8",
+        "installed_firmware": "1.12",
+        "evidence": "user-declaration; no board dump or chip identification"
+      },
+      "official_source_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+      "official_source_cpu": "RISC-V PULPino / Zero-riscy",
+      "current_interpreter_cpu": "Nios II R1 subset",
+      "cpu_architecture_matches": false,
+      "stock_firmware_boot_verified": false,
+      "installed_image_matches_official_download": null,
+      "flash_chip_identified": false,
+      "board_hardware_equivalence_verified": false,
+      "flash_permission": false,
+      "blockers": [
+        "CPU_ARCHITECTURE_MISMATCH",
+        "CPU_IMAGE_NOT_EXTRACTED",
+        "STOCK_112_BOOT_NOT_VERIFIED",
+        "BITFUNX_BOARD_NOT_MEASURED",
+        "FLASH_CHIP_AND_RECOVERY_NOT_VERIFIED"
+      ],
+      "evidence_sources": [
+        "sys.qsys:pulpino_0/USE_ZERO_RISCY",
+        "software/sys_controller/Makefile:riscv64-unknown-elf-"
+      ]
+    },
+    "hardware_equivalence_verified": false,
+    "firmware_authenticity_verified": false,
+    "update_and_cpu_proven_same_build": false,
+    "flash_permission": false
+  },
+  "reason": "Update container inspected only; stock 1.12 sources use RISC-V, current interpreter is Nios II. CPU image not extracted."
+}

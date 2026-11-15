@@ -1,0 +1,101 @@
+{
+  "profile": {
+    "profile_id": "synthetic-niosiir1-avalon-bench-v9",
+    "pcb": "synthetic-map-inspired-by-legacy-ossc",
+    "cpu": "Altera Nios II Gen2/R1 tiny",
+    "scope": "synthetic-guests-only; NOT stock OSSC 1.12 CPU",
+    "clock_hz_nominal": 27000000,
+    "reset_vector": 65536,
+    "exception_vector": 65568,
+    "source_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+    "memory": {
+      "onchip_ram": {
+        "base": 65536,
+        "bytes": 40960
+      },
+      "epcq_read_window": {
+        "base": 8388608,
+        "bytes": 2097152
+      },
+      "flash_userdata_offset": 1048576
+    },
+    "mmio": {
+      "timer_0": 131072,
+      "jtag_uart_0": 131104,
+      "epcq_csr": 131328,
+      "crc32": 135168,
+      "i2c_1": 135200,
+      "i2c_0": 135232,
+      "pio_1": 135376,
+      "pio_0": 135392,
+      "scanconverter_config": 139264,
+      "osd": 147456,
+      "pll_reconfig": 163840
+    },
+    "peripheral_coverage": {
+      "timer_0": "functional-approximation",
+      "jtag_uart_0": "functional-approximation",
+      "epcq_csr": "not-modeled",
+      "crc32": "not-modeled",
+      "i2c_1": "not-modeled",
+      "i2c_0": "transaction-only",
+      "pio_0": "functional-approximation",
+      "pio_1": "functional-approximation",
+      "scanconverter_config": "not-modeled",
+      "osd": "memory-shadow",
+      "pll_reconfig": "not-modeled",
+      "tvp7002": "write/read-shadow",
+      "it6613": "write/read-shadow",
+      "analog_sync": "not-modeled",
+      "hdmi_signal": "not-modeled"
+    }
+  },
+  "sha256": "299530865f42fa6df1c49eca2d2b436bcd047e240bf09e6993a1d5ce92da164e",
+  "runtime_wiring": {
+    "status": "PASS",
+    "checked_register_or_memory_regions": 11,
+    "profile_sha256": "299530865f42fa6df1c49eca2d2b436bcd047e240bf09e6993a1d5ce92da164e",
+    "missing_peripherals": [
+      "epcq_csr",
+      "crc32",
+      "i2c_1",
+      "scanconverter_config",
+      "pll_reconfig",
+      "analog_sync",
+      "hdmi_signal"
+    ],
+    "cycle_accuracy_verified": false,
+    "analog_accuracy_verified": false
+  },
+  "qualification": "NOT_QUALIFIED",
+  "flash_permission": false,
+  "physical_target": {
+    "status": "NOT_QUALIFIED",
+    "declared_target": {
+      "vendor": "Bitfunx",
+      "pcb": "1.8",
+      "installed_firmware": "1.12",
+      "evidence": "user-declaration; no board dump or chip identification"
+    },
+    "official_source_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+    "official_source_cpu": "RISC-V PULPino / Zero-riscy",
+    "current_interpreter_cpu": "Nios II R1 subset",
+    "cpu_architecture_matches": false,
+    "stock_firmware_boot_verified": false,
+    "installed_image_matches_official_download": null,
+    "flash_chip_identified": false,
+    "board_hardware_equivalence_verified": false,
+    "flash_permission": false,
+    "blockers": [
+      "CPU_ARCHITECTURE_MISMATCH",
+      "CPU_IMAGE_NOT_EXTRACTED",
+      "STOCK_112_BOOT_NOT_VERIFIED",
+      "BITFUNX_BOARD_NOT_MEASURED",
+      "FLASH_CHIP_AND_RECOVERY_NOT_VERIFIED"
+    ],
+    "evidence_sources": [
+      "sys.qsys:pulpino_0/USE_ZERO_RISCY",
+      "software/sys_controller/Makefile:riscv64-unknown-elf-"
+    ]
+  }
+}

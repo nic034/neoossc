@@ -1,5 +1,7 @@
 > **Correction prioritaire du 15 novembre 2026 :** les sources officielles 1.12 utilisent RISC-V/PULPino. L'identification Nios II antérieure était erronée (ancien `system.h`). Le banc Nios II synthétique ne démarre pas cette version. Voir [les preuves et le plan corrigé](docs/OSSC112_CPU_ARCHITECTURE_CORRECTION.md).
 
+État courant du banc : [Bitfunx OSSC 1.8 / firmware 1.12 — validations et blocages](docs/BITFUNX_18_FW112_VALIDATION.md).
+
 # NeoOSSC
 
 Firmware expérimental pour **OSSC classique 1.8**, orienté Neo Geo et effets CRT.
