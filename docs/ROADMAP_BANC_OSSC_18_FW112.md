@@ -179,3 +179,7 @@ Voir [le rapport v8.1](RTL_FRONTEND_V81.md), qui complète les constats de la re
 ## Publication v8.1 sur GitHub — 15 novembre 2026
 
 La consolidation est publiée sur demande explicite de Nicolas. Les notes historiques ci-dessus décrivent les reprises avant publication. Voir [le rapport de publication](BANC_V81_PUBLICATION.md). Les cinq suites hôte sont réexécutées ; P0 reste ouvert pour Windows/GUI et la CI distante. P1 reste bloquant : obtenir une image programme Nios II authentifiée et démarrer le firmware officiel 1.12. P4 reste partiel : frontend numérique seulement, sans scanconverter ni HDMI complet.
+
+## Lot v8.2 — fiabilité du chargement CPU
+
+Le [chargeur ELF renforcé](BANC_V82_ELF.md) contrôle les instructions complètes au point d’entrée, les alignements et les adresses de chargement/exécution. Six suites hôte passent. Ce travail ne clôt pas P1 : aucune image CPU officielle authentifiée ni boot stock 1.12 démontré.

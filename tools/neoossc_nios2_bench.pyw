@@ -1153,6 +1153,8 @@ class Nios2Bus:
         hdr=struct.unpack_from('<16sHHIIIIIHHHHHH',data,0)
         e_type,e_machine,e_entry,e_phoff=hdr[1],hdr[2],hdr[4],hdr[5]
         e_phentsize,e_phnum=hdr[9],hdr[10]
+        if hdr[3]!=1 or hdr[8]!=52:
+            raise Nios2Fault('Invalid ELF header version or size')
         if e_type!=2 or e_machine!=113:
             raise Nios2Fault(f'Expected Nios II ET_EXEC ELF32, got type={e_type} machine={e_machine}')
         if e_phentsize<32 or not 1<=e_phnum<=128 or e_phoff+e_phentsize*e_phnum>len(data):
@@ -1166,10 +1168,14 @@ class Nios2Bus:
             if typ!=1: continue
             if fsize>msize or offset+fsize>len(data) or msize>4*1024*1024:
                 raise Nios2Fault('ELF PT_LOAD invalid size')
-            base=paddr if paddr else vaddr
+            if paddr not in (0,vaddr):
+                raise Nios2Fault('Distinct ELF load/runtime addresses need a startup-copy model')
+            if align not in (0,1) and (align & (align-1) or vaddr%align != offset%align):
+                raise Nios2Fault('Invalid ELF PT_LOAD alignment')
+            base=vaddr
             if self.segment(base,msize)[0] is not self.ram:
                 raise Nios2Fault(f'ELF segment outside executable on-chip RAM: 0x{base:08x}+{msize}')
-            if flags & 1 and base <= e_entry < base+fsize:
+            if flags & 1 and base <= e_entry and e_entry+4 <= base+fsize:
                 exec_entry_covered=True
             for previous_base,previous_chunk in segments:
                 if base < previous_base+len(previous_chunk) and previous_base < base+msize:
