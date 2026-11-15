@@ -1076,6 +1076,78 @@ class Ossc112SignalPath:
                 'fpga_rtl_cycle_accurate':False}
 
 
+
+# ---- v0.20: pinned stock OSSC v1.12 EPCQ Controller II; READ-ONLY ----
+# Pin: marqs85/ossc @ 429b0f720178f98e96b7ab63ff79934ed6026536
+# software/sys_controller_bsp/drivers/inc/altera_epcq_controller2_regs.h
+# 0x20108 is RDID, EPCQ16 = 0x15 (not the newer GSFI controller).
+class Ossc112EpcqController2:
+    """Register subset, not cycle-accurate or a verified physical chip.
+
+    Design's expected EPCQ16 ID is provided at RDID. All unknown registers
+    trap. Flash XIP requires an integrity-checked JIC and is always read-only.
+    """
+    CSR_BASE = 0x20100
+    CSR_SPAN = 0x40
+    XIP_BASE = 0x800000
+    XIP_SIZE = 0x200000
+    DESIGN_RDID = 0x15
+
+    def __init__(self):
+        self.flash = None
+        self.image_sha256 = None
+        self.origin = None
+        self.csr_reads = 0
+        self.xip_reads = 0
+
+    def mount_verified_jic(self, blob):
+        # Container CRC/profile only: this is not a board-specific dump
+        # authentication and EPCS16 programmer metadata is not EPCQ16 proof.
+        flash, info = inspect_ossc_jic(blob)
+        if info['integrity'] != 'PASS' or info['device'] != 'EP4CE15':
+            raise RiscvFault('EPCQ JIC FPGA/CRC evidence inadequate')
+        if len(flash) != self.XIP_SIZE:
+            raise RiscvFault('EPCQ expected exactly 2 MiB flash contents')
+        digest = _rvhashlib.sha256(flash).hexdigest()
+        self.flash = bytes(flash)
+        self.image_sha256 = digest
+        self.origin = 'JIC_INTEGRITY_CHECKED_NOT_PHYSICAL_CHIP_VERIFIED'
+        return dict(jic_profile=info['flash_device'], sha256=digest,
+                    physical_chip_identity_verified=False,
+                    firmware_booted=False, flash_permission=False)
+
+    def access(self, address, count, *, write=None):
+        if count not in (1, 2, 4) or address % count:
+            raise RiscvFault('EPCQ unaligned or invalid bus access')
+        if write is not None:
+            raise RiscvFault('EPCQ read-only bench: CSR/flash writes refused')
+        if self.CSR_BASE <= address and address + count <= self.CSR_BASE + self.CSR_SPAN:
+            off = address - self.CSR_BASE
+            if (off & 3) + count > 4:
+                raise RiscvFault('EPCQ CSR read crosses register boundary')
+            if (off & ~3) != 8:
+                raise RiscvFault('EPCQ CSR 0x%02x not modeled for stock 1.12' % (off & ~3))
+            self.csr_reads += 1
+            return (self.DESIGN_RDID >> ((off & 3) * 8)) & ((1 << (count * 8)) - 1)
+        if self.XIP_BASE <= address and address + count <= self.XIP_BASE + self.XIP_SIZE:
+            if self.flash is None:
+                raise RiscvFault('EPCQ XIP flash not mounted: refusing fabricated data')
+            start = address - self.XIP_BASE
+            self.xip_reads += 1
+            return int.from_bytes(self.flash[start:start + count], 'little')
+        raise RiscvFault('EPCQ address unmapped at 0x%08x' % address)
+
+    def describe(self):
+        return dict(controller='altera_epcq_controller2',
+                    firmware_source='marqs85/ossc@429b0f720178f98e96b7ab63ff79934ed6026536',
+                    expected_device='EPCQ16', expected_rdid='0x15',
+                    physical_device_verified=False, mounted=self.flash is not None,
+                    image_sha256=self.image_sha256, origin=self.origin,
+                    csr_reads=self.csr_reads, xip_reads=self.xip_reads,
+                    fidelity='RDID_ONLY_JIC_XIP_READ_ONLY_NOT_CYCLE_ACCURATE',
+                    flash_permission=False)
+# ---- end stock 1.12 EPCQ2 register model ----
+
 class Ossc112Bus(RiscvBus):
     """Subset of authentic OSSC v1.12 Avalon-MMIO with fail-closed fallbacks.
 
@@ -1119,6 +1191,7 @@ class Ossc112Bus(RiscvBus):
         self.i2c_sd = Ossc112I2CMaster('I2C_SD')
         self.jtag_console = bytearray()
         self.signal_path = Ossc112SignalPath()
+        self.epcq = Ossc112EpcqController2()
 
 
     def _clock_lcd_spi(self, value, command):
@@ -1179,6 +1252,21 @@ class Ossc112Bus(RiscvBus):
             raise RiscvFault('Unaligned access at 0x%08x size %d' % (address,count))
         if fetch or (RV_RAM_BASE <= address and address + count <= RV_RAM_BASE + RV_RAM_SIZE):
             return super().access(address, count, write=write, fetch=fetch)
+        # Stock v1.12 EPCQ2 (not Intel Generic Serial Flash from later sources).
+        if ((0x20100 <= address and address + count <= 0x20140) or
+                (0x800000 <= address and address + count <= 0xa00000)):
+            try:
+                result = self.epcq.access(address, count, write=write)
+            except RiscvFault:
+                self.mmio_trace.append(dict(device='epcq_controller2',
+                    operation='read' if write is None else 'write',
+                    address='0x%08x' % address, size=count,
+                    fidelity='BLOCKED_UNMODELED_OR_READ_ONLY'))
+                raise
+            self.mmio_trace.append(dict(device='epcq_controller2',
+                operation='read', address='0x%08x' % address, size=count,
+                fidelity='RDID_DESIGN_ID_OR_CHECKED_JIC_XIP_READ_ONLY'))
+            return result
         # Avalon TIMER: six 16-bit logical registers at word-aligned offsets.
         if 0x20000 <= address and address+count <= 0x20018:
             idx = (address-0x20000)//4
@@ -1317,6 +1405,7 @@ class Ossc112Bus(RiscvBus):
                 'lcd':{'lines':self.lcd.lines(),'character_writes':self.lcd.write_count,
                        'commands':self.lcd.command_count,'fidelity':'DDRAM_COMMAND_SUBSET_ONLY'},
                 'jtag_uart_tx':bytes(self.jtag_console).decode('ascii','replace'),
+                'epcq':self.epcq.describe(),
                 'signal_path':self.signal_path.describe(self.scan_regs)}
 
 
@@ -1526,7 +1615,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = 'NeoOSSC bench 0.18.0 — JIC lecture seule / RV32EMC / I2C LCD OSD'
+APP_VERSION = 'NeoOSSC bench 0.20.0 — EPCQ2 RDID/XIP en lecture seule — NON QUALIFIÉ'
 NEOGEO_AES_MASTER_HZ = 24_167_829
 NEOGEO_AES_PIXEL_HZ = NEOGEO_AES_MASTER_HZ / 4
 NEOGEO_ACTIVE_WIDTH = 320
@@ -1978,7 +2067,8 @@ class BenchUI(tk.Tk):
         toolbar = tk.Frame(self, bg=PANEL, padx=14, pady=12)
         toolbar.pack(fill='x', padx=24, pady=6)
         self._button(toolbar, '📁  CHOISIR FIRMWARE', self.choose_local).pack(side='left', padx=(0, 10))
-        self._button(toolbar, '☁  FIRMWARE EN LIGNE', self.choose_online).pack(side='left', padx=(0, 14))
+        self._button(toolbar, '☁  FIRMWARE EN LIGNE', self.choose_online).pack(side='left', padx=(0, 8))
+        self._button(toolbar, 'JIC FLASH (LECTURE)', self.choose_epcq_jic).pack(side='left', padx=(0, 8))
         power = tk.Frame(toolbar, bg=PANEL)
         power.pack(side='left', padx=(0, 9))
         self.power_canvas = tk.Canvas(power, width=21, height=22, bg=PANEL,
@@ -2147,6 +2237,26 @@ class BenchUI(tk.Tk):
                                                          ('Tous les fichiers', '*.*')])
         if filename:
             self._load_firmware(filename)
+
+    def choose_epcq_jic(self):
+        """Attach JIC flash to loaded ELF/HEX CPU; does not import CPU RAM."""
+        if self.firmware_kind not in ('elf', 'cpuhex'):
+            self.log('WARN', 'Charger un ELF/HEX CPU de laboratoire avant de monter le flash JIC')
+            return
+        filename = filedialog.askopenfilename(parent=self,
+            title='Monter flash JIC en lecture seule (OSSC 1.12)',
+            filetypes=[('Configuration JIC', '*.jic'), ('Tous les fichiers', '*.*')])
+        if not filename:
+            return
+        try:
+            p = Path(filename)
+            if p.stat().st_size > MAX_FW_BYTES:
+                raise RiscvFault('JIC dépasse la limite 8 Mio')
+            info = self.cpu.bus.epcq.mount_verified_jic(p.read_bytes())
+            self.log('INFO', 'EPCQ image JIC montée en lecture seule ; SHA256='+info['sha256'])
+            self.log('WARN', 'EPCS16 JIC != preuve de puce EPCQ16; CPU/FPGA/HDMI non qualifiés')
+        except (RiscvFault, OSError, KeyError) as exc:
+            self.log('ERROR', 'Montage JIC refusé : '+str(exc))
 
     def _load_firmware(self, filename, metadata=None):
         try:
@@ -3162,6 +3272,51 @@ def offline_selftest():
         assert region==frame*20
         expect_fault(lambda:find_config_crc_run(bytes(10000),255,16),'No sufficiently long')
     test('Rolling configuration CRC search matches direct verifier',config_crc_rolling_search)
+
+    def epcq_cpu_rdid():
+        # Real RV32E guest instructions, not a host-forged register assignment.
+        cpu=RiscvPulpinoCPU(Ossc112Bus())
+        cpu.load_synthetic(_rvstruct.pack('<II', 0x00020737, 0x10872783))
+        report=cpu.run(2)
+        assert report['executed_instructions']==2 and cpu.x[15]==0x15
+        assert report['status']=='MODEL_ONLY' and not report['flash_permission']
+    test('RV32E guest LW reads official v1.12 EPCQ2 RDID',epcq_cpu_rdid)
+
+    def epcq_rdid_lane_read():
+        b=Ossc112Bus()
+        assert b.read(0x20108,4)==0x15
+        assert b.read(0x20108,1)==0x15
+        assert b.read(0x20109,1)==0
+        assert b.read(0x2010a,2)==0
+        assert b.summary()['epcq']['expected_device']=='EPCQ16'
+        assert not b.summary()['epcq']['physical_device_verified']
+    test('Pinned EPCQ2 RDID and byte lanes without physical identity claim',epcq_rdid_lane_read)
+
+    def epcq_unsupported_is_blocked():
+        b=Ossc112Bus()
+        for addr in (0x20100,0x20104,0x2010c,0x20110,0x2011c):
+            expect_fault(lambda addr=addr:b.read(addr,4),'not modeled')
+        expect_fault(lambda:b.read(0x800000,4),'not mounted')
+        expect_fault(lambda:b.write(0x20108,4,0),'read-only')
+        expect_fault(lambda:b.write(0x800000,4,0),'read-only')
+        assert not b.summary()['epcq']['mounted']
+    test('EPCQ unknown CSR, missing XIP, and writes always fail closed',epcq_unsupported_is_blocked)
+
+    def epcq_jic_read_only():
+        b=Ossc112Bus()
+        data=make_jic_fixture()
+        evidence=b.epcq.mount_verified_jic(data)
+        assert evidence['flash_permission'] is False
+        assert evidence['firmware_booted'] is False
+        assert b.read(0x800000,4)==0xffffffff
+        assert b.read(0x9ffffc,4)==0xffffffff
+        expect_fault(lambda:b.write(0x9ffffc,4,0),'read-only')
+        corrupt=bytearray(data)
+        corrupt[1000] ^= 1
+        other=Ossc112Bus()
+        expect_fault(lambda:other.epcq.mount_verified_jic(bytes(corrupt)),'checksum mismatch')
+        assert not other.epcq.describe()['mounted']
+    test('JIC integrity-checked XIP read-only and corruption rejection',epcq_jic_read_only)
 
     return checks
 
