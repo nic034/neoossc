@@ -1,0 +1,9 @@
+{
+  "result": "PASS",
+  "type": "synthetic Nios II guest and host-model checks; NOT firmware 1.12 boot",
+  "cpu_lcd_instructions": 157,
+  "cpu_tvp_instructions": 32,
+  "cpu_it6613_instructions": 32,
+  "menu_model_items": 115,
+  "firmware_boot_verified": false
+}
