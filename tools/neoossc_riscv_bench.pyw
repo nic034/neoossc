@@ -2306,9 +2306,10 @@ class AvalonMappedDevice:
     Device handles *data* accesses only. Instruction fetch provenance is
     enforced by fetch_checked() before every external CPU step.
     """
-    def __init__(self, bus: Any, base: int, size: int, write_log=None):
+    def __init__(self, bus: Any, base: int, size: int, write_log=None, event_log=None):
         self.bus, self.base, self.size = bus, base, size
         self._write_log = write_log
+        self._event_log = event_log
 
     def _address(self, offset: int, width: int) -> int:
         if width not in (1, 2, 4) or not 0 <= offset <= self.size - width:
@@ -2318,7 +2319,10 @@ class AvalonMappedDevice:
     def read(self, offset: int, width: int) -> int:
         address = self._address(offset, width)
         try:
-            return self.bus.read(address, width)
+            value = self.bus.read(address, width)
+            if self._event_log is not None and self.base in (MMIO_BASE, XIP_BASE):
+                self._event_log.append(('R', address, width, value & ((1 << (width * 8)) - 1)))
+            return value
         except Exception as exc:
             raise StopBeforeUnknown('Unmodeled data read at 0x%08x: %s' % (address, exc)) from exc
 
@@ -2328,11 +2332,13 @@ class AvalonMappedDevice:
             self.bus.write(address, width, value)
             if self._write_log is not None:
                 self._write_log.append((address, width, value & ((1 << (width * 8)) - 1)))
+            if self._event_log is not None:
+                self._event_log.append(('W', address, width, value & ((1 << (width * 8)) - 1)))
         except Exception as exc:
             raise StopBeforeUnknown('Unmodeled data write at 0x%08x: %s' % (address, exc)) from exc
 
 
-def new_external_machine(bus: Any, mrve: Any, *, write_log=None) -> Any:
+def new_external_machine(bus: Any, mrve: Any, *, write_log=None, event_log=None) -> Any:
     """Use upstream engine; native zero-initialized RAM is mapped far away."""
     engine = mrve.Emulator(
         ram_base=0xf0000000, ram_size=4096,
@@ -2341,7 +2347,7 @@ def new_external_machine(bus: Any, mrve: Any, *, write_log=None) -> Any:
     for base, size in (
         (RAM_BASE, RAM_SIZE), (MMIO_BASE, MMIO_SIZE), (XIP_BASE, XIP_SIZE),
     ):
-        engine.map_device(base, AvalonMappedDevice(bus, base, size, write_log=write_log), size=size)
+        engine.map_device(base, AvalonMappedDevice(bus, base, size, write_log=write_log, event_log=event_log), size=size)
     engine.pc = M9K_RESET_PC
     return engine
 
@@ -2373,16 +2379,28 @@ def run_differential(
     # Unknown memory and flash remain fail-closed in the original OSSC bus.
     external_writes = []
     reference_writes = []
-    runner = new_external_machine(bus, mrve, write_log=external_writes)
+    external_events = []
+    reference_events = []
+    runner = new_external_machine(bus, mrve, write_log=external_writes, event_log=external_events)
     reference = create_reference() if compare_reference else None
     checked_writes = 0
+    checked_events = 0
     if reference is not None:
+        original_reference_read = reference.bus.read
+        def record_reference_read(address, width, *, fetch=False):
+            value = original_reference_read(address, width, fetch=fetch)
+            if not fetch and ((MMIO_BASE <= address < MMIO_BASE + MMIO_SIZE) or
+                              (XIP_BASE <= address < XIP_BASE + XIP_SIZE)):
+                reference_events.append(('R', address, width, value & ((1 << (width * 8)) - 1)))
+            return value
+        reference.bus.read = record_reference_read
         original_reference_write = reference.bus.write
         def record_reference_write(address, width, value):
             # Record AFTER a successful write: failed MMIO attempts are not
             # claimed as device side effects.
             original_reference_write(address, width, value)
             reference_writes.append((address, width, value & ((1 << (width * 8)) - 1)))
+            reference_events.append(('W', address, width, value & ((1 << (width * 8)) - 1)))
         reference.bus.write = record_reference_write
     retired, stopped, status, reason = 0, None, 'BUDGET', None
     while retired < steps:
@@ -2422,6 +2440,15 @@ def run_differential(
                           (retired, repr(ext_delta[:3]), repr(ref_delta[:3])))
                 break
             checked_writes = len(external_writes)
+            ext_events = external_events[checked_events:]
+            ref_events = reference_events[checked_events:]
+            if ext_events != ref_events:
+                stopped, status = runner.pc, 'DIVERGED'
+                reason = ('First ordered Avalon transaction mismatch after %d instructions: '
+                          'external=%s reference=%s' %
+                          (retired, repr(ext_events[:3]), repr(ref_events[:3])))
+                break
+            checked_events = len(external_events)
             if runner.pc != reference.pc:
                 stopped, status = runner.pc, 'DIVERGED' 
                 reason = ('First PC divergence at step %d, external %08x vs built-in %08x' %
