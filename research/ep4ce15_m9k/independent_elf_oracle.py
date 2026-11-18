@@ -65,6 +65,54 @@ def read_elf32_loads(data: bytes) -> tuple[bytes, bytes, list[dict]]:
     return bytes(ram), bytes(mask), segments
 
 
+def read_stock_ossc_word_hex(data: bytes) -> tuple[bytes, bytes, list[dict]]:
+    """Decode the EXACT official OSSC v1.12 bin2hex.c (width 4) output.
+
+    marqs85/ossc @ 429b0f7: Makefile uses objcopy -O binary
+    --change-addresses -0x10000 --gap-fill 0, then tools/bin2hex 4.
+    Its :04AAAA00XXXXXXXXCC Intel-HEX rows use WORD addresses; the four
+    emitted data bytes are reverse order of the original little-endian
+    RV32 program word. A normal Intel HEX byte-address loader is WRONG.
+    This is strict, file-backed only, and not a publisher attestation.
+    """
+    if not data or len(data) > 320_000 or b'\\x00' in data:
+        raise m9k.EvidenceError("OSSC width-4 HEX input invalid or oversized")
+    try:
+        lines = data.decode("ascii").splitlines()
+    except UnicodeDecodeError as exc:
+        raise m9k.EvidenceError("OSSC HEX must contain only ASCII text") from exc
+    if not 2 <= len(lines) <= RAM_SIZE//4 + 1:
+        raise m9k.EvidenceError("Unexpected OSSC word HEX record count")
+    ram = bytearray(RAM_SIZE)
+    mask = bytearray(RAM_SIZE)
+    expected = 0
+    for position, line in enumerate(lines):
+        if line == ":00000001FF":
+            if position != len(lines)-1 or expected == 0:
+                raise m9k.EvidenceError("Early/duplicate/missing HEX EOF")
+            return bytes(ram), bytes(mask), [
+                {"source": "OSSC_ORIGINAL_TOOLS_BIN2HEX_WIDTH4",
+                 "origin": "0x10000", "file_backed_bytes": expected * 4,
+                 "word_addressed": True, "wire_data_reversed": True}]
+        if not (len(line) == 19 and line[0] == ":"):
+            raise m9k.EvidenceError("Not an official width-4 Intel HEX record")
+        try:
+            row = bytes.fromhex(line[1:])
+        except ValueError as exc:
+            raise m9k.EvidenceError("Malformed Intel HEX field") from exc
+        if (len(row) != 9 or row[0] != 4 or row[3] != 0 or
+                sum(row) & 0xff):
+            raise m9k.EvidenceError("Word HEX byte count/type/checksum invalid")
+        address = (row[1] << 8) | row[2]  # word address, NOT byte address
+        if address != expected or address * 4 + 4 > RAM_SIZE:
+            raise m9k.EvidenceError("Noncontiguous/overflow OSSC word HEX")
+        offset = address * 4
+        ram[offset:offset+4] = row[4:8][::-1]  # official bin2hex reverses each word
+        mask[offset:offset+4] = b'\\xff' * 4
+        expected += 1
+    raise m9k.EvidenceError("Missing official Intel HEX EOF record")
+
+
 def compare_known(ram: bytes, mask: bytes, reference: dict[int, bytes],
                   *, min_each=1024, min_total=4096) -> dict:
     """A build can be accepted as an oracle candidate only with 2 distant anchors."""
@@ -111,11 +159,33 @@ def analyze(elf: bytes, reference: dict[int, bytes]) -> tuple[dict, dict[int, tu
     }, evidence)
 
 
+def analyze_stock_hex(blob: bytes, reference: dict[int, bytes]):
+    ram, mask, segments = read_stock_ossc_word_hex(blob)
+    anchors = compare_known(ram, mask, reference)
+    anchors["classification"] = "STOCK_WORD_HEX_CANDIDATE_NOT_PUBLISHER_ATTESTED"
+    evidence = {base: (ram[base-RAM_START:base-RAM_START+8192],
+                       mask[base-RAM_START:base-RAM_START+8192]) for base in TARGETS}
+    return ({
+        "schema": "NEOOSSC_V37_OFFICIAL_BIN2HEX_WIDTH4_CANDIDATE_ORACLE",
+        "source_format": "OSSC_STOCK_WORD_ADDRESSED_REVERSE_BYTES_INTEL_HEX",
+        "source_hex_sha256": hashlib.sha256(blob).hexdigest(),
+        "segments": segments, "anchors": anchors,
+        "target_coverage": {f"0x{base:05x}": sum(v == 0xff for v in evidence[base][1])
+                            for base in TARGETS},
+        "source_build_provenance_verified": False,
+        "firmware_booted": False, "flash_permission": False,
+        "qualification": "NOT_QUALIFIED"
+    }, evidence)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repo",type=Path,default=Path(__file__).resolve().parents[2])
-    p.add_argument("--elf",type=Path,required=True,
-                   help="Separately sourced v1.12 RV32E build, not M9K candidate")
+    sources = p.add_mutually_exclusive_group(required=True)
+    sources.add_argument("--elf",type=Path,
+                         help="Separately sourced v1.12 RV32E ELF build")
+    sources.add_argument("--hex",type=Path,
+                         help="Official Makefile generated sys_onchip_memory2_0.hex")
     p.add_argument("--outdir",type=Path,required=True)
     args = p.parse_args(argv)
     v = args.repo / "validation" / "m9k_v19"
@@ -125,8 +195,10 @@ def main(argv=None):
         if len(blob) != 8192 or hashlib.sha256(blob).hexdigest() != sha:
             raise m9k.EvidenceError("Corrupted known physical block at 0x%x" % address)
         reference[address] = blob
-    elf = args.elf.read_bytes()
-    report, evidence = analyze(elf, reference)
+    if args.elf:
+        report, evidence = analyze(args.elf.read_bytes(), reference)
+    else:
+        report, evidence = analyze_stock_hex(args.hex.read_bytes(), reference)
     args.outdir.mkdir(parents=True,exist_ok=True)
     if any((args.outdir / x).exists() for x in
            ["report.json","oracle_12000.bin","oracle_12000.mask.bin",
