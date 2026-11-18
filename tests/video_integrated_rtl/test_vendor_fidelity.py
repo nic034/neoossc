@@ -139,10 +139,10 @@ class TestStockFidelity(unittest.TestCase):
                          '"test_linebuf_spatial.cpp" if spatial else'):
             self.assertIn(fragment,runner)
         for fragment in ("encode_position(", "decode_position(",
-                         "dominant_offset()", "dominant_count()*1000 >= interior*995"):
+                         "dominant_offset()", "dominant_count()==interior"):
             self.assertIn(fragment,oracle)
-        for fragment in ("oracle.observe(output,unsigned(d.it_x),unsigned(d.it_y))",
-                         "oracle.pass(OUTPUT)","original_RTL_linebuf=true"):
+        for fragment in ("capture.observe(d.it_de,unsigned(d.it_x),unsigned(d.it_y)",
+                         "capture.pass()","original_RTL_linebuf=true"):
             self.assertIn(fragment,connected)
         for fragment in ("shifted rows were accepted", "repeated columns were accepted",
                          "corrupt RGB was accepted", "frozen image was accepted"):
@@ -180,10 +180,32 @@ class TestStockFidelity(unittest.TestCase):
             "NEOOSSC_V43_SPATIAL_CHECKER_SYNTHETIC_ONLY",
         ):
             self.assertIn(fragment,native)
-        self.assertIn("unsigned(n/FRAME-WARMUP)",driver)
-        self.assertIn("oracle.pass(OUTPUT,50000,OBSERVE)",driver)
+        self.assertNotIn("unsigned(n/FRAME-WARMUP)",driver)
+        self.assertIn("capture.observe(d.it_de,unsigned(d.it_x),unsigned(d.it_y)",driver)
+        self.assertIn("capture.pass()",driver)
         self.assertIn("source_duplicates=",driver)
         self.assertIn("output_duplicates=",driver)
+
+    def test_v44_output_frame_capture_is_not_input_clock_partitioned(self):
+        capture=(ROOT/"tests/video_integrated_rtl/output_frame_capture.h").read_text()
+        native=(ROOT/"tests/video_integrated_rtl/test_output_frame_capture.cpp").read_text()
+        driver=(ROOT/"tests/video_integrated_rtl/test_linebuf_spatial.cpp").read_text()
+        workflow=(ROOT/".github/workflows/host-validation.yml").read_text()
+        for fragment in ("class OutputFrameCapture",
+                         "x!=0 || y!=0", "pixel_index%W", "pixel_index/W",
+                         "oracle.observe(rgb,x,y,complete_frames)",
+                         "unexpected_active", "out_of_order"):
+            self.assertIn(fragment,capture)
+        for fragment in ("ignored_prefix==130",
+                         "dropped pixel in frame 2 accepted",
+                         "output coordinate reordering accepted",
+                         "source RGB phase drift accepted",
+                         "active DE outside frame accepted"):
+            self.assertIn(fragment,native)
+        self.assertIn("capture.observe(d.it_de,unsigned(d.it_x),unsigned(d.it_y)",driver)
+        self.assertNotIn("unsigned(n/FRAME-WARMUP)",driver)
+        self.assertIn("OUTPUT_WINDOW=5",driver)
+        self.assertIn("test_output_frame_capture.cpp",workflow)
 
     def test_icarus_smoke_must_use_stock_112_frontend(self):
         """Regression: an Icarus stock-1.12 label must not load enhanced RTL."""
