@@ -23,6 +23,8 @@ STAGES = (
     ("tvp7002_frontend_verilator", ["tests/sync_rtl/run_tests.py"], True),
     ("fpga_scanconverter_verilator", ["tests/video_rtl/run_tests.py"], True),
     ("tvp_fpga_it6613_connected_rtl", ["tests/video_integrated_rtl/run_tests.py"], True),
+    ("tvp_fpga_linebuf_bram_connected_rtl",
+     ["tests/video_integrated_rtl/run_tests.py","--linebuf"], True),
     ("guest_avalon_tvp_it6613_parallel", ["-m", "unittest", "discover",
                                         "-s", "tests/video_pin_bridge", "-v"], False),
 )
@@ -51,11 +53,13 @@ def run(*, timeout=300, runner=None, env=None):
             stages.append({"name": name, "status": "BLOCKED",
                            "reason": str(exc)[:1000]})
     return {
-        "schema": "NEOOSSC_V38_FOUR_STAGE_DIGITAL_VALIDATION",
+        "schema": "NEOOSSC_V40_FIVE_STAGE_DIGITAL_VALIDATION",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "stages": stages,
         "all_digital_checks_passed": all(s["status"] == "PASS" for s in stages),
-        "production_rtl_executed": all(s["status"] == "PASS" for s in stages[:3]),
+        "production_rtl_executed": all(s["status"] == "PASS" for s in stages[:4]),
+        "linebuf_rtl_path_executed": stages[3]["status"] == "PASS",
+        "altera_mf_vendor_model_executed": False,
         "cpu_firmware_stock_112_booted": False,
         "tvp7002_analog_rgb_s_emulated": False,
         "fpga_linebuffer_emif_pll_fully_emulated": False,
