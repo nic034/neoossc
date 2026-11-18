@@ -26,6 +26,28 @@ et `0x14000` restent inconnus, et l'exécution authentique reste bloquée à
 `PC=0x14966`. [Rapport précis P0 v0.37](docs/P0_M9K_CPU_REFERENCE_V37.md).
 **`NOT_QUALIFIED` / `flash_permission=false`.**
 
+## Lot v0.38 — véritable liaison RTL officiel OSSC 1.12
+
+Le nouveau [banc intégré](tests/video_integrated_rtl/run_tests.py)
+instancie dans la **même simulation Verilator** le vrai
+`tvp7002_frontend` OSSC 1.12, son `scanconverter` et les registres
+parallèles de sortie avant IT6613. La chaîne teste l'image numérique
+RGB et les signaux HS/VS/DE. Elle réutilise le stub de linebuffer
+et `ext_sync_mode=1` : **ce n'est pas l'émulation de l'ADC analogique,
+du tampon M9K vidéo, du PLL ou de l'émission HDMI TMDS**.
+
+Les **7 fichiers Verilog stock** dans `reference112/rtl/` ont été
+comparés au [commit OSSC officiel `429b0f7`](https://github.com/marqs85/ossc/tree/429b0f720178f98e96b7ab63ff79934ed6026536)
+avec correspondance **7/7 Git blob SHA**. Les interfaces ne doivent
+jamais être confondues avec les modules `rtl/` plus récents de NeoOSSC.
+
+Contrôle des ports : 35/35 TVP7002 et 55/55 scanconverter,
+sans entrée absente ni doublon. GitHub Actions n'a **pas encore exécuté**
+la simulation (jobs bloqués avant allocation de runner) et aucun
+PASS Verilator n'est revendiqué.
+
+Documentation : [VIDEO_RTL_STOCK112_V38.md](docs/VIDEO_RTL_STOCK112_V38.md).
+
 ## Lot v0.34–v0.36 — contrôle CPU indépendant et pont vidéo numérique
 
 - **M9K CPU :** recherche source officielle 1.12, outil
