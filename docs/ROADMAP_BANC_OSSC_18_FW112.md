@@ -598,3 +598,43 @@ Détails : [VIDEO_RTL_LINEBUF_STOCK112_V42.md](VIDEO_RTL_LINEBUF_STOCK112_V42.md
 
 **Statut : NOT_QUALIFIED / FW112_BOOTED=false /
 flash_permission=false.**
+
+## Lot v0.44 — trames complètes identifiées sur les sorties (18 novembre 2026)
+
+- [x] Vérifier le RTL officiel `scanconverter.v` : `DE`, `xpos_o`,
+  `ypos_o` traversent un pipeline ; **un numéro de trame déduit
+  de `n/FRAME` à l'entrée n'est pas un oracle valable**.
+- [x] Implémenter `output_frame_capture.h` : début de trame
+  `DE=1,x=0,y=0`, trames uniquement complètes, coordonnées
+  strictement ordonnées, détection de pixels actifs hors raster
+  et observation des fronts `it_vs`.
+- [x] Raccorder `test_linebuf_spatial.cpp` à l'observateur de
+  sortie : 4 trames d'établissement + 5 trames d'entrée pour
+  permettre la capture de **3 trames complètes de sortie**.
+- [x] Refuser automatiquement les coordonnées en désordre, un
+  pixel manquant, des pixels supplémentaires, une dérive RGB
+  et une trame observée manquante (essais négatifs natifs).
+- [x] Exécuter le test natif réel : **PASS** `g++ 14.2.0`,
+  3 trames, 215 040 pixels, 130 pixels partiels ignorés,
+  3 fronts VSYNC simulés.
+- [x] Calculer et confronter les SHA Git des trois sources
+  utilisées pour le test C++ aux blobs de `main`.
+- [x] Réparer les tests Python de provenance contradictoires :
+  l'ancien test v0.42 imposait encore `99,5 %` tandis que
+  la protection v0.43 interdisait ce même critère.
+- [x] Étendre le job autonome `spatial-native` à l'exécution
+  du nouveau test `test_output_frame_capture.cpp` sans PyPI
+  ni Verilator, et exposer l'origine des trames dans le rapport.
+- [x] Publier le [rapport v0.44](VIDEO_OUTPUT_FRAME_V44.md) et
+  [journal réel](../validation/video_spatial_v44/NATIVE_OUTPUT_FRAME_CAPTURE_RUN.txt).
+- [ ] **Exécuter réellement le RTL stock** avec Verilator :
+  observer les coordonnées x/y au premier pixel DE et ajuster
+  l'observateur uniquement selon les traces authentiques.
+- [ ] Valider la synchronisation H/V, les pixels de bord,
+  l'absence de pertes avec `PCLK_CAP` et `PCLK_OUT` différents
+  et la RAM Intel `altera_mf`.
+- [ ] Reconstituer les deux blocs M9K CPU manquants (16 Kio)
+  et poursuivre le boot original 1.12 sans octets inventés.
+
+**Non qualifié : `NOT_QUALIFIED`, `FW112_BOOTED=false`,
+`flash_permission=false`.**
