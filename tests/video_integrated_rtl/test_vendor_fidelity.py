@@ -5,6 +5,7 @@ SHA-1 is the canonical Git blob object ID (NOT an authenticity signature).
 The independent GitHub-side source comparison must still be recorded separately.
 """
 import hashlib
+import re
 from pathlib import Path
 import unittest
 
@@ -37,6 +38,33 @@ class TestStockFidelity(unittest.TestCase):
         self.assertNotIn("x_ctr_shmask",sc)
         self.assertIn("module tvp7002_frontend",tvp)
         self.assertIn("module scanconverter",sc)
+
+    def test_all_original_module_ports_are_wired_exactly_once(self):
+        top=(ROOT/"tests/video_integrated_rtl/neoossc_rtl_video_link.sv").read_text()
+        cases=(
+            ("tvp7002_frontend","fe", "tvp7002_frontend.v"),
+            ("scanconverter", "sc", "scanconverter.v"),
+        )
+        for mod, inst, source in cases:
+            with self.subTest(module=mod):
+                rtl=(VENDOR/source).read_text()
+                decl=re.search(r"\\bmodule\\s+"+re.escape(mod)+r"\\s*\\((.*?)\\);",
+                               rtl,re.S)
+                self.assertIsNotNone(decl,"Original module header missing")
+                declared=re.findall(r"\\b(?:input|output)\\s+(?:reg\\s+)?"
+                                    r"(?:\\[[^]]+\\]\\s+)?([A-Za-z_]\\w*)",
+                                    decl.group(1))
+                self.assertGreater(len(declared),25)
+                # Permit the original module parameter override but no
+                # synthesis-time change of its port names.
+                wired=re.search(r"\\b"+re.escape(mod)+r"\\s*(?:#\\(.*?\\)\\s*)?"
+                                +re.escape(inst)+r"\\s*\\((.*?)\\);",top,re.S)
+                self.assertIsNotNone(wired,"Integration module instance missing")
+                connections=re.findall(r"\\.([A-Za-z_]\\w*)\\s*\\(",
+                                       wired.group(1))
+                self.assertEqual(sorted(connections),sorted(declared))
+                self.assertEqual(len(connections),len(set(connections)),
+                                 "Duplicate port connection")
 
     def test_integrator_uses_only_pinned_video_rtl(self):
         runner=(ROOT/"tests/video_integrated_rtl/run_tests.py").read_text()
