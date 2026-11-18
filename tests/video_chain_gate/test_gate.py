@@ -1,0 +1,59 @@
+"""Fail-closed orchestration of existing real Verilator suites and digital bus."""
+from pathlib import Path
+from types import SimpleNamespace
+import importlib.util
+import unittest
+from unittest.mock import patch
+
+SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "validate_video_chain_v36.py"
+SPEC = importlib.util.spec_from_file_location("video_gate", SCRIPT)
+m = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(m)
+
+
+class Gate(unittest.TestCase):
+    def test_all_stages_pass_still_no_hardware_qualification(self):
+        seen = []
+        def fake(command, **kwargs):
+            seen.append(command)
+            return SimpleNamespace(returncode=0, stdout="PASS on synthetic data")
+        report = m.run(runner=fake, env={"VERILATOR":"python -m verilator"})
+        self.assertEqual(len(seen),3)
+        self.assertTrue(report["production_rtl_executed"])
+        self.assertTrue(report["all_digital_checks_passed"])
+        self.assertFalse(report["flash_permission"])
+        self.assertFalse(report["it6613_tmds_emulated"])
+        self.assertFalse(report["cpu_firmware_stock_112_booted"])
+
+    def test_failed_real_frontend_blocks_cross_stage_pass(self):
+        counter = [0]
+        def fake(command, **kwargs):
+            counter[0] += 1
+            return SimpleNamespace(returncode=1 if counter[0] == 1 else 0,stdout="fail")
+        report = m.run(runner=fake,env={"VERILATOR":"python -m verilator"})
+        self.assertEqual(report["stages"][0]["status"],"FAIL")
+        self.assertFalse(report["production_rtl_executed"])
+        self.assertFalse(report["all_digital_checks_passed"])
+
+    def test_absent_verilator_blocks_real_rtl(self):
+        seen = []
+        def fake(command, **kwargs):
+            seen.append(command)
+            return SimpleNamespace(returncode=0,stdout="mock")
+        with patch.object(m.shutil, "which", return_value=None):
+            report=m.run(runner=fake,env={})
+        self.assertEqual(len(seen),1)
+        self.assertEqual(report["stages"][0]["status"],"BLOCKED_NO_VERILATOR")
+        self.assertEqual(report["stages"][1]["status"],"BLOCKED_NO_VERILATOR")
+        self.assertFalse(report["production_rtl_executed"])
+
+    def test_exception_never_counts_as_pass(self):
+        def bad(command, **kwargs):
+            raise OSError("no execution")
+        report=m.run(runner=bad,env={"VERILATOR":"custom-verilator"})
+        self.assertEqual([x["status"] for x in report["stages"]],["BLOCKED"]*3)
+        self.assertFalse(report["all_digital_checks_passed"])
+
+
+if __name__ == "__main__":
+    unittest.main()
