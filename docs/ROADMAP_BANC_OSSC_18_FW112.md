@@ -335,3 +335,18 @@ Voir [M9K_DUAL_ORACLE_V33.md](M9K_DUAL_ORACLE_V33.md). Aucune reconstruction aut
 
 Rapport détaillé : [FW112_CPU_ORACLE_FPGA_TVP_IT6613_V36.md](FW112_CPU_ORACLE_FPGA_TVP_IT6613_V36.md).
 **Toujours `FW112_BOOTED=false`, `FULL_FPGA_ADC_HDMI=false`, `NOT_QUALIFIED`, `flash_permission=false`.**
+
+## P0 v0.37 — image CPU officielle `bin2hex 4` et solveur M9K (18 novembre 2026)
+
+- [x] Rechercher un ELF/HEX indépendant du build stock 1.12 dans le commit officiel `429b0f7`, les releases et le code GitHub consultés. Aucun binaire exact disponible/identifié.
+- [x] Vérifier que `tools/bin2hex.c` local et officiel ont le **même Git blob** `6cee25ec2c1389027ea3be297f817bafb5e4ffa4`.
+- [x] Confirmer les deux particularités officielles : **adresses Intel HEX par mots de 4 octets** et **ordre des 4 octets inversé**. Contrôle direct du saut `PC=0x10080` → `:040020000100006F6C`.
+- [x] Ajouter à `independent_elf_oracle.py` le support strict `--hex`, contrôles CRC/checksums/adresses, SHA256, limites, masque des octets prouvés et comparaison à au moins deux des trois blocs connus.
+- [x] Mesurer une conversion réelle avec le **générateur C officiel** compilé et une entrée synthétique de 40960 octets : 10240 enregistrements, reconstruction exacte. Référence SHA256 et limites dans [P0_M9K_CPU_REFERENCE_V37.md](P0_M9K_CPU_REFERENCE_V37.md).
+- [x] Ajouter des tests négatifs et le test de compilation du convertisseur original au répertoire `tests/m9k_independent_elf` (intégrés à la CI M9K).
+- [ ] Obtenir l'image RAM **stock 1.12** indépendante, ou une preuve de raccordement des banques dans le routing FPGA EP4CE15.
+- [ ] Résoudre les 64 bitplanes des deux plages `0x12000`/`0x14000` sans réutilisation, puis produire et hasher **16 Kio authentiques**.
+- [ ] Faire progresser le guest réel au-delà de `PC=0x14966` et confirmer les menus stock 1.12 ; pas de remplissage zéro de la RAM inconnue.
+- [ ] Faire tourner les suites sur GitHub Actions dès que les runners sont alloués ; les jobs du dépôt continuent de finir avant lancement des étapes.
+
+**P0 n'est PAS terminé.** `FW112_BOOTED=false`, `RAM_12000_UNRESOLVED`, `RAM_14000_UNRESOLVED`, `flash_permission=false`, `NOT_QUALIFIED`.
