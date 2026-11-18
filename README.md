@@ -9,6 +9,34 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## v0.46 — balayage de sept phases et correction bloquante du lanceur
+
+Une erreur préexistante rendait **tous les lancements Verilator
+impossibles** dès le contrôle de provenance : deux assertions attendaient
+encore le message de CLI v0.44, différent de celui de v0.45.
+Ces assertions sont maintenant corrigées.
+
+Le mode stock 1.12 `--linebuf --dual-clock --phase-sweep`
+compile le RTL **une seule fois**, puis doit exécuter sept
+phases de sortie (1, 50, 100, 199, 200, 300, 399 sur une période
+400). Chaque code de retour est obligatoire ; une phase en
+échec bloque la huitième étape du contrôle global.
+
+**Test réellement exécuté :** le planificateur C++ commun à
+l'exécutable Verilator et au test natif passe sous g++ avec
+**7 phases distinctes et 5 configurations dangereuses rejetées**.
+Les fichiers compilés ont les mêmes empreintes Git que `main`.
+Le test mesure les fronts numériques du *planificateur seul*,
+**pas** ceux du véritable RTL OSSC.
+
+Les outils HDL sont absents de l'hôte, le téléchargement de
+Verilator n'aboutit pas et les jobs GitHub Actions échouent
+avant toute étape. Les 16 Kio M9K CPU restent également
+sans oracle indépendant : **NOT_QUALIFIED / flash_permission=false**.
+
+[Rapport v0.46](docs/VIDEO_DUAL_PCLK_STOCK112_V46.md) ·
+[preuve C++ réelle](validation/video_spatial_v46/NATIVE_PHASE_SWEEP_RUN.txt).
+
 ## v0.45 — vrai banc RTL à deux PCLK séparées (simulation encore bloquée)
 
 Le banc vidéo stock 1.12 possède désormais deux entrées d'horloge
