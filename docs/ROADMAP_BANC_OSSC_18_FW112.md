@@ -350,3 +350,36 @@ Rapport détaillé : [FW112_CPU_ORACLE_FPGA_TVP_IT6613_V36.md](FW112_CPU_ORACLE_
 - [ ] Faire tourner les suites sur GitHub Actions dès que les runners sont alloués ; les jobs du dépôt continuent de finir avant lancement des étapes.
 
 **P0 n'est PAS terminé.** `FW112_BOOTED=false`, `RAM_12000_UNRESOLVED`, `RAM_14000_UNRESOLVED`, `flash_permission=false`, `NOT_QUALIFIED`.
+
+## Lot v0.38 — vraie jonction TVP7002 RTL → scanconverter RTL → broches IT6613
+
+- [x] Réemployer les **modules RTL existants** de v1.12 : `rtl/tvp7002_frontend.v`,
+  `rtl/scanconverter.v`, `rtl/neogeo_pixel.v`, `rtl/videogen.v` et les
+  multiplicateurs originaux plus leur modèle Verilator déjà utilisé.
+- [x] Créer `tests/video_integrated_rtl/neoossc_rtl_video_link.sv` : relier les
+  sorties RGB et les signaux FE au scanconverter, et enregistrer RGB/HS/VS/DE
+  comme dans `rtl/ossc.v` vers les entrées parallèles IT6613.
+- [x] Créer le pilote C++ qui vérifie la propagation RGB `34/56/78`, les
+  impulsions HS/VS et les dimensions actives sur **deux trames stabilisées**
+  du raster numérique AES NTSC 384×264.
+- [x] Ajouter `tests/video_integrated_rtl/run_tests.py` utilisant Verilator
+  (aucune réécriture en Python du traitement vidéo), avec **le même substitut
+  de linebuffer** que le banc officiel de tests du dépôt.
+- [x] Imposer ce 4e contrôle au passage global
+  `tools/validate_video_chain_v36.py` ; si compilation/RTL échoue,
+  jamais `all_digital_checks_passed=true`.
+- [ ] **Exécuter réellement** le test connecté sous Verilator et corriger
+  les écarts d'horloge/DE. Ni Quartus ni Verilator ne sont accessibles dans
+  cette session, et GitHub Actions échoue à l'allocation des runners.
+- [ ] Supprimer le bypass `ext_sync_mode` et faire passer les pixels par
+  `rtl/linebuf_top.v` et ses véritables primitives dual-port RAM ;
+  comparer les latences PCLK_CAP / PCLK_OUT.
+- [ ] Ajouter la séparation CSYNC analogique, les coefficients TVP7002 et
+  les propriétés du PLL : le scénario actuel injecte HS/VS numériques séparés.
+- [ ] Valider l'IT6613 I²C, son hotplug/EDID, la sérialisation TMDS et le
+  pixel clock par des traces indépendantes ou des mesures sur carte.
+
+**Limites strictes :** le test raccordé **n'a pas encore passé la CI**,
+la sortie testée se limite aux broches **parallèles avant IT6613**,
+le firmware CPU 1.12 reste bloqué à `0x14966` tant que les 16 Kio
+M9K inconnus ne sont pas prouvés. **NOT_QUALIFIED, flash_permission=false**.
