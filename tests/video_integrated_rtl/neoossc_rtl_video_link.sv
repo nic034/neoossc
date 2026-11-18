@@ -24,7 +24,8 @@ module neoossc_rtl_video_link #(
     output reg it_de,
     output fe_datavalid,
     output fe_de,
-    output [10:0] fe_vtotal
+    output [10:0] fe_vtotal,
+    output lb_write_event
 );
     localparam [31:0] H_CONFIG =
         (32'd28 << 24) | (32'd320 << 12) | 32'd384;
@@ -77,7 +78,9 @@ module neoossc_rtl_video_link #(
         .testpattern_enable(1'b0), .lb_enable(USE_LINEBUF != 0),
         .ext_sync_mode(USE_LINEBUF == 0),
         .ext_frame_change_i((USE_LINEBUF == 0) ? frame_start : 1'b0),
-        .ext_R_i(fr), .ext_G_i(fg), .ext_B_i(fb),
+        .ext_R_i((USE_LINEBUF == 0) ? fr : 8'h00),
+        .ext_G_i((USE_LINEBUF == 0) ? fg : 8'h00),
+        .ext_B_i((USE_LINEBUF == 0) ? fb : 8'h00),
         .PCLK_o(sc_pclk), .R_o(sr), .G_o(sg), .B_o(sb),
         .HSYNC_o(shs), .VSYNC_o(svs), .DE_o(sde),
         .xpos_o(sx), .ypos_o(sy), .resync_strobe(),
@@ -88,6 +91,11 @@ module neoossc_rtl_video_link #(
         .emif_wr_wdata(), .emif_wr_waitrequest(1'b0),
         .emif_wr_burstcount()
     );
+
+    // Test-only witness: the original linebuf_top's actual write-enable DFF.
+    // No local reconstruction: this is a hierarchical probe of stock RTL.
+    assign lb_write_event = (USE_LINEBUF != 0) ?
+        sc.linebuf_top_inst.linebuf_wren : 1'b0;
 
     // RTL of the last registered RGB / HS / VS / DE pins from rtl/ossc.v.
     // The physical IT6613 is a separate I2C-configured TMDS serializer.
