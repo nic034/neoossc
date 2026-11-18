@@ -1,0 +1,41 @@
+NeoOSSC v0.45 — ACTUAL native C++ test of two independent PCLK event streams
+Date: 2026-11-18 (UTC)
+Host: Debian 13, local g++ (Debian 14.2.0-19) 14.2.0
+Test category: NATIVE SYNTHETIC CLOCK-SCHEDULER UNIT TEST, NOT Verilator/FPGA
+
+Reproducible command:
+g++ -std=c++17 -O2 -Wall -Wextra -Werror -Itests/video_integrated_rtl \
+  tests/video_integrated_rtl/test_dual_clock_schedule.cpp \
+  -o /tmp/neoossc_dual_clock_v45
+/tmp/neoossc_dual_clock_v45
+
+Actual stdout:
+PASS NEOOSSC_V45_DUAL_CLOCK_SCHEDULER_SYNTHETIC_ONLY cap_edges=1000 output_edges=1000 nominal_phase_units=100 skew_period_units=401 skew_output_edges=998 skew_coincident_events=2 real_verilator_executed=false timing_closure_qualified=false NOT_QUALIFIED
+
+Source file Git blob SHA1 independently computed using local 'git hash-object'
+and compared with the exact current GitHub blobs:
+tests/video_integrated_rtl/dual_clock_schedule.h
+    83fd81f7734a2d0a33a317070683357601139f0f
+tests/video_integrated_rtl/test_dual_clock_schedule.cpp
+    cdfddd61ec39f6a6d2026cc0876d39f5c403fb84
+
+Observed tests:
+- 1000 capture rising edges, 1000 output rising edges at distinct times
+- capture period 400 time units, output period 400 units
+- output rising edge phase offset 100 time units, no collisions
+- strictly ordered events and constant per-clock period
+- with period 401 output gets only 998 edges in same observation interval
+- two exact simulated edge coincidences detected and reported
+- no claim that metastability, clock-domain crossing or timing closure
+  is solved by this discrete-time scheduler.
+
+Environment blocker:
+- 'verilator --version' and 'iverilog' both unavailable locally.
+- Debian package apt index absent and network DNS cannot resolve
+  deb.debian.org; manual .deb download failed.
+- Rerun of previously failed GitHub Actions job succeeded as an API action,
+  but workflow attempt #2 still failed before a runner was assigned
+  (runner_id=0, steps=[]).
+Thus NO executed OSSC v1.12 HDL, NO vendor Intel altera_mf RAM, NO
+TVP7002 analog, no HDMI TMDS, NO firmware 1.12 boot.
+FW112_BOOTED=false, flash_permission=false, NOT_QUALIFIED.
