@@ -23,11 +23,14 @@ HERE=Path(__file__).resolve().parent
 STOCK_RTL=ROOT/"reference112"/"rtl"
 
 
-def run(*, linebuf=False, gradient=False, spatial=False):
-    if (gradient or spatial) and not linebuf:
+def run(*, linebuf=False, gradient=False, spatial=False,
+        dual_clock=False, clock_slip=False):
+    if (gradient or spatial or dual_clock) and not linebuf:
         raise ValueError('Gradient/spatial needs original linebuf RTL enabled')
-    if gradient and spatial:
-        raise ValueError('Choose either --gradient or --spatial, not both')
+    if sum(bool(x) for x in (gradient,spatial,dual_clock))>1:
+        raise ValueError('Choose only one RGB/dual-clock test driver')
+    if clock_slip and not dual_clock:
+        raise ValueError('--clock-slip requires --dual-clock')
     verilator=shlex.split(os.environ.get("VERILATOR","verilator"))
     if not verilator:
         raise RuntimeError("VERILATOR command is empty")
@@ -54,9 +57,10 @@ def run(*, linebuf=False, gradient=False, spatial=False):
         ram_sources=[str(STOCK_RTL/"linebuf_top.v"),
                      str(STOCK_RTL/"linebuf.v"),
                      str(HERE/"altsyncram_linebuf_behavior.sv")]
-        driver=str(HERE/("test_linebuf_spatial.cpp" if spatial else
-                          ("test_linebuf_gradient.cpp" if gradient else
-                           "test_linebuf_connected.cpp")))
+        driver=str(HERE/("test_linebuf_dualclock.cpp" if dual_clock else
+                          ("test_linebuf_spatial.cpp" if spatial else
+                           ("test_linebuf_gradient.cpp" if gradient else
+                            "test_linebuf_connected.cpp"))))
     else:
         ram_sources=None
         driver=str(HERE/"test_integrated.cpp")
@@ -68,6 +72,7 @@ def run(*, linebuf=False, gradient=False, spatial=False):
             "--cc","--exe","--build","-j","2",
             "--top-module","neoossc_rtl_video_link",
             *( ["-GUSE_LINEBUF=1"] if linebuf else [] ),
+            *( ["-GSEPARATE_CLOCKS=1"] if dual_clock else [] ),
             "--Mdir",str(folder/"obj"),"-Wno-fatal",
             "-CFLAGS",f"-DSL_HYBRIDSTR_MAX={found.group(1)}",
             "-I"+str(STOCK_RTL),
@@ -90,8 +95,10 @@ def run(*, linebuf=False, gradient=False, spatial=False):
         warns=Counter(re.findall(r"%Warning-([A-Z0-9_]+)",result.stdout))
         print("Compiled connected stock 1.12 RTL (" + ("real linebuf wrapper / TEST-only RAM" if linebuf else "stubbed RAM") + "); warnings:",
               dict(warns),flush=True)
-        subprocess.run([str(folder/"obj/Vneoossc_rtl_video_link")],
-                       check=True,timeout=90)
+        executable=[str(folder/"obj/Vneoossc_rtl_video_link")]
+        if clock_slip:
+            executable.append("--slip")
+        subprocess.run(executable,check=True,timeout=90)
 
 
 if __name__=="__main__":
@@ -102,9 +109,16 @@ if __name__=="__main__":
                    help="Coordinate-coded RGB and diversity check; requires --linebuf")
     p.add_argument("--spatial", action="store_true",
                    help="Invertible RGB(x,y) and spatial linebuffer alignment; requires --linebuf")
+    p.add_argument("--dual-clock",action="store_true",
+                   help="Independent capture/output clocks with quarter-cycle phase")
+    p.add_argument("--clock-slip",action="store_true",
+                   help="Diagnostic unequal clock periods (requires --dual-clock)")
     a=p.parse_args()
-    if (a.gradient or a.spatial) and not a.linebuf:
-        p.error("--gradient/--spatial requires --linebuf")
-    if a.gradient and a.spatial:
-        p.error("--gradient and --spatial are mutually exclusive")
-    run(linebuf=a.linebuf, gradient=a.gradient, spatial=a.spatial)
+    if (a.gradient or a.spatial or a.dual_clock) and not a.linebuf:
+        p.error("--gradient/--spatial/--dual-clock requires --linebuf")
+    if sum(bool(x) for x in (a.gradient,a.spatial,a.dual_clock))>1:
+        p.error("--gradient, --spatial and --dual-clock are mutually exclusive")
+    if a.clock_slip and not a.dual_clock:
+        p.error("--clock-slip requires --dual-clock")
+    run(linebuf=a.linebuf, gradient=a.gradient, spatial=a.spatial,
+        dual_clock=a.dual_clock, clock_slip=a.clock_slip)
