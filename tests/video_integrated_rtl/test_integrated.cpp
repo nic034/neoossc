@@ -43,9 +43,15 @@ int main(int argc, char** argv) {
         }
     }
     // Nominal output counters must produce the exact H and V low widths.
+    // In STOCK 1.12 ext_sync_mode, dst_fid is NOT assigned by
+    // ext_frame_change_i. Verilator's power-up value can select either the
+    // 7.5-line EVEN VS width or the 8-line ODD VS width. Refuse all other
+    // durations; never claim the FPGA output field phase has been proven.
+    const uint64_t even_vs_low=2*(7*HTOTAL + HTOTAL/2);
+    const uint64_t odd_vs_low=2*8*HTOTAL;
     if (active != 2*320*224 ||
         low_hs != 2*28*VTOTAL ||
-        low_vs != 2*8*HTOTAL ||
+        (low_vs != even_vs_low && low_vs != odd_vs_low) ||
         fe_valid < FRAME) {
         std::cerr << "PIN_INTEGRATION_FAIL active=" << active
                   << " hs=" << low_hs << " vs=" << low_vs
@@ -55,6 +61,7 @@ int main(int argc, char** argv) {
     std::cout << "PASS true-TVPRTL->true-scanconverterRTL->parallel-IT6613"
               << " active=" << active << " hs_low=" << low_hs
               << " vs_low=" << low_vs << " frontend_valid=" << fe_valid
+              << " ; EXT_SYNC_DST_FID_NOT_INITIALIZED" 
               << " ; DIGITAL_ONLY ; NOT_QUALIFIED" << std::endl;
     return 0;
 }
