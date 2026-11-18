@@ -2408,7 +2408,16 @@ def run_differential(
         try:
             word, size = fetch_checked(bus, pc)
             check_rv32e_instruction(word, size)
-            trap = runner.step()
+            try:
+                trap = runner.step()
+            except (StopBeforeUnknown, CompatibilityError):
+                raise
+            except Exception as exc:
+                # A native/PyO3 exception must produce an explicit blocked
+                # checkpoint, never escape to the GUI as an unreported crash.
+                raise StopBeforeUnknown(
+                    'External MRVE32 step error (%s): %s' %
+                    (type(exc).__name__, exc)) from exc
             if trap is not None:
                 # A trap path in RV32IMAC is not assumed to equal PULPino v1.12.
                 raise CompatibilityError('External CPU trapped: %s' % getattr(trap, 'description', trap))
