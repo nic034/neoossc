@@ -9,6 +9,32 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## Lot v0.34–v0.36 — contrôle CPU indépendant et pont vidéo numérique
+
+- **M9K CPU :** recherche source officielle 1.12, outil
+  [`independent_elf_oracle.py`](research/ep4ce15_m9k/independent_elf_oracle.py) :
+  un ELF32 RISC-V compilé séparément doit correspondre à **deux plages
+  physiques M9K connues**, puis passer le contrôle des 64 plans avec
+  [`dual_oracle.py`](research/ep4ce15_m9k/dual_oracle.py).
+  **Aucun ELF stock 1.12 indépendant exact trouvé** : 16 Kio encore inconnus,
+  arrêt guest toujours à `PC=0x14966`.
+- **FPGA :** le monofichier contient désormais un témoin numérique des
+  registres/timings `scanconverter.v` et du bus Avalon ; les scanlines,
+  linebuffers, PLL et masques complexes exigent encore le RTL exécuté.
+- **TVP7002 :** entrée parallèle 8-bit RGB/HS/VS/DE raccordée au modèle,
+  stimuli de test Neo Geo AES 384×264 (24 MHz et 24,167829 MHz) ;
+  **ni tension RGBS analogique ni séparation CSYNC acquise**.
+- **IT6613 :** sortie parallèle RGB/HS/VS/DE modélisée et calcul théorique
+  des fréquences H/V pour une horloge fournie ; **pas de TMDS/EDID/HDCP
+  réellement exécuté ou mesuré**.
+- **Tests :** nouveaux essais Python synthétiques et banc Icarus sur le
+  `tvp7002_frontend.v` officiel, **non exécutés** : les workflows GitHub
+  échouent avant allocation du runner (`runner_id=0`, zéro étape exécutée).
+
+Voir le [rapport complet du lot v0.36](docs/FW112_CPU_ORACLE_FPGA_TVP_IT6613_V36.md)
+et le [plan d'action](docs/ROADMAP_BANC_OSSC_18_FW112.md).
+**Aucune qualification de firmware, de HDMI physique ou de flashage.**
+
 ## État réel du banc
 
 - **CPU** : monofichier Python/Tkinter [`tools/neoossc_riscv_bench.pyw`](tools/neoossc_riscv_bench.pyw),
