@@ -1434,6 +1434,39 @@ class Ossc112Bus(RiscvBus):
         """Sample output FPGA-to-IT6613 parallel bus (NOT HDMI TMDS)."""
         return self.video_pin.clock_hdmi(**kwargs)
 
+    def inject_neogeo_aes_digital(self, *, master_clock_hz=24_167_829, frames=2):
+        """Generate pinned Neo Geo 384x264 DIGITAL timing at TVP sample pins.
+
+        This produces separated active-low HS/VS and an RGB test pattern;
+        it does NOT model analog composite RGBS sync extraction by TVP7002.
+        The early 24MHz AES profile gives ~59.1856 Hz, late 24.167829MHz
+        gives ~59.5995 Hz. Distinguish them before any sync qualifications.
+        """
+        if type(master_clock_hz) is not int or master_clock_hz not in (24_000_000, 24_167_829):
+            raise RiscvFault('Only independently documented Neo Geo master clocks supported')
+        if type(frames) is not int or not 2 <= frames <= 3:
+            raise RiscvFault('Need at least two and at most three frames for digital sync period')
+        # NeoGeo Development Wiki: total 384x264; HS=28px, back=28px,
+        # active=320px, front=8px; VS=8 lines, top/bottom 16, active 224.
+        for _ in range(frames):
+            for y in range(264):
+                vs = int(y >= 8)
+                for x in range(384):
+                    de = int(56 <= x < 376 and 24 <= y < 248)
+                    rgb = ((x - 56) & 255, (y - 24) & 255, ((x ^ y) & 255))
+                    self.feed_tvp_parallel(rgb, int(x >= 28), vs, de)
+        return {'origin':'SYNTHETIC_NEO_GEO_DIGITAL_PIN_TRACE_NOT_ANALOG_RGBS',
+                'master_clock_hz':master_clock_hz,
+                'pixel_clock_hz':master_clock_hz / 4,
+                'nominal_vertical_hz':master_clock_hz / (4 * 384 * 264),
+                'lines_per_frame':264, 'pixels_per_line':384,
+                'active_size':[320,224],
+                'observed_input_htotal':self.video_pin.input_htotal,
+                'observed_input_vtotal':self.video_pin.input_vtotal,
+                'tvp7002_analog_sync_separator_emulated':False,
+                'firmware_booted':False, 'flash_permission':False}
+
+
     def tick(self):
         self.signal_path.frame_tick()
         if self.remote_ticks:
