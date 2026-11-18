@@ -111,7 +111,7 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn("module tb_stock112_linebuf;",bench)
         self.assertIn("reference112/rtl/linebuf.v",workflow)
         self.assertIn("tests/video_integrated_rtl/altsyncram_linebuf_behavior.sv",workflow)
-        self.assertNotIn("rtl/linebuf.v\n",workflow)
+        self.assertNotIn("            rtl/linebuf.v",workflow)
 
 
 
