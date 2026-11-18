@@ -83,5 +83,21 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn(".ext_B_i(fb)",top)
 
 
+    def test_icarus_smoke_must_use_stock_112_frontend(self):
+        """Regression: an Icarus stock-1.12 label must not load enhanced RTL."""
+        tb=(ROOT/"validation/rtl_frontend/tvp_frontend_rtl_smoke.sv").read_text()
+        workflow=(ROOT/".github/workflows/host-validation.yml").read_text()
+        self.assertIn("tvp7002_frontend dut(",tb)
+        self.assertNotIn(".lumacode_data(",tb)
+        self.assertNotIn(".lumacode_addr(",tb)
+        self.assertNotIn(".lumacode_rden(",tb)
+        self.assertIn(
+            "validation/rtl_frontend/tvp_frontend_rtl_smoke.sv reference112/rtl/tvp7002_frontend.v",
+            workflow)
+        self.assertNotIn(
+            "validation/rtl_frontend/tvp_frontend_rtl_smoke.sv rtl/tvp7002_frontend.v",
+            workflow)
+
+
 if __name__=="__main__":
     unittest.main()
