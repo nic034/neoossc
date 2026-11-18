@@ -18,8 +18,10 @@ class Gate(unittest.TestCase):
             seen.append(command)
             return SimpleNamespace(returncode=0, stdout="PASS on synthetic data")
         report = m.run(runner=fake, env={"VERILATOR":"python -m verilator"})
-        self.assertEqual(len(seen),4)
+        self.assertEqual(len(seen),5)
         self.assertTrue(report["production_rtl_executed"])
+        self.assertTrue(report["linebuf_rtl_path_executed"])
+        self.assertFalse(report["altera_mf_vendor_model_executed"])
         self.assertTrue(report["all_digital_checks_passed"])
         self.assertFalse(report["flash_permission"])
         self.assertFalse(report["it6613_tmds_emulated"])
@@ -46,13 +48,30 @@ class Gate(unittest.TestCase):
         self.assertEqual(report["stages"][0]["status"],"BLOCKED_NO_VERILATOR")
         self.assertEqual(report["stages"][1]["status"],"BLOCKED_NO_VERILATOR")
         self.assertEqual(report["stages"][2]["status"],"BLOCKED_NO_VERILATOR")
+        self.assertEqual(report["stages"][3]["status"],"BLOCKED_NO_VERILATOR")
         self.assertFalse(report["production_rtl_executed"])
+
+    def test_connected_ram_does_not_pass_if_only_bypass_passed(self):
+        seen=[]
+        def run(command,**kwargs):
+            seen.append(command)
+            is_ram=len(command)>2 and command[-1]=="--linebuf"
+            return SimpleNamespace(returncode=1 if is_ram else 0,
+                                   stdout="explicit RAM stage failure" if is_ram else "pass")
+        report=m.run(runner=run,env={"VERILATOR":"python -m verilator"})
+        self.assertEqual(len(seen),5)
+        self.assertFalse(report["all_digital_checks_passed"])
+        self.assertFalse(report["production_rtl_executed"])
+        self.assertFalse(report["linebuf_rtl_path_executed"])
+        self.assertEqual(report["stages"][3]["status"],"FAIL")
+        self.assertEqual(report["stages"][2]["status"],"PASS")
+        self.assertFalse(report["flash_permission"])
 
     def test_exception_never_counts_as_pass(self):
         def bad(command, **kwargs):
             raise OSError("no execution")
         report=m.run(runner=bad,env={"VERILATOR":"custom-verilator"})
-        self.assertEqual([x["status"] for x in report["stages"]],["BLOCKED"]*4)
+        self.assertEqual([x["status"] for x in report["stages"]],["BLOCKED"]*5)
         self.assertFalse(report["all_digital_checks_passed"])
 
 
