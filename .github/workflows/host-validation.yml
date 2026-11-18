@@ -24,14 +24,14 @@ jobs:
             tests/video_integrated_rtl/test_coordinate_oracle.cpp \
             -o /tmp/neoossc_spatial_checker
           /tmp/neoossc_spatial_checker
-      - name: V0.42 require stock TVP/BRAM constant, gradient and coordinate-invertible spatial RTL witnesses
-        run: VERILATOR='python -m verilator' python tools/validate_video_chain_v36.py --output video_chain_v42_ci.json
-      - name: Preserve V0.42 digital validation evidence even after a failing RTL stage
+      - name: V0.45 require stock TVP/FPGA RAM, spatial witnesses and separated capture/output clocks
+        run: VERILATOR='python -m verilator' python tools/validate_video_chain_v36.py --output video_chain_v45_ci.json
+      - name: Preserve V0.45 eight-stage digital validation evidence even after a failing RTL stage
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: neoossc-stock112-digital-chain-v42
-          path: video_chain_v42_ci.json
+          name: neoossc-stock112-digital-chain-v45
+          path: video_chain_v45_ci.json
           if-no-files-found: ignore
       - run: python tests/update_image/test_image.py
       - run: VERILATOR='python -m verilator' python research/videoref/test_raw_lut.py
@@ -54,7 +54,7 @@ jobs:
         run: python -m unittest discover -s tests/mrve32_ordered_audit -v
       - name: V0.35 TVP digital capture to FPGA timing to IT6613 parallel pins
         run: python -m unittest discover -s tests/video_pin_bridge -v
-      - name: V0.42 fail-closed seven-stage digital gate unit tests
+      - name: V0.45 fail-closed eight-stage digital gate unit tests
         run: python -m unittest discover -s tests/video_chain_gate -v
       - name: V0.38 official stock 1.12 RTL Git blob provenance gate
         run: python -m unittest discover -s tests/video_integrated_rtl -p test_vendor_fidelity.py -v
@@ -114,7 +114,7 @@ jobs:
         run: python -m unittest discover -s tests/mrve32_ordered_audit -v
       - name: V0.35 TVP digital capture to FPGA timing to IT6613 parallel pins
         run: python -m unittest discover -s tests/video_pin_bridge -v
-      - name: V0.42 fail-closed seven-stage digital gate unit tests
+      - name: V0.45 fail-closed eight-stage digital gate unit tests
         run: python -m unittest discover -s tests/video_chain_gate -v
       - name: V0.38 official stock 1.12 RTL Git blob provenance gate
         run: python -m unittest discover -s tests/video_integrated_rtl -p test_vendor_fidelity.py -v
