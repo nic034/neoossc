@@ -4,7 +4,9 @@
 // -> ossc.v-style registered parallel IT6613 pins.
 // The scanconverter is in ext_sync_mode (bypassing linebuf); PLL, ADC analog
 // acquisition, genuine IT6613 chip and TMDS PHY are NOT simulated here.
-module neoossc_rtl_video_link (
+module neoossc_rtl_video_link #(
+    parameter integer USE_LINEBUF=0 // 0=original bypass smoke; 1=BRAM experiment
+) (
     input clk,
     input clk_measure,
     input reset_n,
@@ -72,8 +74,9 @@ module neoossc_rtl_video_link (
         .xy_out_config(XY_CONFIG), .xy_out_config2(32'd0),
         .misc_config(32'd0), .sl_config(32'd0),
         .sl_config2(32'd0), .sl_config3(32'd0),
-        .testpattern_enable(1'b0), .lb_enable(1'b0),
-        .ext_sync_mode(1'b1), .ext_frame_change_i(frame_start),
+        .testpattern_enable(1'b0), .lb_enable(USE_LINEBUF != 0),
+        .ext_sync_mode(USE_LINEBUF == 0),
+        .ext_frame_change_i((USE_LINEBUF == 0) ? frame_start : 1'b0),
         .ext_R_i(fr), .ext_G_i(fg), .ext_B_i(fb),
         .PCLK_o(sc_pclk), .R_o(sr), .G_o(sg), .B_o(sb),
         .HSYNC_o(shs), .VSYNC_o(svs), .DE_o(sde),
