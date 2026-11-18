@@ -437,3 +437,27 @@ avec SHA du commit et statut de test avéré. Ni les simples fichiers créés
 ni un GitHub Actions `runner_id=0` ne constituent un essai réussi.
 
 **État global inchangé : NOT_QUALIFIED, FW112_BOOTED=false, flash_permission=false.**
+
+## v0.39 — vrai wrapper mémoire stock 1.12, modèle test limité (18 novembre 2026)
+
+- [x] Chercher puis copier le **vrai** `rtl/linebuf.v` du commit officiel
+  `429b0f7` en `reference112/rtl/linebuf.v`, identifiant de blob contrôlé.
+- [x] Étendre le test SHA de provenance de **7 à 8** modules exacts 1.12,
+  sans convertir les retours chariot avant hachage.
+- [x] Prévoir un modèle `altsyncram` de laboratoire limité à l'IP stock
+  `4096×24`, dual-clock et lecture enregistrée ; pas de prétention à la
+  fidélité Intel/Quartus.
+- [x] Créer un test Icarus du wrapper original vérifiant deux pixels,
+  lecture à deux cycles, maintien `clocken` et inhibition `wren`.
+- [x] Inscrire la simulation et son contrôle de source dans GitHub Actions.
+- [ ] Exécuter Icarus **effectivement** et consigner des résultats (les
+  jobs Actions précédents restent bloqués avant allocation des runners).
+- [ ] Raccorder `USE_LINEBUF=1` au Verilator intégré en faisant réellement
+  passer RGB par `linebuf_top.v`, sans l'actuel bypass `ext_sync_mode`.
+- [ ] Comparer aux IP `altera_mf` officielles Intel, vérifier
+  lecture/écriture inter-domaines, collisions et timing de sortie.
+- [ ] Terminer la référence indépendante M9K CPU `0x12000` et `0x14000`
+  et franchir `PC=0x14966` seulement avec les octets authentiques.
+
+Détails : [LINEBUF_STOCK112_V39.md](LINEBUF_STOCK112_V39.md).
+**NOT_QUALIFIED ; FW112_BOOTED=false ; flash_permission=false.**
