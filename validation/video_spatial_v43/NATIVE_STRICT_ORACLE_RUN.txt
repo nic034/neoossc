@@ -1,0 +1,28 @@
+# NeoOSSC v0.43 — local C++ synthetic spatial regression (not FPGA)
+# Date: 2026-11-18
+# Host: isolated Linux container, g++ available, NO verilator/iverilog
+# Source files: tests/video_integrated_rtl/coordinate_oracle.h
+#               tests/video_integrated_rtl/test_coordinate_oracle.cpp
+# Executed locally with equivalent v0.43 logic, then committed to GitHub:
+# g++ -std=c++17 -O2 -Wall -Wextra -Werror -I /mnt/data/neoossc_v42 \
+#   /mnt/data/neoossc_v42/test_coordinate_oracle.cpp \
+#   -o /mnt/data/neoossc_v42/test_coordinate_oracle_v43
+# /mnt/data/neoossc_v42/test_coordinate_oracle_v43
+PASS NEOOSSC_V43_SPATIAL_CHECKER_SYNTHETIC_ONLY input_coordinates=101376 frame_pixels=71680 unique=71680 dominant_dx=56 dominant_dy=24 real_RTL_executed=false NOT_QUALIFIED
+
+# Positive cases: arbitrary inferred dx=56; a second valid phase dx=28;
+# two full frames with distinct frame labels.
+# Negative cases: shifted lines; repeated columns; malformed RGB; frozen
+# frame; wrong DE sample count; one valid but spatially wrong RGB; repeated
+# frame ID; one-pixel cross-frame phase drift.
+# Important: The printed dx=56 is the intentionally synthetic positive
+# fixture, NOT the expected/verified OSSC physical pixel phase.
+# Test code now asserts every interior pixel matches one learned shift, no
+# 0.5% error allowance, no output-coordinate/source-coordinate duplicates
+# per observed frame, and full per-frame DE sample counts.
+#
+# This is an actual C++ unit-test run, not Verilator, Icarus, vendor Intel
+# altsyncram, an OSSC PCB, analog TVP7002, or HDMI IT6613 measurement.
+# The container had no packages for HDL simulation. The GitHub Actions
+# runs were failing before any runner was assigned.
+# Firmware v1.12 booted: false. Flash authorization: false.
