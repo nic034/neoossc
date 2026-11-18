@@ -1,0 +1,74 @@
+{
+  "schema": "NEOOSSC_V45_CPU_ORACLE_SOURCE_AUDIT",
+  "date_utc": "2026-11-18",
+  "subject": "OSSC Classic v1.12-aud firmware CPU M9K oracle provenance",
+  "upstream": {
+    "repo": "marqs85/ossc",
+    "tag": "v1.12",
+    "commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+    "recursive_tree_entries": 344,
+    "search_scope": "entire Git tree at pinned exact commit",
+    "named_compiled_cpu_artifacts_found": [],
+    "expected_absent_paths": [
+      "software/sys_controller/sys_controller.elf",
+      "software/sys_controller/mem_init/sys_onchip_memory2_0.hex",
+      "software/sys_controller/mem_init/flash.bin"
+    ],
+    "mem_init_files_present": [
+      {
+        "path": "software/sys_controller/mem_init/epcq_controller_0.hex",
+        "size_bytes": 12,
+        "git_blob_sha": "7c166a13c19d7811fbf00e7e334ad40eebfcbe2f"
+      },
+      {
+        "path": "software/sys_controller/mem_init/meminit.qip",
+        "size_bytes": 61,
+        "git_blob_sha": "7589c13c2a957c48dad0efd90966d0b8794a7ed3"
+      },
+      {
+        "path": "software/sys_controller/mem_init/meminit.spd",
+        "size_bytes": 370,
+        "git_blob_sha": "965f43f249879503e7b789abf7fc7b37474a3fc8"
+      }
+    ],
+    "note": "The 12-byte EPCQ peripheral HEX is not a CPU RAM oracle."
+  },
+  "extra_search": {
+    "github_api_release_by_tag_v1_12": "404 Not Found (no GitHub release object for that exact tag)",
+    "upstream_branches_checked": [
+      "dmi_jtag",
+      "flash_imem",
+      "v1.12",
+      "v1.11"
+    ],
+    "compiled_cpu_artifacts_on_checked_branches": 0,
+    "github_code_search_for_exact_stock_hex": "No suitable OSSC v1.12 CPU HEX identified",
+    "public_indexed_web_search": "Did not identify a byte-exact independent ELF/HEX. Descriptions of build commands are not compiled artifacts."
+  },
+  "missing_cpu_blocks": [
+    {
+      "start": "0x12000",
+      "size_bytes": 8192,
+      "authentic_bytes_recovered": 0
+    },
+    {
+      "start": "0x14000",
+      "size_bytes": 8192,
+      "authentic_bytes_recovered": 0
+    }
+  ],
+  "existing_validation_path": "research/ep4ce15_m9k/independent_elf_oracle.py / dual_oracle.py",
+  "acceptance_criteria": [
+    "independently obtained build output/physical source (ELF32 RV32E or original-width4 word-addressed HEX)",
+    "validate source SHA256 and build provenance",
+    "compare at least two independently known physical 8192-byte M9K anchors with minimum coverage",
+    "validate all missing 64 bitplane mappings without reuse or ambiguity",
+    "never fill unknown bytes with zeros or derive circular oracle from reconstructed candidates"
+  ],
+  "status": "BLOCKED_NO_INDEPENDENT_112_CPU_BUILD",
+  "candidate_source_data_discovered": false,
+  "cpu_image_complete": false,
+  "firmware_booted": false,
+  "flash_permission": false,
+  "qualification": "NOT_QUALIFIED"
+}
