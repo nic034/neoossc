@@ -155,6 +155,36 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn("test_coordinate_oracle.cpp",workflow)
         self.assertIn("video_chain_v42_ci.json",workflow)
 
+    def test_v43_spatial_oracle_has_no_fabricated_phase_or_forgiven_pixels(self):
+        header=(ROOT/"tests/video_integrated_rtl/coordinate_oracle.h").read_text()
+        native=(ROOT/"tests/video_integrated_rtl/test_coordinate_oracle.cpp").read_text()
+        driver=(ROOT/"tests/video_integrated_rtl/test_linebuf_spatial.cpp").read_text()
+        for fragment in (
+            "repeated_source=0, repeated_output=0",
+            "frame_source", "frame_output", "frame_samples",
+            "unsigned expected_frames=1",
+            "dominant_count()==interior",
+            "positions->second.size()!=n->second",
+        ):
+            self.assertIn(fragment,header)
+        for forbidden in (
+            "xy.first<32", "xy.first>80", "xy.second<18", "xy.second>30",
+            "dominant_count()*1000 >= interior*995",
+        ):
+            self.assertNotIn(forbidden,header)
+        for fragment in (
+            "valid source phase dx=28 was rejected",
+            "single wrong valid RGB was accepted",
+            "repeated frame tag was accepted",
+            "one-pixel inter-frame phase drift was accepted",
+            "NEOOSSC_V43_SPATIAL_CHECKER_SYNTHETIC_ONLY",
+        ):
+            self.assertIn(fragment,native)
+        self.assertIn("unsigned(n/FRAME-WARMUP)",driver)
+        self.assertIn("oracle.pass(OUTPUT,50000,OBSERVE)",driver)
+        self.assertIn("source_duplicates=",driver)
+        self.assertIn("output_duplicates=",driver)
+
     def test_icarus_smoke_must_use_stock_112_frontend(self):
         """Regression: an Icarus stock-1.12 label must not load enhanced RTL."""
         tb=(ROOT/"validation/rtl_frontend/tvp_frontend_rtl_smoke.sv").read_text()
