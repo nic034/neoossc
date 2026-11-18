@@ -1255,6 +1255,25 @@ class Ossc112VideoPinBridge:
                 'output_clock':self.output_clocks,
                 'provenance':'RTL_TIMING_EQUATIONS_IDEALIZED_RGB_PARALLEL_ONLY'}
 
+    def output_timing_report(self, pixel_clock_hz):
+        """Derived digital IT6613 parallel input rates, not measured HDMI PHY."""
+        if (type(pixel_clock_hz) not in (int,float) or
+                not 0 < pixel_clock_hz < 500_000_000):
+            raise RiscvFault('Valid external pixel clock frequency required')
+        t = self.timing()
+        h_freq = pixel_clock_hz / t['h_total']
+        v_freq = h_freq / t['v_total']
+        return {'parallel_pixel_clock_hz':pixel_clock_hz,
+                'nominal_horizontal_hz':h_freq,
+                'nominal_vertical_hz':v_freq,
+                'pixels_per_line':t['h_total'],
+                'lines_per_frame':t['v_total'],
+                'active_size':[t['h_active'],t['v_active']],
+                'sync_polarity':'HS_VS_ACTIVE_LOW',
+                'physical_clock_measured':False,
+                'it6613_configuration_verified':False,
+                'tmds_emulated':False,'not_qualified':True}
+
     def describe(self):
         return {'source':'TVP7002_DIGITAL_PARALLEL_PINS_NOT_ANALOG',
                 'tvp_observed_pclk_samples':self.input_clock,
@@ -1433,6 +1452,9 @@ class Ossc112Bus(RiscvBus):
     def clock_hdmi_parallel(self, **kwargs):
         """Sample output FPGA-to-IT6613 parallel bus (NOT HDMI TMDS)."""
         return self.video_pin.clock_hdmi(**kwargs)
+
+    def analyze_hdmi_parallel_timing(self, pixel_clock_hz):
+        return self.video_pin.output_timing_report(pixel_clock_hz)
 
     def inject_neogeo_aes_digital(self, *, master_clock_hz=24_167_829, frames=2):
         """Generate pinned Neo Geo 384x264 DIGITAL timing at TVP sample pins.
