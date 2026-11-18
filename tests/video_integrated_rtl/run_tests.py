@@ -23,9 +23,11 @@ HERE=Path(__file__).resolve().parent
 STOCK_RTL=ROOT/"reference112"/"rtl"
 
 
-def run(*, linebuf=False, gradient=False):
-    if gradient and not linebuf:
-        raise ValueError('Gradient is valid only with original linebuf RTL enabled')
+def run(*, linebuf=False, gradient=False, spatial=False):
+    if (gradient or spatial) and not linebuf:
+        raise ValueError('Gradient/spatial needs original linebuf RTL enabled')
+    if gradient and spatial:
+        raise ValueError('Choose either --gradient or --spatial, not both')
     verilator=shlex.split(os.environ.get("VERILATOR","verilator"))
     if not verilator:
         raise RuntimeError("VERILATOR command is empty")
@@ -52,7 +54,9 @@ def run(*, linebuf=False, gradient=False):
         ram_sources=[str(STOCK_RTL/"linebuf_top.v"),
                      str(STOCK_RTL/"linebuf.v"),
                      str(HERE/"altsyncram_linebuf_behavior.sv")]
-        driver=str(HERE/("test_linebuf_gradient.cpp" if gradient else "test_linebuf_connected.cpp"))
+        driver=str(HERE/("test_linebuf_spatial.cpp" if spatial else
+                          ("test_linebuf_gradient.cpp" if gradient else
+                           "test_linebuf_connected.cpp")))
     else:
         ram_sources=None
         driver=str(HERE/"test_integrated.cpp")
@@ -96,7 +100,11 @@ if __name__=="__main__":
                    help="Use real stock linebuf.v RTL with TEST-ONLY RAM model")
     p.add_argument("--gradient", action="store_true",
                    help="Coordinate-coded RGB and diversity check; requires --linebuf")
+    p.add_argument("--spatial", action="store_true",
+                   help="Invertible RGB(x,y) and spatial linebuffer alignment; requires --linebuf")
     a=p.parse_args()
-    if a.gradient and not a.linebuf:
-        p.error("--gradient requires --linebuf")
-    run(linebuf=a.linebuf,gradient=a.gradient)
+    if (a.gradient or a.spatial) and not a.linebuf:
+        p.error("--gradient/--spatial requires --linebuf")
+    if a.gradient and a.spatial:
+        p.error("--gradient and --spatial are mutually exclusive")
+    run(linebuf=a.linebuf, gradient=a.gradient, spatial=a.spatial)
