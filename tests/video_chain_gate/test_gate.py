@@ -25,6 +25,8 @@ class Gate(unittest.TestCase):
         self.assertTrue(report["linebuf_spatial_oracle_executed"])
         self.assertTrue(report["linebuf_output_frames_confirmed"])
         self.assertTrue(report["linebuf_separate_pclk_phase_executed"])
+        self.assertTrue(report["linebuf_output_phase_sweep_executed"])
+        self.assertEqual(report["linebuf_output_phase_sweep"],[1,50,100,199,200,300,399])
         self.assertFalse(report["linebuf_independent_frequency_qualified"])
         self.assertEqual(report["linebuf_spatial_frame_delimiter"],"registered_output_de_xy")
         self.assertFalse(report["linebuf_spatial_alignment_verified"])
@@ -119,7 +121,7 @@ class Gate(unittest.TestCase):
         seen=[]
         def fake(command,**kwargs):
             seen.append(command)
-            fail=command[-2:]==["--linebuf","--dual-clock"]
+            fail=command[-3:]==["--linebuf","--dual-clock","--phase-sweep"]
             return SimpleNamespace(returncode=2 if fail else 0,
                                    stdout="dualclock failure" if fail else "pass")
         report=m.run(runner=fake,env={"VERILATOR":"custom-verilator"})
@@ -128,6 +130,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(report["stages"][6]["status"],"FAIL")
         self.assertTrue(report["linebuf_spatial_oracle_executed"])
         self.assertFalse(report["linebuf_separate_pclk_phase_executed"])
+        self.assertFalse(report["linebuf_output_phase_sweep_executed"])
         self.assertFalse(report["production_rtl_executed"])
         self.assertFalse(report["all_digital_checks_passed"])
         self.assertFalse(report["flash_permission"])
