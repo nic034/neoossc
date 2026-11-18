@@ -22,6 +22,8 @@ module neoossc_rtl_video_link #(
     output reg it_hs,
     output reg it_vs,
     output reg it_de,
+    output reg [11:0] it_x,
+    output reg [10:0] it_y,
     output fe_datavalid,
     output fe_de,
     output [10:0] fe_vtotal,
@@ -106,5 +108,6 @@ module neoossc_rtl_video_link #(
     always @(posedge clk) begin
         it_r <= sr; it_g <= sg; it_b <= sb;
         it_hs <= shs; it_vs <= svs; it_de <= sde;
+        it_x <= sx; it_y <= sy;
     end
 endmodule
