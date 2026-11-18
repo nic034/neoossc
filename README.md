@@ -9,6 +9,28 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## v0.41 — témoin RGB variable dans le vrai chemin de mémoire vidéo
+
+Après v0.40, le RTL stock 1.12 dispose d'un **deuxième témoin
+linebuffer** : `tests/video_integrated_rtl/test_linebuf_gradient.cpp`.
+Il injecte un motif RGB dépendant de `(x,y)`, impose au minimum
+**1 024 couleurs distinctes** en sortie et rejette toute couleur
+n'appartenant pas aux données injectées. L'objectif est de détecter
+les répétitions de pixels, la couleur figée et les erreurs RGB qu'un
+essai monochrome constant pouvait laisser passer.
+
+Le mode `--linebuf --gradient` impose le passage dans le
+`linebuf_top.v` et le `linebuf.v` officiels ; aucun bypass RGB
+n'est accepté. Le contrôleur global requiert désormais **6 contrôles
+numériques** et GitHub Actions doit conserver le rapport
+`video_chain_v41_ci.json`.
+
+**Limites :** le test ne démontre ni l'alignement spatial pixel par
+pixel ni les latences exactes. Aucun résultat de simulation Verilator
+n'est disponible : hôte sans outils HDL et jobs GitHub Actions
+toujours non exécutés. Aucun firmware CPU supplémentaire authentifié.
+[Rapport détaillé du lot v0.41](docs/VIDEO_RTL_LINEBUF_STOCK112_V41.md).
+
 ## Lot v0.40 — RTL stock 1.12, vraie jonction de la RAM vidéo
 
 Le banc vidéo contient maintenant un mode expérimental
