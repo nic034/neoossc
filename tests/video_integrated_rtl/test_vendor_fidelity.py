@@ -207,6 +207,35 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn("OUTPUT_WINDOW=5",driver)
         self.assertIn("test_output_frame_capture.cpp",workflow)
 
+    def test_v45_two_clocks_are_separate_and_original_rtl_is_unchanged(self):
+        top=(ROOT/"tests/video_integrated_rtl/neoossc_rtl_video_link.sv").read_text()
+        driver=(ROOT/"tests/video_integrated_rtl/test_linebuf_dualclock.cpp").read_text()
+        runner=(ROOT/"tests/video_integrated_rtl/run_tests.py").read_text()
+        gate=(ROOT/"tools/validate_video_chain_v36.py").read_text()
+        for fragment in (
+            "parameter integer SEPARATE_CLOCKS=0",
+            "input clk_out",
+            "(SEPARATE_CLOCKS != 0) ? clk_out : clk",
+            ".PCLK_CAP_i(clk), .PCLK_OUT_i(pclk_output)",
+            "always @(posedge pclk_output)",
+        ):
+            self.assertIn(fragment,top)
+        for fragment in ("VerilatedContext context", "context.timeInc(",
+                         "d.clk=1;d.clk_measure=1;d.eval()",
+                         "d.clk_out=1;d.eval()",
+                         "coincident_edges==0",
+                         "CAP_PERIOD=400", "OUT_PERIOD_DEFAULT=400",
+                         "timing_closure_proven=false"):
+            self.assertIn(fragment,driver)
+        self.assertIn('"test_linebuf_dualclock.cpp" if dual_clock else',runner)
+        self.assertIn('"-GSEPARATE_CLOCKS=1"',runner)
+        self.assertIn('p.add_argument("--dual-clock"',runner)
+        self.assertIn('p.add_argument("--clock-slip"',runner)
+        self.assertIn('NEOOSSC_V45_EIGHT_STAGE_DIGITAL_VALIDATION',gate)
+        self.assertIn('"tvp_fpga_linebuf_independent_clocks"',gate)
+        self.assertIn('"linebuf_separate_pclk_phase_executed": stages[6]["status"] == "PASS"',gate)
+        self.assertIn('"linebuf_independent_frequency_qualified": False',gate)
+
     def test_icarus_smoke_must_use_stock_112_frontend(self):
         """Regression: an Icarus stock-1.12 label must not load enhanced RTL."""
         tb=(ROOT/"validation/rtl_frontend/tvp_frontend_rtl_smoke.sv").read_text()
