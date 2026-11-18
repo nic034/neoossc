@@ -107,6 +107,23 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn("rgb_ok==active && rgb_error==0",tb)
         self.assertNotIn("altera_mf_vendor_model=true",tb)
 
+    def test_gradient_witness_is_from_stock_linebuf_and_never_claims_alignment(self):
+        runner=(ROOT/"tests/video_integrated_rtl/run_tests.py").read_text()
+        gate=(ROOT/"tools/validate_video_chain_v36.py").read_text()
+        tb=(ROOT/"tests/video_integrated_rtl/test_linebuf_gradient.cpp").read_text()
+        for fragment in ('p.add_argument("--gradient"', 'p.error("--gradient requires --linebuf")',
+                         '"test_linebuf_gradient.cpp" if gradient else'):
+            self.assertIn(fragment,runner)
+        for fragment in ('"tvp_fpga_linebuf_gradient_integrity"',
+                         '"--linebuf","--gradient"', 'NEOOSSC_V41_SIX_STAGE_DIGITAL_VALIDATION',
+                         '"linebuf_spatial_alignment_verified": False'):
+            self.assertIn(fragment,gate)
+        for fragment in ('d.lb_write_event', 'd.it_de', 'observed.size()>=1024u',
+                         'allowed.count(rgb)', 'pixel_alignment_verified=false',
+                         'vendor_altsyncram=false'):
+            self.assertIn(fragment,tb)
+        self.assertNotIn('pixel_alignment_verified=true',tb)
+
     def test_icarus_smoke_must_use_stock_112_frontend(self):
         """Regression: an Icarus stock-1.12 label must not load enhanced RTL."""
         tb=(ROOT/"validation/rtl_frontend/tvp_frontend_rtl_smoke.sv").read_text()
