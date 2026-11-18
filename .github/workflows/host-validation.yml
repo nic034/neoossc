@@ -93,3 +93,17 @@ jobs:
       - name: V0.34 external ELF two-anchor admission test (synthetic)
         run: python -m unittest discover -s tests/m9k_independent_elf -v
 
+
+  rtl-tvp-digital-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog (HDL simulation, not device emulation)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y iverilog
+      - name: Execute unchanged OSSC v1.12 RTL tvp7002_frontend module
+        run: |
+          iverilog -g2012 -s tb_tvp_frontend_rtl -o /tmp/tvp_frontend.vvp \
+            validation/rtl_frontend/tvp_frontend_rtl_smoke.sv rtl/tvp7002_frontend.v
+          vvp /tmp/tvp_frontend.vvp
