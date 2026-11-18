@@ -699,6 +699,9 @@ flash_permission=false.**
 
 ## Lot v0.46 — balayage des deux PCLK, correction des tests de provenance (19 novembre 2026)
 
+**Blocage suivi : [GitHub issue #2 — allocation des runners et exécution réelle Verilator](https://github.com/nic034/neoossc/issues/2).**
+
+
 - [x] Vérifier le dernier `main`, le moteur Verilator GitHub
   et la distribution binaire PyPI correspondante.
 - [x] Détecter **deux assertions obsolètes** qui rendaient la
