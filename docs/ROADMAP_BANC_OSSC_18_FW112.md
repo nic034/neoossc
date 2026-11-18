@@ -291,3 +291,18 @@ peut être réutilisé et validé.
 **Statut : NOT_QUALIFIED / FW112_BOOTED=false /
 flash_permission=false.** Les tests locaux du patch valident un moteur
 synthétique, pas la roue Rust MRVE32.
+
+## Checkpoint v0.31–v0.32 — audit Avalon et arrêt natif sûr (18 novembre 2026)
+
+- [x] v0.31 : comparer les transactions Avalon `R/W` ordonnées, largeur, adresse et valeur, sans confondre lecture MMIO et fetch d'instruction.
+- [x] v0.32 : intercepter les erreurs inopinées de `mrve32.Emulator.step()` et produire un état explicite `BLOCKED` sans compter l'instruction fautive comme retirée.
+- [x] v0.32 : étendre les tests synthétiques aux échecs natifs, lectures MMIO rejetées et écriture suivie d'un plantage.
+- [x] v0.32 : intégrer la suite `tests/mrve32_ordered_audit` dans les deux jobs Linux/Windows.
+- [ ] Exécuter ces tests sur le commit publié : le dernier run v0.31 `44189952219` est arrêté **avant** allocation du runner (`runner_id=0`, `steps=[]`).
+- [ ] Exécuter et analyser le vrai paquet Rust `mrve32==0.1.1` sous Windows ; le comportement de ses exceptions n'est pas encore validé.
+- [ ] Reconstruire les 16 Kio manquants, franchir `PC=0x14966` sans contenu inventé et co-simuler la chaîne FPGA/ADC/HDMI originale.
+
+La v0.32 est un durcissement du banc, **pas** un nouveau firmware flashable ni une avancée certifiée du boot 1.12.
+Rapport : [MRVE32_NATIVE_FAILURE_CI_V32.md](MRVE32_NATIVE_FAILURE_CI_V32.md).
+
+**Toujours : `FW112_BOOTED=false`, `FULL_FPGA_HDMI=false`, `NOT_QUALIFIED`, `flash_permission=false`.**
