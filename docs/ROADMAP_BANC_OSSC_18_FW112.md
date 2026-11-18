@@ -306,3 +306,14 @@ La v0.32 est un durcissement du banc, **pas** un nouveau firmware flashable ni u
 Rapport : [MRVE32_NATIVE_FAILURE_CI_V32.md](MRVE32_NATIVE_FAILURE_CI_V32.md).
 
 **Toujours : `FW112_BOOTED=false`, `FULL_FPGA_HDMI=false`, `NOT_QUALIFIED`, `flash_permission=false`.**
+
+## v0.33 — preuve croisée des deux blocs M9K manquants (18 novembre 2026)
+
+- [x] Réutiliser le décodeur calibré EP4CE15, les trois contrôles v0.19 et l'oracle masqué v0.21.
+- [x] Ajouter `research/ep4ce15_m9k/dual_oracle.py` : reconstruction uniquement si 64 plans attestés sans ambiguïté et sans réemploi de banques physiques.
+- [x] Ajouter cinq tests synthétiques de collisions, masques incomplets et contradictions ; les inscrire dans la matrice CI M9K.
+- [ ] Obtenir les deux oracles **indépendants** 0x12000/0x14000 et valider leur provenance.
+- [ ] Produire et contrôler les deux blocs authentiques ; rejouer le guest au-delà de `0x14966`.
+- [ ] Qualifier acquisition TVP7002 / traitement FPGA / transmission IT6613 HDMI par cosimulation et comparaison matérielle.
+
+Voir [M9K_DUAL_ORACLE_V33.md](M9K_DUAL_ORACLE_V33.md). Aucune reconstruction authentique supplémentaire, aucun boot 1.12 complet et aucune permission de flashage ne sont revendiqués.
