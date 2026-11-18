@@ -1,0 +1,45 @@
+NeoOSSC v0.46 — actual local C++ native phase sweep
+Date: 2026-11-19 (Europe/Paris); 2026-11-18 (UTC)
+Host: Debian Linux, g++ 14.2.0
+Compiler: g++ -std=c++17 -Wall -Wextra -Werror -O2
+Command:
+g++ -std=c++17 -Wall -Wextra -Werror -O2 \
+  -Itests/video_integrated_rtl \
+  tests/video_integrated_rtl/test_dual_clock_schedule.cpp \
+  -o /tmp/neoossc_phase_sweep_v46
+/tmp/neoossc_phase_sweep_v46
+
+Exact stdout, actual C++ execution:
+PASS NEOOSSC_V46_PHASE_SWEEP_SYNTHETIC_ONLY cap_edges=1000 output_edges=1000 nominal_phase_units=100 skew_period_units=401 skew_output_edges=998 skew_coincident_events=2 phase_cases=7 rejected_invalid_configs=5 real_verilator_executed=false timing_closure_qualified=false NOT_QUALIFIED
+
+Seven independent tested output phases (input period 400, output period 400):
+  1, 50, 100, 199, 200, 300, 399 time units
+All phases: 1000 capture edges + 1000 output edges, exact simulated
+period and correct no-collision ordering, no time reversal.
+Negative cases: zero input frame size, zero output period, output phase 0,
+output phase 400 (invalid range), and overflowing input size all rejected.
+Second clock with period 401: 998 output edges and 2 collisions detected
+inside the same 1000-input-edge window. The skew simulation is diagnostic,
+not a valid DDR/PLL/CDC qualification case.
+
+The source files were verified against the GitHub live blob SHA1 hashes by
+git hash-object in the local environment:
+ tests/video_integrated_rtl/dual_clock_schedule.h
+    35f1fa6cd22f3f49b984e8642a45763c8ee0d54b
+ tests/video_integrated_rtl/test_dual_clock_schedule.cpp
+    6ac2aef6ba1d8f7edb67ee143d44c507d10c3db7
+
+Practical HDL execution attempts:
+- 'verilator' and 'iverilog' are NOT installed on this host.
+- Direct wheel download for verilator-5.48.0 (official PyPI wheel,
+  published file SHA256 37c4baba6a268f6e0a15b4917dbbc45dcf23ddea1498d059f8259a34072ac427)
+  failed because the environment cannot reach files.pythonhosted.org.
+- Github Actions workflows have repeatedly failed before runner assignment
+  (runner_id=0; no steps); no stock RTL Verilator gate has completed.
+- The 7-phase Verilator TEST DRIVER is present in the repository, but its
+  execution on real original OSSC 1.12 RTL has not yet been achieved.
+
+Unqualified: Intel altsyncram vendor timing, analog TVP7002, IT6613 HDMI,
+independent frequency crossing, and authentic RV32E CPU firmware 1.12 boot.
+M9K missing CPU blocks 0x12000 and 0x14000 remain unknown.
+NOT_QUALIFIED, flash_permission=false.
