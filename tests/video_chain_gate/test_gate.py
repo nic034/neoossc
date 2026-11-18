@@ -18,7 +18,7 @@ class Gate(unittest.TestCase):
             seen.append(command)
             return SimpleNamespace(returncode=0, stdout="PASS on synthetic data")
         report = m.run(runner=fake, env={"VERILATOR":"python -m verilator"})
-        self.assertEqual(len(seen),3)
+        self.assertEqual(len(seen),4)
         self.assertTrue(report["production_rtl_executed"])
         self.assertTrue(report["all_digital_checks_passed"])
         self.assertFalse(report["flash_permission"])
@@ -45,13 +45,14 @@ class Gate(unittest.TestCase):
         self.assertEqual(len(seen),1)
         self.assertEqual(report["stages"][0]["status"],"BLOCKED_NO_VERILATOR")
         self.assertEqual(report["stages"][1]["status"],"BLOCKED_NO_VERILATOR")
+        self.assertEqual(report["stages"][2]["status"],"BLOCKED_NO_VERILATOR")
         self.assertFalse(report["production_rtl_executed"])
 
     def test_exception_never_counts_as_pass(self):
         def bad(command, **kwargs):
             raise OSError("no execution")
         report=m.run(runner=bad,env={"VERILATOR":"custom-verilator"})
-        self.assertEqual([x["status"] for x in report["stages"]],["BLOCKED"]*3)
+        self.assertEqual([x["status"] for x in report["stages"]],["BLOCKED"]*4)
         self.assertFalse(report["all_digital_checks_passed"])
 
 
