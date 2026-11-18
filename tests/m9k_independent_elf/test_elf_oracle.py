@@ -106,7 +106,7 @@ class Tests(unittest.TestCase):
         with self.assertRaises(o.m9k.EvidenceError):
             o.read_stock_ossc_word_hex(damaged)
         with self.assertRaises(o.m9k.EvidenceError):
-            o.read_stock_ossc_word_hex(good.splitlines()[0]+b"\n:00000001FF\n")
+            o.read_stock_ossc_word_hex(good.splitlines()[1]+b"\n"+good.splitlines()[0]+b"\n:00000001FF\n")
         with self.assertRaises(o.m9k.EvidenceError):
             o.read_stock_ossc_word_hex(good.replace(b":00000001FF",b":00000001FE"))
 
