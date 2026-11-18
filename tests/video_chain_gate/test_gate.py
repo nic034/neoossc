@@ -18,12 +18,14 @@ class Gate(unittest.TestCase):
             seen.append(command)
             return SimpleNamespace(returncode=0, stdout="PASS on synthetic data")
         report = m.run(runner=fake, env={"VERILATOR":"python -m verilator"})
-        self.assertEqual(len(seen),7)
+        self.assertEqual(len(seen),8)
         self.assertTrue(report["production_rtl_executed"])
         self.assertTrue(report["linebuf_rtl_path_executed"])
         self.assertTrue(report["linebuf_gradient_integrity_executed"])
         self.assertTrue(report["linebuf_spatial_oracle_executed"])
         self.assertTrue(report["linebuf_output_frames_confirmed"])
+        self.assertTrue(report["linebuf_separate_pclk_phase_executed"])
+        self.assertFalse(report["linebuf_independent_frequency_qualified"])
         self.assertEqual(report["linebuf_spatial_frame_delimiter"],"registered_output_de_xy")
         self.assertFalse(report["linebuf_spatial_alignment_verified"])
         self.assertFalse(report["altera_mf_vendor_model_executed"])
@@ -56,6 +58,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(report["stages"][3]["status"],"BLOCKED_NO_VERILATOR")
         self.assertEqual(report["stages"][4]["status"],"BLOCKED_NO_VERILATOR")
         self.assertEqual(report["stages"][5]["status"],"BLOCKED_NO_VERILATOR")
+        self.assertEqual(report["stages"][6]["status"],"BLOCKED_NO_VERILATOR")
         self.assertFalse(report["production_rtl_executed"])
 
     def test_connected_ram_does_not_pass_if_only_bypass_passed(self):
@@ -66,7 +69,7 @@ class Gate(unittest.TestCase):
             return SimpleNamespace(returncode=1 if is_ram else 0,
                                    stdout="explicit RAM stage failure" if is_ram else "pass")
         report=m.run(runner=run,env={"VERILATOR":"python -m verilator"})
-        self.assertEqual(len(seen),7)
+        self.assertEqual(len(seen),8)
         self.assertFalse(report["all_digital_checks_passed"])
         self.assertFalse(report["production_rtl_executed"])
         self.assertFalse(report["linebuf_rtl_path_executed"])
@@ -84,7 +87,7 @@ class Gate(unittest.TestCase):
             return SimpleNamespace(returncode=2 if is_gradient else 0,
                                    stdout="gradient rejected" if is_gradient else "pass")
         report=m.run(runner=run,env={"VERILATOR":"python -m verilator"})
-        self.assertEqual(len(seen),7)
+        self.assertEqual(len(seen),8)
         self.assertEqual(report["stages"][3]["status"],"PASS")
         self.assertEqual(report["stages"][4]["status"],"FAIL")
         self.assertTrue(report["linebuf_rtl_path_executed"])
@@ -101,7 +104,7 @@ class Gate(unittest.TestCase):
             return SimpleNamespace(returncode=2 if is_spatial else 0,
                                    stdout="spatial mismatch" if is_spatial else "pass")
         report=m.run(runner=run,env={"VERILATOR":"custom-verilator"})
-        self.assertEqual(len(seen),7)
+        self.assertEqual(len(seen),8)
         self.assertEqual(report["stages"][3]["status"],"PASS")
         self.assertEqual(report["stages"][4]["status"],"PASS")
         self.assertEqual(report["stages"][5]["status"],"FAIL")
@@ -112,11 +115,28 @@ class Gate(unittest.TestCase):
         self.assertFalse(report["linebuf_spatial_alignment_verified"])
         self.assertFalse(report["flash_permission"])
 
+    def test_dual_clock_phase_failure_blocks_eight_stage_digital_gate(self):
+        seen=[]
+        def fake(command,**kwargs):
+            seen.append(command)
+            fail=command[-2:]==["--linebuf","--dual-clock"]
+            return SimpleNamespace(returncode=2 if fail else 0,
+                                   stdout="dualclock failure" if fail else "pass")
+        report=m.run(runner=fake,env={"VERILATOR":"custom-verilator"})
+        self.assertEqual(len(seen),8)
+        self.assertEqual(report["stages"][5]["status"],"PASS")
+        self.assertEqual(report["stages"][6]["status"],"FAIL")
+        self.assertTrue(report["linebuf_spatial_oracle_executed"])
+        self.assertFalse(report["linebuf_separate_pclk_phase_executed"])
+        self.assertFalse(report["production_rtl_executed"])
+        self.assertFalse(report["all_digital_checks_passed"])
+        self.assertFalse(report["flash_permission"])
+
     def test_exception_never_counts_as_pass(self):
         def bad(command, **kwargs):
             raise OSError("no execution")
         report=m.run(runner=bad,env={"VERILATOR":"custom-verilator"})
-        self.assertEqual([x["status"] for x in report["stages"]],["BLOCKED"]*7)
+        self.assertEqual([x["status"] for x in report["stages"]],["BLOCKED"]*8)
         self.assertFalse(report["all_digital_checks_passed"])
 
 
