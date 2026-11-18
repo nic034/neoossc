@@ -99,6 +99,21 @@ class TestStockFidelity(unittest.TestCase):
             "validation/rtl_frontend/tvp_frontend_rtl_smoke.sv rtl/tvp7002_frontend.v",
             workflow)
 
+    def test_linebuf_v39_stays_stock_and_never_claims_vendor_model(self):
+        """The stock wrapper and model must remain separately identified."""
+        wrapper=(VENDOR/"linebuf.v").read_text()
+        behavioral=(ROOT/"tests/video_integrated_rtl/altsyncram_linebuf_behavior.sv").read_text()
+        bench=(ROOT/"tests/video_integrated_rtl/tb_stock112_linebuf.sv").read_text()
+        workflow=(ROOT/".github/workflows/host-validation.yml").read_text()
+        self.assertIn("altsyncram\taltsyncram_component",wrapper)
+        self.assertIn("module altsyncram",behavioral)
+        self.assertIn("TEST-ONLY",behavioral)
+        self.assertIn("module tb_stock112_linebuf;",bench)
+        self.assertIn("reference112/rtl/linebuf.v",workflow)
+        self.assertIn("tests/video_integrated_rtl/altsyncram_linebuf_behavior.sv",workflow)
+        self.assertNotIn("rtl/linebuf.v\n",workflow)
+
+
 
 if __name__=="__main__":
     unittest.main()
