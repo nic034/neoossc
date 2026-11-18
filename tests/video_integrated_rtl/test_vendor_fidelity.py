@@ -224,9 +224,18 @@ class TestStockFidelity(unittest.TestCase):
                          "d.clk=1;d.clk_measure=1;d.eval()",
                          "d.clk_out=1;d.eval()",
                          "coincident_edges==0",
-                         "CAP_PERIOD=400", "OUT_PERIOD_DEFAULT=400",
                          "timing_closure_proven=false"):
             self.assertIn(fragment,driver)
+        scheduler=(ROOT/"tests/video_integrated_rtl/dual_clock_schedule.h").read_text()
+        native_clock=(ROOT/"tests/video_integrated_rtl/test_dual_clock_schedule.cpp").read_text()
+        self.assertIn("DualClockSchedule schedule(cap_limit,slip?401:400)",driver)
+        self.assertIn("schedule.next(edge)",driver)
+        for fragment in ("CAP_PERIOD=400", "OUT_INITIAL_PHASE=100",
+                         "out_next+=out_period_units"):
+            self.assertIn(fragment,scheduler)
+        for fragment in ("NEOOSSC_V45_DUAL_CLOCK_SCHEDULER_SYNTHETIC_ONLY",
+                         "skew_collisions>0", "nominal separated edges coincide"):
+            self.assertIn(fragment,native_clock)
         self.assertIn('"test_linebuf_dualclock.cpp" if dual_clock else',runner)
         self.assertIn('"-GSEPARATE_CLOCKS=1"',runner)
         self.assertIn('p.add_argument("--dual-clock"',runner)
