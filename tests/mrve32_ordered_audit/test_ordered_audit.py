@@ -71,6 +71,42 @@ class Tests(unittest.TestCase):
         events=[];d=m.AvalonMappedDevice(Bus(),m.MMIO_BASE,m.MMIO_SIZE,event_log=events)
         with self.assertRaises(m.StopBeforeUnknown):d.read(4,4)
         self.assertEqual(events,[])
+    def test_native_step_runtime_error_fails_closed(self):
+        class ExplodingEngine(Engine):
+            def step(self):
+                raise RuntimeError('synthetic native decoder crash')
+        r=m.run_differential(lambda:Reference(()),steps=2,
+                             mrve=SimpleNamespace(Emulator=ExplodingEngine))
+        self.assertEqual(r.status,'BLOCKED')
+        self.assertEqual(r.retired,0)
+        self.assertEqual(r.stopped_at,'0x%08x'%RESET)
+        self.assertIn('External MRVE32 step error (RuntimeError)',r.reason)
+        self.assertFalse(r.firmware_1_12_booted)
+        self.assertFalse(r.flash_permission)
+    def test_native_mapped_bus_fault_keeps_original_reason(self):
+        class BadIOEngine(Engine):
+            def step(self):
+                for base,size,device in self.devices:
+                    if base==m.MMIO_BASE:
+                        device.read(4,4)
+        r=m.run_differential(lambda:Reference(()),steps=2,
+                             mrve=SimpleNamespace(Emulator=BadIOEngine))
+        self.assertEqual(r.status,'BLOCKED')
+        self.assertEqual(r.retired,0)
+        self.assertIn('Unmodeled data read',r.reason)
+        self.assertNotIn('External MRVE32 step error',r.reason)
+    def test_native_step_error_after_mmio_write_still_blocks(self):
+        class PartialEngine(Engine):
+            def step(self):
+                for base,size,device in self.devices:
+                    if base==m.MMIO_BASE:
+                        device.write(0,4,0x42)
+                raise RuntimeError('synthetic failure after MMIO')
+        r=m.run_differential(lambda:Reference(()),steps=2,
+                             mrve=SimpleNamespace(Emulator=PartialEngine))
+        self.assertEqual((r.status,r.retired),('BLOCKED',0))
+        self.assertIn('synthetic failure after MMIO',r.reason)
+        self.assertFalse(r.flash_permission)
     def test_flash_still_not_qualified(self):
         r=self.run_case((),())
         self.assertFalse(r.flash_permission)
