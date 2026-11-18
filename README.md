@@ -9,6 +9,27 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## Lot v0.40 — RTL stock 1.12, vraie jonction de la RAM vidéo
+
+Le banc vidéo contient maintenant un mode expérimental
+[`--linebuf`](tests/video_integrated_rtl/run_tests.py) : **le véritable
+RTL officiel** `tvp7002_frontend → scanconverter → linebuf_top → linebuf`
+est raccordé à un **modèle de mémoire Intel uniquement comportemental
+(TEST-ONLY)** ; la sortie est le bus parallèle RGB/HS/VS/DE
+avant la puce IT6613. Contrairement au mode v0.38, les données ne
+passent plus par `ext_sync_mode` : le bypass est désactivé et le
+RGB de secours forcé à zéro.
+
+Le nouveau pilote C++ exige les pixels RGB sortants et **les écritures
+réelles du module linebuf_top** après quatre trames de démarrage.
+Le contrôle global comporte **5 étapes numériques** et échoue si
+le mode RAM échoue, même quand l'ancien mode direct réussit.
+
+**Résultat non confirmé à l'exécution** : pas de Verilator exécutable
+dans cette session ; les jobs GitHub Actions échouent encore avant
+l'allocation des runners. Aucun succès RTL ou validation matérielle
+n'est revendiqué. [Rapport détaillé v0.40](docs/VIDEO_RTL_LINEBUF_STOCK112_V40.md).
+
 ## v0.39 — mémoire ligne OSSC 1.12 (banc Icarus non qualifié)
 
 La **source Verilog stock** `reference112/rtl/linebuf.v` est maintenant
