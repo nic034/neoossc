@@ -115,7 +115,7 @@ class TestStockFidelity(unittest.TestCase):
                          '"test_linebuf_gradient.cpp" if gradient else'):
             self.assertIn(fragment,runner)
         for fragment in ('"tvp_fpga_linebuf_gradient_integrity"',
-                         '"--linebuf","--gradient"', 'NEOOSSC_V45_EIGHT_STAGE_DIGITAL_VALIDATION',
+                         '"--linebuf","--gradient"', 'NEOOSSC_V46_EIGHT_STAGE_PHASE_SWEEP_VALIDATION',
                          '"linebuf_spatial_alignment_verified": False'):
             self.assertIn(fragment,gate)
         for fragment in ('d.lb_write_event', 'd.it_de', 'observed.size()>=1024u',
@@ -147,7 +147,7 @@ class TestStockFidelity(unittest.TestCase):
         for fragment in ("shifted rows were accepted", "repeated columns were accepted",
                          "corrupt RGB was accepted", "frozen image was accepted"):
             self.assertIn(fragment,native)
-        for fragment in ("NEOOSSC_V45_EIGHT_STAGE_DIGITAL_VALIDATION",
+        for fragment in ("NEOOSSC_V46_EIGHT_STAGE_PHASE_SWEEP_VALIDATION",
                          '"tvp_fpga_linebuf_spatial_alignment"',
                          '"linebuf_spatial_oracle_executed": stages[5]["status"] == "PASS"',
                          '"linebuf_spatial_alignment_verified": False'):
@@ -228,19 +228,25 @@ class TestStockFidelity(unittest.TestCase):
             self.assertIn(fragment,driver)
         scheduler=(ROOT/"tests/video_integrated_rtl/dual_clock_schedule.h").read_text()
         native_clock=(ROOT/"tests/video_integrated_rtl/test_dual_clock_schedule.cpp").read_text()
-        self.assertIn("DualClockSchedule schedule(cap_limit,slip?401:400)",driver)
+        self.assertIn("DualClockSchedule schedule(cap_limit,slip?401:400,phase)",driver)
         self.assertIn("schedule.next(edge)",driver)
         for fragment in ("CAP_PERIOD=400", "OUT_INITIAL_PHASE=100",
                          "out_next+=out_period_units"):
             self.assertIn(fragment,scheduler)
-        for fragment in ("NEOOSSC_V45_DUAL_CLOCK_SCHEDULER_SYNTHETIC_ONLY",
+        for fragment in ("NEOOSSC_V46_PHASE_SWEEP_SYNTHETIC_ONLY",
                          "skew_collisions>0", "nominal separated edges coincide"):
             self.assertIn(fragment,native_clock)
         self.assertIn('"test_linebuf_dualclock.cpp" if dual_clock else',runner)
         self.assertIn('"-GSEPARATE_CLOCKS=1"',runner)
         self.assertIn('p.add_argument("--dual-clock"',runner)
         self.assertIn('p.add_argument("--clock-slip"',runner)
-        self.assertIn('NEOOSSC_V45_EIGHT_STAGE_DIGITAL_VALIDATION',gate)
+        self.assertIn('p.add_argument("--phase-sweep"',runner)
+        self.assertIn('p.add_argument("--phase-units"',runner)
+        self.assertIn('phases=(1,50,100,199,200,300,399) if phase_sweep',runner)
+        self.assertIn('"--linebuf","--dual-clock","--phase-sweep"',gate)
+        self.assertIn('"linebuf_output_phase_sweep_executed": stages[6]["status"] == "PASS"',gate)
+
+        self.assertIn('NEOOSSC_V46_EIGHT_STAGE_PHASE_SWEEP_VALIDATION',gate)
         self.assertIn('"tvp_fpga_linebuf_independent_clocks"',gate)
         self.assertIn('"linebuf_separate_pclk_phase_executed": stages[6]["status"] == "PASS"',gate)
         self.assertIn('"linebuf_independent_frequency_qualified": False',gate)
