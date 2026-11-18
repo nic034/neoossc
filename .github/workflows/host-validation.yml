@@ -17,14 +17,14 @@ jobs:
       - run: VERILATOR='python -m verilator' python tests/neogeo_pixel/run_tests.py
       - run: VERILATOR='python -m verilator' python tests/video_rtl/run_tests.py
       - run: VERILATOR='python -m verilator' python tests/sync_rtl/run_tests.py
-      - name: V0.40 run real TVP/scanconverter RTL with both bypass and actual stock BRAM linebuffer path
-        run: VERILATOR='python -m verilator' python tools/validate_video_chain_v36.py --output video_chain_v40_ci.json
-      - name: Preserve V0.40 digital validation evidence even after a failing RTL stage
+      - name: V0.41 run stock TVP/FPGA and original BRAM path with constant and gradient RGB witnesses
+        run: VERILATOR='python -m verilator' python tools/validate_video_chain_v36.py --output video_chain_v41_ci.json
+      - name: Preserve V0.41 digital validation evidence even after a failing RTL stage
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: neoossc-stock112-digital-chain-v40
-          path: video_chain_v40_ci.json
+          name: neoossc-stock112-digital-chain-v41
+          path: video_chain_v41_ci.json
           if-no-files-found: ignore
       - run: python tests/update_image/test_image.py
       - run: VERILATOR='python -m verilator' python research/rt4k/test_raw_lut.py
