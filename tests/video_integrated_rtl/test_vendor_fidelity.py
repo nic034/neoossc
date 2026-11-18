@@ -16,6 +16,7 @@ STOCK_BLOBS={
     "scanconverter.v":"fe5c8efecca27feeee67a68cdea514926e871207",
     "videogen.v":"935f789647e8bd9c1a5f736a8d3d3d97962fd309",
     "linebuf_top.v":"0c2ff812513744df0552cb2831ec9974bbb9de7e",
+    "linebuf.v":"4190b1f7fc745bceaff9beed42c15ef59a0ea0fd",
     "lpm_mult_sl.v":"7818116395114ba5b9413c9742d0719bd947c58b",
     "lpm_mult_8x5_9.v":"e27b9dc8a65fcbbef06a5b425d28beb43e05d3dc",
     "lat_tester_includes.v":"c0a4915149a0b21a28a1a67a9e302b15b88e7bab",
@@ -23,10 +24,10 @@ STOCK_BLOBS={
 
 
 class TestStockFidelity(unittest.TestCase):
-    def test_vendor_files_identical_to_pinned_official_git_blobs(self):
+    def test_vendor_files_byte_exact_to_pinned_official_git_blobs(self):
         for name, expected in STOCK_BLOBS.items():
             with self.subTest(name=name):
-                payload=(VENDOR/name).read_bytes().replace(b"\r\n",b"\n")
+                payload=(VENDOR/name).read_bytes()
                 digest=hashlib.sha1(b"blob "+str(len(payload)).encode()+
                                     b"\0"+payload).hexdigest()
                 self.assertEqual(digest,expected)
