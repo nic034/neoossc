@@ -115,5 +115,5 @@ jobs:
       - name: Execute unchanged OSSC v1.12 RTL tvp7002_frontend module
         run: |
           iverilog -g2012 -s tb_tvp_frontend_rtl -o /tmp/tvp_frontend.vvp \
-            validation/rtl_frontend/tvp_frontend_rtl_smoke.sv rtl/tvp7002_frontend.v
+            validation/rtl_frontend/tvp_frontend_rtl_smoke.sv reference112/rtl/tvp7002_frontend.v
           vvp /tmp/tvp_frontend.vvp
