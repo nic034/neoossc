@@ -84,4 +84,6 @@ jobs:
         run: python -m unittest discover -s tests/m9k_interleave -v
       - name: V0.25 halfword-aligned main entry oracle tests (synthetic M9K)
         run: python -m unittest discover -s tests/m9k_main_entry -v
+      - name: V0.33 dual missing M9K blocks independent oracle gate (synthetic)
+        run: python -m unittest discover -s tests/m9k_dual_oracle -v
 
