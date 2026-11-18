@@ -111,7 +111,7 @@ class TestStockFidelity(unittest.TestCase):
         runner=(ROOT/"tests/video_integrated_rtl/run_tests.py").read_text()
         gate=(ROOT/"tools/validate_video_chain_v36.py").read_text()
         tb=(ROOT/"tests/video_integrated_rtl/test_linebuf_gradient.cpp").read_text()
-        for fragment in ('p.add_argument("--gradient"', 'p.error("--gradient/--spatial requires --linebuf")',
+        for fragment in ('p.add_argument("--gradient"', 'p.error("--gradient/--spatial/--dual-clock requires --linebuf")',
                          '"test_linebuf_gradient.cpp" if gradient else'):
             self.assertIn(fragment,runner)
         for fragment in ('"tvp_fpga_linebuf_gradient_integrity"',
@@ -135,7 +135,7 @@ class TestStockFidelity(unittest.TestCase):
         for fragment in ("output reg [11:0] it_x", "output reg [10:0] it_y",
                          "it_x <= sx; it_y <= sy;"):
             self.assertIn(fragment,top)
-        for fragment in ('p.add_argument("--spatial"', 'p.error("--gradient/--spatial requires --linebuf")',
+        for fragment in ('p.add_argument("--spatial"', 'p.error("--gradient/--spatial/--dual-clock requires --linebuf")',
                          '"test_linebuf_spatial.cpp" if spatial else'):
             self.assertIn(fragment,runner)
         for fragment in ("encode_position(", "decode_position(",
