@@ -415,3 +415,25 @@ M9K inconnus ne sont pas prouvés. **NOT_QUALIFIED, flash_permission=false**.
 
 Référence : [VIDEO_RTL_STOCK112_V38.md](VIDEO_RTL_STOCK112_V38.md).
 **Toujours NOT_QUALIFIED, FW112_BOOTED=false, flash_permission=false.**
+
+## Processus permanent — synchronisation GitHub (18 novembre 2026)
+
+- [x] Publier sur `main` la discipline de reprise, tests, commits et preuves
+  sous [GITHUB_CHECKPOINT_POLICY.md](GITHUB_CHECKPOINT_POLICY.md).
+- [x] Corriger la CI Icarus stock 1.12 : compiler uniquement
+  `reference112/rtl/tvp7002_frontend.v`, avec les ports de la version 1.12.
+- [x] Ajouter une régression statique au contrôle de provenance
+  `tests/video_integrated_rtl/test_vendor_fidelity.py` pour détecter un
+  retour accidentel au RTL NeoOSSC modifié dans le banc Icarus.
+- [ ] Obtenir un résultat **réellement exécuté** Icarus et Verilator, en
+  distinguant code synthétisé, simulation numérique et mesure physique.
+- [ ] Certifier les 16 Kio de RAM M9K manquants ; seulement ensuite
+  poursuivre l'exécution CPU stock au-delà de `PC=0x14966`.
+- [ ] Remplacer le tampon vidéo stubé, vérifier les conditions analogiques
+  TVP7002 puis la sortie HDMI IT6613 et ses timings.
+
+Chaque lot suivant devra aussi mettre à jour ce fichier et le README,
+avec SHA du commit et statut de test avéré. Ni les simples fichiers créés
+ni un GitHub Actions `runner_id=0` ne constituent un essai réussi.
+
+**État global inchangé : NOT_QUALIFIED, FW112_BOOTED=false, flash_permission=false.**
