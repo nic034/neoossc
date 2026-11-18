@@ -84,7 +84,14 @@ jobs:
             tests/video_integrated_rtl/test_output_frame_capture.cpp \
             -o /tmp/neoossc_frame_capture_v44
           /tmp/neoossc_frame_capture_v44
-      - name: Python cross-source stock RTL provenance, v0.44
+      - name: V0.45 native independent-clock scheduler test (synthetic only)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+            -Itests/video_integrated_rtl \
+            tests/video_integrated_rtl/test_dual_clock_schedule.cpp \
+            -o /tmp/neoossc_clock_schedule_v45
+          /tmp/neoossc_clock_schedule_v45
+      - name: Python cross-source stock RTL provenance, v0.45
         run: python -m unittest discover -s tests/video_integrated_rtl -p test_vendor_fidelity.py -v
       - name: Fail-closed v0.43 seven-stage gate mock tests (not HDL)
         run: python -m unittest discover -s tests/video_chain_gate -v
