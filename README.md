@@ -151,3 +151,26 @@ MMIO et des effets périphériques est incomplète ; le firmware 1.12
 ne démarre toujours pas en entier.
 
 [Rapport technique v0.27](docs/MRVE32_BUS_AUDIT_V27.md).
+
+## Banc v0.31–v0.32 : audit chronologique Avalon et blocage sur erreur native
+
+Le monofichier audite les lectures **MMIO/XIP de données** et les écritures
+**RAM/MMIO** (ordre, adresse, largeur, valeur) à chaque instruction comparée.
+Les lectures de fetch ne sont pas assimilées à des lectures périphériques.
+
+La v0.32 sécurise les exceptions imprévues de `mrve32.Emulator.step()` :
+l'exécution s'arrête en `BLOCKED` avec un motif explicite. Les tests
+`tests/mrve32_ordered_audit` sont ajoutés aux jobs CI Linux/Windows,
+avec trois régressions de panne supplémentaires.
+
+```sh
+python -m unittest discover -s tests/mrve32_ordered_audit -v
+```
+
+**Limitation :** tests synthétiques du contrat d'adaptation, pas une validation
+du moteur Rust natif ni du démarrage du firmware 1.12. Les jobs GitHub Actions
+du commit v0.31 ont échoué avant l'attribution d'un runner.
+La qualification matérielle et l'autorisation de flashage restent bloquées.
+
+[Rapport v0.31](docs/MRVE32_ORDERED_AVALON_AUDIT_V31.md) ·
+[Rapport v0.32](docs/MRVE32_NATIVE_FAILURE_CI_V32.md).
