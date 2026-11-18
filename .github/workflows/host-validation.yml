@@ -17,7 +17,7 @@ jobs:
       - run: VERILATOR='python -m verilator' python tests/neogeo_pixel/run_tests.py
       - run: VERILATOR='python -m verilator' python tests/video_rtl/run_tests.py
       - run: VERILATOR='python -m verilator' python tests/sync_rtl/run_tests.py
-      - name: V0.42 independently compile and execute native spatial checker regression (synthetic only)
+      - name: V0.43 independently compile and execute strict native spatial checker (synthetic only)
         run: |
           g++ -std=c++17 -O2 -Wall -Wextra -Werror \
             -Itests/video_integrated_rtl \
@@ -60,6 +60,27 @@ jobs:
         run: python -m unittest discover -s tests/video_integrated_rtl -p test_vendor_fidelity.py -v
       - name: Compiled startup probe replay (synthetic alt_main, not full boot)
         run: python tests/riscv_startup/run_tests.py
+
+  spatial-native:
+    # No PyPI or Verilator dependency. This unit job can execute even if
+    # Verilator package installation fails in the main test job.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Strict v0.43 RGB coordinate oracle with native C++ (synthetic)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+            -Itests/video_integrated_rtl \
+            tests/video_integrated_rtl/test_coordinate_oracle.cpp \
+            -o /tmp/neoossc_spatial_checker_v43
+          /tmp/neoossc_spatial_checker_v43
+      - name: Python cross-source stock RTL provenance, v0.43
+        run: python -m unittest discover -s tests/video_integrated_rtl -p test_vendor_fidelity.py -v
+      - name: Fail-closed v0.43 seven-stage gate mock tests (not HDL)
+        run: python -m unittest discover -s tests/video_chain_gate -v
 
   riscv-windows:
     runs-on: windows-latest
