@@ -565,3 +565,36 @@ Détails : [VIDEO_RTL_LINEBUF_STOCK112_V41.md](VIDEO_RTL_LINEBUF_STOCK112_V41.md
 
 Détails : [VIDEO_RTL_LINEBUF_STOCK112_V42.md](VIDEO_RTL_LINEBUF_STOCK112_V42.md).
 **NOT_QUALIFIED / FW112_BOOTED=false / flash_permission=false.**
+
+## v0.43 — oracle spatial sans phase inventée et par trame (18 novembre 2026)
+
+- [x] Auditer les seuils v0.42 et constater qu'un décalage
+  `32..80` pixels et `99,5 %` de cohérence provenaient d'un
+  **test synthétique**, pas de mesures sur le RTL officiel.
+- [x] Remplacer le décalage imposé par une **phase mesurée**
+  à partir de l'échantillonnage réellement observé.
+- [x] Exiger **100 % des pixels intérieurs** sur une translation
+  spatiale unique, sans marge tolérant un pixel invalide.
+- [x] Compter par trame les entrées et coordonnées source/sortie
+  uniques et refuser les doublons, trames perdues et répétées.
+- [x] Raccorder le numéro des trois trames observées au
+  `test_linebuf_spatial.cpp`, avec compteurs d'anomalies.
+- [x] Exécuter réellement sous **g++ 14.2.0** un test autonome
+  avec décalage alternatif `dx=28`, RGB décodable mais erroné,
+  trames répétées et dérive d'un pixel ; **PASS synthétique**.
+- [x] Ajouter un job GitHub Actions `spatial-native` isolé de
+  l'installation de Verilator/PyPI.
+- [x] Enregistrer la preuve dans
+  `validation/video_spatial_v43/NATIVE_STRICT_ORACLE_RUN.txt`
+  et le rapport `docs/VIDEO_SPATIAL_ORACLE_V43.md`.
+- [ ] Réaliser le **vrai** test `--linebuf --spatial` avec
+  Verilator sur les fichiers officiels 1.12 et capturer les traces.
+- [ ] Définir les limites exactes des trames à partir des transitions
+  VSYNC réelles et qualifier les pixels proches des bords.
+- [ ] Valider la mémoire `altera_mf` et l'interaction entre
+  les domaines d'horloge `PCLK_CAP/PCLK_OUT`.
+- [ ] Reconstituer les deux blocs CPU M9K manquants
+  uniquement grâce à une image officielle indépendante.
+
+**Statut : NOT_QUALIFIED / FW112_BOOTED=false /
+flash_permission=false.**
