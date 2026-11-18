@@ -65,6 +65,8 @@ def run(*, timeout=300, runner=None, env=None):
         "linebuf_rtl_path_executed": stages[3]["status"] == "PASS",
         "linebuf_gradient_integrity_executed": stages[4]["status"] == "PASS",
         "linebuf_spatial_oracle_executed": stages[5]["status"] == "PASS",
+        "linebuf_spatial_frame_delimiter": "registered_output_de_xy",
+        "linebuf_output_frames_confirmed": stages[5]["status"] == "PASS",
         "linebuf_spatial_alignment_verified": False,
         "altera_mf_vendor_model_executed": False,
         "cpu_firmware_stock_112_booted": False,
