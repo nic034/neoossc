@@ -25,6 +25,8 @@ STAGES = (
     ("tvp_fpga_it6613_connected_rtl", ["tests/video_integrated_rtl/run_tests.py"], True),
     ("tvp_fpga_linebuf_bram_connected_rtl",
      ["tests/video_integrated_rtl/run_tests.py","--linebuf"], True),
+    ("tvp_fpga_linebuf_gradient_integrity",
+     ["tests/video_integrated_rtl/run_tests.py","--linebuf","--gradient"], True),
     ("guest_avalon_tvp_it6613_parallel", ["-m", "unittest", "discover",
                                         "-s", "tests/video_pin_bridge", "-v"], False),
 )
@@ -53,12 +55,14 @@ def run(*, timeout=300, runner=None, env=None):
             stages.append({"name": name, "status": "BLOCKED",
                            "reason": str(exc)[:1000]})
     return {
-        "schema": "NEOOSSC_V40_FIVE_STAGE_DIGITAL_VALIDATION",
+        "schema": "NEOOSSC_V41_SIX_STAGE_DIGITAL_VALIDATION",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "stages": stages,
         "all_digital_checks_passed": all(s["status"] == "PASS" for s in stages),
-        "production_rtl_executed": all(s["status"] == "PASS" for s in stages[:4]),
+        "production_rtl_executed": all(s["status"] == "PASS" for s in stages[:5]),
         "linebuf_rtl_path_executed": stages[3]["status"] == "PASS",
+        "linebuf_gradient_integrity_executed": stages[4]["status"] == "PASS",
+        "linebuf_spatial_alignment_verified": False,
         "altera_mf_vendor_model_executed": False,
         "cpu_firmware_stock_112_booted": False,
         "tvp7002_analog_rgb_s_emulated": False,
