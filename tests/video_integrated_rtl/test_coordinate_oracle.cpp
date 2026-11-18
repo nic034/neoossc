@@ -44,7 +44,38 @@ int main(){
     require(!frame_test(3).pass(320*224,50000),"corrupt RGB was accepted");
     require(!frame_test(4).pass(320*224,50000),"frozen image was accepted");
     require(!good.pass(320*223,50000),"missing active row was accepted");
-    std::cout << "PASS NEOOSSC_V42_SPATIAL_CHECKER_SYNTHETIC_ONLY"
+    // Phase is inferred, not assumed to be synthetic dx=56.
+    SpatialOracle alternate;
+    for (int y=0;y<224;++y)for(int x=0;x<320;++x)
+        alternate.observe(encode_position(unsigned(x+28),unsigned(y+24)),
+                          unsigned(x),unsigned(y));
+    require(alternate.pass(320*224,50000),"valid source phase dx=28 was rejected");
+    // A SINGLE syntactically valid but spatially incorrect RGB must fail.
+    SpatialOracle one_bad;
+    for (int y=0;y<224;++y)for(int x=0;x<320;++x) {
+        const uint32_t rgb=(x==150 && y==120) ?
+            encode_position(unsigned(x+57),unsigned(y+24)) :
+            encode_position(unsigned(x+56),unsigned(y+24));
+        one_bad.observe(rgb,unsigned(x),unsigned(y));
+    }
+    require(!one_bad.pass(320*224,50000),"single wrong valid RGB was accepted");
+    // A correctly labeled two-frame replay passes; repeated frame ID or
+    // even a one-pixel global inter-frame drift is rejected.
+    SpatialOracle two_good,two_bad;
+    for(unsigned frame=0;frame<2;++frame)
+        for(unsigned y=0;y<224;++y)for(unsigned x=0;x<320;++x) {
+            const uint32_t rgb=encode_position(x+56,y+24);
+            two_good.observe(rgb,x,y,frame);
+            two_bad.observe(rgb,x,y,0);
+        }
+    require(two_good.pass(2u*320*224,50000,2),"two valid frames were rejected");
+    require(!two_bad.pass(2u*320*224,50000,2),"repeated frame tag was accepted");
+    SpatialOracle unstable;
+    for(unsigned frame=0;frame<2;++frame)
+        for(unsigned y=0;y<224;++y)for(unsigned x=0;x<320;++x)
+            unstable.observe(encode_position(x+56+frame,y+24),x,y,frame);
+    require(!unstable.pass(2u*320*224,50000,2),"one-pixel inter-frame phase drift was accepted");
+    std::cout << "PASS NEOOSSC_V43_SPATIAL_CHECKER_SYNTHETIC_ONLY"
               << " input_coordinates="<<count
               << " frame_pixels="<<good.samples
               << " unique="<<good.unique_source.size()
