@@ -528,3 +528,40 @@ flash_permission=false.**
 
 Détails : [VIDEO_RTL_LINEBUF_STOCK112_V41.md](VIDEO_RTL_LINEBUF_STOCK112_V41.md).
 **NOT_QUALIFIED / FW112_BOOTED=false / flash_permission=false.**
+
+## Lot v0.42 — oracle spatial par coordonnées RGB réversibles (18 novembre 2026)
+
+- [x] Ajouter le codage RGB24 **bijectif** pour chaque source
+  `(x,y)` de 384×264 et la détection indépendante d'un pixel invalidé.
+- [x] Ajouter `coordinate_oracle.h`, contrôle des décalages
+  `(dx,dy)` depuis les coordonnées `scanconverter`
+  sur la même phase que `RGB/DE`, minimum de 50 000 positions
+  distinctes et seuil de cohérence de 99,5 % pour les pixels intérieurs.
+- [x] Compiler et **exécuter réellement** le test autonome
+  `test_coordinate_oracle.cpp` sous g++ 14.2.0 :
+  **PASS synthétique**, 101 376 coordonnées source sans collision,
+  71 680 pixels uniques/échantillons, 5 cas négatifs rejetés.
+- [x] Publier le journal réel sous
+  `validation/video_spatial_v42/NATIVE_SYNTHETIC_CHECKER_RUN.txt`.
+- [x] Exposer `it_x/it_y` depuis les sorties authentiques
+  `xpos_o/ypos_o` du `scanconverter` stock sans modifier
+  les fichiers RTL officiels.
+- [x] Ajouter le mode `--linebuf --spatial`, le moteur
+  `test_linebuf_spatial.cpp`, son contrôle de provenance
+  et les tests de refus du bypass.
+- [x] Étendre le contrôleur à **7 étapes** et les régressions
+  synthétiques qui bloquent le passage global si l'étape spatiale échoue.
+- [x] Inscrire le test natif C++ dans GitHub Actions et prévoir
+  l'artefact de rapport `video_chain_v42_ci.json`.
+- [ ] Obtenir **le vrai PASS ou FAIL Verilator** du mode spatial
+  sur les fichiers RTL stock : non exécuté à ce checkpoint.
+- [ ] Réduire les tolérances de décalage après les premières traces
+  HDL, qualifier les pixels de bord et les deux horloges distinctes.
+- [ ] Confronter le modèle double-port avec le `altera_mf`
+  officiel et les contraintes de synchronisation TVP/IT6613.
+- [ ] Trouver un oracle firmware indépendant pour les 16 Kio
+  M9K manquants et reprendre l'exécution bloquée à
+  `PC=0x14966` sans inventer d'octets.
+
+Détails : [VIDEO_RTL_LINEBUF_STOCK112_V42.md](VIDEO_RTL_LINEBUF_STOCK112_V42.md).
+**NOT_QUALIFIED / FW112_BOOTED=false / flash_permission=false.**
