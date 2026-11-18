@@ -37,13 +37,14 @@ int main(int argc, char** argv) {
             ++active;
             const uint32_t output=(uint32_t(d.it_r)<<16)|
                                   (uint32_t(d.it_g)<<8)|uint32_t(d.it_b);
-            oracle.observe(output,unsigned(d.it_x),unsigned(d.it_y));
+            oracle.observe(output,unsigned(d.it_x),unsigned(d.it_y),
+                           unsigned(n/FRAME-WARMUP));
         }
     }
     constexpr uint64_t OUTPUT=OBSERVE*320u*224u;
     const bool pass=fe_de>=OBSERVE*320u*200u &&
         writes>=OBSERVE*320u*200u && active==OUTPUT &&
-        oracle.pass(OUTPUT);
+        oracle.pass(OUTPUT,50000,OBSERVE);
     const auto offset=oracle.dominant_offset();
     std::cout << (pass?"STOCK112_SPATIAL_RGB_PASS":"STOCK112_SPATIAL_RGB_FAIL")
               << " frontend_DE="<<fe_de
@@ -51,6 +52,9 @@ int main(int argc, char** argv) {
               << " output_active="<<active
               << " expected_active="<<OUTPUT
               << " RGB_invalid="<<oracle.invalid
+              << " source_duplicates="<<oracle.repeated_source
+              << " output_duplicates="<<oracle.repeated_output
+              << " tagged_frames="<<oracle.frame_samples.size()
               << " source_positions_unique="<<oracle.unique_source.size()
               << " interior_pixels="<<oracle.interior
               << " dominant_pixels="<<oracle.dominant_count()
