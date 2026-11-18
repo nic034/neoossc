@@ -100,7 +100,7 @@ class TestStockFidelity(unittest.TestCase):
             ".lb_enable(USE_LINEBUF != 0)",
             ".ext_sync_mode(USE_LINEBUF == 0)",
             ".R_i(fr)", ".G_i(fg)", ".B_i(fb)",
-            "sc.linebuf_top_inst.linebuf_wren",
+            "sc.linebuf_top_inst.genblk1.linebuf_wren",
         ):
             self.assertIn(expected,top)
         self.assertIn("d.lb_write_event",tb)
