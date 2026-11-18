@@ -27,7 +27,11 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 - **IT6613 :** sortie parallèle RGB/HS/VS/DE modélisée et calcul théorique
   des fréquences H/V pour une horloge fournie ; **pas de TMDS/EDID/HDCP
   réellement exécuté ou mesuré**.
-- **Tests :** nouveaux essais Python synthétiques et banc Icarus sur le
+- **Tests :** banc combiné [`tools/validate_video_chain_v36.py`](tools/validate_video_chain_v36.py)
+  qui exécute le **vrai RTL** `tvp7002_frontend` et `scanconverter` via les
+  bancs Verilator déjà présents (buffer de lignes stubé), puis les tests
+  du pont parallèle IT6613 ; rapport JSON, aucun PASS matériel implicite.
+  Nouveaux essais Python synthétiques et banc Icarus sur le
   `tvp7002_frontend.v` officiel, **non exécutés** : les workflows GitHub
   échouent avant allocation du runner (`runner_id=0`, zéro étape exécutée).
 
