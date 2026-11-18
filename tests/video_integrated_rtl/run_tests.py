@@ -23,7 +23,9 @@ HERE=Path(__file__).resolve().parent
 STOCK_RTL=ROOT/"reference112"/"rtl"
 
 
-def run(*, linebuf=False):
+def run(*, linebuf=False, gradient=False):
+    if gradient and not linebuf:
+        raise ValueError('Gradient is valid only with original linebuf RTL enabled')
     verilator=shlex.split(os.environ.get("VERILATOR","verilator"))
     if not verilator:
         raise RuntimeError("VERILATOR command is empty")
@@ -50,7 +52,7 @@ def run(*, linebuf=False):
         ram_sources=[str(STOCK_RTL/"linebuf_top.v"),
                      str(STOCK_RTL/"linebuf.v"),
                      str(HERE/"altsyncram_linebuf_behavior.sv")]
-        driver=str(HERE/"test_linebuf_connected.cpp")
+        driver=str(HERE/("test_linebuf_gradient.cpp" if gradient else "test_linebuf_connected.cpp"))
     else:
         ram_sources=None
         driver=str(HERE/"test_integrated.cpp")
@@ -92,5 +94,9 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--linebuf",action="store_true",
                    help="Use real stock linebuf.v RTL with TEST-ONLY RAM model")
+    p.add_argument("--gradient", action="store_true",
+                   help="Coordinate-coded RGB and diversity check; requires --linebuf")
     a=p.parse_args()
-    run(linebuf=a.linebuf)
+    if a.gradient and not a.linebuf:
+        p.error("--gradient requires --linebuf")
+    run(linebuf=a.linebuf,gradient=a.gradient)
