@@ -93,7 +93,7 @@ class TestStockFidelity(unittest.TestCase):
             'str(STOCK_RTL/"linebuf.v")',
             'str(HERE/"altsyncram_linebuf_behavior.sv")',
             '"-GUSE_LINEBUF=1"',
-            'str(HERE/"test_linebuf_connected.cpp")',
+            '"test_linebuf_connected.cpp"',
         ):
             self.assertIn(expected,runner)
         for expected in (
@@ -111,7 +111,7 @@ class TestStockFidelity(unittest.TestCase):
         runner=(ROOT/"tests/video_integrated_rtl/run_tests.py").read_text()
         gate=(ROOT/"tools/validate_video_chain_v36.py").read_text()
         tb=(ROOT/"tests/video_integrated_rtl/test_linebuf_gradient.cpp").read_text()
-        for fragment in ('p.add_argument("--gradient"', 'p.error("--gradient requires --linebuf")',
+        for fragment in ('p.add_argument("--gradient"', 'p.error("--gradient/--spatial requires --linebuf")',
                          '"test_linebuf_gradient.cpp" if gradient else'):
             self.assertIn(fragment,runner)
         for fragment in ('"tvp_fpga_linebuf_gradient_integrity"',
