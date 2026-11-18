@@ -317,3 +317,20 @@ Rapport : [MRVE32_NATIVE_FAILURE_CI_V32.md](MRVE32_NATIVE_FAILURE_CI_V32.md).
 - [ ] Qualifier acquisition TVP7002 / traitement FPGA / transmission IT6613 HDMI par cosimulation et comparaison matérielle.
 
 Voir [M9K_DUAL_ORACLE_V33.md](M9K_DUAL_ORACLE_V33.md). Aucune reconstruction authentique supplémentaire, aucun boot 1.12 complet et aucune permission de flashage ne sont revendiqués.
+
+## v0.34–v0.36 — oracle ELF indépendant et pont numérique FPGA → TVP7002 → IT6613 (18 novembre 2026)
+
+- [x] Vérifier le commit officiel OSSC 1.12 et son Makefile : la génération du `sys_controller.elf`/on-chip RAM HEX est documentée mais ces binaires **ne sont pas présents** dans cette arborescence.
+- [x] Ajouter un lecteur ELF RV32E vérifiant deux régions M9K physiques indépendantes avant de constituer un oracle candidat.
+- [x] Raccorder le bus Avalon `sc_config` à un témoin de timing numérique, utilisant les champs originaux de `rtl/scanconverter.v` ; produire les broches parallèles IT6613 `R/G/B/HS/VS/DE`.
+- [x] Raccorder les échantillons TVP7002 **numériques** et deux stimuli Neo Geo AES 384×264 (24 MHz / 24,167829 MHz), avec capture des périodes de sync et sans prétention analogique.
+- [x] Ajouter un banc HDL instanciant le `tvp7002_frontend.v` original, plus les tests Python RV32E/FPGA/ADC/HDMI partiels et leur inscription CI.
+- [ ] Disposer d'un ELF 1.12 **compilé indépendamment et authentifié** ; prouver les deux blocs de 8 Kio et franchir `0x14966` avec les vrais octets.
+- [ ] Faire réellement tourner l'Icarus testbench et les suites Python (GitHub Actions échoue encore avant affectation des runners).
+- [ ] Émuler l'ensemble du RTL FPGA + ligne tampon + PLL et les timings inter-domaines (les équations simplifiées actuelles ne sont pas un vrai simulateur HDL).
+- [ ] Confronter le RGBS **analogique** Neo Geo AES aux réponses du TVP7002 réel et au sync separator.
+- [ ] Mesurer/valider l'I²C IT6613, l'EDID, les modes vidéo et l'émission HDMI TMDS réelle.
+- [ ] Qualifier le firmware 1.12 démarré jusqu'aux menus authentiques, sous Windows, avant toute autorisation matérielle.
+
+Rapport détaillé : [FW112_CPU_ORACLE_FPGA_TVP_IT6613_V36.md](FW112_CPU_ORACLE_FPGA_TVP_IT6613_V36.md).
+**Toujours `FW112_BOOTED=false`, `FULL_FPGA_ADC_HDMI=false`, `NOT_QUALIFIED`, `flash_permission=false`.**
