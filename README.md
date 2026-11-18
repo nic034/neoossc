@@ -9,6 +9,33 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## v0.44 — trames vidéo définies par la **sortie**, test natif vérifié
+
+Le mode stock 1.12 `--linebuf --spatial` utilisait jusqu'ici
+`n/FRAME`, un compteur **d'entrée**, pour nommer des trames
+observées **à la sortie** du FPGA. Cela pouvait fabriquer
+de fausses erreurs en présence d'un décalage du pipeline.
+
+Le nouvel observateur `output_frame_capture.h` détecte chaque
+début de trame complète depuis **`it_de=1, it_x=0, it_y=0`**,
+vérifie le parcours des **320×224 coordonnées en ordre strict**,
+compte les fronts VSYNC, et exige trois images complètes,
+sans pixel actif parasite entre trames. Il réutilise l'oracle
+RGB strict sans déduire les trames du compteur d'entrée.
+
+**Test réellement exécuté en C++ natif avec g++ 14.2.0 : PASS
+synthétique**, trois trames de sortie, **215 040 pixels**, 130 pixels
+initiaux incomplets correctement ignorés. Cinq scénarios négatifs
+rejetés, dont pixel perdu et trame manquante. Les sources testées
+ont des **SHA de blob Git identiques** aux fichiers de `main`.
+Le job Actions autonome `spatial-native` inclut le nouveau test.
+
+**Pas encore de PASS Verilator** : le RTL stock, les horloges
+indépendantes, le modèle Intel `altera_mf`, l'ADC, le TMDS et
+le démarrage CPU firmware 1.12 ne sont pas qualifiés.
+[Rapport v0.44](docs/VIDEO_OUTPUT_FRAME_V44.md) et
+[preuve native](validation/video_spatial_v44/NATIVE_OUTPUT_FRAME_CAPTURE_RUN.txt).
+
 ## v0.43 — correction de l'oracle spatial, doublons et dérive inter-trames
 
 La vérification v0.42 imposait **un décalage horizontal artificiel**
