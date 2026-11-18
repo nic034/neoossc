@@ -117,3 +117,10 @@ jobs:
           iverilog -g2012 -s tb_tvp_frontend_rtl -o /tmp/tvp_frontend.vvp \
             validation/rtl_frontend/tvp_frontend_rtl_smoke.sv reference112/rtl/tvp7002_frontend.v
           vvp /tmp/tvp_frontend.vvp
+      - name: Stock 1.12 dual-port M9K linebuffer RTL wrapper — bounded behavioral test only
+        run: |
+          iverilog -g2012 -s tb_stock112_linebuf -o /tmp/ossc112_linebuf.vvp \
+            tests/video_integrated_rtl/tb_stock112_linebuf.sv \
+            tests/video_integrated_rtl/altsyncram_linebuf_behavior.sv \
+            reference112/rtl/linebuf.v
+          vvp /tmp/ossc112_linebuf.vvp
