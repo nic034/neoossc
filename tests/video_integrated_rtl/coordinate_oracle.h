@@ -23,20 +23,29 @@ inline bool decode_position(uint32_t rgb, Position& p) {
 class SpatialOracle {
 public:
     uint64_t samples=0, invalid=0, interior=0;
+    uint64_t repeated_source=0, repeated_output=0;
+    std::map<unsigned,std::set<uint32_t>> frame_source;
+    std::map<unsigned,std::set<uint32_t>> frame_output;
+    std::map<unsigned,uint64_t> frame_samples;
     std::map<std::pair<int,int>,uint64_t> deltas;
     std::set<uint32_t> unique_source;
     uint32_t first_invalid_rgb=0;
     // Each source coordinate is encoded into a unique 24-bit RGB value.
     // Output scanconverter x/y are pipeline-matched to RGB and DE.
-    void observe(uint32_t rgb, unsigned ox, unsigned oy) {
+    void observe(uint32_t rgb, unsigned ox, unsigned oy, unsigned frame=0) {
         ++samples;
+        ++frame_samples[frame];
         Position src;
         if (ox>=320 || oy>=224 || !decode_position(rgb,src)) {
             if (!invalid) first_invalid_rgb=rgb;
             ++invalid;
             return;
         }
-        unique_source.insert(uint32_t(src.y)*384u+uint32_t(src.x));
+        const uint32_t src_idx=uint32_t(src.y)*384u+uint32_t(src.x);
+        const uint32_t out_idx=oy*320u+ox;
+        unique_source.insert(src_idx);
+        if (!frame_source[frame].insert(src_idx).second) ++repeated_source;
+        if (!frame_output[frame].insert(out_idx).second) ++repeated_output;
         // Exclude edges; pipeline FIFOs and frame wrapping still need vendor
         // timing validation. The remaining pixels must have one translation.
         if (ox>=16 && ox<304 && oy>=4 && oy<220) {
@@ -55,16 +64,25 @@ public:
         for(const auto& kv:deltas)if(kv.second>count) {count=kv.second;best=kv.first;}
         return best;
     }
-    bool pass(uint64_t expected_active, uint64_t min_unique=50000) const {
-        if (samples!=expected_active || invalid || interior<30000 ||
-            unique_source.size()<min_unique) return false;
-        const auto xy=dominant_offset();
-        // A single unknown global phase is acceptable for this TEST ONLY;
-        // pixel / line swaps, repeats and image shearing are not.
-        if (xy.first<32 || xy.first>80 || xy.second<18 || xy.second>30)
-            return false;
-        // 99.5% of interior pixels must agree on ONE observed x/y phase.
-        return dominant_count()*1000 >= interior*995;
+    bool pass(uint64_t expected_active, uint64_t min_unique=50000,
+              unsigned expected_frames=1) const {
+        if (expected_frames==0 || expected_active%expected_frames ||
+            samples!=expected_active || invalid || interior<30000 ||
+            unique_source.size()<min_unique || repeated_source || repeated_output ||
+            frame_samples.size()!=expected_frames) return false;
+        for (unsigned frame=0;frame<expected_frames;++frame) {
+            const auto n=frame_samples.find(frame);
+            const auto positions=frame_output.find(frame);
+            if (n==frame_samples.end() || positions==frame_output.end() ||
+                n->second!=expected_active/expected_frames ||
+                positions->second.size()!=n->second) return false;
+        }
+        // Do not preselect a made-up RGB-to-output phase (e.g. 56/24).
+        // The true original RTL must establish its own stable phase; it is
+        // reported as observed evidence, not claimed as stock timing truth.
+        // EXACT x/y agreement on every interior pixel; never forgive one
+        // broken pixel with a 0.5% tolerance.
+        return dominant_count()==interior;
     }
 };
 } // namespace neoossc
