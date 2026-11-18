@@ -51,19 +51,19 @@ class TestStockFidelity(unittest.TestCase):
         for mod, inst, source in cases:
             with self.subTest(module=mod):
                 rtl=(VENDOR/source).read_text()
-                decl=re.search(r"\\bmodule\\s+"+re.escape(mod)+r"\\s*\\((.*?)\\);",
+                decl=re.search(r"\bmodule\s+"+re.escape(mod)+r"\s*\((.*?)\);",
                                rtl,re.S)
                 self.assertIsNotNone(decl,"Original module header missing")
-                declared=re.findall(r"\\b(?:input|output)\\s+(?:reg\\s+)?"
-                                    r"(?:\\[[^]]+\\]\\s+)?([A-Za-z_]\\w*)",
+                declared=re.findall(r"\b(?:input|output)\s+(?:reg\s+)?"
+                                    r"(?:\[[^]]+\]\s+)?([A-Za-z_]\w*)",
                                     decl.group(1))
                 self.assertGreater(len(declared),25)
                 # Permit the original module parameter override but no
                 # synthesis-time change of its port names.
-                wired=re.search(r"\\b"+re.escape(mod)+r"\\s*(?:#\\(.*?\\)\\s*)?"
-                                +re.escape(inst)+r"\\s*\\((.*?)\\);",top,re.S)
+                wired=re.search(r"\b"+re.escape(mod)+r"\s*(?:#\(.*?\)\s*)?"
+                                +re.escape(inst)+r"\s*\((.*?)\);",top,re.S)
                 self.assertIsNotNone(wired,"Integration module instance missing")
-                connections=re.findall(r"\\.([A-Za-z_]\\w*)\\s*\\(",
+                connections=re.findall(r"\.([A-Za-z_]\w*)\s*\(",
                                        wired.group(1))
                 self.assertEqual(sorted(connections),sorted(declared))
                 self.assertEqual(len(connections),len(set(connections)),
