@@ -4,10 +4,12 @@
 Only *pinned* OSSC v1.12 RTL at 429b0f7; not patched NeoOSSC RTL.
 Only digital RTL. TVP7002 analog conversion, input PLL, actual RGBS sync
 separator, physical IT6613 HDMI PHY and firmware 1.12 CPU boot are outside scope.
-The line buffer is replaced with the same explicit stub used by the upstream
-scanconverter unit suite; ext_sync_mode bypasses it in this integration test.
+Default mode uses the explicit upstream-style line-buffer stub (bypass).
+--linebuf mode instead compiles original stock 1.12 linebuf_top and linebuf.v
+with a narrowly bounded TEST-ONLY altsyncram model, and refuses ext bypass.
 """
 from collections import Counter
+import argparse
 from pathlib import Path
 import os
 import re
@@ -21,7 +23,7 @@ HERE=Path(__file__).resolve().parent
 STOCK_RTL=ROOT/"reference112"/"rtl"
 
 
-def run():
+def run(*, linebuf=False):
     verilator=shlex.split(os.environ.get("VERILATOR","verilator"))
     if not verilator:
         raise RuntimeError("VERILATOR command is empty")
@@ -42,12 +44,24 @@ def run():
     if not {"R_linebuf","G_linebuf","B_linebuf"}.issubset(outputs):
         raise RuntimeError("Original linebuffer RTL interface changed")
     stub=interface+"\n"+"\n".join(f"assign {name} = '0;" for name in outputs)+"\nendmodule\n"
+    if linebuf:
+        # Disable all bypasses. Use production RTL and stock Intel IP wrapper;
+        # only the proprietary altsyncram implementation is test-modeled.
+        ram_sources=[str(STOCK_RTL/"linebuf_top.v"),
+                     str(STOCK_RTL/"linebuf.v"),
+                     str(HERE/"altsyncram_linebuf_behavior.sv")]
+        driver=str(HERE/"test_linebuf_connected.cpp")
+    else:
+        ram_sources=None
+        driver=str(HERE/"test_integrated.cpp")
     with tempfile.TemporaryDirectory(prefix="neoossc-connected-rtl-") as temp:
         folder=Path(temp)
-        (folder/"linebuf_stub.sv").write_text(stub,encoding="utf-8")
+        if not linebuf:
+            (folder/"linebuf_stub.sv").write_text(stub,encoding="utf-8")
         command=verilator+[
             "--cc","--exe","--build","-j","2",
             "--top-module","neoossc_rtl_video_link",
+            *( ["-GUSE_LINEBUF=1"] if linebuf else [] ),
             "--Mdir",str(folder/"obj"),"-Wno-fatal",
             "-CFLAGS",f"-DSL_HYBRIDSTR_MAX={found.group(1)}",
             "-I"+str(STOCK_RTL),
@@ -59,8 +73,8 @@ def run():
             str(STOCK_RTL/"lpm_mult_8x5_9.v"),
             str(STOCK_RTL/"lpm_mult_sl.v"),
             str(ROOT/"tests/video_rtl/lpm_mult_model.sv"),
-            str(folder/"linebuf_stub.sv"),
-            str(HERE/"test_integrated.cpp")
+            *(ram_sources if linebuf else [str(folder/"linebuf_stub.sv")]),
+            driver
         ]
         result=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                               text=True,check=False,timeout=240)
@@ -68,11 +82,15 @@ def run():
             print(result.stdout)
             raise SystemExit(result.returncode)
         warns=Counter(re.findall(r"%Warning-([A-Z0-9_]+)",result.stdout))
-        print("Compiled combined TVP and scanconverter production RTL; warnings:",
+        print("Compiled connected stock 1.12 RTL (" + ("real linebuf wrapper / TEST-only RAM" if linebuf else "stubbed RAM") + "); warnings:",
               dict(warns),flush=True)
         subprocess.run([str(folder/"obj/Vneoossc_rtl_video_link")],
                        check=True,timeout=90)
 
 
 if __name__=="__main__":
-    run()
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--linebuf",action="store_true",
+                   help="Use real stock linebuf.v RTL with TEST-ONLY RAM model")
+    a=p.parse_args()
+    run(linebuf=a.linebuf)
