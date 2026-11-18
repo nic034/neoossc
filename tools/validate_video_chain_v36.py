@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""OSSC v1.12 cross-stage DIGITAL validation, no physical HDMI/ADC qualification.
+
+Source-first: invokes the production Verilator scanconverter and TVP frontend
+test suites already in this repo, then verifies the Avalon/Python-to-IT6613
+parallel pin bridge. All stages must really execute to return "PASS".
+No real 1.12 CPU image is invented; no hardware write or flash operations.
+"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+STAGES = (
+    ("tvp7002_frontend_verilator", ["tests/sync_rtl/run_tests.py"], True),
+    ("fpga_scanconverter_verilator", ["tests/video_rtl/run_tests.py"], True),
+    ("guest_avalon_tvp_it6613_parallel", ["-m", "unittest", "discover",
+                                        "-s", "tests/video_pin_bridge", "-v"], False),
+)
+
+
+def run(*, timeout=300, runner=None, env=None):
+    if runner is None:
+        runner = subprocess.run
+    variables = dict(os.environ if env is None else env)
+    stages = []
+    for name, args, needs_verilator in STAGES:
+        if needs_verilator and not variables.get("VERILATOR") and not shutil.which("verilator"):
+            stages.append({"name": name, "status": "BLOCKED_NO_VERILATOR",
+                           "reason": "Verilator executable not installed or supplied"})
+            continue
+        command = [sys.executable, *args]
+        try:
+            proc = runner(command, cwd=str(ROOT), env=variables,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, timeout=timeout, check=False)
+            status = "PASS" if proc.returncode == 0 else "FAIL"
+            stages.append({"name": name, "status": status,
+                           "returncode": proc.returncode,
+                           "log_tail": proc.stdout[-12000:]})
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            stages.append({"name": name, "status": "BLOCKED",
+                           "reason": str(exc)[:1000]})
+    return {
+        "schema": "NEOOSSC_V36_THREE_STAGE_DIGITAL_VALIDATION",
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "stages": stages,
+        "all_digital_checks_passed": all(s["status"] == "PASS" for s in stages),
+        "production_rtl_executed": all(s["status"] == "PASS" for s in stages[:2]),
+        "cpu_firmware_stock_112_booted": False,
+        "tvp7002_analog_rgb_s_emulated": False,
+        "fpga_linebuffer_emif_pll_fully_emulated": False,
+        "it6613_tmds_emulated": False,
+        "hdmi_physical_output_verified": False,
+        "flash_permission": False,
+        "qualification": "NOT_QUALIFIED"
+    }
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--output", type=Path, required=True, help="New JSON evidence report")
+    ap.add_argument("--timeout", type=int, default=300)
+    ns = ap.parse_args(argv)
+    if not (10 <= ns.timeout <= 1800):
+        ap.error("Timeout must be 10..1800 seconds")
+    if ns.output.suffix.lower() != ".json" or ns.output.exists():
+        ap.error("Output must be a new JSON path; refusing to overwrite")
+    report = run(timeout=ns.timeout)
+    ns.output.parent.mkdir(parents=True, exist_ok=True)
+    ns.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+                         encoding="utf-8")
+    print(json.dumps({**{k: v for k, v in report.items() if k != "stages"},
+                      "stage_statuses": {s["name"]: s["status"] for s in report["stages"]}},
+                     indent=2, ensure_ascii=False))
+    return 0 if report["all_digital_checks_passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
