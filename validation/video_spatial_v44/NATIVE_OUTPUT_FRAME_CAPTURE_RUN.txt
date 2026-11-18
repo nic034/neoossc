@@ -1,0 +1,37 @@
+NeoOSSC v0.44 — ACTUAL LOCAL NATIVE TEST RUN (synthetic data; NOT OSSC FPGA)
+Date: 2026-11-18
+Host: isolated Linux environment, g++ (Debian 14.2.0-19) 14.2.0
+Compiler flags: -std=c++17 -O2 -Wall -Wextra -Werror
+Command:
+g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+ -I/mnt/data/neoossc_v42 /mnt/data/neoossc_v42/test_output_frame_capture.cpp \
+ -o /mnt/data/neoossc_v42/v44_output
+/mnt/data/neoossc_v42/v44_output
+
+Captured stdout:
+PASS NEOOSSC_V44_OUTPUT_FRAME_CAPTURE_SYNTHETIC_ONLY completed=3 pixels=215040 ignored_prefix=130 output_vs_falls=3 real_RTL_executed=false NOT_QUALIFIED
+
+Native regression baseline also run with source header from GitHub:
+PASS NEOOSSC_V43_SPATIAL_CHECKER_SYNTHETIC_ONLY input_coordinates=101376 frame_pixels=71680 unique=71680 dominant_dx=56 dominant_dy=24 real_RTL_executed=false NOT_QUALIFIED
+
+Repo file Git blob SHA1 independently verified against mounted exact contents:
+tests/video_integrated_rtl/coordinate_oracle.h
+  b7ce4e3c22b04e32037fa5731d2e3264922fd90e
+tests/video_integrated_rtl/output_frame_capture.h
+  e6fbb9fee33389e8a85acd45d437e1a58cf70989
+tests/video_integrated_rtl/test_output_frame_capture.cpp
+  126d6de731345bb521c904a4317c8b9a4ece50d5
+
+The C++ test asserts:
+- 130 output pixels from a partial initial frame are discarded;
+- exactly three COMPLETE 320x224 frames are captured from output x/y/DE;
+- output VSYNC falling edges are counted (three in this synthetic fixture);
+- a missing pixel, out-of-order coordinate, a source-color phase drift,
+  an unexpected active pixel between frames, or one missing entire
+  required output frame causes rejection.
+
+This is a native synthetic CHECKER TEST, not execution of the authentic RTL.
+Verilator and Icarus unavailable in the environment. GitHub Actions runners
+historically fail before executing steps (runner_id=0, steps=[]).
+No Intel vendor RAM, analog TVP7002, OSSC 1.8 PLL, IT6613 TMDS,
+or stock 1.12 RV32E firmware boot qualification. flash_permission=false.
