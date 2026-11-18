@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// OSSC 1.12 production RTL integration; NOT a complete OSSC hardware design.
+// PINNED OSSC v1.12 (429b0f7) production RTL; NOT complete hardware.
 // TVP parallel digital samples -> real tvp7002_frontend -> real scanconverter
 // -> ossc.v-style registered parallel IT6613 pins.
 // The scanconverter is in ext_sync_mode (bypassing linebuf); PLL, ADC analog
@@ -38,8 +38,6 @@ module neoossc_rtl_video_link (
     wire [7:0] hsync_width;
     wire sync_active;
     wire sof_scaler;
-    wire [7:0] lumacode_addr;
-    wire lumacode_rden;
     tvp7002_frontend fe (
         .PCLK_i(clk), .CLK_MEAS_i(clk_measure), .reset_n(reset_n),
         .R_i(tvp_r), .G_i(tvp_g), .B_i(tvp_b),
@@ -49,15 +47,13 @@ module neoossc_rtl_video_link (
         .sogref_update_i(1'b0), .vsync_i_type(1'b1),
         .hv_in_config(H_CONFIG), .hv_in_config2(V_CONFIG),
         .hv_in_config3(V_CONFIG_2), .misc_config(32'd0),
-        .lumacode_data(32'd0),
         .R_o(fr), .G_o(fg), .B_o(fb),
         .HSYNC_o(fhs), .VSYNC_o(fvs), .DE_o(fe_de),
         .FID_o(ffid), .interlace_flag(finterlace),
         .datavalid_o(fe_datavalid), .xpos_o(fx), .ypos_o(fy),
         .vtotal(fe_vtotal), .frame_change(f_frame_change),
         .sof_scaler(sof_scaler), .pcnt_field(pcnt_field),
-        .hsync_width(hsync_width), .sync_active(sync_active),
-        .lumacode_addr(lumacode_addr), .lumacode_rden(lumacode_rden)
+        .hsync_width(hsync_width), .sync_active(sync_active)
     );
 
     wire [7:0] sr, sg, sb;
@@ -81,9 +77,7 @@ module neoossc_rtl_video_link (
         .ext_R_i(fr), .ext_G_i(fg), .ext_B_i(fb),
         .PCLK_o(sc_pclk), .R_o(sr), .G_o(sg), .B_o(sb),
         .HSYNC_o(shs), .VSYNC_o(svs), .DE_o(sde),
-        .xpos_o(sx), .ypos_o(sy), .x_ctr_shmask(), .y_ctr_shmask(),
-        .shmask_data(12'd0), .resync_strobe(),
-        .lt_active(1'b0), .lt_mode(2'd0),
+        .xpos_o(sx), .ypos_o(sy), .resync_strobe(),
         .emif_br_clk(1'b0), .emif_br_reset(1'b0),
         .emif_rd_addr(), .emif_rd_read(), .emif_rd_rdata(256'd0),
         .emif_rd_waitrequest(1'b0), .emif_rd_readdatavalid(1'b0),
