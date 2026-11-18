@@ -124,6 +124,37 @@ class TestStockFidelity(unittest.TestCase):
             self.assertIn(fragment,tb)
         self.assertNotIn('pixel_alignment_verified=true',tb)
 
+    def test_spatial_witness_requires_genuine_stock_ram_and_native_oracle(self):
+        top=(ROOT/"tests/video_integrated_rtl/neoossc_rtl_video_link.sv").read_text()
+        runner=(ROOT/"tests/video_integrated_rtl/run_tests.py").read_text()
+        oracle=(ROOT/"tests/video_integrated_rtl/coordinate_oracle.h").read_text()
+        connected=(ROOT/"tests/video_integrated_rtl/test_linebuf_spatial.cpp").read_text()
+        native=(ROOT/"tests/video_integrated_rtl/test_coordinate_oracle.cpp").read_text()
+        gate=(ROOT/"tools/validate_video_chain_v36.py").read_text()
+        workflow=(ROOT/".github/workflows/host-validation.yml").read_text()
+        for fragment in ("output reg [11:0] it_x", "output reg [10:0] it_y",
+                         "it_x <= sx; it_y <= sy;"):
+            self.assertIn(fragment,top)
+        for fragment in ('p.add_argument("--spatial"', 'p.error("--gradient/--spatial requires --linebuf")',
+                         '"test_linebuf_spatial.cpp" if spatial else'):
+            self.assertIn(fragment,runner)
+        for fragment in ("encode_position(", "decode_position(",
+                         "dominant_offset()", "dominant_count()*1000 >= interior*995"):
+            self.assertIn(fragment,oracle)
+        for fragment in ("oracle.observe(output,unsigned(d.it_x),unsigned(d.it_y))",
+                         "oracle.pass(OUTPUT)","original_RTL_linebuf=true"):
+            self.assertIn(fragment,connected)
+        for fragment in ("shifted rows were accepted", "repeated columns were accepted",
+                         "corrupt RGB was accepted", "frozen image was accepted"):
+            self.assertIn(fragment,native)
+        for fragment in ("NEOOSSC_V42_SEVEN_STAGE_DIGITAL_VALIDATION",
+                         '"tvp_fpga_linebuf_spatial_alignment"',
+                         '"linebuf_spatial_oracle_executed": stages[5]["status"] == "PASS"',
+                         '"linebuf_spatial_alignment_verified": False'):
+            self.assertIn(fragment,gate)
+        self.assertIn("test_coordinate_oracle.cpp",workflow)
+        self.assertIn("video_chain_v42_ci.json",workflow)
+
     def test_icarus_smoke_must_use_stock_112_frontend(self):
         """Regression: an Icarus stock-1.12 label must not load enhanced RTL."""
         tb=(ROOT/"validation/rtl_frontend/tvp_frontend_rtl_smoke.sv").read_text()
