@@ -383,3 +383,35 @@ Rapport détaillé : [FW112_CPU_ORACLE_FPGA_TVP_IT6613_V36.md](FW112_CPU_ORACLE_
 la sortie testée se limite aux broches **parallèles avant IT6613**,
 le firmware CPU 1.12 reste bloqué à `0x14966` tant que les 16 Kio
 M9K inconnus ne sont pas prouvés. **NOT_QUALIFIED, flash_permission=false**.
+
+## v0.38 correctif de provenance et statut de la simulation (18 novembre 2026)
+
+- [x] Comparer les ports réels des modules du commit officiel `429b0f7` :
+  le RTL NeoOSSC plus récent **n'est pas équivalent** au stock 1.12.
+- [x] Réunir les 7 modules originaux sous `reference112/rtl/` ;
+  vérifier que chacun possède exactement le même **Git blob SHA** que
+  `marqs85/ossc` à ce commit (7 comparaisons conformes).
+- [x] Corriger le montage `neoossc_rtl_video_link.sv` : pas de ports
+  Lumacode/masque additionnels ; modules stock v1.12 seulement.
+- [x] Le pilote Verilator vérifie désormais la provenance de ces 7 sources
+  avant la compilation, y compris lorsqu'il est lancé hors CI.
+- [x] Vérifier que les 35 ports du TVP7002 et les 55 ports du scanconverter
+  sont tous connectés sans doublon, et ajouter un test statique pérenne.
+- [x] Corriger une hypothèse erronée du test de sortie : en
+  `ext_sync_mode=1`, le registre `dst_fid` du RTL officiel n'est pas
+  initialisé par `ext_frame_change_i`. Le test accepte les deux largeurs
+  de VS découlant des deux phases possibles, sans qualifier la phase.
+- [x] Corriger le schéma du rapport de passage global à 4 contrôles.
+- [ ] Faire réellement tourner la compilation Verilator et ses checks,
+  puis remplacer les assertions de phase initiale par des observations
+  sur la séquence réelle ; GitHub Actions n'a toujours pas de runner.
+- [ ] Remplacer le stub `linebuf_top` par une mémoire double-port
+  comportementale compatible avec les paramètres de l'IP Cyclone IV,
+  puis raccorder `ext_sync_mode=0`.
+- [ ] Vérifier PLL et synchronisation RGBS analogique TVP7002, puis
+  registres/entrée HDMI IT6613 et TMDS avec traces de référence.
+- [ ] Trouver une image stock CPU 1.12 indépendante et prouver les
+  16 Kio M9K manquants avant de reprendre `PC=0x14966`.
+
+Référence : [VIDEO_RTL_STOCK112_V38.md](VIDEO_RTL_STOCK112_V38.md).
+**Toujours NOT_QUALIFIED, FW112_BOOTED=false, flash_permission=false.**
