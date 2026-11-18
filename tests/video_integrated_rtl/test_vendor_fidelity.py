@@ -1,0 +1,56 @@
+"""Pin the immutable official OSSC stock v1.12 video RTL reference bytes.
+
+Vendor copy is sourced from marqs85/ossc @ 429b0f720178f98e96b7ab63ff79934ed6026536.
+SHA-1 is the canonical Git blob object ID (NOT an authenticity signature).
+The independent GitHub-side source comparison must still be recorded separately.
+"""
+import hashlib
+from pathlib import Path
+import unittest
+
+ROOT=Path(__file__).resolve().parents[2]
+VENDOR=ROOT/"reference112"/"rtl"
+STOCK_BLOBS={
+    "tvp7002_frontend.v":"6e99bdb2fb0286a9f591ff9f19a3cc5d7e5a097e",
+    "scanconverter.v":"fe5c8efecca27feeee67a68cdea514926e871207",
+    "videogen.v":"935f789647e8bd9c1a5f736a8d3d3d97962fd309",
+    "linebuf_top.v":"0c2ff812513744df0552cb2831ec9974bbb9de7e",
+    "lpm_mult_sl.v":"7818116395114ba5b9413c9742d0719bd947c58b",
+    "lpm_mult_8x5_9.v":"e27b9dc8a65fcbbef06a5b425d28beb43e05d3dc",
+    "lat_tester_includes.v":"c0a4915149a0b21a28a1a67a9e302b15b88e7bab",
+}
+
+
+class TestStockFidelity(unittest.TestCase):
+    def test_vendor_files_identical_to_pinned_official_git_blobs(self):
+        for name, expected in STOCK_BLOBS.items():
+            with self.subTest(name=name):
+                payload=(VENDOR/name).read_bytes().replace(b"\r\n",b"\n")
+                digest=hashlib.sha1(b"blob "+str(len(payload)).encode()+
+                                    b"\0"+payload).hexdigest()
+                self.assertEqual(digest,expected)
+
+    def test_stock_interface_does_not_use_later_neoossc_ports(self):
+        tvp=(VENDOR/"tvp7002_frontend.v").read_text()
+        sc=(VENDOR/"scanconverter.v").read_text()
+        self.assertNotIn("lumacode_data",tvp)
+        self.assertNotIn("x_ctr_shmask",sc)
+        self.assertIn("module tvp7002_frontend",tvp)
+        self.assertIn("module scanconverter",sc)
+
+    def test_integrator_uses_only_pinned_video_rtl(self):
+        runner=(ROOT/"tests/video_integrated_rtl/run_tests.py").read_text()
+        top=(ROOT/"tests/video_integrated_rtl/neoossc_rtl_video_link.sv").read_text()
+        self.assertIn('STOCK_RTL=ROOT/"reference112"/"rtl"',runner)
+        self.assertIn('str(STOCK_RTL/"scanconverter.v")',runner)
+        self.assertIn('str(STOCK_RTL/"tvp7002_frontend.v")',runner)
+        self.assertNotIn('str(ROOT/"rtl/scanconverter.v")',runner)
+        self.assertNotIn("lumacode_data",top)
+        self.assertNotIn("x_ctr_shmask",top)
+        self.assertIn(".ext_R_i(fr)",top)
+        self.assertIn(".ext_G_i(fg)",top)
+        self.assertIn(".ext_B_i(fb)",top)
+
+
+if __name__=="__main__":
+    unittest.main()
