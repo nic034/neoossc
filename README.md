@@ -9,6 +9,23 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## P0 v0.37 — recherche de l'image CPU officielle OSSC 1.12
+
+**Référence indépendante toujours manquante.** Le générateur original
+[`tools/bin2hex.c`](tools/bin2hex.c) (Git blob identique à la source OSSC
+v1.12) produit un **Intel HEX adressé par mots, dont les octets sont inversés**
+par ligne. Le solveur `research/ep4ce15_m9k/independent_elf_oracle.py`
+comprend maintenant `--hex` et vérifie au minimum **deux ancrages M9K
+physiques** avant d'accepter un candidat. Le C officiel a été compilé
+et confronté à un jeu synthétique de **40960 octets / 10240 lignes** :
+conversion aller-retour vérifiée, **aucun octet du firmware 1.12 récupéré**.
+
+Le fichier `sys_controller.elf` / `sys_onchip_memory2_0.hex` exact du stock
+1.12 n'a pas été trouvé parmi les artefacts GitHub consultés ; `0x12000`
+et `0x14000` restent inconnus, et l'exécution authentique reste bloquée à
+`PC=0x14966`. [Rapport précis P0 v0.37](docs/P0_M9K_CPU_REFERENCE_V37.md).
+**`NOT_QUALIFIED` / `flash_permission=false`.**
+
 ## Lot v0.34–v0.36 — contrôle CPU indépendant et pont vidéo numérique
 
 - **M9K CPU :** recherche source officielle 1.12, outil
