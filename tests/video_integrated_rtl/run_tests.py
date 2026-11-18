@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build and run connected real OSSC 1.12 TVP -> FPGA RTL -> IT6613 input pins.
 
-Only *pinned* OSSC v1.12 RTL at 429b0f7; not patched NeoOSSC RTL.\nOnly digital RTL. TVP7002 analog conversion, input PLL, actual RGBS sync
+Only *pinned* OSSC v1.12 RTL at 429b0f7; not patched NeoOSSC RTL.
+Only digital RTL. TVP7002 analog conversion, input PLL, actual RGBS sync
 separator, physical IT6613 HDMI PHY and firmware 1.12 CPU boot are outside scope.
 The line buffer is replaced with the same explicit stub used by the upstream
 scanconverter unit suite; ext_sync_mode bypasses it in this integration test.
@@ -12,6 +13,7 @@ import os
 import re
 import shlex
 import subprocess
+import sys
 import tempfile
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -27,6 +29,11 @@ def run():
     found=re.search(r"^#define\s+SL_HYBRIDSTR_MAX\s+(\d+)",config,re.M)
     if found is None or not 0 <= int(found.group(1)) <= 31:
         raise RuntimeError("Unsupported original OSSC RTL hybrid strength")
+    # Enforce exact stock v1.12 Git blob hashes/ports even when this runner
+    # is invoked directly, without the GitHub CI workflow.
+    subprocess.run([sys.executable, "-m", "unittest", "discover",
+                    "-s", str(HERE), "-p", "test_vendor_fidelity.py", "-v"],
+                   cwd=str(ROOT), check=True, timeout=30)
     # Source-first: identical bounded test-only linebuffer stub preparation
     # as tests/video_rtl/run_tests.py, no invented EMIF timing.
     src=(STOCK_RTL/"linebuf_top.v").read_text(encoding="utf-8")
