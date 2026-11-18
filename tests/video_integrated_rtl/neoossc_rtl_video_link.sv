@@ -5,9 +5,11 @@
 // The scanconverter is in ext_sync_mode (bypassing linebuf); PLL, ADC analog
 // acquisition, genuine IT6613 chip and TMDS PHY are NOT simulated here.
 module neoossc_rtl_video_link #(
-    parameter integer USE_LINEBUF=0 // 0=original bypass smoke; 1=BRAM experiment
+    parameter integer USE_LINEBUF=0, // 0=bypass smoke; 1=BRAM experiment
+    parameter integer SEPARATE_CLOCKS=0 // 1=capture and output have separate source clocks
 ) (
     input clk,
+    input clk_out, // used ONLY with SEPARATE_CLOCKS=1
     input clk_measure,
     input reset_n,
     input frame_start,
@@ -29,6 +31,11 @@ module neoossc_rtl_video_link #(
     output [10:0] fe_vtotal,
     output lb_write_event
 );
+    // Explicit independent clock input is selected at elaboration time.
+    // Default maintains backward compatibility with all v0.38-0.44 benches.
+    // The stock RTL source itself is not modified.
+    wire pclk_output = (SEPARATE_CLOCKS != 0) ? clk_out : clk;
+
     localparam [31:0] H_CONFIG =
         (32'd28 << 24) | (32'd320 << 12) | 32'd384;
     localparam [31:0] V_CONFIG =
@@ -66,7 +73,7 @@ module neoossc_rtl_video_link #(
     wire [11:0] sx;
     wire [10:0] sy;
     scanconverter #(.EMIF_ENABLE(0), .NUM_LINE_BUFFERS(2)) sc (
-        .PCLK_CAP_i(clk), .PCLK_OUT_i(clk), .reset_n(reset_n),
+        .PCLK_CAP_i(clk), .PCLK_OUT_i(pclk_output), .reset_n(reset_n),
         .R_i(fr), .G_i(fg), .B_i(fb),
         .HSYNC_i(fhs), .VSYNC_i(fvs), .DE_i(fe_de),
         .FID_i(ffid), .datavalid_i(fe_datavalid),
@@ -105,7 +112,7 @@ module neoossc_rtl_video_link #(
 
     // RTL of the last registered RGB / HS / VS / DE pins from rtl/ossc.v.
     // The physical IT6613 is a separate I2C-configured TMDS serializer.
-    always @(posedge clk) begin
+    always @(posedge pclk_output) begin
         it_r <= sr; it_g <= sg; it_b <= sb;
         it_hs <= shs; it_vs <= svs; it_de <= sde;
         it_x <= sx; it_y <= sy;
