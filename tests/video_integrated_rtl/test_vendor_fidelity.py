@@ -115,7 +115,7 @@ class TestStockFidelity(unittest.TestCase):
                          '"test_linebuf_gradient.cpp" if gradient else'):
             self.assertIn(fragment,runner)
         for fragment in ('"tvp_fpga_linebuf_gradient_integrity"',
-                         '"--linebuf","--gradient"', 'NEOOSSC_V41_SIX_STAGE_DIGITAL_VALIDATION',
+                         '"--linebuf","--gradient"', 'NEOOSSC_V45_EIGHT_STAGE_DIGITAL_VALIDATION',
                          '"linebuf_spatial_alignment_verified": False'):
             self.assertIn(fragment,gate)
         for fragment in ('d.lb_write_event', 'd.it_de', 'observed.size()>=1024u',
@@ -147,13 +147,13 @@ class TestStockFidelity(unittest.TestCase):
         for fragment in ("shifted rows were accepted", "repeated columns were accepted",
                          "corrupt RGB was accepted", "frozen image was accepted"):
             self.assertIn(fragment,native)
-        for fragment in ("NEOOSSC_V42_SEVEN_STAGE_DIGITAL_VALIDATION",
+        for fragment in ("NEOOSSC_V45_EIGHT_STAGE_DIGITAL_VALIDATION",
                          '"tvp_fpga_linebuf_spatial_alignment"',
                          '"linebuf_spatial_oracle_executed": stages[5]["status"] == "PASS"',
                          '"linebuf_spatial_alignment_verified": False'):
             self.assertIn(fragment,gate)
         self.assertIn("test_coordinate_oracle.cpp",workflow)
-        self.assertIn("video_chain_v42_ci.json",workflow)
+        self.assertIn("video_chain_v45_ci.json",workflow)
 
     def test_v43_spatial_oracle_has_no_fabricated_phase_or_forgiven_pixels(self):
         header=(ROOT/"tests/video_integrated_rtl/coordinate_oracle.h").read_text()
