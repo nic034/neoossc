@@ -12,10 +12,11 @@
 #include <iostream>
 
 int main(int argc,char** argv) {
-    Verilated::commandArgs(argc,argv);
+    VerilatedContext context;
+    context.commandArgs(argc,argv);
     bool slip=false;
     for(int i=1;i<argc;++i)if(std::strcmp(argv[i],"--slip")==0)slip=true;
-    Vneoossc_rtl_video_link d;
+    Vneoossc_rtl_video_link d{&context};
     d.reset_n=1;
     d.clk=0;d.clk_out=0;d.clk_measure=0;d.frame_start=0;
     d.tvp_r=0;d.tvp_g=0;d.tvp_b=0;d.tvp_hs=1;d.tvp_vs=1;
@@ -29,13 +30,21 @@ int main(int argc,char** argv) {
     uint64_t cap_next=0,out_next=100,cap_cycles=0,out_cycles=0;
     uint64_t fe_de=0,linebuf_writes=0,de_output=0;
     neoossc::OutputFrameCapture capture(3);
-    uint64_t cap_last=0,out_last=0;
+    uint64_t cap_last=0,out_last=0,event_time=0;
+    uint64_t coincident_edges=0;
     bool was_cap=false,was_out=false;
     constexpr uint64_t cap_limit=(WARMUP+OUTPUT_WINDOW)*FRAME;
     // Event scheduler: all source changes at capture edges, all IT observations
     // at independent output edges. No event shares an edge with the other clock.
     while(cap_cycles<cap_limit || out_next<cap_limit*CAP_PERIOD) {
-        if(cap_cycles<cap_limit && cap_next<=out_next) {
+        const bool cap_due=cap_cycles<cap_limit;
+        const uint64_t cap_event=cap_due ? cap_next : UINT64_MAX;
+        const uint64_t event_at=(cap_event<out_next)?cap_event:out_next;
+        if(event_at<event_time) {std::cerr<<"Clock scheduler reversal\n";return 3;}
+        context.timeInc(event_at-event_time);
+        event_time=event_at;
+        if(cap_due && cap_next==out_next) ++coincident_edges;
+        if(cap_due && cap_next<=out_next) {
             const unsigned x=unsigned(cap_cycles%H);
             const unsigned y=unsigned((cap_cycles/H)%V);
             const uint32_t rgb=neoossc::encode_position(x,y);
@@ -71,7 +80,8 @@ int main(int argc,char** argv) {
             ++out_cycles;
         }
     }
-    const bool pass=fe_de>=3u*320u*200u &&
+    const bool pass=coincident_edges==0 &&
+        fe_de>=3u*320u*200u &&
         linebuf_writes>=3u*320u*200u && capture.pass();
     const auto offset=capture.oracle.dominant_offset();
     std::cout<<(pass?"STOCK112_TWO_CLOCKS_TEST_PASS":"STOCK112_TWO_CLOCKS_TEST_FAIL")
@@ -80,6 +90,7 @@ int main(int argc,char** argv) {
              <<" cap_period_units="<<CAP_PERIOD
              <<" output_period_units="<<out_period
              <<" start_phase_units=100"
+             <<" coincident_edges="<<coincident_edges
              <<" frequency_skew_requested="<<(slip?"yes":"no")
              <<" frontend_de="<<fe_de
              <<" linebuf_write_witness="<<linebuf_writes
