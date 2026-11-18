@@ -9,6 +9,20 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## Règle GitHub — publication systématique
+
+Toute évolution du banc doit suivre le cycle **vérification du `main` →
+modification avec tests → commit effectif → mise à jour README/feuille de
+route → contrôle du HEAD et des jobs**. La règle détaillée et les limites
+de validation figurent dans
+[`docs/GITHUB_CHECKPOINT_POLICY.md`](docs/GITHUB_CHECKPOINT_POLICY.md).
+
+**Correctif de contrôle v0.38** : le test Icarus `tvp_frontend_rtl_smoke.sv`
+compile désormais **`reference112/rtl/tvp7002_frontend.v`** et non
+le frontend `rtl/` plus récent ; une régression vérifie ce chemin et ses
+ports. Le code est publié, mais **aucun PASS Icarus du vrai RTL n'est
+confirmé** tant que les jobs Actions n'ont pas réellement démarré.
+
 ## P0 v0.37 — recherche de l'image CPU officielle OSSC 1.12
 
 **Référence indépendante toujours manquante.** Le générateur original
