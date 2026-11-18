@@ -51,7 +51,7 @@ def run(*, timeout=300, runner=None, env=None):
             stages.append({"name": name, "status": "BLOCKED",
                            "reason": str(exc)[:1000]})
     return {
-        "schema": "NEOOSSC_V36_THREE_STAGE_DIGITAL_VALIDATION",
+        "schema": "NEOOSSC_V38_FOUR_STAGE_DIGITAL_VALIDATION",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "stages": stages,
         "all_digital_checks_passed": all(s["status"] == "PASS" for s in stages),
