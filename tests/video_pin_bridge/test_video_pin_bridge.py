@@ -103,6 +103,22 @@ class PinTests(unittest.TestCase):
         with self.assertRaises(m["RiscvFault"]):
             bus.inject_neogeo_aes_digital(master_clock_hz=24_000_000,frames=1)
 
+    def test_it6613_parallel_clock_rates_are_computed_not_measured(self):
+        bus = setup_bus()
+        rate = bus.analyze_hdmi_parallel_timing(96_000)
+        self.assertEqual(rate["nominal_horizontal_hz"], 8000)
+        self.assertEqual(rate["nominal_vertical_hz"], 1000)
+        self.assertEqual(rate["active_size"], [6,3])
+        self.assertFalse(rate["physical_clock_measured"])
+        self.assertFalse(rate["it6613_configuration_verified"])
+        self.assertFalse(rate["tmds_emulated"])
+
+    def test_bad_pixel_clock_cannot_claim_hdmi_timings(self):
+        bus = setup_bus()
+        for value in (0, -1, float('nan'), float('inf'), "6000000", True):
+            with self.assertRaises(m["RiscvFault"]):
+                bus.analyze_hdmi_parallel_timing(value)
+
     def test_no_claim_of_tvp_adc_fpga_or_tmds(self):
         bus = setup_bus()
         feed_two_frames(bus)
