@@ -638,3 +638,61 @@ flash_permission=false.**
 
 **Non qualifié : `NOT_QUALIFIED`, `FW112_BOOTED=false`,
 `flash_permission=false`.**
+
+## Lot v0.45 — deux PCLK numériques séparées, RTL stock et oracle CPU (18 novembre 2026)
+
+- [x] Vérifier le HEAD `main` et l'échec pré-runner de GitHub Actions.
+- [x] Démontrer que `verilator` et `iverilog` ne sont pas
+  installés ici ; DNS Debian inaccessible et téléchargement
+  du paquet Verilator 5.032-1+b2 non abouti.
+- [x] Relancer **réellement** le workflow GitHub (tentative 2) :
+  retour API positif, mais exécution encore **nulle**
+  (`runner_id=0`, `steps=[]`), aucun test RTL exécuté.
+- [x] Ajouter l'entrée `clk_out` et le paramètre
+  `SEPARATE_CLOCKS` dans le **top de banc**, sans
+  toucher au Verilog officiel v1.12.
+- [x] Séparer `PCLK_CAP_i=clk` et
+  `PCLK_OUT_i=pclk_output` vers le `scanconverter`
+  et le tampon de lignes, avec sortie RGB/DE
+  enregistrée sur `pclk_output`.
+- [x] Construire `dual_clock_schedule.h` et
+  `test_linebuf_dualclock.cpp` : fronts horodatés dans
+  `VerilatedContext`, phase 100/400, diagnostic
+  de glissement 401/400, refus des coïncidences.
+- [x] Reprendre **le même planificateur C++** dans
+  `test_dual_clock_schedule.cpp`, le compiler et
+  l'exécuter réellement avec g++ 14.2.0 : **PASS
+  synthétique** 1000/1000 fronts, glissement à 998 fronts
+  et 2 coïncidences détectées.
+- [x] Contrôler les SHA Git des deux sources C++
+  réellement exécutées contre les blobs GitHub.
+- [x] Ajouter une **8e étape numérique** obligatoire
+  (`--linebuf --dual-clock`) et le test synthétique
+  de refus de succès si cette étape échoue.
+- [x] Ajouter le test natif au job `spatial-native`.
+- [x] Revérifier le Git tree officiel
+  `marqs85/ossc v1.12 @ 429b0f7` :
+  344 entrées, pas d'ELF/HEX CPU compilé ;
+  les branches `dmi_jtag`, `flash_imem`, v1.12
+  et v1.11 contrôlées, sans artefact exact.
+- [x] Consigner les preuves dans
+  [VIDEO_DUAL_PCLK_STOCK112_V45.md](VIDEO_DUAL_PCLK_STOCK112_V45.md),
+  [journal g++](../validation/video_spatial_v45/NATIVE_DUAL_PCLK_SCHEDULER_RUN.txt)
+  et [audit CPU](../validation/m9k_v45/official_112_cpu_oracle_source_audit.json).
+- [ ] Exécuter **réellement** l'étape Verilator
+  de la RAM à PCLK distinctes et produire une trace
+  numérique indépendante ; les 8 étapes ne sont
+  **pas** qualifiées à ce stade.
+- [ ] Comparer les deux fréquences sous vrai RTL,
+  contrôler les collisions à l'aide du modèle
+  Intel `altera_mf` et les tolérances d'une vraie
+  synchro RGBS AES.
+- [ ] Trouver une compilation `v1.12` ou extraction
+  physique **indépendante** de deux blocs CPU M9K
+  `0x12000/0x14000`; ne jamais les remplir
+  avec des octets inventés.
+- [ ] Dépasser le PC invité `0x14966`
+  avec preuve et seulement après reprendre le
+  boot complet / les menus 1.12 et l'IT6613 TMDS.
+
+**NOT_QUALIFIED — FW112_BOOTED=false — flash_permission=false.**
