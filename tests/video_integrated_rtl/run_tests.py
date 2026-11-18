@@ -24,13 +24,17 @@ STOCK_RTL=ROOT/"reference112"/"rtl"
 
 
 def run(*, linebuf=False, gradient=False, spatial=False,
-        dual_clock=False, clock_slip=False):
+        dual_clock=False, clock_slip=False, phase_units=100, phase_sweep=False):
     if (gradient or spatial or dual_clock) and not linebuf:
         raise ValueError('Gradient/spatial needs original linebuf RTL enabled')
     if sum(bool(x) for x in (gradient,spatial,dual_clock))>1:
         raise ValueError('Choose only one RGB/dual-clock test driver')
     if clock_slip and not dual_clock:
         raise ValueError('--clock-slip requires --dual-clock')
+    if phase_sweep and not dual_clock:
+        raise ValueError('--phase-sweep requires --dual-clock')
+    if not 1 <= phase_units < 400:
+        raise ValueError('--phase-units must be between 1 and 399')
     verilator=shlex.split(os.environ.get("VERILATOR","verilator"))
     if not verilator:
         raise RuntimeError("VERILATOR command is empty")
@@ -95,10 +99,18 @@ def run(*, linebuf=False, gradient=False, spatial=False,
         warns=Counter(re.findall(r"%Warning-([A-Z0-9_]+)",result.stdout))
         print("Compiled connected stock 1.12 RTL (" + ("real linebuf wrapper / TEST-only RAM" if linebuf else "stubbed RAM") + "); warnings:",
               dict(warns),flush=True)
-        executable=[str(folder/"obj/Vneoossc_rtl_video_link")]
-        if clock_slip:
-            executable.append("--slip")
-        subprocess.run(executable,check=True,timeout=90)
+        # Build the pinned RTL ONCE. Every phase gets an independently
+        # checked process exit code; any failure aborts the whole stage.
+        phases=(1,50,100,199,200,300,399) if phase_sweep else (phase_units,)
+        for phase in phases:
+            executable=[str(folder/"obj/Vneoossc_rtl_video_link")]
+            if dual_clock:
+                executable.append(f"--phase-units={phase}")
+            if clock_slip:
+                executable.append("--slip")
+            print(f"VIDEO_CLOCK_PHASE_TEST phase={phase} clock_slip={clock_slip}",
+                  flush=True)
+            subprocess.run(executable,check=True,timeout=90)
 
 
 if __name__=="__main__":
@@ -113,6 +125,10 @@ if __name__=="__main__":
                    help="Independent capture/output clocks with quarter-cycle phase")
     p.add_argument("--clock-slip",action="store_true",
                    help="Diagnostic unequal clock periods (requires --dual-clock)")
+    p.add_argument("--phase-units",type=int,default=100,
+                   help="Output clock offset 1..399 ticks (requires --dual-clock for non-default)")
+    p.add_argument("--phase-sweep",action="store_true",
+                   help="Run seven independent output phases on one Verilator build")
     a=p.parse_args()
     if (a.gradient or a.spatial or a.dual_clock) and not a.linebuf:
         p.error("--gradient/--spatial/--dual-clock requires --linebuf")
@@ -120,5 +136,12 @@ if __name__=="__main__":
         p.error("--gradient, --spatial and --dual-clock are mutually exclusive")
     if a.clock_slip and not a.dual_clock:
         p.error("--clock-slip requires --dual-clock")
+    if a.phase_sweep and not a.dual_clock:
+        p.error("--phase-sweep requires --dual-clock")
+    if a.phase_units != 100 and not a.dual_clock:
+        p.error("--phase-units requires --dual-clock")
+    if not 1 <= a.phase_units < 400:
+        p.error("--phase-units must be between 1 and 399")
     run(linebuf=a.linebuf, gradient=a.gradient, spatial=a.spatial,
-        dual_clock=a.dual_clock, clock_slip=a.clock_slip)
+        dual_clock=a.dual_clock, clock_slip=a.clock_slip,
+        phase_units=a.phase_units, phase_sweep=a.phase_sweep)
