@@ -9,6 +9,38 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## v0.45 — vrai banc RTL à deux PCLK séparées (simulation encore bloquée)
+
+Le banc vidéo stock 1.12 possède désormais deux entrées d'horloge
+distinctes : **capture TVP/écriture ligne** et **scanconverter/lecture
+ligne/sortie vidéo**. Le mode
+`tests/video_integrated_rtl/run_tests.py --linebuf --dual-clock`
+doit compiler les modules Verilog officiels avec
+`SEPARATE_CLOCKS=1` et simuler des fronts de capture/sortie
+séparés par **100 unités sur une période de 400**. Les tests
+précédents restent inchangés par défaut. Le diagnostic optionnel
+`--clock-slip` teste une période de sortie de 401 unités.
+
+**Essai natif réel : PASS** (g++ 14.2.0, mêmes fichiers Git SHA que
+le dépôt). Le planificateur génère 1 000 fronts CAP et 1 000 fronts
+OUT distincts, puis détecte un glissement de fréquence
+(998 fronts OUT et deux coïncidences dans l'essai quantifié).
+**Ce PASS est strictement synthétique : aucun Verilator OSSC n'a
+été exécuté.** La porte de validation compte désormais
+**8 étapes numériques**, dont le mode double horloge obligatoire.
+
+Le job GitHub Actions a été relancé (tentative 2) mais échoue
+encore **avant attribution d'un runner** ; ni Verilator ni Icarus
+ne sont présents sur l'hôte, et l'installation a échoué.
+Le tag officiel OSSC v1.12 a aussi été réaudité :
+344 objets Git, aucun `sys_controller.elf` ni
+`sys_onchip_memory2_0.hex` compilé — les **16 Kio CPU
+0x12000..0x15fff restent sans oracle indépendant**.
+
+[Rapport technique v0.45](docs/VIDEO_DUAL_PCLK_STOCK112_V45.md) ·
+[Résultat C++ exécuté](validation/video_spatial_v45/NATIVE_DUAL_PCLK_SCHEDULER_RUN.txt) ·
+[Recherche CPU](validation/m9k_v45/official_112_cpu_oracle_source_audit.json).
+
 ## v0.44 — trames vidéo définies par la **sortie**, test natif vérifié
 
 Le mode stock 1.12 `--linebuf --spatial` utilisait jusqu'ici
