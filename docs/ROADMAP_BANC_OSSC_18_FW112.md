@@ -324,6 +324,7 @@ Voir [M9K_DUAL_ORACLE_V33.md](M9K_DUAL_ORACLE_V33.md). Aucune reconstruction aut
 - [x] Ajouter un lecteur ELF RV32E vérifiant deux régions M9K physiques indépendantes avant de constituer un oracle candidat.
 - [x] Raccorder le bus Avalon `sc_config` à un témoin de timing numérique, utilisant les champs originaux de `rtl/scanconverter.v` ; produire les broches parallèles IT6613 `R/G/B/HS/VS/DE`.
 - [x] Raccorder les échantillons TVP7002 **numériques** et deux stimuli Neo Geo AES 384×264 (24 MHz / 24,167829 MHz), avec capture des périodes de sync et sans prétention analogique.
+- [x] Raccorder les deux bancs Verilator **existants** (vrai `tvp7002_frontend` et vrai `scanconverter` avec linebuffer stub) à un orchestrateur JSON fail-closed `tools/validate_video_chain_v36.py` ; leurs stimuli restent indépendants, pas encore cosimulation d'une trame commune.
 - [x] Ajouter un banc HDL instanciant le `tvp7002_frontend.v` original, plus les tests Python RV32E/FPGA/ADC/HDMI partiels et leur inscription CI.
 - [ ] Disposer d'un ELF 1.12 **compilé indépendamment et authentifié** ; prouver les deux blocs de 8 Kio et franchir `0x14966` avec les vrais octets.
 - [ ] Faire réellement tourner l'Icarus testbench et les suites Python (GitHub Actions échoue encore avant affectation des runners).
