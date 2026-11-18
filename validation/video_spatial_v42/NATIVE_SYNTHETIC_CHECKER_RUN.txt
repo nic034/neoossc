@@ -1,0 +1,21 @@
+# NeoOSSC v0.42 local native coordinate-oracle regression evidence
+# Date (UTC): 2026-11-18T22:19:27Z
+# Toolchain: g++ (Debian 14.2.0-19) 14.2.0
+# Environment: isolated assistant Linux container, NOT OSSC 1.8 hardware
+# Sources: tests/video_integrated_rtl/{coordinate_oracle.h,test_coordinate_oracle.cpp}
+# Command:
+# g++ -std=c++17 -O2 -Wall -Wextra -Werror -Itests/video_integrated_rtl tests/video_integrated_rtl/test_coordinate_oracle.cpp -o /tmp/neoossc_spatial_checker && /tmp/neoossc_spatial_checker
+PASS NEOOSSC_V42_SPATIAL_CHECKER_SYNTHETIC_ONLY input_coordinates=101376 frame_pixels=71680 unique=71680 dominant_dx=56 dominant_dy=24 real_RTL_executed=false NOT_QUALIFIED
+
+# Asserted by executable:
+# - Every 384x264 source coordinate encodes to a reversible RGB24 value
+# - Good synthetic 320x224 frame is accepted; unique_source=71680
+# - Output offsets dx=56,dy=24 are recovered
+# - 20 shifted rows are rejected
+# - 20 repeated columns are rejected
+# - One RGB corruption is rejected
+# - A frozen entire image is rejected
+# - Missing active row count is rejected
+# Limitations: no Verilator/iverilog executed, no stock RAM FPGA RTL executed,
+# no Intel vendor altsyncram, no oscillator/ADC/HDMI/TMDS qualification,
+# no authentic firmware 1.12 CPU boot.
