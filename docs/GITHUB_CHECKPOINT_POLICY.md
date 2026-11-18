@@ -64,3 +64,12 @@ mesurées ; valider ensuite le pilotage IT6613, l'EDID et les timings TMDS.
 
 À chaque reprise : **contrôler HEAD → coder/tester → commiter → documenter
 sur GitHub → recontrôler HEAD**, sans inventer un statut de validation.
+
+## Cadence de réponse et mise à jour GitHub
+
+À **chaque réponse d'avancement du projet**, vérifier et mettre à jour
+le dépôt **avant l'envoi de la réponse** : code/test si modifié, état
+`README.md`, feuille de route, dernier SHA, résultat réel des tests.
+Ne pas fabriquer de commit vide ; si aucun fichier n'a changé, relire
+le HEAD et indiquer explicitement qu'aucun nouveau commit n'est requis.
+Le dépôt GitHub constitue le checkpoint officiel entre conversations.
