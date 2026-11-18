@@ -461,3 +461,37 @@ ni un GitHub Actions `runner_id=0` ne constituent un essai réussi.
 
 Détails : [LINEBUF_STOCK112_V39.md](LINEBUF_STOCK112_V39.md).
 **NOT_QUALIFIED ; FW112_BOOTED=false ; flash_permission=false.**
+
+## Lot v0.40 — raccordement RTL du linebuffer stock 1.12 (18 novembre 2026)
+
+- [x] Ajouter `USE_LINEBUF` au banc intégré, de manière **opt-in**.
+  `USE_LINEBUF=1` sélectionne le `scanconverter` stock en
+  `ext_sync_mode=0`, `lb_enable=1`.
+- [x] Compiler la chaîne réelle `reference112/rtl/{tvp7002_frontend,
+  scanconverter,linebuf_top,linebuf}.v` avec la simulation TEST-ONLY
+  `altsyncram_linebuf_behavior.sv`.
+- [x] Annuler les trois RGB de contournement en mode RAM ; ajouter une
+  sonde de l'écriture `linebuf_wren` du module stock non modifié.
+- [x] Créer le test C++ `test_linebuf_connected.cpp` (4 trames de
+  stabilisation, 3 trames observées, fenêtres TVP, écritures RAM,
+  320×224 pixels RGB sortants et comptage d'anomalies).
+- [x] Étendre `tests/video_integrated_rtl/test_vendor_fidelity.py`
+  pour empêcher un contournement silencieux de la RAM.
+- [x] Étendre le contrôleur global à **5 étapes** : le mode `--linebuf`
+  doit réussir pour accepter le contrôle numérique. Ajouter des tests
+  synthétiques où le bypass réussit mais la RAM échoue.
+- [x] Mettre à jour GitHub Actions et prévoir l'archivage du rapport
+  `video_chain_v40_ci.json` même après l'échec d'une étape réelle.
+- [ ] **Exécuter réellement** Verilator (absent ici ; jobs GitHub Actions
+  arrêtés avant exécution). Corriger latences, resynchronisation,
+  tests de rendu et toute erreur de compilation détectée.
+- [ ] Confronter le modèle RAM de laboratoire à la simulation officielle
+  Intel `altera_mf` et aux mesures Cyclone IV.
+- [ ] Simuler deux domaines d'horloge PCLK indépendants, toutes les phases
+  NTSC/PAL et les cas de synchronisation AES atypiques.
+- [ ] Trouver une référence stock 1.12 indépendante et reconstruire les
+  **16 Kio** CPU M9K manquants ; aucun octet CPU nouveau n'est démontré.
+
+Voir [VIDEO_RTL_LINEBUF_STOCK112_V40.md](VIDEO_RTL_LINEBUF_STOCK112_V40.md).
+**Ne rien flasher — NOT_QUALIFIED / FW112_BOOTED=false /
+flash_permission=false.**
