@@ -79,10 +79,33 @@ class TestStockFidelity(unittest.TestCase):
         self.assertNotIn('str(ROOT/"rtl/scanconverter.v")',runner)
         self.assertNotIn("lumacode_data",top)
         self.assertNotIn("x_ctr_shmask",top)
-        self.assertIn(".ext_R_i(fr)",top)
-        self.assertIn(".ext_G_i(fg)",top)
-        self.assertIn(".ext_B_i(fb)",top)
+        self.assertIn(".ext_R_i((USE_LINEBUF == 0) ? fr : 8\'h00)",top)
+        self.assertIn(".ext_G_i((USE_LINEBUF == 0) ? fg : 8\'h00)",top)
+        self.assertIn(".ext_B_i((USE_LINEBUF == 0) ? fb : 8\'h00)",top)
 
+
+    def test_real_linebuf_mode_cannot_silently_bypass_ram(self):
+        runner=(ROOT/"tests/video_integrated_rtl/run_tests.py").read_text()
+        top=(ROOT/"tests/video_integrated_rtl/neoossc_rtl_video_link.sv").read_text()
+        tb=(ROOT/"tests/video_integrated_rtl/test_linebuf_connected.cpp").read_text()
+        for expected in (
+            'str(STOCK_RTL/"linebuf_top.v")',
+            'str(STOCK_RTL/"linebuf.v")',
+            'str(HERE/"altsyncram_linebuf_behavior.sv")',
+            '"-GUSE_LINEBUF=1"',
+            'str(HERE/"test_linebuf_connected.cpp")',
+        ):
+            self.assertIn(expected,runner)
+        for expected in (
+            ".lb_enable(USE_LINEBUF != 0)",
+            ".ext_sync_mode(USE_LINEBUF == 0)",
+            ".R_i(fr)", ".G_i(fg)", ".B_i(fb)",
+            "sc.linebuf_top_inst.linebuf_wren",
+        ):
+            self.assertIn(expected,top)
+        self.assertIn("d.lb_write_event",tb)
+        self.assertIn("rgb_ok==active && rgb_error==0",tb)
+        self.assertNotIn("altera_mf_vendor_model=true",tb)
 
     def test_icarus_smoke_must_use_stock_112_frontend(self):
         """Regression: an Icarus stock-1.12 label must not load enhanced RTL."""
