@@ -1125,6 +1125,151 @@ class Ossc112SignalPath:
 
 
 
+
+# ---- v0.35: PIN-LEVEL DIGITAL VIDEO WITNESS, never analog/FPGA/PHY qualification ----
+class Ossc112VideoPinBridge:
+    """CPU-controlled Avalon registers -> RTL-derived timings -> IT6613 input pins.
+
+    This is an *idealized digital timing witness*, NOT execution of Verilog,
+    TVP7002 analog ADC, linebuf/PLL/scanline RTL or HDMI TMDS serial PHY.
+    Only feed_tvp() observes captured TVP parallel 8-bit samples; only
+    clock_hdmi() advances one output pixel clock. No invented analog lock.
+    """
+    PIPE_CYCLES = 13  # scanconverter PP_PL_END=12 + ossc.v output register
+
+    def __init__(self, scan_regs):
+        self.scan_regs = scan_regs
+        self.src_rows = {}
+        self.input_clock = 0
+        self.input_lines = 0
+        self._last_h_edge = None
+        self._last_v_line = None
+        self._prev_hs = 1
+        self._prev_vs = 1
+        self.input_htotal = None
+        self.input_vtotal = None
+        self.input_pixels = 0
+        self.output_clocks = 0
+        self._x = 0
+        self._y = 0
+        self._fifo = _rvdeque([(0, 0, 0, 1, 1, 0)] * self.PIPE_CYCLES)
+        self._last_pins = (0, 0, 0, 1, 1, 0)
+
+    def feed_tvp(self, rgb, hs, vs, de):
+        """A single sampled TVP_R/G/B/HS/VS/DE input clock, not RGBS voltage."""
+        if (not isinstance(rgb, (tuple, list)) or len(rgb) != 3 or
+                any(type(c) is not int or not 0 <= c <= 255 for c in rgb)
+                or hs not in (0, 1) or vs not in (0, 1) or de not in (0, 1, False, True)):
+            raise RiscvFault('TVP digital pin sample invalid')
+        self.input_clock += 1
+        if self._prev_vs and not vs:
+            if self._last_v_line is not None:
+                self.input_vtotal = self.input_lines - self._last_v_line
+            self._last_v_line = self.input_lines
+            self.src_rows = {}
+        if self._prev_hs and not hs:
+            if self._last_h_edge is not None:
+                self.input_htotal = self.input_clock - self._last_h_edge
+            self._last_h_edge = self.input_clock
+            self.input_lines += 1
+        if de:
+            row = self.src_rows.setdefault(self.input_lines, bytearray())
+            if len(row) >= 4096 * 3 or len(self.src_rows) > 1152:
+                raise RiscvFault('TVP synthetic digital frame exceeds bounded capture')
+            row.extend(rgb)
+            self.input_pixels += 1
+        self._prev_hs = int(hs)
+        self._prev_vs = int(vs)
+
+    @staticmethod
+    def _signed(raw, bits):
+        return raw - (1 << bits) if raw & (1 << (bits - 1)) else raw
+
+    def timing(self):
+        """Packed register fields from rtl/scanconverter.v @ OSSC v1.12."""
+        h, v, ve = (self.scan_regs[i] for i in (6, 7, 8))
+        t = {
+            'h_total':h & 4095, 'h_active':(h >> 12) & 4095,
+            'h_sync':(h >> 24) & 255, 'h_back':v & 511,
+            'v_total':(v >> 9) & 2047, 'v_active':(v >> 20) & 2047,
+            'v_sync':ve & 15, 'v_back':(ve >> 4) & 511,
+            'interlaced':bool(v >> 31),
+        }
+        if t['interlaced']:
+            raise RiscvFault('Output interlace field phase not modeled by pin witness')
+        if (not 1 <= t['h_total'] <= 4095 or not 1 <= t['v_total'] <= 2047 or
+                not 1 <= t['h_sync'] < t['h_total'] or
+                not 1 <= t['v_sync'] < t['v_total'] or
+                not 1 <= t['h_active'] <= t['h_total'] or
+                not 1 <= t['v_active'] <= t['v_total'] or
+                t['h_sync'] + t['h_back'] + t['h_active'] > t['h_total'] or
+                t['v_sync'] + t['v_back'] + t['v_active'] > t['v_total']):
+            raise RiscvFault('Invalid/unprogrammed scanconverter output timing')
+        return t
+
+    def clock_hdmi(self, *, osd_enable=False, osd_color=0):
+        """Clock the six 8-bit/1-bit PARALLEL pins entering IT6613; not TMDS."""
+        t = self.timing()
+        if any(self.scan_regs[i] for i in (12, 13, 14)) or (self.scan_regs[11] & (1 << 15)):
+            raise RiscvFault('Scanlines/shadow masks require actual RTL, not pin approximation')
+        x, y = self._x, self._y
+        sx = t['h_sync'] + t['h_back']
+        sy = t['v_sync'] + t['v_back']
+        de = int(sx <= x < sx + t['h_active'] and sy <= y < sy + t['v_active'])
+        rgb = (0, 0, 0)
+        if de and self.src_rows:
+            rows = sorted(self.src_rows)
+            row = self.src_rows[rows[min(len(rows) - 1,
+                    (y - sy) * len(rows) // t['v_active'])]]
+            width = len(row) // 3
+            if width:
+                src_x = min(width - 1, (x - sx) * width // t['h_active'])
+                at = 3 * src_x
+                rgb = (row[at], row[at + 1], row[at + 2])
+        # Mask rectangle mirrors rtl/scanconverter.v stage PP_MASK_END
+        xy1, xy2, misc = self.scan_regs[9], self.scan_regs[10], self.scan_regs[11]
+        size_x, size_y = xy1 & 4095, (xy1 >> 12) & 2047
+        off_x = self._signed(xy2 & 1023, 10)
+        off_y = self._signed((xy1 >> 23) & 511, 9)
+        if de and not (off_x <= x - sx < off_x + size_x and
+                       off_y <= y - sy < off_y + size_y):
+            br, color = misc & 15, (misc >> 4) & 7
+            rgb = tuple(br * 17 if color & bit else 0 for bit in (4, 2, 1))
+        if osd_enable:
+            if not type(osd_color) is int or not 0 <= osd_color <= 7:
+                raise RiscvFault('OSD 3-bit color invalid')
+            rgb = tuple(255 if osd_color & bit else 0 for bit in (4, 2, 1))
+        current = (*rgb, int(x >= t['h_sync']), int(y >= t['v_sync']), de)
+        # 12 scanconverter stages + the output register in ossc.v; the RGB
+        # source selection is idealized, so this is not RTL cycle equivalence.
+        result = self._fifo.popleft()
+        self._fifo.append(current)
+        self._last_pins = result
+        self.output_clocks += 1
+        self._x += 1
+        if self._x == t['h_total']:
+            self._x = 0
+            self._y = (self._y + 1) % t['v_total']
+        return {'R':result[0], 'G':result[1], 'B':result[2],
+                'HS':result[3], 'VS':result[4], 'DE':result[5],
+                'output_clock':self.output_clocks,
+                'provenance':'RTL_TIMING_EQUATIONS_IDEALIZED_RGB_PARALLEL_ONLY'}
+
+    def describe(self):
+        return {'source':'TVP7002_DIGITAL_PARALLEL_PINS_NOT_ANALOG',
+                'tvp_observed_pclk_samples':self.input_clock,
+                'tvp_observed_hperiod_samples':self.input_htotal,
+                'tvp_observed_vperiod_lines':self.input_vtotal,
+                'tvp_samples_with_de':self.input_pixels,
+                'fpga_timing_witness':'RTL_EQUATIONS_NOT_VERILOG_EXECUTION',
+                'hdmi_parallel_input_cycles':self.output_clocks,
+                'hdmi_last_pins':list(self._last_pins),
+                'it6613_tmds_serialized':False,
+                'tvp_adc_analog_emulated':False,
+                'fpga_full_rtl_emulated':False,
+                'flash_permission':False}
+
+
 # ---- v0.20: pinned stock OSSC v1.12 EPCQ Controller II; READ-ONLY ----
 # Pin: marqs85/ossc @ 429b0f720178f98e96b7ab63ff79934ed6026536
 # software/sys_controller_bsp/drivers/inc/altera_epcq_controller2_regs.h
@@ -1239,6 +1384,7 @@ class Ossc112Bus(RiscvBus):
         self.i2c_sd = Ossc112I2CMaster('I2C_SD')
         self.jtag_console = bytearray()
         self.signal_path = Ossc112SignalPath()
+        self.video_pin = Ossc112VideoPinBridge(self.scan_regs)
         self.epcq = Ossc112EpcqController2()
 
 
@@ -1273,6 +1419,20 @@ class Ossc112Bus(RiscvBus):
         self.signal_path.connect_neogeo_aes()
         self.scan_status[:] = self.signal_path.status_words
         self._event('synthetic-source', 0x22000, self.scan_status[0])
+
+    def feed_tvp_parallel(self, rgb, hs, vs, de):
+        """Inject digital pin samples only (no TVP7002 voltage or PLL claim)."""
+        self.video_pin.feed_tvp(rgb, hs, vs, de)
+        if self.video_pin.input_vtotal is not None:
+            # FE_STATUS0 bits 10:0 and sync_active (bit 12) are inferred
+            # from DIGITAL pin edges. PCNT_FIELD / HS width remain unknown.
+            self.scan_status[0] = (self.video_pin.input_vtotal & 2047) | (1 << 12)
+            self.scan_status[1] = 0
+            self.scan_status[2] = 0
+
+    def clock_hdmi_parallel(self, **kwargs):
+        """Sample output FPGA-to-IT6613 parallel bus (NOT HDMI TMDS)."""
+        return self.video_pin.clock_hdmi(**kwargs)
 
     def tick(self):
         self.signal_path.frame_tick()
@@ -1454,7 +1614,8 @@ class Ossc112Bus(RiscvBus):
                        'commands':self.lcd.command_count,'fidelity':'DDRAM_COMMAND_SUBSET_ONLY'},
                 'jtag_uart_tx':bytes(self.jtag_console).decode('ascii','replace'),
                 'epcq':self.epcq.describe(),
-                'signal_path':self.signal_path.describe(self.scan_regs)}
+                'signal_path':self.signal_path.describe(self.scan_regs),
+                'video_pin':self.video_pin.describe()}
 
 
 
