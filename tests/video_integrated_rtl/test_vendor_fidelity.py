@@ -34,8 +34,11 @@ class TestStockFidelity(unittest.TestCase):
     def test_stock_interface_does_not_use_later_neoossc_ports(self):
         tvp=(VENDOR/"tvp7002_frontend.v").read_text()
         sc=(VENDOR/"scanconverter.v").read_text()
-        self.assertNotIn("lumacode_data",tvp)
-        self.assertNotIn("x_ctr_shmask",sc)
+        # Check only the module's PORT LIST. Stock scanconverter has an
+        # internal register x_ctr_shmask_pp; that is NOT a newer public port.
+        self.assertNotIn("lumacode_data",tvp.split(");",1)[0])
+        self.assertNotIn("x_ctr_shmask",sc.split(");",1)[0])
+        self.assertIn("x_ctr_shmask_pp",sc)
         self.assertIn("module tvp7002_frontend",tvp)
         self.assertIn("module scanconverter",sc)
 
