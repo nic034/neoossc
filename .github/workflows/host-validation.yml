@@ -96,7 +96,7 @@ jobs:
         run: python -m unittest discover -s tests/m9k_main_entry -v
       - name: V0.33 dual missing M9K blocks independent oracle gate (synthetic)
         run: python -m unittest discover -s tests/m9k_dual_oracle -v
-      - name: V0.34 external ELF two-anchor admission test (synthetic)
+      - name: V0.34-V0.37 ELF and official C word-HEX M9K oracle tests (synthetic)
         run: python -m unittest discover -s tests/m9k_independent_elf -v
 
 
