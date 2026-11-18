@@ -1,4 +1,4 @@
-// Real upstream OSSC v1.12 TVP7002 frontend RTL smoke. This test runs the
+// STOCK OSSC v1.12 (429b0f7) TVP7002 frontend RTL smoke. This test runs the
 // original module with deterministic *digital* inputs; it does not emulate
 // the analog TVP7002 ADC, Quartus clock networks or the IT6613 TMDS PHY.
 `timescale 1ns/1ps
@@ -13,8 +13,7 @@ module tb_tvp_frontend_rtl;
     wire [10:0] xpos,ypos,vtotal;
     wire frame_change,sof_scaler,interlace_flag,sync_active;
     wire [19:0] pcnt_field;
-    wire [7:0] hs_width,lumacode_addr;
-    wire lumacode_rden;
+    wire [7:0] hs_width;
 
     tvp7002_frontend dut(
         .PCLK_i(pclk), .CLK_MEAS_i(measure_clk), .reset_n(1'b1),
@@ -25,15 +24,14 @@ module tb_tvp_frontend_rtl;
         .hv_in_config((32'd2 << 24) | (32'd6 << 12) | 32'd12),
         .hv_in_config2((32'd3 << 20) | 32'd1),
         .hv_in_config3((32'd1 << 4) | 32'd1),
-        .misc_config(32'd0), .lumacode_data(32'd0),
+        .misc_config(32'd0),
         .R_o(ro), .G_o(go), .B_o(bo),
         .HSYNC_o(hso), .VSYNC_o(vso), .DE_o(deo),
         .FID_o(fido), .interlace_flag(interlace_flag),
         .datavalid_o(valid), .xpos_o(xpos), .ypos_o(ypos),
         .vtotal(vtotal), .frame_change(frame_change),
         .sof_scaler(sof_scaler), .pcnt_field(pcnt_field),
-        .hsync_width(hs_width), .sync_active(sync_active),
-        .lumacode_addr(lumacode_addr), .lumacode_rden(lumacode_rden)
+        .hsync_width(hs_width), .sync_active(sync_active)
     );
 
     integer cycles, de_seen, valid_seen;
