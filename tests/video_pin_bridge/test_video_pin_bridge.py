@@ -81,6 +81,28 @@ class PinTests(unittest.TestCase):
         with self.assertRaises(m["RiscvFault"]):
             bus.clock_hdmi_parallel()
 
+    def test_full_neo_geo_aes_early_and_late_digital_timing(self):
+        for master, expected in ((24_000_000, 59.185606),
+                                 (24_167_829, 59.599484)):
+            bus = setup_bus()
+            report = bus.inject_neogeo_aes_digital(master_clock_hz=master,frames=2)
+            self.assertEqual(report["pixels_per_line"],384)
+            self.assertEqual(report["active_size"],[320,224])
+            self.assertEqual(bus.video_pin.input_htotal,384)
+            self.assertEqual(bus.video_pin.input_vtotal,264)
+            self.assertEqual(bus.video_pin.input_pixels,320*224*2)
+            self.assertEqual(len(bus.video_pin.src_rows),224)
+            self.assertEqual(bus.access(0x22000,4) & 2047,264)
+            self.assertAlmostEqual(report["nominal_vertical_hz"],expected,places=4)
+            self.assertFalse(report["tvp7002_analog_sync_separator_emulated"])
+
+    def test_unverified_neo_geo_clock_refused(self):
+        bus = setup_bus()
+        with self.assertRaises(m["RiscvFault"]):
+            bus.inject_neogeo_aes_digital(master_clock_hz=25_000_000,frames=2)
+        with self.assertRaises(m["RiscvFault"]):
+            bus.inject_neogeo_aes_digital(master_clock_hz=24_000_000,frames=1)
+
     def test_no_claim_of_tvp_adc_fpga_or_tmds(self):
         bus = setup_bus()
         feed_two_frames(bus)
