@@ -85,6 +85,27 @@ TMDS serialization.
 No HDMI receiver capture, signal integrity test, or certified physical
 HDMI timing test has been executed.
 
+## Source-first actual RTL validation chain (existing code reused)
+
+The repo **already contains actual production-RTL Verilator test runners**:
+- `tests/sync_rtl/run_tests.py`: compiles and executes `rtl/tvp7002_frontend.v` with AES NTSC/PAL digital fixture. Tests nominal lock, injected glitches and signal loss/reacquisition. This runs genuine frontend logic; it still does **not** simulate analog TVP7002 ADC.
+- `tests/video_rtl/run_tests.py`: compiles and executes `rtl/scanconverter.v`, `rtl/neogeo_pixel.v`, `rtl/videogen.v` and the production multiplier wrappers. It tests integrated CRT/scanline arithmetic. Its `linebuf_top` input is deliberately **stubbed to zero**; `ext_sync_mode=1` supplies pixels instead.
+- Added `tools/validate_video_chain_v36.py` to run these two existing Verilator suites, then the new Avalon/TVP digital/IT6613 parallel pin tests in sequence, and emit a JSON with individually recorded `PASS`, `FAIL` or `BLOCKED`. It **never** marks physical HDMI, ADC analog, full FPGA, or flash qualification true.
+
+```sh
+# In a clone with Verilator + C++ toolchain installed:
+python tools/validate_video_chain_v36.py --output validation/video_chain_v36/report.json
+# Or if installed via Python package:
+VERILATOR='python -m verilator' python tools/validate_video_chain_v36.py \
+  --output validation/video_chain_v36/report.json
+```
+
+This is a cross-stage **validation runner**, **not** a single shared cycle-
+accurate co-simulation. The genuine RTL execution and Python digital bridge
+still use independent synthetic fixtures. Bridging pin traces through real
+frontend + scanconverter and through genuine IT6613 transmitter operations
+remains an open task.
+
 ## 5. Validation and blockers
 
 Added synthetic tests:
