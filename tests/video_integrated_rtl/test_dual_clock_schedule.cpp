@@ -5,6 +5,8 @@
 #include <iostream>
 #include <stdexcept>
 #include <vector>
+#include <array>
+#include <limits>
 #include <cstdint>
 using neoossc::DualClockSchedule;
 using neoossc::ClockEdge;
@@ -42,14 +44,52 @@ int main() {
     }
     require(skew_out<out,"positive output period skew did not reduce edges");
     require(skew_collisions>0,"quantized CDC coincidence not detected");
+    // Sweep independent phases, not just the previous hardcoded 100 units.
+    // Every stream must preserve 1000 capture/output edges and no coincidence.
+    constexpr std::array<uint64_t,7> phases{{1,50,100,199,200,300,399}};
+    for(const uint64_t phase:phases) {
+        DualClockSchedule swept(1000,400,phase);
+        uint64_t cap_count=0,out_count=0,bad=0,prev=0;
+        bool first_event=true;
+        while(swept.next(ev)) {
+            require(first_event || ev.time_units>=prev,"phase sweep time reversal");
+            first_event=false;
+            prev=ev.time_units;
+            if(ev.coincident)++bad;
+            if(ev.capture) {
+                require(ev.time_units==cap_count*400,"capture clock phase drift");
+                ++cap_count;
+            } else {
+                require(ev.time_units==phase+out_count*400,"output clock phase drift");
+                ++out_count;
+            }
+        }
+        require(cap_count==1000 && out_count==1000 && bad==0,
+                "valid separated phase was not preserved");
+    }
+    // Reject invalid inputs rather than spin forever or wrap timestamps.
+    for(unsigned variant=0;variant<5;++variant) {
+        bool rejected=false;
+        try {
+            switch(variant) {
+            case 0: { DualClockSchedule bad(0,400,100); (void)bad; break; }
+            case 1: { DualClockSchedule bad(100,0,100); (void)bad; break; }
+            case 2: { DualClockSchedule bad(100,400,0); (void)bad; break; }
+            case 3: { DualClockSchedule bad(100,400,400); (void)bad; break; }
+            case 4: { DualClockSchedule bad(std::numeric_limits<uint64_t>::max(),400,100); (void)bad; break; }
+            }
+        } catch(const std::invalid_argument&) { rejected=true; }
+        require(rejected,"unsafe clock schedule parameters were accepted");
+    }
     // An authentic CDC timing closure claim must never derive from this
     // discrete event scheduler; this only tests event ordering and arithmetic.
-    std::cout<<"PASS NEOOSSC_V45_DUAL_CLOCK_SCHEDULER_SYNTHETIC_ONLY"
+    std::cout<<"PASS NEOOSSC_V46_PHASE_SWEEP_SYNTHETIC_ONLY"
              <<" cap_edges="<<cap<<" output_edges="<<out
              <<" nominal_phase_units=100"
              <<" skew_period_units=401"
              <<" skew_output_edges="<<skew_out
              <<" skew_coincident_events="<<skew_collisions
+             <<" phase_cases="<<phases.size()<<" rejected_invalid_configs=5"
              <<" real_verilator_executed=false"
              <<" timing_closure_qualified=false"
              <<" NOT_QUALIFIED\n";
