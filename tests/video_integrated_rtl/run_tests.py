@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build and run connected real OSSC 1.12 TVP -> FPGA RTL -> IT6613 input pins.
 
-Only digital RTL. TVP7002 analog conversion, input PLL, actual RGBS sync
+Only *pinned* OSSC v1.12 RTL at 429b0f7; not patched NeoOSSC RTL.\nOnly digital RTL. TVP7002 analog conversion, input PLL, actual RGBS sync
 separator, physical IT6613 HDMI PHY and firmware 1.12 CPU boot are outside scope.
 The line buffer is replaced with the same explicit stub used by the upstream
 scanconverter unit suite; ext_sync_mode bypasses it in this integration test.
@@ -16,6 +16,7 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parents[2]
 HERE=Path(__file__).resolve().parent
+STOCK_RTL=ROOT/"reference112"/"rtl"
 
 
 def run():
@@ -28,7 +29,7 @@ def run():
         raise RuntimeError("Unsupported original OSSC RTL hybrid strength")
     # Source-first: identical bounded test-only linebuffer stub preparation
     # as tests/video_rtl/run_tests.py, no invented EMIF timing.
-    src=(ROOT/"rtl/linebuf_top.v").read_text(encoding="utf-8")
+    src=(STOCK_RTL/"linebuf_top.v").read_text(encoding="utf-8")
     interface=src[src.index("module linebuf_top"):src.index("localparam EMIF_WR_MAXBURST")]
     outputs=re.findall(r"output\s+(?:reg\s+)?(?:\[[^\]]+\]\s+)?(\w+)",interface)
     if not {"R_linebuf","G_linebuf","B_linebuf"}.issubset(outputs):
@@ -42,14 +43,14 @@ def run():
             "--top-module","neoossc_rtl_video_link",
             "--Mdir",str(folder/"obj"),"-Wno-fatal",
             "-CFLAGS",f"-DSL_HYBRIDSTR_MAX={found.group(1)}",
-            "-I"+str(ROOT/"rtl"),
+            "-I"+str(STOCK_RTL),
             str(HERE/"neoossc_rtl_video_link.sv"),
-            str(ROOT/"rtl/tvp7002_frontend.v"),
-            str(ROOT/"rtl/scanconverter.v"),
-            str(ROOT/"rtl/neogeo_pixel.v"),
-            str(ROOT/"rtl/videogen.v"),
-            str(ROOT/"rtl/lpm_mult_8x5_9.v"),
-            str(ROOT/"rtl/lpm_mult_sl.v"),
+            str(STOCK_RTL/"tvp7002_frontend.v"),
+            str(STOCK_RTL/"scanconverter.v"),
+            # No NeoOSSC custom neogeo_pixel.v in exact stock 1.12.
+            str(STOCK_RTL/"videogen.v"),
+            str(STOCK_RTL/"lpm_mult_8x5_9.v"),
+            str(STOCK_RTL/"lpm_mult_sl.v"),
             str(ROOT/"tests/video_rtl/lpm_mult_model.sv"),
             str(folder/"linebuf_stub.sv"),
             str(HERE/"test_integrated.cpp")
