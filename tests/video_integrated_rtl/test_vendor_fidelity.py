@@ -153,7 +153,7 @@ class TestStockFidelity(unittest.TestCase):
                          '"linebuf_spatial_alignment_verified": False'):
             self.assertIn(fragment,gate)
         self.assertIn("test_coordinate_oracle.cpp",workflow)
-        self.assertIn("video_chain_v45_ci.json",workflow)
+        self.assertIn("video_chain_v46_ci.json",workflow)
 
     def test_v43_spatial_oracle_has_no_fabricated_phase_or_forgiven_pixels(self):
         header=(ROOT/"tests/video_integrated_rtl/coordinate_oracle.h").read_text()
