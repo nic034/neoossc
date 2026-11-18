@@ -696,3 +696,44 @@ flash_permission=false.**
   boot complet / les menus 1.12 et l'IT6613 TMDS.
 
 **NOT_QUALIFIED — FW112_BOOTED=false — flash_permission=false.**
+
+## Lot v0.46 — balayage des deux PCLK, correction des tests de provenance (19 novembre 2026)
+
+- [x] Vérifier le dernier `main`, le moteur Verilator GitHub
+  et la distribution binaire PyPI correspondante.
+- [x] Détecter **deux assertions obsolètes** qui rendaient la
+  compilation RTL impossible dès `test_vendor_fidelity.py`,
+  puis corriger ces assertions.
+- [x] Partager un constructeur de planification avec
+  `out_phase` contrôlable (1..399) et refus des tailles nulles,
+  de période nulle ou du débordement de l'horloge simulée.
+- [x] Tester réellement sous g++ sept phases numériques,
+  1000 fronts capture et sortie par phase, et cinq cas négatifs
+  avec résultat **PASS synthétique**.
+- [x] Vérifier les hashes Git des deux fichiers C++ exécutés.
+- [x] Étendre `test_linebuf_dualclock.cpp` à
+  `--phase-units` et `run_tests.py` à `--phase-sweep`.
+- [x] Faire de **sept phases sur un seul build RTL** une
+  condition de l'**étape 8** : non-exécution ou une
+  seule phase en échec = validation globale refusée.
+- [x] Mettre à jour les tests de blocage, les assertions
+  de provenance, le workflow et le rapport v0.46.
+- [x] Conserver les données de preuve dans
+  [VIDEO_DUAL_PCLK_STOCK112_V46.md](VIDEO_DUAL_PCLK_STOCK112_V46.md)
+  et [journal d'exécution](../validation/video_spatial_v46/NATIVE_PHASE_SWEEP_RUN.txt).
+- [ ] **Faire réellement tourner Verilator** : bloqué ici
+  par l'absence d'exécutable et l'échec de téléchargement.
+  Sur GitHub Actions, tous les jobs observés sont encore
+  sans runner et sans étape exécutée ; ne pas déduire
+  que l'OSSC passe les tests.
+- [ ] Examiner les annotations/actions du compte et la
+  possibilité d'un runner opérationnel, sans changer la
+  visibilité du dépôt privé par défaut.
+- [ ] Tester les deux fréquences distinctes avec un modèle
+  mémoire Intel plus fidèle et capturer les premières traces
+  numériques CAP/OUT/DE/RGB de la ROM originale.
+- [ ] Pour le CPU, poursuivre la reconstruction des
+  **16 Kio M9K** à `0x12000` et `0x14000`
+  uniquement depuis une preuve indépendante.
+
+**Statut : NOT_QUALIFIED ; FW112_BOOTED=false ; flash_permission=false.**
