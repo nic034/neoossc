@@ -75,7 +75,7 @@ def read_stock_ossc_word_hex(data: bytes) -> tuple[bytes, bytes, list[dict]]:
     RV32 program word. A normal Intel HEX byte-address loader is WRONG.
     This is strict, file-backed only, and not a publisher attestation.
     """
-    if not data or len(data) > 320_000 or b'\\x00' in data:
+    if not data or len(data) > 320_000 or bytes((0,)) in data:
         raise m9k.EvidenceError("OSSC width-4 HEX input invalid or oversized")
     try:
         lines = data.decode("ascii").splitlines()
@@ -108,7 +108,7 @@ def read_stock_ossc_word_hex(data: bytes) -> tuple[bytes, bytes, list[dict]]:
             raise m9k.EvidenceError("Noncontiguous/overflow OSSC word HEX")
         offset = address * 4
         ram[offset:offset+4] = row[4:8][::-1]  # official bin2hex reverses each word
-        mask[offset:offset+4] = b'\\xff' * 4
+        mask[offset:offset+4] = bytes((255,)) * 4
         expected += 1
     raise m9k.EvidenceError("Missing official Intel HEX EOF record")
 
