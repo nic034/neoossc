@@ -8,8 +8,8 @@ static void require(bool ok,const char* reason) {if(!ok)throw std::runtime_error
 using neoossc::OutputFrameCapture;
 using neoossc::encode_position;
 
-static OutputFrameCapture generate(int fault=0,unsigned frames=3) {
-    OutputFrameCapture c(frames);
+static OutputFrameCapture generate(int fault=0,unsigned frames=3,unsigned target=3) {
+    OutputFrameCapture c(target);
     // Begin at an arbitrary input-clock phase inside a partial output frame.
     // It must be discarded without assuming a fixed number of input clocks.
     for(unsigned x=190;x<320;++x)
@@ -45,9 +45,9 @@ int main() {
     require(!generate(2).pass(),"output coordinate reordering accepted");
     require(!generate(3).pass(),"source RGB phase drift accepted");
     require(!generate(4).pass(),"active DE outside frame accepted");
-    auto truncated=generate(0,2);
-    // A 3-frame oracle cannot report PASS for just 2 frames.
-    require(!truncated.oracle.pass(3u*320*224,50000,3),"missing output frame accepted");
+    auto truncated=generate(0,2,3);
+    // The real capture contract needs three COMPLETE output frames.
+    require(!truncated.pass(),"missing output frame accepted");
     std::cout<<"PASS NEOOSSC_V44_OUTPUT_FRAME_CAPTURE_SYNTHETIC_ONLY"
              <<" completed="<<ok.complete_frames
              <<" pixels="<<ok.oracle.samples
