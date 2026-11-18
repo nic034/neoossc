@@ -5,6 +5,7 @@
 #pragma once
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 
 namespace neoossc {
 struct ClockEdge {
@@ -16,9 +17,16 @@ class DualClockSchedule {
 public:
     static constexpr uint64_t CAP_PERIOD=400;
     static constexpr uint64_t OUT_INITIAL_PHASE=100;
-    DualClockSchedule(uint64_t input_cycles, uint64_t out_period=400)
+    DualClockSchedule(uint64_t input_cycles, uint64_t out_period=400,
+                      uint64_t out_phase=OUT_INITIAL_PHASE)
       : cap_limit(input_cycles), out_period_units(out_period),
-        output_stop_time(input_cycles*CAP_PERIOD) {}
+        out_next(out_phase) {
+        if (input_cycles==0 ||
+            input_cycles>std::numeric_limits<uint64_t>::max()/CAP_PERIOD ||
+            out_period==0 || out_phase==0 || out_phase>=CAP_PERIOD)
+            throw std::invalid_argument("Invalid bounded PCLK period, phase or frame size");
+        output_stop_time=input_cycles*CAP_PERIOD;
+    }
 
     bool next(ClockEdge& ev) {
         if(cap_emitted>=cap_limit && out_next>=output_stop_time) return false;
@@ -42,6 +50,6 @@ public:
     uint64_t output_period() const {return out_period_units;}
 private:
     uint64_t cap_limit=0,out_period_units=400,output_stop_time=0;
-    uint64_t cap_next=0,out_next=OUT_INITIAL_PHASE,cap_emitted=0,out_emitted=0;
+    uint64_t cap_next=0,out_next=0,cap_emitted=0,out_emitted=0;
 };
 } // namespace neoossc
