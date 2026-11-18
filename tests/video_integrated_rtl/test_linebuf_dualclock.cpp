@@ -10,13 +10,30 @@
 #include "dual_clock_schedule.h"
 #include <cstdint>
 #include <cstring>
+#include <cstdlib>
+#include <cerrno>
 #include <iostream>
 
 int main(int argc,char** argv) {
     VerilatedContext context;
     context.commandArgs(argc,argv);
     bool slip=false;
-    for(int i=1;i<argc;++i)if(std::strcmp(argv[i],"--slip")==0)slip=true;
+    unsigned phase=100;
+    for(int i=1;i<argc;++i) {
+        if(std::strcmp(argv[i],"--slip")==0) {
+            slip=true;
+        } else if(std::strncmp(argv[i],"--phase-units=",14)==0) {
+            errno=0;
+            char* end=nullptr;
+            const unsigned long value=std::strtoul(argv[i]+14,&end,10);
+            if(errno!=0 || end==argv[i]+14 || *end!='\0' ||
+               value==0 || value>=neoossc::DualClockSchedule::CAP_PERIOD) {
+                std::cerr<<"Invalid output-clock phase; required 1..399\n";
+                return 3;
+            }
+            phase=static_cast<unsigned>(value);
+        }
+    }
     Vneoossc_rtl_video_link d{&context};
     d.reset_n=1;
     d.clk=0;d.clk_out=0;d.clk_measure=0;d.frame_start=0;
@@ -27,7 +44,7 @@ int main(int argc,char** argv) {
     // Independent edges follow the EXACT same scheduler as the native
     // g++ regression; VerilatedContext is advanced at every event.
     constexpr uint64_t cap_limit=(WARMUP+OUTPUT_WINDOW)*FRAME;
-    neoossc::DualClockSchedule schedule(cap_limit,slip?401:400);
+    neoossc::DualClockSchedule schedule(cap_limit,slip?401:400,phase);
     constexpr uint64_t CAP_PERIOD=neoossc::DualClockSchedule::CAP_PERIOD;
     uint64_t cap_cycles=0,out_cycles=0;
     uint64_t fe_de=0,linebuf_writes=0,de_output=0;
@@ -86,7 +103,7 @@ int main(int argc,char** argv) {
              <<" output_cycles="<<out_cycles
              <<" cap_period_units="<<CAP_PERIOD
              <<" output_period_units="<<schedule.output_period()
-             <<" start_phase_units=100"
+             <<" start_phase_units="<<phase
              <<" coincident_edges="<<coincident_edges
              <<" frequency_skew_requested="<<(slip?"yes":"no")
              <<" frontend_de="<<fe_de
