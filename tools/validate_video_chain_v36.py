@@ -30,7 +30,7 @@ STAGES = (
     ("tvp_fpga_linebuf_spatial_alignment",
      ["tests/video_integrated_rtl/run_tests.py","--linebuf","--spatial"], True),
     ("tvp_fpga_linebuf_independent_clocks",
-     ["tests/video_integrated_rtl/run_tests.py","--linebuf","--dual-clock"], True),
+     ["tests/video_integrated_rtl/run_tests.py","--linebuf","--dual-clock","--phase-sweep"], True),
     ("guest_avalon_tvp_it6613_parallel", ["-m", "unittest", "discover",
                                         "-s", "tests/video_pin_bridge", "-v"], False),
 )
@@ -59,7 +59,7 @@ def run(*, timeout=300, runner=None, env=None):
             stages.append({"name": name, "status": "BLOCKED",
                            "reason": str(exc)[:1000]})
     return {
-        "schema": "NEOOSSC_V45_EIGHT_STAGE_DIGITAL_VALIDATION",
+        "schema": "NEOOSSC_V46_EIGHT_STAGE_PHASE_SWEEP_VALIDATION",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "stages": stages,
         "all_digital_checks_passed": all(s["status"] == "PASS" for s in stages),
@@ -70,6 +70,8 @@ def run(*, timeout=300, runner=None, env=None):
         "linebuf_spatial_frame_delimiter": "registered_output_de_xy",
         "linebuf_output_frames_confirmed": stages[5]["status"] == "PASS",
         "linebuf_separate_pclk_phase_executed": stages[6]["status"] == "PASS",
+        "linebuf_output_phase_sweep": [1, 50, 100, 199, 200, 300, 399],
+        "linebuf_output_phase_sweep_executed": stages[6]["status"] == "PASS",
         "linebuf_independent_frequency_qualified": False,
         "linebuf_spatial_alignment_verified": False,
         "altera_mf_vendor_model_executed": False,
