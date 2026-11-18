@@ -2363,7 +2363,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = 'NeoOSSC bench 0.32.0 — Avalon ordered audit + native fault guard (NON QUALIFIÉ)'
+APP_VERSION = 'NeoOSSC bench 0.36.0 — M9K ELF oracle + FPGA/TVP/IT6613 digital witness (NON QUALIFIÉ)'
 NEOGEO_AES_MASTER_HZ = 24_167_829
 NEOGEO_AES_PIXEL_HZ = NEOGEO_AES_MASTER_HZ / 4
 NEOGEO_ACTIVE_WIDTH = 320
