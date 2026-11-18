@@ -9,6 +9,33 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## v0.42 — contrôle spatial RGB, test natif réellement exécuté
+
+Le banc vidéo stock 1.12 prend maintenant en charge
+`tests/video_integrated_rtl/run_tests.py --linebuf --spatial`.
+Chaque RGB24 d'entrée encode **une coordonnée source unique
+(x,y)** sur le raster de 384×264 ; `it_x/it_y` sont capturés au même
+cycle que le RGB/DE numérique à la sortie de l'authentique
+`scanconverter`. L'oracle de phase exige 99,5 % de
+correspondances spatiales sur les pixels intérieurs et refuse
+lignes décalées, colonnes répétées, pixels invalides et trame figée.
+Le contrôleur global dispose de **7 étapes** et échoue si le nouveau
+témoin échoue même lorsque les six précédents réussissent.
+
+**Résultat réellement mesuré :** le vérificateur C++ autonome a été
+compilé/exécuté avec `g++ 14.2.0` et tous ses essais
+synthétiques ont réussi : 101 376 coordonnées source réversibles,
+71 680 positions distinctes sur une trame, décalage
+`dx=56, dy=24` retrouvé ; cinq essais négatifs rejetés.
+[Journal d'exécution](validation/video_spatial_v42/NATIVE_SYNTHETIC_CHECKER_RUN.txt).
+
+**Limitation essentielle :** ce succès porte sur **l'oracle C++
+avec données synthétiques**, et **pas** sur la chaîne OSSC RTL
+stock (Verilator/Icarus indisponibles, jobs Actions sans runner).
+Aucune qualification Intel `altera_mf`, FPGA/ADC/HDMI ou boot
+CPU 1.12 n'est attestée.
+[Rapport technique v0.42](docs/VIDEO_RTL_LINEBUF_STOCK112_V42.md).
+
 ## v0.41 — témoin RGB variable dans le vrai chemin de mémoire vidéo
 
 Après v0.40, le RTL stock 1.12 dispose d'un **deuxième témoin
