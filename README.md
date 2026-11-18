@@ -9,6 +9,31 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## v0.43 — correction de l'oracle spatial, doublons et dérive inter-trames
+
+La vérification v0.42 imposait **un décalage horizontal artificiel**
+`32≤dx≤80` issu d'un banc synthétique et acceptait jusqu'à **0,5 %
+d'erreurs** sur les pixels intérieurs. Ces critères ne prouvaient
+rien sur la phase du vrai RTL stock 1.12. Ils sont corrigés :
+décalage `(dx,dy)` calculé à partir des sorties, **zéro erreur**
+autorisée parmi les pixels intérieurs, unicité des coordonnées source
+et sortie pour chaque trame, comptage des pixels par trame et refus
+d'une dérive de phase entre trames.
+
+**Validation réellement exécutée :** test C++ natif recompilé avec
+`g++ 14.2.0` et `-Werror` : **PASS sur données synthétiques**,
+101 376 coordonnées réversibles, 71 680 pixels par trame,
+huit tests négatifs rejetés. Le mode RTL
+`--linebuf --spatial` reçoit désormais un tag sur chacune des
+trois trames observées. Les GitHub Actions disposent d'un job
+`spatial-native` autonome sans dépendance Verilator/PyPI.
+
+**Toujours non prouvé :** passage réel du RTL stock sous Verilator,
+modèle de RAM Intel, synchronisation analogique RGBS, TMDS,
+démarrage firmware 1.12 et compatibilité du Bitfunx 1.8.
+[Rapport v0.43](docs/VIDEO_SPATIAL_ORACLE_V43.md) ·
+[preuve native v0.43](validation/video_spatial_v43/NATIVE_STRICT_ORACLE_RUN.txt).
+
 ## v0.42 — contrôle spatial RGB, test natif réellement exécuté
 
 Le banc vidéo stock 1.12 prend maintenant en charge
