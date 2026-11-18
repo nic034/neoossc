@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Build and run connected real OSSC 1.12 TVP -> FPGA RTL -> IT6613 input pins.
+
+Only digital RTL. TVP7002 analog conversion, input PLL, actual RGBS sync
+separator, physical IT6613 HDMI PHY and firmware 1.12 CPU boot are outside scope.
+The line buffer is replaced with the same explicit stub used by the upstream
+scanconverter unit suite; ext_sync_mode bypasses it in this integration test.
+"""
+from collections import Counter
+from pathlib import Path
+import os
+import re
+import shlex
+import subprocess
+import tempfile
+
+ROOT=Path(__file__).resolve().parents[2]
+HERE=Path(__file__).resolve().parent
+
+
+def run():
+    verilator=shlex.split(os.environ.get("VERILATOR","verilator"))
+    if not verilator:
+        raise RuntimeError("VERILATOR command is empty")
+    config=(ROOT/"software/sys_controller/inc/avconfig.h").read_text(encoding="utf-8")
+    found=re.search(r"^#define\s+SL_HYBRIDSTR_MAX\s+(\d+)",config,re.M)
+    if found is None or not 0 <= int(found.group(1)) <= 31:
+        raise RuntimeError("Unsupported original OSSC RTL hybrid strength")
+    # Source-first: identical bounded test-only linebuffer stub preparation
+    # as tests/video_rtl/run_tests.py, no invented EMIF timing.
+    src=(ROOT/"rtl/linebuf_top.v").read_text(encoding="utf-8")
+    interface=src[src.index("module linebuf_top"):src.index("localparam EMIF_WR_MAXBURST")]
+    outputs=re.findall(r"output\s+(?:reg\s+)?(?:\[[^\]]+\]\s+)?(\w+)",interface)
+    if not {"R_linebuf","G_linebuf","B_linebuf"}.issubset(outputs):
+        raise RuntimeError("Original linebuffer RTL interface changed")
+    stub=interface+"\n"+"\n".join(f"assign {name} = '0;" for name in outputs)+"\nendmodule\n"
+    with tempfile.TemporaryDirectory(prefix="neoossc-connected-rtl-") as temp:
+        folder=Path(temp)
+        (folder/"linebuf_stub.sv").write_text(stub,encoding="utf-8")
+        command=verilator+[
+            "--cc","--exe","--build","-j","2",
+            "--top-module","neoossc_rtl_video_link",
+            "--Mdir",str(folder/"obj"),"-Wno-fatal",
+            "-CFLAGS",f"-DSL_HYBRIDSTR_MAX={found.group(1)}",
+            "-I"+str(ROOT/"rtl"),
+            str(HERE/"neoossc_rtl_video_link.sv"),
+            str(ROOT/"rtl/tvp7002_frontend.v"),
+            str(ROOT/"rtl/scanconverter.v"),
+            str(ROOT/"rtl/neogeo_pixel.v"),
+            str(ROOT/"rtl/videogen.v"),
+            str(ROOT/"rtl/lpm_mult_8x5_9.v"),
+            str(ROOT/"rtl/lpm_mult_sl.v"),
+            str(ROOT/"tests/video_rtl/lpm_mult_model.sv"),
+            str(folder/"linebuf_stub.sv"),
+            str(HERE/"test_integrated.cpp")
+        ]
+        result=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                              text=True,check=False,timeout=240)
+        if result.returncode:
+            print(result.stdout)
+            raise SystemExit(result.returncode)
+        warns=Counter(re.findall(r"%Warning-([A-Z0-9_]+)",result.stdout))
+        print("Compiled combined TVP and scanconverter production RTL; warnings:",
+              dict(warns),flush=True)
+        subprocess.run([str(folder/"obj/Vneoossc_rtl_video_link")],
+                       check=True,timeout=90)
+
+
+if __name__=="__main__":
+    run()
