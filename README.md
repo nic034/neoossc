@@ -9,6 +9,22 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## v0.39 — mémoire ligne OSSC 1.12 (banc Icarus non qualifié)
+
+La **source Verilog stock** `reference112/rtl/linebuf.v` est maintenant
+figée, SHA de blob Git conforme à `marqs85/ossc@429b0f7` ;
+le contrôle de provenance porte sur **8 modules originaux**.
+Un banc Icarus utilise le vrai wrapper Intel `linebuf.v` avec un
+**modèle RAM comportemental borné de laboratoire** (4096 × 24 bits,
+horloges indépendantes, lecture enregistrée) et teste écriture,
+latence, `clocken` et `wren`.
+
+Ce banc est inscrit dans GitHub Actions, **sans exécution réussie
+confirmée**. La simulation TVP→scanconverter→IT6613 existante
+continue de contourner la RAM avec `USE_LINEBUF=0` ; son raccordement
+avec `USE_LINEBUF=1` reste non qualifié.
+[Rapport v0.39](docs/LINEBUF_STOCK112_V39.md).
+
 ## Règle GitHub — publication systématique
 
 Toute évolution du banc doit suivre le cycle **vérification du `main` →
