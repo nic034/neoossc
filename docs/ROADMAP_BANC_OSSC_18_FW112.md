@@ -495,3 +495,36 @@ Détails : [LINEBUF_STOCK112_V39.md](LINEBUF_STOCK112_V39.md).
 Voir [VIDEO_RTL_LINEBUF_STOCK112_V40.md](VIDEO_RTL_LINEBUF_STOCK112_V40.md).
 **Ne rien flasher — NOT_QUALIFIED / FW112_BOOTED=false /
 flash_permission=false.**
+
+## Lot v0.41 — intégrité RGB variable et 6e étape obligatoire (18 novembre 2026)
+
+- [x] Conserver le chemin stock 1.12 et le banc monochrome constant
+  de v0.40 pour une régression indépendante.
+- [x] Introduire `test_linebuf_gradient.cpp` avec stimulus
+  de couleurs coordonnées : `R=(3x+7y)&255`,
+  `G=(x+5y+37)&255`, `B=(11x+13y+101)&255`.
+- [x] Contrôler sur trois trames après quatre trames d'établissement :
+  frontend `DE`, `linebuf_wren` **réel**, pixels actifs, valeurs RGB
+  autorisées et au moins 1 024 couleurs distinctes.
+- [x] Ajouter le mode `--linebuf --gradient` au banc et refuser
+  explicitement `--gradient` sans RAM authentique simulée.
+- [x] Faire passer le contrôleur global de cinq à **six étapes**,
+  incluant le témoin couleur variable obligatoire.
+- [x] Ajouter des régressions synthétiques où le témoin de couleur
+  variable échoue après une réussite du témoin monochrome :
+  le résultat global doit rester un échec.
+- [x] Actualiser GitHub Actions pour appeler les six étapes et
+  conserver leur rapport v0.41.
+- [ ] Exécuter **réellement** le banc Verilator et corriger les erreurs
+  de compilation/synchronisation/pixels révélées.
+- [ ] Comparer les pixels sortants avec leurs coordonnées exactes
+  et qualifier les délais de capture/lecture, pas seulement
+  leur présence dans la palette source.
+- [ ] Émuler les domaines d'horloge distincts et comparer aux IP
+  Intel `altera_mf` d'origine ; vérifier pertes de synchronisation AES.
+- [ ] Obtenir un oracle CPU 1.12 indépendant avant de présenter
+  les 16 Kio de RAM M9K comme authentiques, puis avancer après
+  `PC=0x14966`.
+
+Détails : [VIDEO_RTL_LINEBUF_STOCK112_V41.md](VIDEO_RTL_LINEBUF_STOCK112_V41.md).
+**NOT_QUALIFIED / FW112_BOOTED=false / flash_permission=false.**
