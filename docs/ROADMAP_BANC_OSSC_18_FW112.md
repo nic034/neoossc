@@ -740,3 +740,43 @@ flash_permission=false.**
   uniquement depuis une preuve indépendante.
 
 **Statut : NOT_QUALIFIED ; FW112_BOOTED=false ; flash_permission=false.**
+
+## Lot v0.47 — compteurs PCLK_CAP corrigés et porte RTL à durée suffisante (20 novembre 2026)
+
+- [x] Vérifier `main` et l'état de l'issue P0 des runners
+  avant d'intervenir sur les sources existantes.
+- [x] Auditer `test_linebuf_dualclock.cpp` et identifier
+  le comptage incorrect de `fe_de` et `lb_write_event`
+  sur **PCLK_OUT** au lieu de **PCLK_CAP**.
+- [x] Implémenter et raccorder le `CaptureDomainWitness`
+  partagé : DE frontend et écritures ligne sur les seuls
+  fronts CAP, DE de sortie sur les seuls fronts OUT.
+- [x] Exécuter sous **g++ 14.2.0** un test natif réel sur
+  3 fréquences de sortie, avec contrôle du warmup et
+  tests négatifs de seuils : **PASS synthétique**.
+- [x] Vérifier par SHA Git les deux sources C++ exécutées
+  contre les blobs publiés sur `main`.
+- [x] Ajouter au job `spatial-native` le test C++
+  `test_capture_domain_witness.cpp`.
+- [x] Ajouter un test de provenance qui recherche
+  `witness.capture_rising` exclusivement dans la branche
+  CAP du vrai pilote et interdit les lectures CAP depuis OUT.
+- [x] Corriger le délai de l'étape de compilation et
+  balayage à **1200 s**, distinct du délai normal **300 s**,
+  et imposer un refus d'exécution si le balayage expire.
+- [x] Écrire les tests d'acceptation et d'expiration du
+  délai dans la suite d'orchestration à huit étapes.
+- [x] Publier [rapport v0.47](VIDEO_CLOCK_DOMAIN_WITNESS_V47.md)
+  et [résultat natif](../validation/video_spatial_v47/NATIVE_CAPTURE_DOMAIN_WITNESS_RUN.txt).
+- [ ] Obtenir **une simulation Verilator réellement exécutée**
+  des fichiers RTL 1.12, puis qualifier la lecture/écriture
+  ligne avec deux PCLK et une mémoire Intel fidèle.
+- [ ] Lire les annotations du compte GitHub concernant
+  [l'issue #2](https://github.com/nic034/neoossc/issues/2)
+  pour déterminer la cause de l'absence des runners.
+- [ ] Retrouver une source indépendante authentifiée des
+  **16 Kio de programme M9K CPU manquants**, sans
+  remplissage arbitraire des banques `0x12000`/`0x14000`.
+
+**Toujours : `NOT_QUALIFIED` ; `FW112_BOOTED=false` ;
+`flash_permission=false`.**
