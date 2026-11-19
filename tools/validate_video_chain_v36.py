@@ -36,7 +36,7 @@ STAGES = (
 )
 
 
-def run(*, timeout=300, runner=None, env=None):
+def run(*, timeout=300, phase_timeout=1200, runner=None, env=None):
     if runner is None:
         runner = subprocess.run
     variables = dict(os.environ if env is None else env)
@@ -47,10 +47,11 @@ def run(*, timeout=300, runner=None, env=None):
                            "reason": "Verilator executable not installed or supplied"})
             continue
         command = [sys.executable, *args]
+        stage_timeout = phase_timeout if "--phase-sweep" in args else timeout
         try:
             proc = runner(command, cwd=str(ROOT), env=variables,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                          text=True, timeout=timeout, check=False)
+                          text=True, timeout=stage_timeout, check=False)
             status = "PASS" if proc.returncode == 0 else "FAIL"
             stages.append({"name": name, "status": status,
                            "returncode": proc.returncode,
@@ -72,6 +73,7 @@ def run(*, timeout=300, runner=None, env=None):
         "linebuf_separate_pclk_phase_executed": stages[6]["status"] == "PASS",
         "linebuf_output_phase_sweep": [1, 50, 100, 199, 200, 300, 399],
         "linebuf_output_phase_sweep_executed": stages[6]["status"] == "PASS",
+        "linebuf_phase_sweep_timeout_seconds": phase_timeout,
         "linebuf_independent_frequency_qualified": False,
         "linebuf_spatial_alignment_verified": False,
         "altera_mf_vendor_model_executed": False,
@@ -89,12 +91,16 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--output", type=Path, required=True, help="New JSON evidence report")
     ap.add_argument("--timeout", type=int, default=300)
+    ap.add_argument("--phase-timeout", type=int, default=1200,
+                    help="Separate total deadline for RTL compile plus seven phase runs")
     ns = ap.parse_args(argv)
     if not (10 <= ns.timeout <= 1800):
         ap.error("Timeout must be 10..1800 seconds")
+    if not 900 <= ns.phase_timeout <= 1800:
+        ap.error("Phase sweep timeout must be 900..1800 seconds")
     if ns.output.suffix.lower() != ".json" or ns.output.exists():
         ap.error("Output must be a new JSON path; refusing to overwrite")
-    report = run(timeout=ns.timeout)
+    report = run(timeout=ns.timeout, phase_timeout=ns.phase_timeout)
     ns.output.parent.mkdir(parents=True, exist_ok=True)
     ns.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n",
                          encoding="utf-8")
