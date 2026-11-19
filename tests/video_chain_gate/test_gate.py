@@ -20,6 +20,7 @@ class Gate(unittest.TestCase):
             return SimpleNamespace(returncode=0, stdout="PASS on synthetic data")
         report = m.run(runner=fake, env={"VERILATOR":"python -m verilator"})
         self.assertEqual(len(seen),8)
+        self.assertEqual(report["schema"],"NEOOSSC_V47_EIGHT_STAGE_PHASE_SWEEP_CAP_DOMAIN_VALIDATION")
         self.assertTrue(report["production_rtl_executed"])
         self.assertTrue(report["linebuf_rtl_path_executed"])
         self.assertTrue(report["linebuf_gradient_integrity_executed"])
