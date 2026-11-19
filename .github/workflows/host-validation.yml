@@ -91,9 +91,16 @@ jobs:
             tests/video_integrated_rtl/test_dual_clock_schedule.cpp \
             -o /tmp/neoossc_clock_schedule_v45
           /tmp/neoossc_clock_schedule_v45
-      - name: Python cross-source stock RTL provenance, v0.45
+      - name: V0.47 PCLK capture-vs-output witness accounting (native synthetic)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+            -Itests/video_integrated_rtl \
+            tests/video_integrated_rtl/test_capture_domain_witness.cpp \
+            -o /tmp/neoossc_capture_domain_v47
+          /tmp/neoossc_capture_domain_v47
+      - name: Python cross-source stock RTL provenance, v0.47
         run: python -m unittest discover -s tests/video_integrated_rtl -p test_vendor_fidelity.py -v
-      - name: Fail-closed v0.43 seven-stage gate mock tests (not HDL)
+      - name: Fail-closed v0.47 eight-stage gate mock tests (not HDL)
         run: python -m unittest discover -s tests/video_chain_gate -v
 
   riscv-windows:
