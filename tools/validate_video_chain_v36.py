@@ -60,7 +60,7 @@ def run(*, timeout=300, phase_timeout=1200, runner=None, env=None):
             stages.append({"name": name, "status": "BLOCKED",
                            "reason": str(exc)[:1000]})
     return {
-        "schema": "NEOOSSC_V46_EIGHT_STAGE_PHASE_SWEEP_VALIDATION",
+        "schema": "NEOOSSC_V47_EIGHT_STAGE_PHASE_SWEEP_CAP_DOMAIN_VALIDATION",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "stages": stages,
         "all_digital_checks_passed": all(s["status"] == "PASS" for s in stages),
