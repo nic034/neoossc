@@ -251,6 +251,30 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn('"linebuf_separate_pclk_phase_executed": stages[6]["status"] == "PASS"',gate)
         self.assertIn('"linebuf_independent_frequency_qualified": False',gate)
 
+    def test_v47_cap_domain_witness_not_sampled_on_output_pclk(self):
+        driver=(ROOT/"tests/video_integrated_rtl/test_linebuf_dualclock.cpp").read_text()
+        witness=(ROOT/"tests/video_integrated_rtl/capture_domain_witness.h").read_text()
+        native=(ROOT/"tests/video_integrated_rtl/test_capture_domain_witness.cpp").read_text()
+        workflow=(ROOT/".github/workflows/host-validation.yml").read_text()
+        # Real driver branch boundaries, not mere presence of class names.
+        capture_branch=driver.split("if(edge.capture) {",1)[1].split("} else {",1)[0]
+        output_branch=driver.split("} else {",1)[1].split("const bool pass=",1)[0]
+        self.assertIn("witness.capture_rising(d.fe_de,d.lb_write_event)",capture_branch)
+        self.assertNotIn("witness.capture_rising(",output_branch)
+        self.assertNotIn("d.fe_de",output_branch)
+        self.assertNotIn("d.lb_write_event",output_branch)
+        self.assertIn("witness.output_rising(d.it_de)",output_branch)
+        self.assertIn("witness.output_window_open()",output_branch)
+        self.assertIn("witness.sufficient_capture_traffic(",driver)
+        self.assertIn("warmup_capture_edges",witness)
+        self.assertIn("capture_edges >= warmup_capture_edges",witness)
+        self.assertIn("output_window_open()",witness)
+        for proof in ("cap_frontend_de==200", "linebuf_writes==114",
+                      "faster.output_edges==2000", "slower.output_edges==998",
+                      "real_RTL_executed=false NOT_QUALIFIED"):
+            self.assertIn(proof,native)
+        self.assertIn("tests/video_integrated_rtl/test_capture_domain_witness.cpp",workflow)
+
     def test_icarus_smoke_must_use_stock_112_frontend(self):
         """Regression: an Icarus stock-1.12 label must not load enhanced RTL."""
         tb=(ROOT/"validation/rtl_frontend/tvp_frontend_rtl_smoke.sv").read_text()
