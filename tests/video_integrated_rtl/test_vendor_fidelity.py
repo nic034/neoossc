@@ -269,7 +269,7 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn("warmup_capture_edges",witness)
         self.assertIn("capture_edges >= warmup_capture_edges",witness)
         self.assertIn("output_window_open()",witness)
-        for proof in ("cap_frontend_de==200", "linebuf_writes==114",
+        for proof in ("w->frontend_de==200", "linebuf_writes==114",
                       "faster.output_edges==2000", "slower.output_edges==998",
                       "real_RTL_executed=false NOT_QUALIFIED"):
             self.assertIn(proof,native)
