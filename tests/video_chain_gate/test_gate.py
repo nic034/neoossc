@@ -3,6 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import importlib.util
 import unittest
+import subprocess
 from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "validate_video_chain_v36.py"
@@ -130,6 +131,36 @@ class Gate(unittest.TestCase):
         self.assertEqual(report["stages"][6]["status"],"FAIL")
         self.assertTrue(report["linebuf_spatial_oracle_executed"])
         self.assertFalse(report["linebuf_separate_pclk_phase_executed"])
+        self.assertFalse(report["linebuf_output_phase_sweep_executed"])
+        self.assertFalse(report["production_rtl_executed"])
+        self.assertFalse(report["all_digital_checks_passed"])
+        self.assertFalse(report["flash_permission"])
+
+    def test_v47_seven_phase_verilator_has_independent_1200_second_deadline(self):
+        observed=[]
+        def fake(command,**kwargs):
+            observed.append((command,kwargs["timeout"]))
+            return SimpleNamespace(returncode=0,stdout="mock only")
+        report=m.run(timeout=300,phase_timeout=1200,runner=fake,
+                     env={"VERILATOR":"verilator"})
+        self.assertEqual(len(observed),8)
+        sweep=[(command,deadline) for command,deadline in observed
+               if "--phase-sweep" in command]
+        self.assertEqual(len(sweep),1)
+        self.assertEqual(sweep[0][1],1200)
+        self.assertTrue(all(deadline==300 for command,deadline in observed
+                            if "--phase-sweep" not in command))
+        self.assertEqual(report["linebuf_phase_sweep_timeout_seconds"],1200)
+        self.assertFalse(report["flash_permission"])
+
+    def test_v47_phase_sweep_timeout_is_fail_closed(self):
+        def fake(command,**kwargs):
+            if "--phase-sweep" in command:
+                raise subprocess.TimeoutExpired(command,kwargs["timeout"])
+            return SimpleNamespace(returncode=0,stdout="mock only")
+        report=m.run(timeout=300,phase_timeout=1200,runner=fake,
+                     env={"VERILATOR":"verilator"})
+        self.assertEqual(report["stages"][6]["status"],"BLOCKED")
         self.assertFalse(report["linebuf_output_phase_sweep_executed"])
         self.assertFalse(report["production_rtl_executed"])
         self.assertFalse(report["all_digital_checks_passed"])
