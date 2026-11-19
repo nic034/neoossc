@@ -1,0 +1,45 @@
+NeoOSSC v0.47 — actual native CAP/OUT signal-domain unit test
+2026-11-20, local isolated Debian Linux, g++ (Debian 14.2.0-19) 14.2.0
+
+Actual executed command:
+g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+    -I/mnt/data/neoossc_v47 \
+    /mnt/data/neoossc_v47/test_capture_domain_witness.cpp \
+    -o /mnt/data/neoossc_v47/capture_domain_witness_test
+/mnt/data/neoossc_v47/capture_domain_witness_test
+
+Actual stdout (exit code 0):
+PASS NEOOSSC_V47_CAPTURE_DOMAIN_WITNESS_SYNTHETIC_ONLY cap_edges=1000 cap_frontend_de=200 cap_linebuf_writes=114 nominal_out_edges=1000 slow_out_edges=998 fast_out_edges=2000 real_RTL_executed=false NOT_QUALIFIED
+
+Test setup: a scheduler from existing NeoOSSC v0.46 is used at 400 ticks
+per input pixel. Capture edge counters have 200 warm-up capture edges.
+Frontend DE is asserted synthetically every fourth capture edge; a memory
+write is asserted every seventh capture edge. The observer is called ONLY
+on capture rising edges and the output observer ONLY on output rising edges.
+Output periods tested independently: 400 ticks, 401 ticks and 200 ticks.
+The capture-domain counters are unchanged (200 qualified frontend DE,
+114 qualified line-buffer writes), while the output event counts differ:
+1000, 998, 2000 respectively. Test also rejects traffic minimums one
+above the actual counts, and verifies warm-up boundaries in both domains.
+
+Exact Git blob SHA1 of source compiled and run, verified against GitHub:
+ tests/video_integrated_rtl/capture_domain_witness.h
+  2cbf497c2d119ec5815e221025e1cd14fef56573
+ tests/video_integrated_rtl/test_capture_domain_witness.cpp
+  612b608a757de5edfc184103e4bdf530d1598a18
+ tests/video_integrated_rtl/dual_clock_schedule.h
+  35f1fa6cd22f3f49b984e8642a45763c8ee0d54b
+
+The driver tests/video_integrated_rtl/test_linebuf_dualclock.cpp was edited
+to use the same CaptureDomainWitness class at each actual RTL PCLK_CAP
+posedge; it is not compiled or executed against Verilator here.
+
+Important limits:
+- Verilator and Icarus absent on local host, PyPI DNS resolution failed.
+- GitHub Actions run jobs still fail before allocation of a runner and
+  before any build or tests. See issue #2.
+- Real OSSC 1.12 FPGA RTL NOT executed; this is C++ synthetic scheduler
+  validation only. Intel vendor RAM and two physical PCLK domains unverified.
+- Stock firmware 1.12 CPU boot and the two missing 8 KiB M9K blocks at
+  0x12000 and 0x14000 remain unresolved.
+QUALIFICATION=NOT_QUALIFIED; FW112_BOOTED=false; flash_permission=false.
