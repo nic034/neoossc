@@ -9,6 +9,36 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## v0.47 — correction des événements de capture et du timeout des 7 phases
+
+Le pilote à deux horloges relevait précédemment les signaux
+`frontend_DE` et `linebuf_write` **au front PCLK_OUT**, alors
+qu'ils sont produits sur **PCLK_CAP**. Ce mauvais domaine de mesure
+faussait les témoins dès que les deux fréquences différaient.
+Le code utilise désormais `capture_domain_witness.h` pour
+mesurer **DE TVP et écritures RAM sur CAP uniquement**, et
+`it_de` sur OUT uniquement.
+
+**Test C++ réellement exécuté (g++ 14.2.0, données synthétiques) : PASS.**
+Sur 1 000 fronts CAP, le frontend génère 200 événements et la
+RAM 114 écritures, résultats identiques lorsque la sortie compte
+respectivement 1 000, 998 et 2 000 fronts. Un test natif
+spécifique est intégré à la CI, avec provenance des fichiers.
+
+Le validateur prévoit désormais **1200 s pour compiler le RTL
+et tester les sept déphasages**, séparément des 300 s des autres
+étapes. Deux tests de refus contrôlent que ce budget est
+respecté et que son expiration ne devient jamais un faux PASS.
+
+**Limites :** le banc RTL OSSC 1.12 n'a **pas pu être
+exécuté avec Verilator** ; les runners GitHub restent non
+attribués ([issue P0 #2](https://github.com/nic034/neoossc/issues/2)).
+Les 16 Kio M9K CPU authentiques manquent toujours.
+`NOT_QUALIFIED` ; `flash_permission=false`.
+
+[Rapport v0.47](docs/VIDEO_CLOCK_DOMAIN_WITNESS_V47.md) ·
+[preuve C++ native](validation/video_spatial_v47/NATIVE_CAPTURE_DOMAIN_WITNESS_RUN.txt).
+
 ## v0.46 — balayage de sept phases et correction bloquante du lanceur
 
 Une erreur préexistante rendait **tous les lancements Verilator
