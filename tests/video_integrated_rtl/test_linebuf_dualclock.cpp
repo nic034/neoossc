@@ -8,6 +8,7 @@
 #include "verilated.h"
 #include "output_frame_capture.h"
 #include "dual_clock_schedule.h"
+#include "capture_domain_witness.h"
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
@@ -47,7 +48,8 @@ int main(int argc,char** argv) {
     neoossc::DualClockSchedule schedule(cap_limit,slip?401:400,phase);
     constexpr uint64_t CAP_PERIOD=neoossc::DualClockSchedule::CAP_PERIOD;
     uint64_t cap_cycles=0,out_cycles=0;
-    uint64_t fe_de=0,linebuf_writes=0,de_output=0;
+    // Capture-domain DE and write strobes must NEVER be counted on OUT PCLK.
+    neoossc::CaptureDomainWitness witness(WARMUP*FRAME);
     neoossc::OutputFrameCapture capture(3);
     uint64_t cap_last=0,out_last=0,event_time=0;
     uint64_t coincident_edges=0;
@@ -69,6 +71,9 @@ int main(int argc,char** argv) {
             d.tvp_b=uint8_t(rgb);
             d.tvp_hs=(x>=28u);d.tvp_vs=(y>=8u);
             d.clk=1;d.clk_measure=1;d.eval();
+            // Capture edge: observe the registered TVP and line-buffer write
+            // witnesses here, never on the independent output clock.
+            witness.capture_rising(d.fe_de,d.lb_write_event);
             d.clk=0;d.clk_measure=0;d.eval();
             if(was_cap && edge.time_units-cap_last!=CAP_PERIOD) {
                 std::cerr<<"Unexpected capture clock period\n";return 3;
@@ -77,10 +82,8 @@ int main(int argc,char** argv) {
             ++cap_cycles;
         } else {
             d.clk_out=1;d.eval();
-            if(cap_cycles>WARMUP*FRAME) {
-                if(d.fe_de)++fe_de;
-                if(d.lb_write_event)++linebuf_writes;
-                if(d.it_de)++de_output;
+            witness.output_rising(d.it_de);
+            if(witness.output_window_open()) {
                 const uint32_t rgb=(uint32_t(d.it_r)<<16)|
                                    (uint32_t(d.it_g)<<8)|uint32_t(d.it_b);
                 capture.observe(d.it_de,unsigned(d.it_x),unsigned(d.it_y),
@@ -95,20 +98,22 @@ int main(int argc,char** argv) {
         }
     }
     const bool pass=coincident_edges==0 &&
-        fe_de>=3u*320u*200u &&
-        linebuf_writes>=3u*320u*200u && capture.pass();
+        witness.sufficient_capture_traffic(3u*320u*200u,3u*320u*200u) &&
+        capture.pass();
     const auto offset=capture.oracle.dominant_offset();
     std::cout<<(pass?"STOCK112_TWO_CLOCKS_TEST_PASS":"STOCK112_TWO_CLOCKS_TEST_FAIL")
              <<" capture_cycles="<<cap_cycles
              <<" output_cycles="<<out_cycles
+             <<" counted_capture_edges="<<witness.capture_edges
+             <<" counted_output_edges="<<witness.output_edges
              <<" cap_period_units="<<CAP_PERIOD
              <<" output_period_units="<<schedule.output_period()
              <<" start_phase_units="<<phase
              <<" coincident_edges="<<coincident_edges
              <<" frequency_skew_requested="<<(slip?"yes":"no")
-             <<" frontend_de="<<fe_de
-             <<" linebuf_write_witness="<<linebuf_writes
-             <<" output_de="<<de_output
+             <<" frontend_de_cap_clock="<<witness.frontend_de
+             <<" linebuf_writes_cap_clock="<<witness.linebuf_writes
+             <<" output_de_out_clock="<<witness.output_de
              <<" complete_output_frames="<<capture.complete_frames
              <<" valid_pixels="<<capture.oracle.samples
              <<" source_duplicates="<<capture.oracle.repeated_source
