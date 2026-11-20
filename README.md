@@ -9,6 +9,31 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## v0.48 — vraie largeur d'impulsion pour les deux horloges du banc
+
+Le banc à deux PCLK produisait auparavant une montée suivie d'une
+descente **au même instant simulé** (impulsion haute nulle).
+Il utilise désormais `dual_clock_waveform.h` : montées et descentes
+à des instants séparés ; période CAP 400, durée haute CAP 200,
+sortie de phase paramétrable. Le pilote échantillonne toujours les
+signaux de capture sur CAP et les signaux vidéo sur OUT, sans toucher
+au RTL officiel OSSC 1.12.
+
+**Test natif exécuté sous g++ : PASS** sur sept déphasages ;
+1 000 montées et 1 000 descentes dans chacun des domaines par
+phase, modes à période OUT 401 et 200, six entrées invalides
+refusées. Les deux fichiers testés correspondent exactement
+aux Git blobs publiés sur `main`.
+
+Le simulateur Verilator n'a toujours **pas** pu exécuter ce RTL :
+installation inaccessible sur cet hôte, CI GitHub sans runner
+([issue P0 #2](https://github.com/nic034/neoossc/issues/2)).
+Les deux blocs CPU M9K de 8 Kio restent non authentifiés.
+**`NOT_QUALIFIED`, `flash_permission=false`.**
+
+[Rapport v0.48](docs/VIDEO_TWO_CLOCK_WAVEFORM_V48.md) ·
+[Journal d'essai C++ réel](validation/video_spatial_v48/NATIVE_FINITE_DUTY_WAVEFORM_RUN.txt).
+
 ## v0.47 — correction des événements de capture et du timeout des 7 phases
 
 Le pilote à deux horloges relevait précédemment les signaux
