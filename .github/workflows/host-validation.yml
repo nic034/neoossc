@@ -25,13 +25,13 @@ jobs:
             -o /tmp/neoossc_spatial_checker
           /tmp/neoossc_spatial_checker
       - name: V0.47 require seven capture/output phase offsets on stock TVP/FPGA RAM
-        run: VERILATOR='python -m verilator' python tools/validate_video_chain_v36.py --output video_chain_v47_ci.json
+        run: VERILATOR='python -m verilator' python tools/validate_video_chain_v36.py --output video_chain_v48_ci.json
       - name: Preserve V0.46 eight-stage phase-sweep validation evidence even after a failing RTL stage
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: neoossc-stock112-digital-chain-v47
-          path: video_chain_v47_ci.json
+          name: neoossc-stock112-digital-chain-v48
+          path: video_chain_v48_ci.json
           if-no-files-found: ignore
       - run: python tests/update_image/test_image.py
       - run: VERILATOR='python -m verilator' python research/rt4k/test_raw_lut.py
