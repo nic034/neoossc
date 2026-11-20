@@ -32,7 +32,9 @@ jobs:
             echo "commit=$(git rev-parse HEAD)"
             echo "runner_os=$RUNNER_OS"
             g++ --version | head -n 1
-            for f in tests/video_integrated_rtl/{capture_input_setup.h,dual_clock_waveform.h,coordinate_oracle.h,test_capture_input_setup.cpp}; do
+            python3 --version
+            command -v verilator || echo "verilator_unavailable_on_this_runner"
+            for f in tests/video_integrated_rtl/{capture_input_setup.h,dual_clock_waveform.h,coordinate_oracle.h,test_capture_input_setup.cpp} tools/{m9k_oracle_audit.py,test_m9k_oracle_audit.py}; do
               printf '%s ' "$f"
               git hash-object "$f"
             done
@@ -50,6 +52,16 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tools -p 'test_m9k_oracle_audit.py' -v 2>&1 | tee validation/native_capture_ci/m9k_negative_tests.txt
+          grep -q 'Ran 5 tests' validation/native_capture_ci/m9k_negative_tests.txt
+          grep -q '^OK
+      - name: Preserve evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neoossc-capture-native-evidence
+          path: validation/native_capture_ci/
+          if-no-files-found: warn
+ validation/native_capture_ci/m9k_negative_tests.txt
       - name: Preserve evidence even on failure
         if: always()
         uses: actions/upload-artifact@v4
