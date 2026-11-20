@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Read-only inventory of independently sourced CPU memory candidates.
+
+This tool never reconstructs, patches, pads or exports firmware bytes.
+A hash match alone is not proof that a candidate is OSSC 1.12 CPU memory.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+REGIONS = {"0x12000": 8192, "0x14000": 8192}
+
+
+def audit(manifest):
+    entries = manifest.get("candidates", [])
+    if not isinstance(entries, list):
+        raise ValueError("candidates must be an array")
+    out = []
+    for entry in entries:
+        region = entry.get("region")
+        if region not in REGIONS:
+            raise ValueError("unknown CPU M9K region")
+        path = Path(entry["path"])
+        data = path.read_bytes()
+        digest = hashlib.sha256(data).hexdigest()
+        expected = entry.get("sha256", "")
+        source = entry.get("source_url", "")
+        independent = entry.get("independent_oracle_url", "")
+        # Fail closed: no inference from file name, size or a single source.
+        eligible = (len(data) == REGIONS[region] and len(expected) == 64
+                    and digest == expected.lower() and bool(source)
+                    and bool(independent) and source != independent)
+        out.append({"region": region, "path": str(path), "bytes": len(data),
+                    "sha256": digest, "eligible_for_manual_review": eligible,
+                    "authenticated": False})
+    return {"status": "NOT_QUALIFIED", "FW112_BOOTED": False,
+            "flash_permission": False, "candidates": out}
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("manifest", type=Path)
+    args = p.parse_args()
+    result = audit(json.loads(args.manifest.read_text(encoding="utf-8")))
+    print(json.dumps(result, indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
