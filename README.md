@@ -9,6 +9,38 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## v0.49 — temps d'établissement des pixels et synchros sur PCLK_CAP
+
+Le test vidéo à deux horloges v0.48 modifiait RGB et les niveaux HS/VS
+**au front montant PCLK_CAP**, donc sans setup mesurable.
+Le générateur `capture_input_setup.h` initialise le premier pixel
+avant le démarrage, puis place **tous les pixels suivants au front
+descendant CAP**, soit exactement **200 unités** avant
+leur prochain échantillonnage montant. Le premier front
+reste explicitement non qualifié ; il est inclus dans
+la période d'établissement.
+
+**Exécution native réellement obtenue avec g++ : PASS.**
+Sept phases (1, 50, 100, 199, 200, 300, 399),
+**6 993 échantillonnages qualifiés** et autant de
+préparations aux fronts descendants. Des cas de setup
+insuffisant, de pixel hors ordre et de modification à
+l'instant du front montant sont rejetés. Les sources
+utilisées pour l'exécutable correspondent aux SHA Git
+de `main` ; le banc v0.48 a aussi repassé son test.
+
+La porte en huit étapes exige toujours une **véritable
+simulation Verilator** pour indiquer
+`tvp_cap_input_setup_verified_rtl`. Cette simulation
+demeure bloquée par l'absence d'un simulateur sur
+l'hôte et de runners attribués sur GitHub.
+Les 16 Kio CPU M9K inconnus restent intacts.
+
+[Rapport v0.49](docs/VIDEO_CAPTURE_SETUP_V49.md) ·
+[Journal C++ natif](validation/video_spatial_v49/NATIVE_CAPTURE_SETUP_RUN.txt).
+
+**NOT_QUALIFIED — flash_permission=false.**
+
 ## v0.48 — vraie largeur d'impulsion pour les deux horloges du banc
 
 Le banc à deux PCLK produisait auparavant une montée suivie d'une
