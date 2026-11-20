@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Negative synthetic tests; no firmware bytes and no hardware required."""
+import hashlib
+import tempfile
+import unittest
+from pathlib import Path
+from m9k_oracle_audit import audit
+
+
+class AuditGates(unittest.TestCase):
+    def test_empty(self):
+        result = audit({"candidates": []})
+        self.assertEqual(result["status"], "NOT_QUALIFIED")
+        self.assertFalse(result["FW112_BOOTED"])
+        self.assertFalse(result["flash_permission"])
+
+    def test_duplicate_region_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            candidate = Path(root) / "candidate.bin"
+            candidate.write_bytes(b"")
+            item = {"region": "0x12000", "path": str(candidate)}
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                audit({"candidates": [item, item]})
+
+    def test_nonindependent_sources_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            candidate = Path(root) / "synthetic.bin"
+            candidate.write_bytes(bytes(8192))  # Synthetic test fixture, NOT firmware.
+            digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
+            base = {"region": "0x12000", "path": str(candidate), "sha256": digest}
+            for source, independent in [
+                ("http://source.example/file", "https://other.example/file"),
+                ("https://source.example/a", "https://source.example/b"),
+                ("https://user:pass@source.example/a", "https://other.example/b"),
+                ("not-a-url", "https://other.example/b"),
+            ]:
+                result = audit({"candidates": [{**base, "source_url": source,
+                                                "independent_oracle_url": independent}]})
+                self.assertFalse(result["candidates"][0]["eligible_for_manual_review"])
+                self.assertFalse(result["candidates"][0]["authenticated"])
+                self.assertFalse(result["flash_permission"])
+
+    def test_independent_metadata_is_not_authentication(self):
+        with tempfile.TemporaryDirectory() as root:
+            candidate = Path(root) / "synthetic.bin"
+            candidate.write_bytes(bytes(8192))  # NOT authentic OSSC CPU data.
+            result = audit({"candidates": [{
+                "region": "0x14000", "path": str(candidate),
+                "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
+                "source_url": "https://source.example/a",
+                "independent_oracle_url": "https://other.example/b",
+            }]})
+            self.assertTrue(result["candidates"][0]["eligible_for_manual_review"])
+            self.assertFalse(result["candidates"][0]["authenticated"])
+            self.assertFalse(result["flash_permission"])
+
+
+if __name__ == "__main__":
+    unittest.main()
