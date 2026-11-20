@@ -33,11 +33,25 @@ class AuditGates(unittest.TestCase):
                 ("https://source.example/a", "https://source.example/b"),
                 ("https://user:pass@source.example/a", "https://other.example/b"),
                 ("not-a-url", "https://other.example/b"),
+                ("https://[broken/a", "https://other.example/b"),
             ]:
                 result = audit({"candidates": [{**base, "source_url": source,
                                                 "independent_oracle_url": independent}]})
                 self.assertFalse(result["candidates"][0]["eligible_for_manual_review"])
                 self.assertFalse(result["candidates"][0]["authenticated"])
+                self.assertFalse(result["flash_permission"])
+
+    def test_nonstring_digest_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            candidate = Path(root) / "synthetic.bin"
+            candidate.write_bytes(bytes(8192))
+            for digest in [None, 123, ["not", "a", "digest"]]:
+                result = audit({"candidates": [{
+                    "region": "0x12000", "path": str(candidate),
+                    "sha256": digest, "source_url": "https://source.example/a",
+                    "independent_oracle_url": "https://other.example/b",
+                }]})
+                self.assertFalse(result["candidates"][0]["eligible_for_manual_review"])
                 self.assertFalse(result["flash_permission"])
 
     def test_independent_metadata_is_not_authentication(self):
