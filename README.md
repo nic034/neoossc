@@ -9,6 +9,18 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## v0.50 — garde du premier front CAP (correctif non encore exécuté)
+
+Revue de code : le stimulus v0.49 acceptait par erreur un premier front
+montant CAP retardé après `prime(0)`. Le contrôleur exige maintenant
+`capture_rise(0,0)` ; une régression négative vérifie le refus de
+`capture_rise(0,1)`. Deux commits de code et une note de feuille de route
+sont publiés. **Aucun test natif v0.50 ni simulation RTL Verilator n'a été
+exécuté dans ce lot** ; les PASS v0.49 ne valident pas ce correctif.
+
+[Note et feuille de route v0.50](docs/CAPTURE_COLD_START_V50.md).
+**NOT_QUALIFIED — FW112_BOOTED=false — flash_permission=false.**
+
 ## v0.49 — temps d'établissement des pixels et synchros sur PCLK_CAP
 
 Le test vidéo à deux horloges v0.48 modifiait RGB et les niveaux HS/VS
