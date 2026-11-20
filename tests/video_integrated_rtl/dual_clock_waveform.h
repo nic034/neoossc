@@ -55,7 +55,7 @@ public:
         // capture rising, then output rising. Simultaneous posedges are
         // reported rather than assigned a physical CDC interpretation.
         ev.time_units=t;
-        ev.coincident_rises=(cap_rise==out_rise && cap_rise!=INF);
+        ev.coincident_rises=(cap_rise==out_rise && cap_rise==t);
         if(cap_fall==t) {
             ev.capture=true;ev.rising=false;
             cap_high_=false;
