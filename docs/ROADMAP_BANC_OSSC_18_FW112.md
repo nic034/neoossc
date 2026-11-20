@@ -780,3 +780,43 @@ flash_permission=false.**
 
 **Toujours : `NOT_QUALIFIED` ; `FW112_BOOTED=false` ;
 `flash_permission=false`.**
+
+## Lot v0.48 — impulsions CAP/OUT complètes, contrôle réel du moteur de banc (20 novembre 2026)
+
+- [x] Reprendre le dernier `main` et consulter le dernier
+  workflow GitHub avant toute modification.
+- [x] Constater et documenter le défaut : montées/descentes
+  PCLK simulées au même horodatage (durée haute nulle).
+- [x] Écrire `dual_clock_waveform.h` pour ordonner les
+  fronts montants et descendants indépendants, avec
+  largeur d'impulsion positive ; pas de nouvelle logique Verilog.
+- [x] Tester réellement le planificateur C++ en natif :
+  **sept phases**, montées/descentes équilibrées,
+  variation 400/401/200, six scénarios invalides et
+  deux coïncidences de fronts montants détectées.
+- [x] Calculer et confronter les SHA Git des deux fichiers
+  réellement compilés aux blobs du dépôt.
+- [x] Raccorder le vrai pilote Verilator
+  `test_linebuf_dualclock.cpp` à ces transitions
+  complètes et refuser les horloges laissées hautes.
+- [x] Maintenir la lecture des témoins TVP/écriture RAM
+  seulement sur PCLK_CAP ; lecture RGB/DE/X/Y seulement
+  sur PCLK_OUT.
+- [x] Ajouter un test C++ natif au job
+  `spatial-native`, ainsi que des assertions de source
+  empêchant la réintroduction d'impulsions nulles.
+- [x] Mettre à jour le schéma du validateur et les
+  tests de non-régression en mode strict :
+  `NEOOSSC_V48_EIGHT_STAGE_FINITE_PCLK_WAVEFORM_VALIDATION`.
+- [x] Publier [rapport v0.48](VIDEO_TWO_CLOCK_WAVEFORM_V48.md)
+  et [résultat C++](../validation/video_spatial_v48/NATIVE_FINITE_DUTY_WAVEFORM_RUN.txt).
+- [ ] **Exécuter le véritable RTL stock 1.12 avec Verilator.**
+  Aucun succès RTL revendiqué ; CI toujours sans runner.
+- [ ] Relier le simulateur `altera_mf` officiel et
+  mesurer les conflits de lecture/écriture entre
+  CAP et OUT.
+- [ ] Apporter un oracle CPU 1.12 **indépendant et
+  authentique** pour les deux blocs M9K manquants ;
+  exécuter le CPU au-delà de `PC=0x14966`.
+
+**NOT_QUALIFIED ; FW112_BOOTED=false ; flash_permission=false.**
