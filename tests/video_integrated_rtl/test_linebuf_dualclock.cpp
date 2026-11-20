@@ -9,6 +9,7 @@
 #include "output_frame_capture.h"
 #include "dual_clock_waveform.h"
 #include "capture_domain_witness.h"
+#include "capture_input_setup.h"
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
@@ -39,12 +40,16 @@ int main(int argc,char** argv) {
     d.reset_n=1;
     d.clk=0;d.clk_out=0;d.clk_measure=0;d.frame_start=0;
     d.tvp_r=0;d.tvp_g=0;d.tvp_b=0;d.tvp_hs=1;d.tvp_vs=1;
-    d.eval();
     constexpr uint64_t H=384,V=264,FRAME=H*V;
     constexpr uint64_t WARMUP=4,OUTPUT_WINDOW=5;
     // Independent edges follow the EXACT same scheduler as the native
     // g++ regression; VerilatedContext is advanced at every event.
     constexpr uint64_t cap_limit=(WARMUP+OUTPUT_WINDOW)*FRAME;
+    neoossc::CaptureInputSetup input_setup(cap_limit);
+    const auto first=input_setup.prime(0);
+    d.tvp_r=first.r;d.tvp_g=first.g;d.tvp_b=first.b;
+    d.tvp_hs=first.hs;d.tvp_vs=first.vs;
+    d.eval();
     neoossc::DualClockWaveform schedule(cap_limit,slip?401:400,phase);
     constexpr uint64_t CAP_PERIOD=neoossc::DualClockWaveform::CAP_PERIOD;
     uint64_t cap_cycles=0,out_cycles=0,cap_falls=0,out_falls=0;
@@ -64,13 +69,9 @@ int main(int argc,char** argv) {
         if(edge.capture && edge.rising && edge.coincident_rises) ++coincident_edges;
         if(edge.capture) {
             if(edge.rising) {
-                const unsigned x=unsigned(cap_cycles%H);
-                const unsigned y=unsigned((cap_cycles/H)%V);
-                const uint32_t rgb=neoossc::encode_position(x,y);
-                d.tvp_r=uint8_t(rgb>>16);
-                d.tvp_g=uint8_t(rgb>>8);
-                d.tvp_b=uint8_t(rgb);
-                d.tvp_hs=(x>=28u);d.tvp_vs=(y>=8u);
+                // Inputs must have been driven on the PREVIOUS CAP falling
+                // edge, not changed coincident with the capture posedge.
+                input_setup.capture_rise(cap_cycles,edge.time_units);
                 d.clk=1;d.clk_measure=1;d.eval();
                 // Only PCLK_CAP rising edges sample input and RAM writes.
                 witness.capture_rising(d.fe_de,d.lb_write_event);
@@ -82,6 +83,14 @@ int main(int argc,char** argv) {
             } else {
                 d.clk=0;d.clk_measure=0;d.eval();
                 ++cap_falls;
+                if(cap_cycles<cap_limit) {
+                    // Drive NEXT pixel / HS / VS 200 simulated ticks before
+                    // the next rising edge: real setup time in the digital TB.
+                    const auto next=input_setup.prepare_on_fall(cap_cycles,edge.time_units);
+                    d.tvp_r=next.r;d.tvp_g=next.g;d.tvp_b=next.b;
+                    d.tvp_hs=next.hs;d.tvp_vs=next.vs;
+                    d.eval();
+                }
             }
         } else {
             if(edge.rising) {
@@ -105,6 +114,8 @@ int main(int argc,char** argv) {
         }
     }
     const bool pass=coincident_edges==0 && cap_falls==cap_cycles && out_falls==out_cycles &&
+        input_setup.sampled()==cap_cycles &&
+        input_setup.prepared_updates()+1==cap_cycles &&
         witness.sufficient_capture_traffic(3u*320u*200u,3u*320u*200u) &&
         capture.pass();
     const auto offset=capture.oracle.dominant_offset();
@@ -113,6 +124,9 @@ int main(int argc,char** argv) {
              <<" output_cycles="<<out_cycles
              <<" capture_falling_edges="<<cap_falls
              <<" output_falling_edges="<<out_falls
+             <<" input_prepared_at_falling_edges="<<input_setup.prepared_updates()
+             <<" input_setup_ticks="<<neoossc::CaptureInputSetup::SETUP_TICKS
+             <<" cold_start_unqualified_edges=1"
              <<" high_width_cap_units="<<neoossc::DualClockWaveform::CAP_HIGH
              <<" high_width_out_units="<<schedule.output_high()
              <<" counted_capture_edges="<<witness.capture_edges
