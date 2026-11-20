@@ -105,7 +105,14 @@ jobs:
             tests/video_integrated_rtl/test_dual_clock_waveform.cpp \
             -o /tmp/neoossc_dual_pclk_waveform_v48
           /tmp/neoossc_dual_pclk_waveform_v48
-      - name: Python cross-source stock RTL provenance, v0.48
+      - name: v0.49 synthetic CAP input setup timing (200 ticks, 7 clock phases)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+            -Itests/video_integrated_rtl \
+            tests/video_integrated_rtl/test_capture_input_setup.cpp \
+            -o /tmp/neoossc_capture_setup_v49
+          /tmp/neoossc_capture_setup_v49
+      - name: Python cross-source stock RTL provenance, v0.49
         run: python -m unittest discover -s tests/video_integrated_rtl -p test_vendor_fidelity.py -v
       - name: Fail-closed v0.47 eight-stage gate mock tests (not HDL)
         run: python -m unittest discover -s tests/video_chain_gate -v
