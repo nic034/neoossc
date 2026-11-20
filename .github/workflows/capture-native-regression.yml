@@ -1,0 +1,52 @@
+name: NeoOSSC capture native regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/video_integrated_rtl/capture_input_setup.h'
+      - 'tests/video_integrated_rtl/dual_clock_waveform.h'
+      - 'tests/video_integrated_rtl/coordinate_oracle.h'
+      - 'tests/video_integrated_rtl/test_capture_input_setup.cpp'
+      - '.github/workflows/capture-native-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Record provenance and compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p validation/native_capture_ci
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "runner_os=$RUNNER_OS"
+            g++ --version | head -n 1
+            for f in tests/video_integrated_rtl/{capture_input_setup.h,dual_clock_waveform.h,coordinate_oracle.h,test_capture_input_setup.cpp}; do
+              printf '%s ' "$f"
+              git hash-object "$f"
+            done
+          } | tee validation/native_capture_ci/provenance.txt
+      - name: Compile and run existing synthetic regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -Itests/video_integrated_rtl tests/video_integrated_rtl/test_capture_input_setup.cpp -o /tmp/neoossc_capture_setup
+          /tmp/neoossc_capture_setup | tee validation/native_capture_ci/result.txt
+          grep -q 'PASS NEOOSSC_V52_CAPTURE_INPUT_SETUP_SYNTHETIC_ONLY' validation/native_capture_ci/result.txt
+          grep -q 'real_RTL_executed=false NOT_QUALIFIED' validation/native_capture_ci/result.txt
+      - name: Preserve evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neoossc-capture-native-evidence
+          path: validation/native_capture_ci/
+          if-no-files-found: warn
