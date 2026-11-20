@@ -1,0 +1,43 @@
+NeoOSSC v0.48 — verified native dual-PCLK waveform test (not Verilator RTL)
+Date: 2026-11-20 (Europe/Paris)
+Host: Debian GNU/Linux 13 (trixie), g++ (C++17)
+Command actually executed:
+g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+  /mnt/data/neoossc_v48/test_dual_clock_waveform.cpp \
+  -I/mnt/data/neoossc_v48 \
+  -o /mnt/data/neoossc_v48/test
+/mnt/data/neoossc_v48/test
+
+Actual stdout, successful exit code 0:
+PASS NEOOSSC_V48_TWO_CLOCK_FINITE_DUTY_SYNTHETIC_ONLY tested_phases=7 cap_rises=1000 cap_falls=1000 out_rises=1000 out_falls=1000 slow_out_edges=998 fast_out_edges=2000 skew_posedge_collisions=2 rejected_invalid_configs=6 high_width_cap=200 real_verilator_executed=false NOT_QUALIFIED
+
+Actual git hash-object source blob SHA1, matched to GitHub live blobs after upload:
+ tests/video_integrated_rtl/dual_clock_waveform.h
+ c6b5f7059863fee477f1c48403c4898282db23e7
+ tests/video_integrated_rtl/test_dual_clock_waveform.cpp
+ 18b0054251518d84dedb28966cc240ecaf8087b2
+
+Positive tests:
+ - independent nominal CAP and OUT clocks, CAP high 200 ticks/period 400;
+ - seven OUT rising-edge phases: 1,50,100,199,200,300,399;
+ - each phase has exactly 1000 CAP rising/falling and 1000 OUT rising/falling events;
+ - both waveforms are returned to low state, not left with a dangling last high;
+ - exact high widths, rise spacing and nondecreasing simulation event time;
+ - frequency stress OUT period 401 -> 998 high/low pulses, 2 coincident posedges;
+ - frequency stress OUT period 200 -> 2000 high/low pulses.
+
+Negative tests:
+ - zero capture cycles, period 1 (no legal low phase), zero output phase,
+   output phase 400, output pulse high width >= its period, and
+   UINT64_MAX capture size all rejected.
+
+Reference RTL still NOT executed:
+ - verilator and iverilog not installed on isolated host.
+ - PyPI binary wheel source inspected but filesystem download failed.
+ - GitHub Actions jobs for nic034/neoossc still not assigned runners
+   (runner_id=0; steps=[]); tracking issue #2.
+ - New Verilator driver uses dual_clock_waveform.h transitions, but no
+   vendor altera_mf memory model or authentic analog signal run.
+ - Missing CPU M9K blocks 0x12000 and 0x14000 remain unauthenticated.
+No firmware image generated, no physical FLASH write.
+QUALIFICATION=NOT_QUALIFIED, FW112_BOOTED=false, flash_permission=false.
