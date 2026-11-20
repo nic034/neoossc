@@ -35,7 +35,8 @@ public:
         stop_time=capture_cycles*CAP_PERIOD;
         // Bound all later time arithmetic. Rise events must be before stop;
         // trailing falling edges may run up to out_high ticks beyond stop.
-        if (stop_time>std::numeric_limits<uint64_t>::max()-out_period-out_high)
+        if (out_period>std::numeric_limits<uint64_t>::max()-out_high ||
+            stop_time>std::numeric_limits<uint64_t>::max()-out_period-out_high)
             throw std::invalid_argument("Clock waveform timestamp overflow");
     }
 
