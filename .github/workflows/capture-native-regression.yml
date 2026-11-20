@@ -8,6 +8,8 @@ on:
       - 'tests/video_integrated_rtl/coordinate_oracle.h'
       - 'tests/video_integrated_rtl/test_capture_input_setup.cpp'
       - '.github/workflows/capture-native-regression.yml'
+      - 'tools/m9k_oracle_audit.py'
+      - 'tools/test_m9k_oracle_audit.py'
   workflow_dispatch:
 
 permissions:
@@ -43,6 +45,11 @@ jobs:
           /tmp/neoossc_capture_setup | tee validation/native_capture_ci/result.txt
           grep -q 'PASS NEOOSSC_V54_CAPTURE_INPUT_SETUP_SYNTHETIC_ONLY' validation/native_capture_ci/result.txt
           grep -q 'real_RTL_executed=false NOT_QUALIFIED' validation/native_capture_ci/result.txt
+      - name: Execute M9K synthetic provenance regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tools -p 'test_m9k_oracle_audit.py' -v 2>&1 | tee validation/native_capture_ci/m9k_negative_tests.txt
       - name: Preserve evidence even on failure
         if: always()
         uses: actions/upload-artifact@v4
