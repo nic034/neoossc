@@ -283,9 +283,9 @@ class TestStockFidelity(unittest.TestCase):
         workflow=(ROOT/".github/workflows/host-validation.yml").read_text()
         # Real driver branch boundaries, not mere presence of class names.
         capture_branch=driver.split("if(edge.capture) {",1)[1].split(
-            "        } else {\\n            if(edge.rising) {",1)[0]
-        output_branch=driver.split("        } else {\\n            if(edge.rising) {",1)[1].split(
-            "    }\\n    const bool pass=",1)[0]
+            "        } else {\n            if(edge.rising) {",1)[0]
+        output_branch=driver.split("        } else {\n            if(edge.rising) {",1)[1].split(
+            "    }\n    const bool pass=",1)[0]
         self.assertIn("witness.capture_rising(d.fe_de,d.lb_write_event)",capture_branch)
         self.assertNotIn("witness.capture_rising(",output_branch)
         self.assertNotIn("d.fe_de",output_branch)
