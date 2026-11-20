@@ -1,0 +1,56 @@
+NeoOSSC v0.49 — ACTUAL local native C++ capture setup and dual-PCLK tests
+Date: 2026-11-20, environment Debian GNU/Linux, g++ 14.2.0
+Test type: C++ native TEST-ONLY generator, NOT OSSC RTL execution.
+
+Commands ACTUALLY executed, with -Werror:
+  g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+    -I/mnt/data/neoossc_v48 -I/mnt/data/neoossc_v49 \
+    /mnt/data/neoossc_v49/test_capture_input_setup.cpp \
+    -o /mnt/data/neoossc_v49/test
+  /mnt/data/neoossc_v49/test
+
+Actual exit code 0 and stdout:
+PASS NEOOSSC_V49_CAPTURE_INPUT_SETUP_SYNTHETIC_ONLY phases=7 qualified_rises=6993 falling_pixel_updates=6993 opposite_edge_coincidences=1000 setup_ticks=200 real_RTL_executed=false NOT_QUALIFIED
+
+Also ACTUALLY reran the previous C++ clock waveform regression:
+  g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+    -I/mnt/data/neoossc_v48 \
+    /mnt/data/neoossc_v48/test_dual_clock_waveform.cpp \
+    -o /mnt/data/neoossc_v48/test
+  /mnt/data/neoossc_v48/test
+
+Actual exit code 0 and stdout:
+PASS NEOOSSC_V48_TWO_CLOCK_FINITE_DUTY_SYNTHETIC_ONLY tested_phases=7 cap_rises=1000 cap_falls=1000 out_rises=1000 out_falls=1000 slow_out_edges=998 fast_out_edges=2000 skew_posedge_collisions=2 rejected_invalid_configs=6 high_width_cap=200 real_verilator_executed=false NOT_QUALIFIED
+
+Local git hash-object values, independently matched against live repository blobs:
+  reference tests/video_integrated_rtl/coordinate_oracle.h
+    b7ce4e3c22b04e32037fa5731d2e3264922fd90e
+  new tests/video_integrated_rtl/capture_input_setup.h
+    5702141a124233b3caf370059c6217787b8dfd27
+  new tests/video_integrated_rtl/test_capture_input_setup.cpp
+    7881410ca668a0e9ccf86b70ea33c85959974c2c
+  existing tests/video_integrated_rtl/dual_clock_waveform.h
+    c6b5f7059863fee477f1c48403c4898282db23e7
+
+Proven behavior (synthetic only):
+- 7 independent CAP/OUT phase schedules (1,50,100,199,200,300,399 units).
+- The cold-start first capture edge is NOT given an artificial prior setup
+  interval; it is ignored in setup qualifications, being inside warmup.
+- Every subsequent sample (999 per phase) is changed at the preceding
+  CAP falling edge, 200 simulated time units before its sampling rising edge.
+- 6993 non-cold-start CAP samples satisfy exact setup requirements.
+- A mutation at rising edge, a missing preceding falling-edge update,
+  an update too late, an incorrect raster index, or a short setup is rejected.
+- 1000 CAP falling-edge/OUT rising-edge coincident timestamps in the
+  phase 200 case are measured, without claiming actual CDC metastability.
+- Regression C++ finite-width CAP/OUT waveform v0.48 still passes.
+
+The Verilator driver now calls this SAME capture_input_setup.h, drives
+RGB/HS/VS on CAP falling edges, and rejects unstaged samples. Its stock
+OSSC 1.12 RTL video pipeline has NOT been compiled/executed here.
+Neither Intel altsyncram vendor timing, PLL, ADC analog, IT6613 TMDS
+nor official 1.12 CPU firmware boot are validated.
+Missing 16 KiB M9K CPU at 0x12000 and 0x14000 remains unknown.
+GitHub Actions jobs have historically failed before any runner/step,
+tracked by GitHub issue #2; current status must be checked separately.
+Status NOT_QUALIFIED; FW112_BOOTED=false; flash_permission=false.
