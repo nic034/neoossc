@@ -38,7 +38,9 @@ int main(){
     {
         CaptureInputSetup input(4);
         rejects([&]{input.capture_rise(0,0);},"unprimed edge accepted");
-        input.prime(0);input.capture_rise(0,0);
+        input.prime(0);
+        rejects([&]{input.capture_rise(0,1);},"delayed first CAP edge accepted");
+        input.capture_rise(0,0);
         rejects([&]{input.capture_rise(1,400);},"no setup accepted");
         rejects([&]{input.prepare_on_fall(1,400);},"drive at rise accepted");
         input.prepare_on_fall(1,200);
