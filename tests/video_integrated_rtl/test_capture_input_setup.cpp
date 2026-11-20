@@ -59,13 +59,30 @@ int main(){
         } catch(const std::invalid_argument&) { rejected=true; }
         require(rejected,"OUT period + pulse width overflow accepted");
     }
+    // A future coincident rise must not leak into an earlier falling event.
+    {
+        DualClockWaveform clock(3,200,200);
+        ClockTransition event;
+        bool saw_fall_at_200=false, saw_real_coincidence_at_400=false;
+        while(clock.next(event)) {
+            if(event.time_units==200 && event.capture && !event.rising) {
+                require(!event.coincident_rises,"future coincident rise leaked into CAP falling edge");
+                saw_fall_at_200=true;
+            }
+            if(event.time_units==400 && event.capture && event.rising) {
+                require(event.coincident_rises,"actual simultaneous rising edge not flagged");
+                saw_real_coincidence_at_400=true;
+            }
+        }
+        require(saw_fall_at_200 && saw_real_coincidence_at_400,"coincidence regression not exercised");
+    }
     const auto boundary=CaptureInputSetup::pixel(384*264);
     require(boundary.x==0 && boundary.y==0,"input frame wrap mismatch");
     const auto hs=CaptureInputSetup::pixel(28);
     const auto vs=CaptureInputSetup::pixel(8*384);
     require(hs.hs && vs.vs,"pixel HS/VS boundaries inconsistent");
     require(coincident_opposite>0,"opposite-edge phase coverage missing");
-    std::cout<<"PASS NEOOSSC_V52_CAPTURE_INPUT_SETUP_SYNTHETIC_ONLY"
+    std::cout<<"PASS NEOOSSC_V54_CAPTURE_INPUT_SETUP_SYNTHETIC_ONLY"
              <<" phases="<<phases.size()<<" qualified_rises="<<verified
              <<" falling_pixel_updates="<<999*phases.size()
              <<" opposite_edge_coincidences="<<coincident_opposite
