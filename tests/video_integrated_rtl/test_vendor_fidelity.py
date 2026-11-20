@@ -253,6 +253,30 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn('"linebuf_separate_pclk_phase_executed": stages[6]["status"] == "PASS"',gate)
         self.assertIn('"linebuf_independent_frequency_qualified": False',gate)
 
+    def test_v49_tvp_input_has_real_cap_setup_before_rising_edge(self):
+        driver=(ROOT/"tests/video_integrated_rtl/test_linebuf_dualclock.cpp").read_text()
+        helper=(ROOT/"tests/video_integrated_rtl/capture_input_setup.h").read_text()
+        native=(ROOT/"tests/video_integrated_rtl/test_capture_input_setup.cpp").read_text()
+        workflow=(ROOT/".github/workflows/host-validation.yml").read_text()
+        rising=driver.split("if(edge.capture) {",1)[1].split(
+            "            } else {",1)[0]
+        falling=driver.split("if(edge.capture) {",1)[1].split(
+            "            } else {",1)[1].split(
+            "        } else {\n            if(edge.rising) {",1)[0]
+        for wire in ("tvp_r","tvp_g","tvp_b","tvp_hs","tvp_vs"):
+            self.assertNotIn("d."+wire+"=",rising,
+                "Never change TVP source signals on CAP sampling edge")
+            self.assertIn("d."+wire+"=next.",falling)
+        self.assertIn("input_setup.prime(0)",driver)
+        self.assertIn("input_setup.capture_rise(cap_cycles,edge.time_units)",rising)
+        self.assertIn("input_setup.prepare_on_fall(cap_cycles,edge.time_units)",falling)
+        self.assertIn("input_setup.prepared_updates()+1==cap_cycles",driver)
+        self.assertIn("CaptureInputSetup::SETUP_TICKS",driver)
+        self.assertIn("time-prepared_at_!=SETUP_TICKS",helper)
+        self.assertIn("time-last_rise_!=SETUP_TICKS",helper)
+        self.assertIn("NEOOSSC_V49_CAPTURE_INPUT_SETUP_SYNTHETIC_ONLY",native)
+        self.assertIn("test_capture_input_setup.cpp",workflow)
+
     def test_v48_both_clocks_have_finite_high_and_low_pulses(self):
         driver=(ROOT/"tests/video_integrated_rtl/test_linebuf_dualclock.cpp").read_text()
         waveform=(ROOT/"tests/video_integrated_rtl/dual_clock_waveform.h").read_text()
