@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 REGIONS = {"0x12000": 8192, "0x14000": 8192}
 
@@ -17,20 +18,31 @@ def audit(manifest):
     if not isinstance(entries, list):
         raise ValueError("candidates must be an array")
     out = []
+    seen_regions = set()
     for entry in entries:
         region = entry.get("region")
         if region not in REGIONS:
             raise ValueError("unknown CPU M9K region")
+        if region in seen_regions:
+            raise ValueError("duplicate CPU M9K region")
+        seen_regions.add(region)
         path = Path(entry["path"])
         data = path.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
         expected = entry.get("sha256", "")
         source = entry.get("source_url", "")
         independent = entry.get("independent_oracle_url", "")
+        def trusted_reference(value):
+            if not isinstance(value, str):
+                return False
+            parsed = urlsplit(value)
+            return (parsed.scheme == "https" and bool(parsed.hostname)
+                    and parsed.username is None and parsed.password is None)
         # Fail closed: no inference from file name, size or a single source.
         eligible = (len(data) == REGIONS[region] and len(expected) == 64
-                    and digest == expected.lower() and bool(source)
-                    and bool(independent) and source != independent)
+                    and digest == expected.lower() and trusted_reference(source)
+                    and trusted_reference(independent)
+                    and urlsplit(source).hostname != urlsplit(independent).hostname)
         out.append({"region": region, "path": str(path), "bytes": len(data),
                     "sha256": digest, "eligible_for_manual_review": eligible,
                     "authenticated": False})
