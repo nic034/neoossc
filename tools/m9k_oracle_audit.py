@@ -30,16 +30,20 @@ def audit(manifest):
         data = path.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
         expected = entry.get("sha256", "")
+        expected_valid = isinstance(expected, str) and len(expected) == 64
         source = entry.get("source_url", "")
         independent = entry.get("independent_oracle_url", "")
         def trusted_reference(value):
             if not isinstance(value, str):
                 return False
-            parsed = urlsplit(value)
-            return (parsed.scheme == "https" and bool(parsed.hostname)
-                    and parsed.username is None and parsed.password is None)
+            try:
+                parsed = urlsplit(value)
+                return (parsed.scheme == "https" and bool(parsed.hostname)
+                        and parsed.username is None and parsed.password is None)
+            except ValueError:
+                return False
         # Fail closed: no inference from file name, size or a single source.
-        eligible = (len(data) == REGIONS[region] and len(expected) == 64
+        eligible = (len(data) == REGIONS[region] and expected_valid
                     and digest == expected.lower() and trusted_reference(source)
                     and trusted_reference(independent)
                     and urlsplit(source).hostname != urlsplit(independent).hostname)
