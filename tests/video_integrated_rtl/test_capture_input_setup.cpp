@@ -3,6 +3,7 @@
 #include "capture_input_setup.h"
 #include <array>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 using neoossc::CaptureInputSetup;
 using neoossc::DualClockWaveform;
@@ -50,13 +51,21 @@ int main(){
         rejects([&]{input.prepare_on_fall(2,601);},"drive after falling edge accepted");
         input.prepare_on_fall(2,600);
     }
+    // Reject a huge OUT period before unsigned subtraction can wrap.
+    {
+        bool rejected=false;
+        try {
+            DualClockWaveform invalid(1,std::numeric_limits<uint64_t>::max(),1);
+        } catch(const std::invalid_argument&) { rejected=true; }
+        require(rejected,"OUT period + pulse width overflow accepted");
+    }
     const auto boundary=CaptureInputSetup::pixel(384*264);
     require(boundary.x==0 && boundary.y==0,"input frame wrap mismatch");
     const auto hs=CaptureInputSetup::pixel(28);
     const auto vs=CaptureInputSetup::pixel(8*384);
     require(hs.hs && vs.vs,"pixel HS/VS boundaries inconsistent");
     require(coincident_opposite>0,"opposite-edge phase coverage missing");
-    std::cout<<"PASS NEOOSSC_V49_CAPTURE_INPUT_SETUP_SYNTHETIC_ONLY"
+    std::cout<<"PASS NEOOSSC_V52_CAPTURE_INPUT_SETUP_SYNTHETIC_ONLY"
              <<" phases="<<phases.size()<<" qualified_rises="<<verified
              <<" falling_pixel_updates="<<999*phases.size()
              <<" opposite_edge_coincidences="<<coincident_opposite
