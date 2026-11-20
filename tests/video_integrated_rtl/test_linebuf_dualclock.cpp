@@ -75,7 +75,7 @@ int main(int argc,char** argv) {
                 // Only PCLK_CAP rising edges sample input and RAM writes.
                 witness.capture_rising(d.fe_de,d.lb_write_event);
                 if(was_cap && edge.time_units-cap_last!=CAP_PERIOD) {
-                    std::cerr<<"Unexpected capture clock period\\n";return 3;
+                    std::cerr<<"Unexpected capture clock period\n";return 3;
                 }
                 was_cap=true;cap_last=edge.time_units;
                 ++cap_cycles;
@@ -94,7 +94,7 @@ int main(int argc,char** argv) {
                                     rgb,d.it_vs);
                 }
                 if(was_out && edge.time_units-out_last!=schedule.output_period()) {
-                    std::cerr<<"Unexpected output clock period\\n";return 3;
+                    std::cerr<<"Unexpected output clock period\n";return 3;
                 }
                 was_out=true;out_last=edge.time_units;
                 ++out_cycles;
