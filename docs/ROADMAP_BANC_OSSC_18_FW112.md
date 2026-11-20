@@ -820,3 +820,42 @@ flash_permission=false.**
   exécuter le CPU au-delà de `PC=0x14966`.
 
 **NOT_QUALIFIED ; FW112_BOOTED=false ; flash_permission=false.**
+
+## Lot v0.49 — setup vidéo TVP de 200 ticks avant PCLK_CAP (20 novembre 2026)
+
+- [x] Reprendre `main` après v0.48 et vérifier les sources officielles
+  OSSC 1.12 sans recopier le Verilog à partir de zéro.
+- [x] Détecter le défaut : pixels RGB et impulsions HS/VS modifiés
+  **au même front montant que la capture**, temps d'établissement nul.
+- [x] Ajouter `capture_input_setup.h` réutilisant les
+  horloges complètes et l'encodage spatial existants.
+- [x] Préparer RGB/HS/VS au **front descendant CAP précédent**,
+  vérifier 200 ticks exacts avant tout front montant suivant ;
+  exclure le premier front de démarrage de la qualification.
+- [x] Raccorder `test_linebuf_dualclock.cpp` au générateur
+  et refuser une entrée non préparée, hors ordre ou trop tardive.
+- [x] Exécuter **réellement g++** : 7 phases × 999 échantillons
+  préparés = **6 993 échantillons qualifiés**, PASS ;
+  rejets des cas défectueux du test natif.
+- [x] Recompiler le test natif v0.48 de largeur d'impulsion et
+  vérifier l'absence de régression (PASS).
+- [x] Comparer les SHA Git exacts des quatre fichiers utilisés
+  pour ces tests aux blobs de `main`.
+- [x] Étendre la provenance du pilote pour empêcher une
+  modification des entrées TVP sur les fronts montants CAP.
+- [x] Ajouter le nouveau test C++ natif dans `spatial-native`
+  et l'indicateur `tvp_cap_input_setup_verified_rtl`
+  à la huitième étape Verilator fail-closed.
+- [x] Publier le [rapport v0.49](VIDEO_CAPTURE_SETUP_V49.md)
+  et le [journal réel](../validation/video_spatial_v49/NATIVE_CAPTURE_SETUP_RUN.txt).
+- [ ] Exécuter l'étape Verilator du **RTL original** pour
+  vérifier la propagation CAP → `linebuf_top` → OUT :
+  ni test natif, ni assertion statique ne suffisent.
+- [ ] Débloquer l'attribution des runners GitHub (issue
+  [#2](https://github.com/nic034/neoossc/issues/2))
+  et collecter de vrais logs/artefacts RTL.
+- [ ] Authentifier indépendamment les 16 Kio M9K RV32E
+  manquants à `0x12000` et `0x14000`, sans octet inventé.
+
+**Statut inchangé : NOT_QUALIFIED ; FW112_BOOTED=false ;
+flash_permission=false.**
