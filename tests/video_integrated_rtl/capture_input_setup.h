@@ -35,6 +35,7 @@ public:
     void capture_rise(uint64_t index,uint64_t time) {
         if(!primed_ || index!=sampled_ || index!=prepared_index_ ||
            index>=limit_ || time<prepared_at_ ||
+           (index==0 && time!=0) ||
            (index>0 && time-prepared_at_!=SETUP_TICKS))
             throw std::logic_error("CAP input not prepared 200 ticks before rising edge");
         last_rise_=time;
