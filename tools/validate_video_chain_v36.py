@@ -60,7 +60,7 @@ def run(*, timeout=300, phase_timeout=1200, runner=None, env=None):
             stages.append({"name": name, "status": "BLOCKED",
                            "reason": str(exc)[:1000]})
     return {
-        "schema": "NEOOSSC_V47_EIGHT_STAGE_PHASE_SWEEP_CAP_DOMAIN_VALIDATION",
+        "schema": "NEOOSSC_V48_EIGHT_STAGE_FINITE_PCLK_WAVEFORM_VALIDATION",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "stages": stages,
         "all_digital_checks_passed": all(s["status"] == "PASS" for s in stages),
@@ -73,6 +73,9 @@ def run(*, timeout=300, phase_timeout=1200, runner=None, env=None):
         "linebuf_separate_pclk_phase_executed": stages[6]["status"] == "PASS",
         "linebuf_output_phase_sweep": [1, 50, 100, 199, 200, 300, 399],
         "linebuf_output_phase_sweep_executed": stages[6]["status"] == "PASS",
+        "linebuf_finite_pclk_waveform_executed": stages[6]["status"] == "PASS",
+        "linebuf_cap_high_ticks_nominal": 200,
+        "linebuf_out_high_ticks_nominal": 200,
         "linebuf_phase_sweep_timeout_seconds": phase_timeout,
         "linebuf_independent_frequency_qualified": False,
         "linebuf_spatial_alignment_verified": False,
