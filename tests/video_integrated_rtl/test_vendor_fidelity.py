@@ -228,7 +228,8 @@ class TestStockFidelity(unittest.TestCase):
             self.assertIn(fragment,driver)
         scheduler=(ROOT/"tests/video_integrated_rtl/dual_clock_schedule.h").read_text()
         native_clock=(ROOT/"tests/video_integrated_rtl/test_dual_clock_schedule.cpp").read_text()
-        self.assertIn("DualClockSchedule schedule(cap_limit,slip?401:400,phase)",driver)
+        self.assertIn("DualClockWaveform schedule(cap_limit,slip?401:400,phase)",driver)
+        self.assertIn("#include \"dual_clock_waveform.h\"",driver)
         self.assertIn("schedule.next(edge)",driver)
         for fragment in ("CAP_PERIOD=400", "OUT_INITIAL_PHASE=100",
                          "out_next+=out_period_units"):
@@ -251,14 +252,40 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn('"linebuf_separate_pclk_phase_executed": stages[6]["status"] == "PASS"',gate)
         self.assertIn('"linebuf_independent_frequency_qualified": False',gate)
 
+    def test_v48_both_clocks_have_finite_high_and_low_pulses(self):
+        driver=(ROOT/"tests/video_integrated_rtl/test_linebuf_dualclock.cpp").read_text()
+        waveform=(ROOT/"tests/video_integrated_rtl/dual_clock_waveform.h").read_text()
+        native=(ROOT/"tests/video_integrated_rtl/test_dual_clock_waveform.cpp").read_text()
+        workflow=(ROOT/".github/workflows/host-validation.yml").read_text()
+        for fragment in ("struct ClockTransition", "CAP_HIGH=200",
+                         "if(cap_fall==t)", "else if(out_fall==t)",
+                         "ev.coincident_rises=(cap_rise==out_rise",
+                         "ev.rising=false", "out_high_flag=false",
+                         "out_next_fall=t+out_high_"):
+            self.assertIn(fragment,waveform)
+        for fragment in ("DualClockWaveform schedule(cap_limit,slip?401:400,phase)",
+                         "if(edge.rising)",
+                         "d.clk=0;d.clk_measure=0;d.eval()",
+                         "d.clk_out=0;d.eval()",
+                         "cap_falls==cap_cycles", "out_falls==out_cycles",
+                         "high_width_cap_units=", "high_width_out_units="):
+            self.assertIn(fragment,driver)
+        for fragment in ("NEOOSSC_V48_TWO_CLOCK_FINITE_DUTY_SYNTHETIC_ONLY",
+                         "tested_phases=", "skew_posedge_collisions=",
+                         "rejected_invalid_configs="):
+            self.assertIn(fragment,native)
+        self.assertIn("test_dual_clock_waveform.cpp",workflow)
+
     def test_v47_cap_domain_witness_not_sampled_on_output_pclk(self):
         driver=(ROOT/"tests/video_integrated_rtl/test_linebuf_dualclock.cpp").read_text()
         witness=(ROOT/"tests/video_integrated_rtl/capture_domain_witness.h").read_text()
         native=(ROOT/"tests/video_integrated_rtl/test_capture_domain_witness.cpp").read_text()
         workflow=(ROOT/".github/workflows/host-validation.yml").read_text()
         # Real driver branch boundaries, not mere presence of class names.
-        capture_branch=driver.split("if(edge.capture) {",1)[1].split("} else {",1)[0]
-        output_branch=driver.split("} else {",1)[1].split("const bool pass=",1)[0]
+        capture_branch=driver.split("if(edge.capture) {",1)[1].split(
+            "        } else {\\n            if(edge.rising) {",1)[0]
+        output_branch=driver.split("        } else {\\n            if(edge.rising) {",1)[1].split(
+            "    }\\n    const bool pass=",1)[0]
         self.assertIn("witness.capture_rising(d.fe_de,d.lb_write_event)",capture_branch)
         self.assertNotIn("witness.capture_rising(",output_branch)
         self.assertNotIn("d.fe_de",output_branch)
