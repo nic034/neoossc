@@ -1,0 +1,5934 @@
+{
+  "hardware_verified": false,
+  "parent_sha256": "bbeb02251719d1e30e9a8cbfd28e7252a8666fc78960eb60752668f2142dc7a6",
+  "variants": {
+    "ce": {
+      "driver_invert": {
+        "LAB.051.023.4:FFB1": 1,
+        "LAB.051.023.4:FFT1": 1,
+        "LAB.051.023.5:FFB1": 1,
+        "LAB.051.023.5:FFT1": 1,
+        "LAB.058.016.1:FFB1": 1,
+        "LAB.058.016.4:FFT0": 1,
+        "LAB.058.016.7:FFB0": 1,
+        "LAB.059.017.1:FFT0": 1,
+        "LAB.059.017.3:FFT0": 1,
+        "LAB.059.017.5:FFB0": 1,
+        "LAB.059.017.6:FFT0": 1,
+        "LAB.059.017.8:FFB0": 1,
+        "LAB.059.018.4:FFB0": 1,
+        "LAB.061.018.2:FFT1": 1,
+        "LAB.061.018.5:FFB1": 1,
+        "LAB.061.018.7:FFB1": 1,
+        "LAB.061.018.7:FFT1": 1,
+        "MLAB.060.017.0:FFT1": 1
+      },
+      "memory_addresses": {
+        "M10K.062.016": {
+          "ADDRA": [
+            {
+              "destination": "M10K.062.016:ADDRA.2",
+              "line": 5799,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256276,
+                "raw_node": "GIN.059.017.0004"
+              },
+              "parity_csv_line": 5800,
+              "route_parity": 1,
+              "source": "LAB.059.017.1:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRA.3",
+              "line": 26784,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256288,
+                "raw_node": "GIN.059.017.0024"
+              },
+              "parity_csv_line": 26785,
+              "route_parity": 1,
+              "source": "LAB.059.017.6:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRA.4",
+              "line": 79154,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 252839,
+                "raw_node": "GIN.058.016.0030"
+              },
+              "parity_csv_line": 79155,
+              "route_parity": 1,
+              "source": "LAB.058.016.7:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRA.5",
+              "line": 110009,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 337550,
+                "raw_node": "GIN.060.017.0001"
+              },
+              "parity_csv_line": 110010,
+              "route_parity": 1,
+              "source": "MLAB.060.017.0:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRA.6",
+              "line": 141821,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256280,
+                "raw_node": "GIN.059.017.0012"
+              },
+              "parity_csv_line": 141822,
+              "route_parity": 1,
+              "source": "LAB.059.017.3:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRA.7",
+              "line": 22372,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 252819,
+                "raw_node": "GIN.058.016.0016"
+              },
+              "parity_csv_line": 22373,
+              "route_parity": 1,
+              "source": "LAB.058.016.4:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRA.8",
+              "line": 65822,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 252803,
+                "raw_node": "GIN.058.016.0007"
+              },
+              "parity_csv_line": 65823,
+              "route_parity": 1,
+              "source": "LAB.058.016.1:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRA.9",
+              "line": 6326,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256325,
+                "raw_node": "GIN.059.018.0018"
+              },
+              "parity_csv_line": 6327,
+              "route_parity": 1,
+              "source": "LAB.059.018.4:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRA.10",
+              "line": 3874,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256292,
+                "raw_node": "GIN.059.017.0034"
+              },
+              "parity_csv_line": 3875,
+              "route_parity": 1,
+              "source": "LAB.059.017.8:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRA.11",
+              "line": 28545,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256284,
+                "raw_node": "GIN.059.017.0022"
+              },
+              "parity_csv_line": 28546,
+              "route_parity": 1,
+              "source": "LAB.059.017.5:FFB0",
+              "total_invert": 0
+            }
+          ],
+          "ADDRB": [
+            {
+              "destination": "M10K.062.016:ADDRB.4",
+              "line": 7887,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 237307,
+                "raw_node": "GIN.051.023.0019"
+              },
+              "parity_csv_line": 7888,
+              "route_parity": 1,
+              "source": "LAB.051.023.4:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRB.5",
+              "line": 21432,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 237318,
+                "raw_node": "GIN.051.023.0021"
+              },
+              "parity_csv_line": 21433,
+              "route_parity": 1,
+              "source": "LAB.051.023.5:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRB.6",
+              "line": 117839,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 237316,
+                "raw_node": "GIN.051.023.0023"
+              },
+              "parity_csv_line": 117840,
+              "route_parity": 1,
+              "source": "LAB.051.023.5:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRB.7",
+              "line": 117315,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 237309,
+                "raw_node": "GIN.051.023.0017"
+              },
+              "parity_csv_line": 117316,
+              "route_parity": 1,
+              "source": "LAB.051.023.4:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRB.8",
+              "line": 144858,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 259902,
+                "raw_node": "GIN.061.018.0023"
+              },
+              "parity_csv_line": 144859,
+              "route_parity": 1,
+              "source": "LAB.061.018.5:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRB.9",
+              "line": 123253,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 259885,
+                "raw_node": "GIN.061.018.0009"
+              },
+              "parity_csv_line": 123254,
+              "route_parity": 1,
+              "source": "LAB.061.018.2:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRB.10",
+              "line": 79628,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 259918,
+                "raw_node": "GIN.061.018.0029"
+              },
+              "parity_csv_line": 79629,
+              "route_parity": 1,
+              "source": "LAB.061.018.7:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.016:ADDRB.11",
+              "line": 38224,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 259916,
+                "raw_node": "GIN.061.018.0031"
+              },
+              "parity_csv_line": 38225,
+              "route_parity": 1,
+              "source": "LAB.061.018.7:FFB1",
+              "total_invert": 0
+            }
+          ]
+        },
+        "M10K.062.017": {
+          "ADDRA": [
+            {
+              "destination": "M10K.062.017:ADDRA.2",
+              "line": 52557,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256276,
+                "raw_node": "GIN.059.017.0004"
+              },
+              "parity_csv_line": 52558,
+              "route_parity": 1,
+              "source": "LAB.059.017.1:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRA.3",
+              "line": 70519,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256288,
+                "raw_node": "GIN.059.017.0024"
+              },
+              "parity_csv_line": 70520,
+              "route_parity": 1,
+              "source": "LAB.059.017.6:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRA.4",
+              "line": 103925,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 252839,
+                "raw_node": "GIN.058.016.0030"
+              },
+              "parity_csv_line": 103926,
+              "route_parity": 1,
+              "source": "LAB.058.016.7:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRA.5",
+              "line": 74515,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 337550,
+                "raw_node": "GIN.060.017.0001"
+              },
+              "parity_csv_line": 74516,
+              "route_parity": 1,
+              "source": "MLAB.060.017.0:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRA.6",
+              "line": 1902,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256280,
+                "raw_node": "GIN.059.017.0012"
+              },
+              "parity_csv_line": 1903,
+              "route_parity": 1,
+              "source": "LAB.059.017.3:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRA.7",
+              "line": 71387,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 252819,
+                "raw_node": "GIN.058.016.0016"
+              },
+              "parity_csv_line": 71388,
+              "route_parity": 1,
+              "source": "LAB.058.016.4:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRA.8",
+              "line": 133339,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 252803,
+                "raw_node": "GIN.058.016.0007"
+              },
+              "parity_csv_line": 133340,
+              "route_parity": 1,
+              "source": "LAB.058.016.1:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRA.9",
+              "line": 48009,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256325,
+                "raw_node": "GIN.059.018.0018"
+              },
+              "parity_csv_line": 48010,
+              "route_parity": 1,
+              "source": "LAB.059.018.4:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRA.10",
+              "line": 77435,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256292,
+                "raw_node": "GIN.059.017.0034"
+              },
+              "parity_csv_line": 77436,
+              "route_parity": 1,
+              "source": "LAB.059.017.8:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRA.11",
+              "line": 7657,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 256284,
+                "raw_node": "GIN.059.017.0022"
+              },
+              "parity_csv_line": 7658,
+              "route_parity": 1,
+              "source": "LAB.059.017.5:FFB0",
+              "total_invert": 0
+            }
+          ],
+          "ADDRB": [
+            {
+              "destination": "M10K.062.017:ADDRB.4",
+              "line": 83370,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 237307,
+                "raw_node": "GIN.051.023.0019"
+              },
+              "parity_csv_line": 83371,
+              "route_parity": 1,
+              "source": "LAB.051.023.4:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRB.5",
+              "line": 99416,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 237318,
+                "raw_node": "GIN.051.023.0021"
+              },
+              "parity_csv_line": 99417,
+              "route_parity": 1,
+              "source": "LAB.051.023.5:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRB.6",
+              "line": 118557,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 237316,
+                "raw_node": "GIN.051.023.0023"
+              },
+              "parity_csv_line": 118558,
+              "route_parity": 1,
+              "source": "LAB.051.023.5:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRB.7",
+              "line": 128600,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 237309,
+                "raw_node": "GIN.051.023.0017"
+              },
+              "parity_csv_line": 128601,
+              "route_parity": 1,
+              "source": "LAB.051.023.4:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRB.8",
+              "line": 75663,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 259902,
+                "raw_node": "GIN.061.018.0023"
+              },
+              "parity_csv_line": 75664,
+              "route_parity": 1,
+              "source": "LAB.061.018.5:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRB.9",
+              "line": 76064,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 259885,
+                "raw_node": "GIN.061.018.0009"
+              },
+              "parity_csv_line": 76065,
+              "route_parity": 1,
+              "source": "LAB.061.018.2:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRB.10",
+              "line": 14087,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 259918,
+                "raw_node": "GIN.061.018.0029"
+              },
+              "parity_csv_line": 14088,
+              "route_parity": 1,
+              "source": "LAB.061.018.7:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.062.017:ADDRB.11",
+              "line": 52444,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 259916,
+                "raw_node": "GIN.061.018.0031"
+              },
+              "parity_csv_line": 52445,
+              "route_parity": 1,
+              "source": "LAB.061.018.7:FFB1",
+              "total_invert": 0
+            }
+          ]
+        }
+      },
+      "memory_clock_routes": {
+        "M10K.062.016": [
+          {
+            "destination": "M10K.062.016:CLKIN.0",
+            "line": 85405,
+            "parity_csv_line": 85406,
+            "route_parity": 0,
+            "source": "CMUXHG.000.008.0:CLKOUT"
+          },
+          {
+            "destination": "M10K.062.016:CLKIN.1",
+            "line": 1664,
+            "parity_csv_line": 1665,
+            "route_parity": 0,
+            "source": "CMUXVG.028.061.3:CLKOUT"
+          }
+        ],
+        "M10K.062.017": [
+          {
+            "destination": "M10K.062.017:CLKIN.0",
+            "line": 85545,
+            "parity_csv_line": 85546,
+            "route_parity": 0,
+            "source": "CMUXHG.000.008.0:CLKOUT"
+          },
+          {
+            "destination": "M10K.062.017:CLKIN.1",
+            "line": 94095,
+            "parity_csv_line": 94096,
+            "route_parity": 0,
+            "source": "CMUXVG.028.061.3:CLKOUT"
+          }
+        ]
+      },
+      "native_scoped_edges_checked": 57,
+      "registers": {
+        "LAB.051.023.4:FFB1": {
+          "clock": {
+            "active_edge": "falling",
+            "edge": {
+              "destination": "LAB.051.023:CLKIN.0",
+              "line": 61220,
+              "parity_csv_line": 61221,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 1
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "kind": "d_boundary"
+          },
+          "enable": null,
+          "reset": "LAB.051.023:ACLR.0"
+        },
+        "LAB.051.023.4:FFT1": {
+          "clock": {
+            "active_edge": "falling",
+            "edge": {
+              "destination": "LAB.051.023:CLKIN.0",
+              "line": 61220,
+              "parity_csv_line": 61221,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 1
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "kind": "d_boundary"
+          },
+          "enable": null,
+          "reset": "LAB.051.023:ACLR.0"
+        },
+        "LAB.051.023.5:FFB1": {
+          "clock": {
+            "active_edge": "falling",
+            "edge": {
+              "destination": "LAB.051.023:CLKIN.0",
+              "line": 61220,
+              "parity_csv_line": 61221,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 1
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "kind": "d_boundary"
+          },
+          "enable": null,
+          "reset": "LAB.051.023:ACLR.0"
+        },
+        "LAB.051.023.5:FFT1": {
+          "clock": {
+            "active_edge": "falling",
+            "edge": {
+              "destination": "LAB.051.023:CLKIN.0",
+              "line": 61220,
+              "parity_csv_line": 61221,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 1
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "kind": "d_boundary"
+          },
+          "enable": null,
+          "reset": "LAB.051.023:ACLR.0"
+        },
+        "LAB.058.016.1:FFB1": {
+          "clock": null,
+          "clock_select": "OFF",
+          "data": null,
+          "enable": null,
+          "reset": "LAB.058.016:ACLR.0"
+        },
+        "LAB.058.016.4:FFT0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.058.016:CLKIN.0",
+              "line": 146433,
+              "parity_csv_line": 146434,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "edge": {
+              "destination": "LAB.058.016.4:E0",
+              "line": 139321,
+              "parity_csv_line": 139322,
+              "route_parity": 0,
+              "source": "LAB.046.016.6:FFB1"
+            },
+            "kind": "packed",
+            "pin": "E0"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.058.016:DATAIN.3",
+              "line": 87732,
+              "parity_csv_line": 87733,
+              "route_parity": 1,
+              "source": "MLAB.055.019.9:FFT1"
+            },
+            "local_invert": 0,
+            "pin": "LAB.058.016:DATAIN.3"
+          },
+          "reset": "LAB.058.016:ACLR.0"
+        },
+        "LAB.058.016.7:FFB0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.058.016:CLKIN.0",
+              "line": 146433,
+              "parity_csv_line": 146434,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "edge": {
+              "destination": "LAB.058.016.7:F0",
+              "line": 130467,
+              "parity_csv_line": 130468,
+              "route_parity": 0,
+              "source": "LAB.046.016.6:FFT0"
+            },
+            "kind": "packed",
+            "pin": "F0"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.058.016:DATAIN.3",
+              "line": 87732,
+              "parity_csv_line": 87733,
+              "route_parity": 1,
+              "source": "MLAB.055.019.9:FFT1"
+            },
+            "local_invert": 0,
+            "pin": "LAB.058.016:DATAIN.3"
+          },
+          "reset": "LAB.058.016:ACLR.0"
+        },
+        "LAB.059.017.1:FFT0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.059.017:CLKIN.0",
+              "line": 136655,
+              "parity_csv_line": 136656,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK2",
+          "data": {
+            "edge": {
+              "destination": "LAB.059.017.1:E0",
+              "line": 143866,
+              "parity_csv_line": 143867,
+              "route_parity": 0,
+              "source": "LAB.045.019.0:FFB1"
+            },
+            "kind": "packed",
+            "pin": "E0"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.059.017:DATAIN.0",
+              "line": 9109,
+              "parity_csv_line": 9110,
+              "route_parity": 1,
+              "source": "MLAB.055.019.9:FFT1"
+            },
+            "local_invert": 0,
+            "pin": "LAB.059.017:DATAIN.0"
+          },
+          "reset": "LAB.059.017:ACLR.0"
+        },
+        "LAB.059.017.3:FFT0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.059.017:CLKIN.0",
+              "line": 136655,
+              "parity_csv_line": 136656,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK2",
+          "data": {
+            "active_axes": [
+              "F0"
+            ],
+            "axes": [
+              "A",
+              "B",
+              "C",
+              "E0",
+              "F0"
+            ],
+            "edges": {
+              "F0": {
+                "destination": "LAB.059.017.3:F0",
+                "line": 57437,
+                "parity_csv_line": 57438,
+                "route_parity": 0,
+                "source": "LAB.046.016.1:FFB0"
+              }
+            },
+            "kind": "lut5",
+            "mask_hex": "ffff0000"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.059.017:DATAIN.0",
+              "line": 9109,
+              "parity_csv_line": 9110,
+              "route_parity": 1,
+              "source": "MLAB.055.019.9:FFT1"
+            },
+            "local_invert": 0,
+            "pin": "LAB.059.017:DATAIN.0"
+          },
+          "reset": "LAB.059.017:ACLR.0"
+        },
+        "LAB.059.017.5:FFB0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.059.017:CLKIN.0",
+              "line": 136655,
+              "parity_csv_line": 136656,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK2",
+          "data": {
+            "edge": {
+              "destination": "LAB.059.017.5:E1",
+              "line": 104140,
+              "parity_csv_line": 104141,
+              "route_parity": 0,
+              "source": "LAB.054.017.7:FFB0"
+            },
+            "kind": "packed",
+            "pin": "E1"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.059.017:DATAIN.0",
+              "line": 9109,
+              "parity_csv_line": 9110,
+              "route_parity": 1,
+              "source": "MLAB.055.019.9:FFT1"
+            },
+            "local_invert": 0,
+            "pin": "LAB.059.017:DATAIN.0"
+          },
+          "reset": "LAB.059.017:ACLR.0"
+        },
+        "LAB.059.017.6:FFT0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.059.017:CLKIN.0",
+              "line": 136655,
+              "parity_csv_line": 136656,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK2",
+          "data": {
+            "edge": {
+              "destination": "LAB.059.017.6:E0",
+              "line": 35024,
+              "parity_csv_line": 35025,
+              "route_parity": 0,
+              "source": "LAB.046.016.6:FFB0"
+            },
+            "kind": "packed",
+            "pin": "E0"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.059.017:DATAIN.0",
+              "line": 9109,
+              "parity_csv_line": 9110,
+              "route_parity": 1,
+              "source": "MLAB.055.019.9:FFT1"
+            },
+            "local_invert": 0,
+            "pin": "LAB.059.017:DATAIN.0"
+          },
+          "reset": "LAB.059.017:ACLR.0"
+        },
+        "LAB.059.017.8:FFB0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.059.017:CLKIN.0",
+              "line": 136655,
+              "parity_csv_line": 136656,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK2",
+          "data": {
+            "active_axes": [
+              "F1"
+            ],
+            "axes": [
+              "A",
+              "B",
+              "D",
+              "E1",
+              "F1"
+            ],
+            "edges": {
+              "F1": {
+                "destination": "LAB.059.017.8:F1",
+                "line": 53682,
+                "parity_csv_line": 53683,
+                "route_parity": 0,
+                "source": "LAB.053.019.4:FFB0"
+              }
+            },
+            "kind": "lut5",
+            "mask_hex": "ffff0000"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.059.017:DATAIN.0",
+              "line": 9109,
+              "parity_csv_line": 9110,
+              "route_parity": 1,
+              "source": "MLAB.055.019.9:FFT1"
+            },
+            "local_invert": 0,
+            "pin": "LAB.059.017:DATAIN.0"
+          },
+          "reset": "LAB.059.017:ACLR.0"
+        },
+        "LAB.059.018.4:FFB0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.059.018:CLKIN.0",
+              "line": 129949,
+              "parity_csv_line": 129950,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "active_axes": [
+              "F1"
+            ],
+            "axes": [
+              "A",
+              "B",
+              "D",
+              "E1",
+              "F1"
+            ],
+            "edges": {
+              "F1": {
+                "destination": "LAB.059.018.4:F1",
+                "line": 101814,
+                "parity_csv_line": 101815,
+                "route_parity": 0,
+                "source": "LAB.046.016.2:FFB0"
+              }
+            },
+            "kind": "lut5",
+            "mask_hex": "ffff0000"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.059.018:DATAIN.3",
+              "line": 138233,
+              "parity_csv_line": 138234,
+              "route_parity": 1,
+              "source": "MLAB.055.019.9:FFT1"
+            },
+            "local_invert": 0,
+            "pin": "LAB.059.018:DATAIN.3"
+          },
+          "reset": "LAB.059.018:ACLR.0"
+        },
+        "LAB.061.018.2:FFT1": {
+          "clock": null,
+          "clock_select": "OFF",
+          "data": null,
+          "enable": null,
+          "reset": "LAB.061.018:ACLR.0"
+        },
+        "LAB.061.018.5:FFB1": {
+          "clock": null,
+          "clock_select": "OFF",
+          "data": null,
+          "enable": null,
+          "reset": "LAB.061.018:ACLR.0"
+        },
+        "LAB.061.018.7:FFB1": {
+          "clock": {
+            "active_edge": "falling",
+            "edge": {
+              "destination": "LAB.061.018:CLKIN.0",
+              "line": 79139,
+              "parity_csv_line": 79140,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 1
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "kind": "d_boundary"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.061.018:DATAIN.3",
+              "line": 32136,
+              "parity_csv_line": 32137,
+              "route_parity": 1,
+              "source": "MLAB.055.020.8:FFB1"
+            },
+            "local_invert": 0,
+            "pin": "LAB.061.018:DATAIN.3"
+          },
+          "reset": "LAB.061.018:ACLR.0"
+        },
+        "LAB.061.018.7:FFT1": {
+          "clock": {
+            "active_edge": "falling",
+            "edge": {
+              "destination": "LAB.061.018:CLKIN.0",
+              "line": 79139,
+              "parity_csv_line": 79140,
+              "route_parity": 0,
+              "source": "CMUXHG.000.008.0:CLKOUT"
+            },
+            "local_invert": 1
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "kind": "d_boundary"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.061.018:DATAIN.3",
+              "line": 32136,
+              "parity_csv_line": 32137,
+              "route_parity": 1,
+              "source": "MLAB.055.020.8:FFB1"
+            },
+            "local_invert": 0,
+            "pin": "LAB.061.018:DATAIN.3"
+          },
+          "reset": "LAB.061.018:ACLR.0"
+        },
+        "MLAB.060.017.0:FFT1": {
+          "clock": null,
+          "clock_select": "OFF",
+          "data": null,
+          "enable": null,
+          "reset": "MLAB.060.017:ACLR.0"
+        }
+      },
+      "settings": {
+        "LAB.051.023": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 601450,
+            "value": "ACLR0"
+          },
+          "ARITH_SEL.4": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.5": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "BCLK_SEL.4": {
+            "bt_line": 601453,
+            "value": "CLK1"
+          },
+          "BCLK_SEL.5": {
+            "bt_line": 601454,
+            "value": "CLK1"
+          },
+          "BCLR_SEL.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BDFF0.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BEF_SEL.4": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.5": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BMODE.4": {
+            "bt_line": 601462,
+            "value": "F_1"
+          },
+          "BMODE.5": {
+            "bt_line": 601463,
+            "value": "F_1"
+          },
+          "BPKREG0.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG0.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG1.4": {
+            "bt_line": 601477,
+            "value": "1"
+          },
+          "BPKREG1.5": {
+            "bt_line": 601478,
+            "value": "1"
+          },
+          "BSCLR_DIS.4": {
+            "bt_line": 601487,
+            "value": "1"
+          },
+          "BSCLR_DIS.5": {
+            "bt_line": 601488,
+            "value": "1"
+          },
+          "BSLOAD_EN.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK1_INV": {
+            "bt_line": 601493,
+            "value": "1"
+          },
+          "CLK1_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK2_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK2_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLKA_SEL": {
+            "bt_line": null,
+            "value": "CIN0"
+          },
+          "CLKB_SEL": {
+            "bt_line": null,
+            "value": "CIN1"
+          },
+          "EN0_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN0_NINV": {
+            "bt_line": 601494,
+            "value": "0"
+          },
+          "EN1_EN": {
+            "bt_line": 601495,
+            "value": "0"
+          },
+          "EN1_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "LUT_MASK.4": {
+            "bt_line": 601500,
+            "value": "ffff00fffffffe01"
+          },
+          "LUT_MASK.5": {
+            "bt_line": 601501,
+            "value": "fffffa05fffff00f"
+          },
+          "SHARE.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLK_SEL.4": {
+            "bt_line": 601508,
+            "value": "CLK1"
+          },
+          "TCLK_SEL.5": {
+            "bt_line": 601509,
+            "value": "CLK1"
+          },
+          "TCLR_SEL.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TDFF0.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TEF_SEL.4": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.5": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TMODE.4": {
+            "bt_line": 601518,
+            "value": "F_0"
+          },
+          "TMODE.5": {
+            "bt_line": 601519,
+            "value": "F_0"
+          },
+          "TPKREG0.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG0.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG1.4": {
+            "bt_line": 601534,
+            "value": "1"
+          },
+          "TPKREG1.5": {
+            "bt_line": 601535,
+            "value": "1"
+          },
+          "TSCLR_DIS.4": {
+            "bt_line": 601544,
+            "value": "1"
+          },
+          "TSCLR_DIS.5": {
+            "bt_line": 601545,
+            "value": "1"
+          },
+          "TSLOAD_EN.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.5": {
+            "bt_line": null,
+            "value": "0"
+          }
+        },
+        "LAB.058.016": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 626209,
+            "value": "ACLR0"
+          },
+          "ARITH_SEL.1": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.4": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.7": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "BCLK_SEL.1": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLK_SEL.4": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLK_SEL.7": {
+            "bt_line": 626213,
+            "value": "CLK1"
+          },
+          "BCLR_SEL.1": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BDFF0.1": {
+            "bt_line": 626216,
+            "value": "NLUT"
+          },
+          "BDFF0.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.1": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BEF_SEL.1": {
+            "bt_line": 626220,
+            "value": "F"
+          },
+          "BEF_SEL.4": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.7": {
+            "bt_line": 626221,
+            "value": "F"
+          },
+          "BMODE.1": {
+            "bt_line": null,
+            "value": "C_E"
+          },
+          "BMODE.4": {
+            "bt_line": 626222,
+            "value": "E_1"
+          },
+          "BMODE.7": {
+            "bt_line": null,
+            "value": "C_E"
+          },
+          "BPKREG0.1": {
+            "bt_line": 626225,
+            "value": "1"
+          },
+          "BPKREG0.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG0.7": {
+            "bt_line": 626230,
+            "value": "1"
+          },
+          "BPKREG1.1": {
+            "bt_line": 626233,
+            "value": "1"
+          },
+          "BPKREG1.4": {
+            "bt_line": 626236,
+            "value": "1"
+          },
+          "BPKREG1.7": {
+            "bt_line": 626239,
+            "value": "1"
+          },
+          "BSCLR_DIS.1": {
+            "bt_line": 626243,
+            "value": "1"
+          },
+          "BSCLR_DIS.4": {
+            "bt_line": 626246,
+            "value": "1"
+          },
+          "BSCLR_DIS.7": {
+            "bt_line": 626249,
+            "value": "1"
+          },
+          "BSLOAD_EN.1": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK1_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK1_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK2_INV": {
+            "bt_line": 626252,
+            "value": "1"
+          },
+          "CLK2_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLKA_SEL": {
+            "bt_line": null,
+            "value": "CIN0"
+          },
+          "CLKB_SEL": {
+            "bt_line": null,
+            "value": "CIN1"
+          },
+          "EN0_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN0_NINV": {
+            "bt_line": 626253,
+            "value": "0"
+          },
+          "EN1_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN1_NINV": {
+            "bt_line": 626254,
+            "value": "0"
+          },
+          "EN2_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "LUT_MASK.1": {
+            "bt_line": 626256,
+            "value": "ff00ff99f0f0f960"
+          },
+          "LUT_MASK.4": {
+            "bt_line": 626259,
+            "value": "ffff000000000000"
+          },
+          "LUT_MASK.7": {
+            "bt_line": 626262,
+            "value": "0001000100100010"
+          },
+          "SHARE.1": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLK_SEL.1": {
+            "bt_line": 626266,
+            "value": "CLK1"
+          },
+          "TCLK_SEL.4": {
+            "bt_line": 626267,
+            "value": "CLK1"
+          },
+          "TCLK_SEL.7": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "TCLR_SEL.1": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TDFF0.1": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.1": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.7": {
+            "bt_line": 626273,
+            "value": "NLUT"
+          },
+          "TEF_SEL.1": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.4": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.7": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TMODE.1": {
+            "bt_line": null,
+            "value": "D_E"
+          },
+          "TMODE.4": {
+            "bt_line": 626277,
+            "value": "E_0"
+          },
+          "TMODE.7": {
+            "bt_line": null,
+            "value": "D_E"
+          },
+          "TPKREG0.1": {
+            "bt_line": 626280,
+            "value": "1"
+          },
+          "TPKREG0.4": {
+            "bt_line": 626283,
+            "value": "1"
+          },
+          "TPKREG0.7": {
+            "bt_line": 626286,
+            "value": "1"
+          },
+          "TPKREG1.1": {
+            "bt_line": 626290,
+            "value": "1"
+          },
+          "TPKREG1.4": {
+            "bt_line": 626293,
+            "value": "1"
+          },
+          "TPKREG1.7": {
+            "bt_line": 626296,
+            "value": "1"
+          },
+          "TSCLR_DIS.1": {
+            "bt_line": 626300,
+            "value": "1"
+          },
+          "TSCLR_DIS.4": {
+            "bt_line": 626303,
+            "value": "1"
+          },
+          "TSCLR_DIS.7": {
+            "bt_line": 626306,
+            "value": "1"
+          },
+          "TSLOAD_EN.1": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.7": {
+            "bt_line": null,
+            "value": "0"
+          }
+        },
+        "LAB.059.017": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 632221,
+            "value": "ACLR0"
+          },
+          "ARITH_SEL.1": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.3": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.5": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.6": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.8": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "BCLK_SEL.1": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLK_SEL.3": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLK_SEL.5": {
+            "bt_line": 632224,
+            "value": "CLK2"
+          },
+          "BCLK_SEL.6": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLK_SEL.8": {
+            "bt_line": 632226,
+            "value": "CLK2"
+          },
+          "BCLR_SEL.1": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.8": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BDFF0.1": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.3": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.8": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.1": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.3": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.8": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BEF_SEL.1": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.3": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.5": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.6": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.8": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BMODE.1": {
+            "bt_line": 632228,
+            "value": "E_1"
+          },
+          "BMODE.3": {
+            "bt_line": 632230,
+            "value": "E_1"
+          },
+          "BMODE.5": {
+            "bt_line": 632232,
+            "value": "E_1"
+          },
+          "BMODE.6": {
+            "bt_line": 632233,
+            "value": "E_1"
+          },
+          "BMODE.8": {
+            "bt_line": 632235,
+            "value": "E_1"
+          },
+          "BPKREG0.1": {
+            "bt_line": 632238,
+            "value": "1"
+          },
+          "BPKREG0.3": {
+            "bt_line": 632240,
+            "value": "1"
+          },
+          "BPKREG0.5": {
+            "bt_line": 632242,
+            "value": "1"
+          },
+          "BPKREG0.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG0.8": {
+            "bt_line": 632244,
+            "value": "1"
+          },
+          "BPKREG1.1": {
+            "bt_line": 632246,
+            "value": "1"
+          },
+          "BPKREG1.3": {
+            "bt_line": 632248,
+            "value": "1"
+          },
+          "BPKREG1.5": {
+            "bt_line": 632250,
+            "value": "1"
+          },
+          "BPKREG1.6": {
+            "bt_line": 632251,
+            "value": "1"
+          },
+          "BPKREG1.8": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSCLR_DIS.1": {
+            "bt_line": 632255,
+            "value": "1"
+          },
+          "BSCLR_DIS.3": {
+            "bt_line": 632257,
+            "value": "1"
+          },
+          "BSCLR_DIS.5": {
+            "bt_line": 632259,
+            "value": "1"
+          },
+          "BSCLR_DIS.6": {
+            "bt_line": 632260,
+            "value": "1"
+          },
+          "BSCLR_DIS.8": {
+            "bt_line": 632262,
+            "value": "1"
+          },
+          "BSLOAD_EN.1": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.8": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK1_INV": {
+            "bt_line": 632264,
+            "value": "1"
+          },
+          "CLK1_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK2_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK2_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLKA_SEL": {
+            "bt_line": null,
+            "value": "CIN0"
+          },
+          "CLKB_SEL": {
+            "bt_line": null,
+            "value": "CIN1"
+          },
+          "EN0_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN0_NINV": {
+            "bt_line": 632265,
+            "value": "0"
+          },
+          "EN1_EN": {
+            "bt_line": 632266,
+            "value": "0"
+          },
+          "EN1_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_NINV": {
+            "bt_line": 632267,
+            "value": "0"
+          },
+          "LUT_MASK.1": {
+            "bt_line": null,
+            "value": "0000000000000000"
+          },
+          "LUT_MASK.3": {
+            "bt_line": 632269,
+            "value": "00000000ffff0000"
+          },
+          "LUT_MASK.5": {
+            "bt_line": null,
+            "value": "0000000000000000"
+          },
+          "LUT_MASK.6": {
+            "bt_line": 632271,
+            "value": "ffff000000000000"
+          },
+          "LUT_MASK.8": {
+            "bt_line": 632273,
+            "value": "ffff000000000000"
+          },
+          "SHARE.1": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.8": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLK_SEL.1": {
+            "bt_line": 632275,
+            "value": "CLK2"
+          },
+          "TCLK_SEL.3": {
+            "bt_line": 632277,
+            "value": "CLK2"
+          },
+          "TCLK_SEL.5": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "TCLK_SEL.6": {
+            "bt_line": 632278,
+            "value": "CLK2"
+          },
+          "TCLK_SEL.8": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "TCLR_SEL.1": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.8": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TDFF0.1": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.3": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.8": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.1": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.3": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.8": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TEF_SEL.1": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.3": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.5": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.6": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.8": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TMODE.1": {
+            "bt_line": 632281,
+            "value": "E_0"
+          },
+          "TMODE.3": {
+            "bt_line": 632283,
+            "value": "E_0"
+          },
+          "TMODE.5": {
+            "bt_line": 632285,
+            "value": "E_0"
+          },
+          "TMODE.6": {
+            "bt_line": 632286,
+            "value": "E_0"
+          },
+          "TMODE.8": {
+            "bt_line": 632288,
+            "value": "E_0"
+          },
+          "TPKREG0.1": {
+            "bt_line": 632291,
+            "value": "1"
+          },
+          "TPKREG0.3": {
+            "bt_line": 632293,
+            "value": "1"
+          },
+          "TPKREG0.5": {
+            "bt_line": 632294,
+            "value": "1"
+          },
+          "TPKREG0.6": {
+            "bt_line": 632295,
+            "value": "1"
+          },
+          "TPKREG0.8": {
+            "bt_line": 632296,
+            "value": "1"
+          },
+          "TPKREG1.1": {
+            "bt_line": 632299,
+            "value": "1"
+          },
+          "TPKREG1.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG1.5": {
+            "bt_line": 632302,
+            "value": "1"
+          },
+          "TPKREG1.6": {
+            "bt_line": 632303,
+            "value": "1"
+          },
+          "TPKREG1.8": {
+            "bt_line": 632305,
+            "value": "1"
+          },
+          "TSCLR_DIS.1": {
+            "bt_line": 632307,
+            "value": "1"
+          },
+          "TSCLR_DIS.3": {
+            "bt_line": 632309,
+            "value": "1"
+          },
+          "TSCLR_DIS.5": {
+            "bt_line": 632311,
+            "value": "1"
+          },
+          "TSCLR_DIS.6": {
+            "bt_line": 632312,
+            "value": "1"
+          },
+          "TSCLR_DIS.8": {
+            "bt_line": 632314,
+            "value": "1"
+          },
+          "TSLOAD_EN.1": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.8": {
+            "bt_line": null,
+            "value": "0"
+          }
+        },
+        "LAB.059.018": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 632316,
+            "value": "ACLR0"
+          },
+          "ARITH_SEL.4": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "BCLK_SEL.4": {
+            "bt_line": 632319,
+            "value": "CLK1"
+          },
+          "BCLR_SEL.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BDFF0.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BEF_SEL.4": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BMODE.4": {
+            "bt_line": 632327,
+            "value": "E_1"
+          },
+          "BPKREG0.4": {
+            "bt_line": 632334,
+            "value": "1"
+          },
+          "BPKREG1.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSCLR_DIS.4": {
+            "bt_line": 632349,
+            "value": "1"
+          },
+          "BSLOAD_EN.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": 632355,
+            "value": "1"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK1_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK1_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK2_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK2_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLKA_SEL": {
+            "bt_line": null,
+            "value": "CIN0"
+          },
+          "CLKB_SEL": {
+            "bt_line": null,
+            "value": "CIN1"
+          },
+          "EN0_EN": {
+            "bt_line": 632356,
+            "value": "0"
+          },
+          "EN0_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN1_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN1_NINV": {
+            "bt_line": 632357,
+            "value": "0"
+          },
+          "EN2_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "LUT_MASK.4": {
+            "bt_line": 632362,
+            "value": "ffff000000000000"
+          },
+          "SHARE.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLK_SEL.4": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "TCLR_SEL.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TDFF0.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TEF_SEL.4": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TMODE.4": {
+            "bt_line": 632378,
+            "value": "E_0"
+          },
+          "TPKREG0.4": {
+            "bt_line": 632386,
+            "value": "1"
+          },
+          "TPKREG1.4": {
+            "bt_line": 632391,
+            "value": "1"
+          },
+          "TSCLR_DIS.4": {
+            "bt_line": 632398,
+            "value": "1"
+          },
+          "TSLOAD_EN.4": {
+            "bt_line": null,
+            "value": "0"
+          }
+        },
+        "LAB.061.018": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 638072,
+            "value": "ACLR0"
+          },
+          "ARITH_SEL.2": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.5": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.7": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "BCLK_SEL.2": {
+            "bt_line": 638075,
+            "value": "CLK1"
+          },
+          "BCLK_SEL.5": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLK_SEL.7": {
+            "bt_line": 638076,
+            "value": "CLK1"
+          },
+          "BCLR_SEL.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BDFF0.2": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.2": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BEF_SEL.2": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.5": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.7": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BMODE.2": {
+            "bt_line": null,
+            "value": "C_E"
+          },
+          "BMODE.5": {
+            "bt_line": 638082,
+            "value": "C_F"
+          },
+          "BMODE.7": {
+            "bt_line": 638083,
+            "value": "F_1"
+          },
+          "BPKREG0.2": {
+            "bt_line": 638087,
+            "value": "1"
+          },
+          "BPKREG0.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG0.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG1.2": {
+            "bt_line": 638095,
+            "value": "1"
+          },
+          "BPKREG1.5": {
+            "bt_line": 638098,
+            "value": "1"
+          },
+          "BPKREG1.7": {
+            "bt_line": 638100,
+            "value": "1"
+          },
+          "BSCLR_DIS.2": {
+            "bt_line": 638105,
+            "value": "1"
+          },
+          "BSCLR_DIS.5": {
+            "bt_line": 638108,
+            "value": "1"
+          },
+          "BSCLR_DIS.7": {
+            "bt_line": 638110,
+            "value": "1"
+          },
+          "BSLOAD_EN.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK1_INV": {
+            "bt_line": 638113,
+            "value": "1"
+          },
+          "CLK1_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK2_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK2_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLKA_SEL": {
+            "bt_line": null,
+            "value": "CIN0"
+          },
+          "CLKB_SEL": {
+            "bt_line": null,
+            "value": "CIN1"
+          },
+          "EN0_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN0_NINV": {
+            "bt_line": 638114,
+            "value": "0"
+          },
+          "EN1_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN1_NINV": {
+            "bt_line": 638115,
+            "value": "0"
+          },
+          "EN2_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "LUT_MASK.2": {
+            "bt_line": 638118,
+            "value": "0003000200030001"
+          },
+          "LUT_MASK.5": {
+            "bt_line": 638121,
+            "value": "0001000000010001"
+          },
+          "LUT_MASK.7": {
+            "bt_line": 638123,
+            "value": "fff0fef1fffffc03"
+          },
+          "SHARE.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLK_SEL.2": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "TCLK_SEL.5": {
+            "bt_line": 638128,
+            "value": "CLK1"
+          },
+          "TCLK_SEL.7": {
+            "bt_line": 638129,
+            "value": "CLK1"
+          },
+          "TCLR_SEL.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TDFF0.2": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.2": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TEF_SEL.2": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.5": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.7": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TMODE.2": {
+            "bt_line": 638140,
+            "value": "D_F"
+          },
+          "TMODE.5": {
+            "bt_line": null,
+            "value": "D_E"
+          },
+          "TMODE.7": {
+            "bt_line": 638141,
+            "value": "F_0"
+          },
+          "TPKREG0.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG0.5": {
+            "bt_line": 638148,
+            "value": "1"
+          },
+          "TPKREG0.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG1.2": {
+            "bt_line": 638154,
+            "value": "1"
+          },
+          "TPKREG1.5": {
+            "bt_line": 638157,
+            "value": "1"
+          },
+          "TPKREG1.7": {
+            "bt_line": 638159,
+            "value": "1"
+          },
+          "TSCLR_DIS.2": {
+            "bt_line": 638164,
+            "value": "1"
+          },
+          "TSCLR_DIS.5": {
+            "bt_line": 638167,
+            "value": "1"
+          },
+          "TSCLR_DIS.7": {
+            "bt_line": 638169,
+            "value": "1"
+          },
+          "TSLOAD_EN.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.7": {
+            "bt_line": null,
+            "value": "0"
+          }
+        },
+        "MLAB.060.017": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 730417,
+            "value": "ACLR0"
+          },
+          "ARITH_SEL.0": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "BCLK_SEL.0": {
+            "bt_line": 730418,
+            "value": "CLK1"
+          },
+          "BCLR_SEL.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BDFF0.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BEF_SEL.0": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BMODE.0": {
+            "bt_line": 730421,
+            "value": "E_1"
+          },
+          "BPKREG0.0": {
+            "bt_line": 730426,
+            "value": "1"
+          },
+          "BPKREG1.0": {
+            "bt_line": 730431,
+            "value": "1"
+          },
+          "BSCLR_DIS.0": {
+            "bt_line": 730437,
+            "value": "1"
+          },
+          "BSLOAD_EN.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": 730443,
+            "value": "1"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK1_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK1_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK2_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK2_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLKA_SEL": {
+            "bt_line": null,
+            "value": "CLKI0"
+          },
+          "CLKB_SEL": {
+            "bt_line": null,
+            "value": "CLKI1"
+          },
+          "EN0_EN": {
+            "bt_line": 730444,
+            "value": "0"
+          },
+          "EN0_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN1_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN1_NINV": {
+            "bt_line": 730445,
+            "value": "0"
+          },
+          "EN2_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "LUT_MASK.0": {
+            "bt_line": null,
+            "value": "0000000000000000"
+          },
+          "RAM_DIS": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "SHARE.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLK_SEL.0": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "TCLR_SEL.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TDFF0.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TEF_SEL.0": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TMODE.0": {
+            "bt_line": 730456,
+            "value": "E_0"
+          },
+          "TPKREG0.0": {
+            "bt_line": 730461,
+            "value": "1"
+          },
+          "TPKREG1.0": {
+            "bt_line": 730467,
+            "value": "1"
+          },
+          "TSCLR_DIS.0": {
+            "bt_line": 730471,
+            "value": "1"
+          },
+          "TSLOAD_EN.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "WRITE_EN": {
+            "bt_line": null,
+            "value": "0"
+          }
+        }
+      },
+      "source_sha256": {
+        "firmware/videorefce_196.rbf": "6cbfc2814343f9b8fbc7ba3b0a308dff37b366313f54f081c4af076c52b8925a",
+        "reference/polarity/nextpnr_lab.cc": "0082b0b2636d9cec1dfaa9c938c28271f67bf8ffbb00e8bd98a8b1f42a9659a0",
+        "results/routes_polarity/ce_nodes.csv": "93745deff1e359a322c6baeb37bd5005954fc21bd79bd5b40c39dbbd323cce6a",
+        "results/routes_polarity/ce_paths.csv": "a8334a5453928044b412b33434585e7d80fbc8ac9de9b56766cce59aac369082",
+        "results/routing/ce.bt": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+        "results/routing/ce_frontier.txt": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933"
+      }
+    },
+    "pro": {
+      "driver_invert": {
+        "LAB.046.020.0:FFB1": 1,
+        "LAB.046.020.5:FFT1": 1,
+        "LAB.046.020.6:FFB1": 1,
+        "LAB.046.020.7:FFB1": 1,
+        "LAB.048.020.4:FFB1": 1,
+        "LAB.048.020.4:FFT0": 1,
+        "LAB.048.020.9:FFB1": 1,
+        "LAB.050.018.0:FFB0": 1,
+        "LAB.050.018.2:FFB0": 1,
+        "LAB.050.018.3:FFT0": 1,
+        "LAB.050.018.6:FFT1": 1,
+        "LAB.050.018.7:FFB0": 1,
+        "LAB.050.018.9:FFB0": 1,
+        "LAB.050.018.9:FFT0": 1,
+        "LAB.050.019.6:FFT1": 1,
+        "LAB.050.021.4:FFB1": 1,
+        "LAB.050.021.5:FFB1": 1,
+        "LAB.050.021.5:FFT1": 1
+      },
+      "memory_addresses": {
+        "M10K.049.018": {
+          "ADDRA": [
+            {
+              "destination": "M10K.049.018:ADDRA.2",
+              "line": 167023,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 325156,
+                "raw_node": "GIN.048.020.0019"
+              },
+              "parity_csv_line": 167024,
+              "route_parity": 1,
+              "source": "LAB.048.020.4:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRA.3",
+              "line": 141728,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329828,
+                "raw_node": "GIN.050.018.0030"
+              },
+              "parity_csv_line": 141729,
+              "route_parity": 1,
+              "source": "LAB.050.018.7:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRA.4",
+              "line": 55948,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329803,
+                "raw_node": "GIN.050.018.0010"
+              },
+              "parity_csv_line": 55949,
+              "route_parity": 1,
+              "source": "LAB.050.018.2:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRA.5",
+              "line": 41693,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329837,
+                "raw_node": "GIN.050.018.0036"
+              },
+              "parity_csv_line": 41694,
+              "route_parity": 1,
+              "source": "LAB.050.018.9:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRA.6",
+              "line": 46338,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329836,
+                "raw_node": "GIN.050.018.0038"
+              },
+              "parity_csv_line": 46339,
+              "route_parity": 1,
+              "source": "LAB.050.018.9:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRA.7",
+              "line": 183439,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329795,
+                "raw_node": "GIN.050.018.0002"
+              },
+              "parity_csv_line": 183440,
+              "route_parity": 1,
+              "source": "LAB.050.018.0:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRA.8",
+              "line": 121764,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 325174,
+                "raw_node": "GIN.048.020.0039"
+              },
+              "parity_csv_line": 121765,
+              "route_parity": 1,
+              "source": "LAB.048.020.9:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRA.9",
+              "line": 230868,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329808,
+                "raw_node": "GIN.050.018.0012"
+              },
+              "parity_csv_line": 230869,
+              "route_parity": 1,
+              "source": "LAB.050.018.3:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRA.10",
+              "line": 142670,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 325157,
+                "raw_node": "GIN.048.020.0016"
+              },
+              "parity_csv_line": 142671,
+              "route_parity": 1,
+              "source": "LAB.048.020.4:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRA.11",
+              "line": 166241,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 329825,
+                "raw_node": "GIN.050.018.0025"
+              },
+              "parity_csv_line": 166242,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT1",
+              "total_invert": 0
+            }
+          ],
+          "ADDRB": [
+            {
+              "destination": "M10K.049.018:ADDRB.4",
+              "line": 147638,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 330052,
+                "raw_node": "GIN.050.021.0023"
+              },
+              "parity_csv_line": 147639,
+              "route_parity": 1,
+              "source": "LAB.050.021.5:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRB.5",
+              "line": 114457,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 330054,
+                "raw_node": "GIN.050.021.0021"
+              },
+              "parity_csv_line": 114458,
+              "route_parity": 1,
+              "source": "LAB.050.021.5:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRB.6",
+              "line": 22388,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 330046,
+                "raw_node": "GIN.050.021.0019"
+              },
+              "parity_csv_line": 22389,
+              "route_parity": 1,
+              "source": "LAB.050.021.4:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRB.7",
+              "line": 192451,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 329884,
+                "raw_node": "GIN.050.019.0025"
+              },
+              "parity_csv_line": 192452,
+              "route_parity": 1,
+              "source": "LAB.050.019.6:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRB.8",
+              "line": 98192,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320189,
+                "raw_node": "GIN.046.020.0031"
+              },
+              "parity_csv_line": 98193,
+              "route_parity": 1,
+              "source": "LAB.046.020.7:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRB.9",
+              "line": 173018,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320185,
+                "raw_node": "GIN.046.020.0027"
+              },
+              "parity_csv_line": 173019,
+              "route_parity": 1,
+              "source": "LAB.046.020.6:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRB.10",
+              "line": 252717,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320139,
+                "raw_node": "GIN.046.020.0003"
+              },
+              "parity_csv_line": 252718,
+              "route_parity": 1,
+              "source": "LAB.046.020.0:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.018:ADDRB.11",
+              "line": 104043,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320177,
+                "raw_node": "GIN.046.020.0021"
+              },
+              "parity_csv_line": 104044,
+              "route_parity": 1,
+              "source": "LAB.046.020.5:FFT1",
+              "total_invert": 0
+            }
+          ]
+        },
+        "M10K.049.019": {
+          "ADDRA": [
+            {
+              "destination": "M10K.049.019:ADDRA.2",
+              "line": 23850,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 325156,
+                "raw_node": "GIN.048.020.0019"
+              },
+              "parity_csv_line": 23851,
+              "route_parity": 1,
+              "source": "LAB.048.020.4:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRA.3",
+              "line": 26125,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329828,
+                "raw_node": "GIN.050.018.0030"
+              },
+              "parity_csv_line": 26126,
+              "route_parity": 1,
+              "source": "LAB.050.018.7:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRA.4",
+              "line": 50330,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329803,
+                "raw_node": "GIN.050.018.0010"
+              },
+              "parity_csv_line": 50331,
+              "route_parity": 1,
+              "source": "LAB.050.018.2:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRA.5",
+              "line": 27157,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329837,
+                "raw_node": "GIN.050.018.0036"
+              },
+              "parity_csv_line": 27158,
+              "route_parity": 1,
+              "source": "LAB.050.018.9:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRA.6",
+              "line": 233722,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329836,
+                "raw_node": "GIN.050.018.0038"
+              },
+              "parity_csv_line": 233723,
+              "route_parity": 1,
+              "source": "LAB.050.018.9:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRA.7",
+              "line": 133188,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329795,
+                "raw_node": "GIN.050.018.0002"
+              },
+              "parity_csv_line": 133189,
+              "route_parity": 1,
+              "source": "LAB.050.018.0:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRA.8",
+              "line": 92426,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 325174,
+                "raw_node": "GIN.048.020.0039"
+              },
+              "parity_csv_line": 92427,
+              "route_parity": 1,
+              "source": "LAB.048.020.9:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRA.9",
+              "line": 221540,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329808,
+                "raw_node": "GIN.050.018.0012"
+              },
+              "parity_csv_line": 221541,
+              "route_parity": 1,
+              "source": "LAB.050.018.3:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRA.10",
+              "line": 95449,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 325157,
+                "raw_node": "GIN.048.020.0016"
+              },
+              "parity_csv_line": 95450,
+              "route_parity": 1,
+              "source": "LAB.048.020.4:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRA.11",
+              "line": 152242,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 329825,
+                "raw_node": "GIN.050.018.0025"
+              },
+              "parity_csv_line": 152243,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT1",
+              "total_invert": 0
+            }
+          ],
+          "ADDRB": [
+            {
+              "destination": "M10K.049.019:ADDRB.4",
+              "line": 110722,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 330052,
+                "raw_node": "GIN.050.021.0023"
+              },
+              "parity_csv_line": 110723,
+              "route_parity": 1,
+              "source": "LAB.050.021.5:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRB.5",
+              "line": 76632,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 330054,
+                "raw_node": "GIN.050.021.0021"
+              },
+              "parity_csv_line": 76633,
+              "route_parity": 1,
+              "source": "LAB.050.021.5:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRB.6",
+              "line": 95615,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 330046,
+                "raw_node": "GIN.050.021.0019"
+              },
+              "parity_csv_line": 95616,
+              "route_parity": 1,
+              "source": "LAB.050.021.4:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRB.7",
+              "line": 144994,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 329884,
+                "raw_node": "GIN.050.019.0025"
+              },
+              "parity_csv_line": 144995,
+              "route_parity": 1,
+              "source": "LAB.050.019.6:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRB.8",
+              "line": 25849,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320189,
+                "raw_node": "GIN.046.020.0031"
+              },
+              "parity_csv_line": 25850,
+              "route_parity": 1,
+              "source": "LAB.046.020.7:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRB.9",
+              "line": 241313,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320185,
+                "raw_node": "GIN.046.020.0027"
+              },
+              "parity_csv_line": 241314,
+              "route_parity": 1,
+              "source": "LAB.046.020.6:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRB.10",
+              "line": 95376,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320139,
+                "raw_node": "GIN.046.020.0003"
+              },
+              "parity_csv_line": 95377,
+              "route_parity": 1,
+              "source": "LAB.046.020.0:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.019:ADDRB.11",
+              "line": 93322,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320177,
+                "raw_node": "GIN.046.020.0021"
+              },
+              "parity_csv_line": 93323,
+              "route_parity": 1,
+              "source": "LAB.046.020.5:FFT1",
+              "total_invert": 0
+            }
+          ]
+        },
+        "M10K.049.020": {
+          "ADDRA": [
+            {
+              "destination": "M10K.049.020:ADDRA.2",
+              "line": 179931,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 325156,
+                "raw_node": "GIN.048.020.0019"
+              },
+              "parity_csv_line": 179932,
+              "route_parity": 1,
+              "source": "LAB.048.020.4:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRA.3",
+              "line": 186772,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329828,
+                "raw_node": "GIN.050.018.0030"
+              },
+              "parity_csv_line": 186773,
+              "route_parity": 1,
+              "source": "LAB.050.018.7:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRA.4",
+              "line": 68144,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329803,
+                "raw_node": "GIN.050.018.0010"
+              },
+              "parity_csv_line": 68145,
+              "route_parity": 1,
+              "source": "LAB.050.018.2:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRA.5",
+              "line": 125829,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329837,
+                "raw_node": "GIN.050.018.0036"
+              },
+              "parity_csv_line": 125830,
+              "route_parity": 1,
+              "source": "LAB.050.018.9:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRA.6",
+              "line": 178075,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329836,
+                "raw_node": "GIN.050.018.0038"
+              },
+              "parity_csv_line": 178076,
+              "route_parity": 1,
+              "source": "LAB.050.018.9:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRA.7",
+              "line": 110857,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329795,
+                "raw_node": "GIN.050.018.0002"
+              },
+              "parity_csv_line": 110858,
+              "route_parity": 1,
+              "source": "LAB.050.018.0:FFB0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRA.8",
+              "line": 12683,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 325174,
+                "raw_node": "GIN.048.020.0039"
+              },
+              "parity_csv_line": 12684,
+              "route_parity": 1,
+              "source": "LAB.048.020.9:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRA.9",
+              "line": 113681,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 329808,
+                "raw_node": "GIN.050.018.0012"
+              },
+              "parity_csv_line": 113682,
+              "route_parity": 1,
+              "source": "LAB.050.018.3:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRA.10",
+              "line": 91987,
+              "origin_driver": {
+                "driver": "gin_labcell_b",
+                "invert": 1,
+                "nodes_csv_line": 325157,
+                "raw_node": "GIN.048.020.0016"
+              },
+              "parity_csv_line": 91988,
+              "route_parity": 1,
+              "source": "LAB.048.020.4:FFT0",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRA.11",
+              "line": 204372,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 329825,
+                "raw_node": "GIN.050.018.0025"
+              },
+              "parity_csv_line": 204373,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT1",
+              "total_invert": 0
+            }
+          ],
+          "ADDRB": [
+            {
+              "destination": "M10K.049.020:ADDRB.4",
+              "line": 998,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 330052,
+                "raw_node": "GIN.050.021.0023"
+              },
+              "parity_csv_line": 999,
+              "route_parity": 1,
+              "source": "LAB.050.021.5:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRB.5",
+              "line": 4028,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 330054,
+                "raw_node": "GIN.050.021.0021"
+              },
+              "parity_csv_line": 4029,
+              "route_parity": 1,
+              "source": "LAB.050.021.5:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRB.6",
+              "line": 196803,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 330046,
+                "raw_node": "GIN.050.021.0019"
+              },
+              "parity_csv_line": 196804,
+              "route_parity": 1,
+              "source": "LAB.050.021.4:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRB.7",
+              "line": 152494,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 329884,
+                "raw_node": "GIN.050.019.0025"
+              },
+              "parity_csv_line": 152495,
+              "route_parity": 1,
+              "source": "LAB.050.019.6:FFT1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRB.8",
+              "line": 162741,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320189,
+                "raw_node": "GIN.046.020.0031"
+              },
+              "parity_csv_line": 162742,
+              "route_parity": 1,
+              "source": "LAB.046.020.7:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRB.9",
+              "line": 218588,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320185,
+                "raw_node": "GIN.046.020.0027"
+              },
+              "parity_csv_line": 218589,
+              "route_parity": 1,
+              "source": "LAB.046.020.6:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRB.10",
+              "line": 112166,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320139,
+                "raw_node": "GIN.046.020.0003"
+              },
+              "parity_csv_line": 112167,
+              "route_parity": 1,
+              "source": "LAB.046.020.0:FFB1",
+              "total_invert": 0
+            },
+            {
+              "destination": "M10K.049.020:ADDRB.11",
+              "line": 8963,
+              "origin_driver": {
+                "driver": "gin_labcell_a",
+                "invert": 1,
+                "nodes_csv_line": 320177,
+                "raw_node": "GIN.046.020.0021"
+              },
+              "parity_csv_line": 8964,
+              "route_parity": 1,
+              "source": "LAB.046.020.5:FFT1",
+              "total_invert": 0
+            }
+          ]
+        }
+      },
+      "memory_clock_routes": {
+        "M10K.049.018": [
+          {
+            "destination": "M10K.049.018:CLKIN.0",
+            "line": 47117,
+            "parity_csv_line": 47118,
+            "route_parity": 0,
+            "source": "CMUXVG.042.081.1:CLKOUT"
+          },
+          {
+            "destination": "M10K.049.018:CLKIN.1",
+            "line": 218910,
+            "parity_csv_line": 218911,
+            "route_parity": 0,
+            "source": "CMUXVG.042.081.0:CLKOUT"
+          }
+        ],
+        "M10K.049.019": [
+          {
+            "destination": "M10K.049.019:CLKIN.0",
+            "line": 211259,
+            "parity_csv_line": 211260,
+            "route_parity": 0,
+            "source": "CMUXVG.042.081.1:CLKOUT"
+          },
+          {
+            "destination": "M10K.049.019:CLKIN.1",
+            "line": 202431,
+            "parity_csv_line": 202432,
+            "route_parity": 0,
+            "source": "CMUXVG.042.081.0:CLKOUT"
+          }
+        ],
+        "M10K.049.020": [
+          {
+            "destination": "M10K.049.020:CLKIN.0",
+            "line": 89050,
+            "parity_csv_line": 89051,
+            "route_parity": 0,
+            "source": "CMUXVG.042.081.1:CLKOUT"
+          },
+          {
+            "destination": "M10K.049.020:CLKIN.1",
+            "line": 134118,
+            "parity_csv_line": 134119,
+            "route_parity": 0,
+            "source": "CMUXVG.042.081.0:CLKOUT"
+          }
+        ]
+      },
+      "native_scoped_edges_checked": 74,
+      "registers": {
+        "LAB.046.020.0:FFB1": {
+          "clock": null,
+          "clock_select": "OFF",
+          "data": null,
+          "enable": null,
+          "reset": "LAB.046.020:ACLR.0"
+        },
+        "LAB.046.020.5:FFT1": {
+          "clock": null,
+          "clock_select": "OFF",
+          "data": null,
+          "enable": null,
+          "reset": "LAB.046.020:ACLR.0"
+        },
+        "LAB.046.020.6:FFB1": {
+          "clock": null,
+          "clock_select": "OFF",
+          "data": null,
+          "enable": null,
+          "reset": "LAB.046.020:ACLR.0"
+        },
+        "LAB.046.020.7:FFB1": {
+          "clock": null,
+          "clock_select": "OFF",
+          "data": null,
+          "enable": null,
+          "reset": "LAB.046.020:ACLR.0"
+        },
+        "LAB.048.020.4:FFB1": {
+          "clock": null,
+          "clock_select": "OFF",
+          "data": null,
+          "enable": null,
+          "reset": "LAB.048.020:ACLR.0"
+        },
+        "LAB.048.020.4:FFT0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.048.020:CLKIN.0",
+              "line": 111504,
+              "parity_csv_line": 111505,
+              "route_parity": 0,
+              "source": "CMUXVG.042.081.1:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK0",
+          "data": {
+            "active_axes": [
+              "F0"
+            ],
+            "axes": [
+              "A",
+              "B",
+              "C",
+              "E0",
+              "F0"
+            ],
+            "edges": {
+              "F0": {
+                "destination": "LAB.048.020.4:F0",
+                "line": 120150,
+                "parity_csv_line": 120151,
+                "route_parity": 0,
+                "source": "LAB.063.020.2:FFB1"
+              }
+            },
+            "kind": "lut5",
+            "mask_hex": "ffff0000"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.048.020:DATAIN.2",
+              "line": 204695,
+              "parity_csv_line": 204696,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT0"
+            },
+            "local_invert": 0,
+            "pin": "LAB.048.020:DATAIN.2"
+          },
+          "reset": "LAB.048.020:ACLR.0"
+        },
+        "LAB.048.020.9:FFB1": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.048.020:CLKIN.0",
+              "line": 111504,
+              "parity_csv_line": 111505,
+              "route_parity": 0,
+              "source": "CMUXVG.042.081.1:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK0",
+          "data": {
+            "edge": {
+              "destination": "LAB.048.020.9:E1",
+              "line": 234227,
+              "parity_csv_line": 234228,
+              "route_parity": 0,
+              "source": "LAB.063.020.4:FFB0"
+            },
+            "kind": "packed",
+            "pin": "E1"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.048.020:DATAIN.2",
+              "line": 204695,
+              "parity_csv_line": 204696,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT0"
+            },
+            "local_invert": 0,
+            "pin": "LAB.048.020:DATAIN.2"
+          },
+          "reset": "LAB.048.020:ACLR.0"
+        },
+        "LAB.050.018.0:FFB0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.050.018:CLKIN.0",
+              "line": 15520,
+              "parity_csv_line": 15521,
+              "route_parity": 0,
+              "source": "CMUXVG.042.081.1:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "edge": {
+              "destination": "LAB.050.018.0:E1",
+              "line": 226606,
+              "parity_csv_line": 226607,
+              "route_parity": 0,
+              "source": "LAB.063.020.1:FFB1"
+            },
+            "kind": "packed",
+            "pin": "E1"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.050.018:DATAIN.3",
+              "line": 237626,
+              "parity_csv_line": 237627,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT0"
+            },
+            "local_invert": 0,
+            "pin": "LAB.050.018:DATAIN.3"
+          },
+          "reset": "LAB.050.018:ACLR.0"
+        },
+        "LAB.050.018.2:FFB0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.050.018:CLKIN.0",
+              "line": 15520,
+              "parity_csv_line": 15521,
+              "route_parity": 0,
+              "source": "CMUXVG.042.081.1:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "active_axes": [
+              "F1"
+            ],
+            "axes": [
+              "A",
+              "B",
+              "D",
+              "E1",
+              "F1"
+            ],
+            "edges": {
+              "F1": {
+                "destination": "LAB.050.018.2:F1",
+                "line": 97256,
+                "parity_csv_line": 97257,
+                "route_parity": 0,
+                "source": "LAB.063.020.7:FFT1"
+              }
+            },
+            "kind": "lut5",
+            "mask_hex": "ffff0000"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.050.018:DATAIN.3",
+              "line": 237626,
+              "parity_csv_line": 237627,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT0"
+            },
+            "local_invert": 0,
+            "pin": "LAB.050.018:DATAIN.3"
+          },
+          "reset": "LAB.050.018:ACLR.0"
+        },
+        "LAB.050.018.3:FFT0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.050.018:CLKIN.0",
+              "line": 15520,
+              "parity_csv_line": 15521,
+              "route_parity": 0,
+              "source": "CMUXVG.042.081.1:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "active_axes": [
+              "F0"
+            ],
+            "axes": [
+              "A",
+              "B",
+              "C",
+              "E0",
+              "F0"
+            ],
+            "edges": {
+              "F0": {
+                "destination": "LAB.050.018.3:F0",
+                "line": 214431,
+                "parity_csv_line": 214432,
+                "route_parity": 0,
+                "source": "LAB.063.020.3:FFB1"
+              }
+            },
+            "kind": "lut5",
+            "mask_hex": "ffff0000"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.050.018:DATAIN.3",
+              "line": 237626,
+              "parity_csv_line": 237627,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT0"
+            },
+            "local_invert": 0,
+            "pin": "LAB.050.018:DATAIN.3"
+          },
+          "reset": "LAB.050.018:ACLR.0"
+        },
+        "LAB.050.018.6:FFT1": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.050.018:CLKIN.0",
+              "line": 15520,
+              "parity_csv_line": 15521,
+              "route_parity": 0,
+              "source": "CMUXVG.042.081.1:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "edge": {
+              "destination": "LAB.050.018.6:F1",
+              "line": 28265,
+              "parity_csv_line": 28266,
+              "route_parity": 0,
+              "source": "LAB.063.020.6:FFB1"
+            },
+            "kind": "packed",
+            "pin": "F1"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.050.018:DATAIN.3",
+              "line": 237626,
+              "parity_csv_line": 237627,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT0"
+            },
+            "local_invert": 0,
+            "pin": "LAB.050.018:DATAIN.3"
+          },
+          "reset": "LAB.050.018:ACLR.0"
+        },
+        "LAB.050.018.7:FFB0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.050.018:CLKIN.0",
+              "line": 15520,
+              "parity_csv_line": 15521,
+              "route_parity": 0,
+              "source": "CMUXVG.042.081.1:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "active_axes": [
+              "F1"
+            ],
+            "axes": [
+              "A",
+              "B",
+              "D",
+              "E1",
+              "F1"
+            ],
+            "edges": {
+              "F1": {
+                "destination": "LAB.050.018.7:F1",
+                "line": 71160,
+                "parity_csv_line": 71161,
+                "route_parity": 0,
+                "source": "LAB.063.020.7:FFB0"
+              }
+            },
+            "kind": "lut5",
+            "mask_hex": "ffff0000"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.050.018:DATAIN.3",
+              "line": 237626,
+              "parity_csv_line": 237627,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT0"
+            },
+            "local_invert": 0,
+            "pin": "LAB.050.018:DATAIN.3"
+          },
+          "reset": "LAB.050.018:ACLR.0"
+        },
+        "LAB.050.018.9:FFB0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.050.018:CLKIN.0",
+              "line": 15520,
+              "parity_csv_line": 15521,
+              "route_parity": 0,
+              "source": "CMUXVG.042.081.1:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "active_axes": [
+              "F1"
+            ],
+            "axes": [
+              "A",
+              "B",
+              "D",
+              "E1",
+              "F1"
+            ],
+            "edges": {
+              "F1": {
+                "destination": "LAB.050.018.9:F1",
+                "line": 170042,
+                "parity_csv_line": 170043,
+                "route_parity": 0,
+                "source": "LAB.063.020.1:FFT1"
+              }
+            },
+            "kind": "lut5",
+            "mask_hex": "ffff0000"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.050.018:DATAIN.3",
+              "line": 237626,
+              "parity_csv_line": 237627,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT0"
+            },
+            "local_invert": 0,
+            "pin": "LAB.050.018:DATAIN.3"
+          },
+          "reset": "LAB.050.018:ACLR.0"
+        },
+        "LAB.050.018.9:FFT0": {
+          "clock": {
+            "active_edge": "rising",
+            "edge": {
+              "destination": "LAB.050.018:CLKIN.0",
+              "line": 15520,
+              "parity_csv_line": 15521,
+              "route_parity": 0,
+              "source": "CMUXVG.042.081.1:CLKOUT"
+            },
+            "local_invert": 0
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "active_axes": [
+              "F0"
+            ],
+            "axes": [
+              "A",
+              "B",
+              "C",
+              "E0",
+              "F0"
+            ],
+            "edges": {
+              "F0": {
+                "destination": "LAB.050.018.9:F0",
+                "line": 41330,
+                "parity_csv_line": 41331,
+                "route_parity": 0,
+                "source": "LAB.063.020.6:FFT1"
+              }
+            },
+            "kind": "lut5",
+            "mask_hex": "ffff0000"
+          },
+          "enable": {
+            "edge": {
+              "destination": "LAB.050.018:DATAIN.3",
+              "line": 237626,
+              "parity_csv_line": 237627,
+              "route_parity": 1,
+              "source": "LAB.050.018.6:FFT0"
+            },
+            "local_invert": 0,
+            "pin": "LAB.050.018:DATAIN.3"
+          },
+          "reset": "LAB.050.018:ACLR.0"
+        },
+        "LAB.050.019.6:FFT1": {
+          "clock": null,
+          "clock_select": "OFF",
+          "data": null,
+          "enable": null,
+          "reset": "LAB.050.019:ACLR.0"
+        },
+        "LAB.050.021.4:FFB1": {
+          "clock": null,
+          "clock_select": "OFF",
+          "data": null,
+          "enable": null,
+          "reset": "LAB.050.021:ACLR.0"
+        },
+        "LAB.050.021.5:FFB1": {
+          "clock": {
+            "active_edge": "falling",
+            "edge": {
+              "destination": "LAB.050.021:CLKIN.0",
+              "line": 147505,
+              "parity_csv_line": 147506,
+              "route_parity": 0,
+              "source": "CMUXHG.089.039.3:CLKOUT"
+            },
+            "local_invert": 1
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "kind": "d_boundary"
+          },
+          "enable": null,
+          "reset": "LAB.050.021:ACLR.0"
+        },
+        "LAB.050.021.5:FFT1": {
+          "clock": {
+            "active_edge": "falling",
+            "edge": {
+              "destination": "LAB.050.021:CLKIN.0",
+              "line": 147505,
+              "parity_csv_line": 147506,
+              "route_parity": 0,
+              "source": "CMUXHG.089.039.3:CLKOUT"
+            },
+            "local_invert": 1
+          },
+          "clock_select": "CLK1",
+          "data": {
+            "kind": "d_boundary"
+          },
+          "enable": null,
+          "reset": "LAB.050.021:ACLR.0"
+        }
+      },
+      "settings": {
+        "LAB.046.020": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 923967,
+            "value": "ACLR0"
+          },
+          "ARITH_SEL.0": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.5": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.6": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.7": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "BCLK_SEL.0": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLK_SEL.5": {
+            "bt_line": 923973,
+            "value": "CLK2"
+          },
+          "BCLK_SEL.6": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLK_SEL.7": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLR_SEL.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BDFF0.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BEF_SEL.0": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.5": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.6": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.7": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BMODE.0": {
+            "bt_line": 923980,
+            "value": "C_F"
+          },
+          "BMODE.5": {
+            "bt_line": 923983,
+            "value": "E_1"
+          },
+          "BMODE.6": {
+            "bt_line": 923984,
+            "value": "F_1"
+          },
+          "BMODE.7": {
+            "bt_line": 923985,
+            "value": "C_F"
+          },
+          "BPKREG0.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG0.5": {
+            "bt_line": 923990,
+            "value": "1"
+          },
+          "BPKREG0.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG0.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG1.0": {
+            "bt_line": 923993,
+            "value": "1"
+          },
+          "BPKREG1.5": {
+            "bt_line": 923998,
+            "value": "1"
+          },
+          "BPKREG1.6": {
+            "bt_line": 923999,
+            "value": "1"
+          },
+          "BPKREG1.7": {
+            "bt_line": 924000,
+            "value": "1"
+          },
+          "BSCLR_DIS.0": {
+            "bt_line": 924003,
+            "value": "1"
+          },
+          "BSCLR_DIS.5": {
+            "bt_line": 924008,
+            "value": "1"
+          },
+          "BSCLR_DIS.6": {
+            "bt_line": 924009,
+            "value": "1"
+          },
+          "BSCLR_DIS.7": {
+            "bt_line": 924010,
+            "value": "1"
+          },
+          "BSLOAD_EN.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": 924013,
+            "value": "1"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK1_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK1_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK2_INV": {
+            "bt_line": 924014,
+            "value": "1"
+          },
+          "CLK2_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLKA_SEL": {
+            "bt_line": null,
+            "value": "CIN0"
+          },
+          "CLKB_SEL": {
+            "bt_line": null,
+            "value": "CIN1"
+          },
+          "EN0_EN": {
+            "bt_line": 924015,
+            "value": "0"
+          },
+          "EN0_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN1_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN1_NINV": {
+            "bt_line": 924016,
+            "value": "0"
+          },
+          "EN2_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_NINV": {
+            "bt_line": 924017,
+            "value": "0"
+          },
+          "LUT_MASK.0": {
+            "bt_line": 924018,
+            "value": "0055005404040405"
+          },
+          "LUT_MASK.5": {
+            "bt_line": 924023,
+            "value": "5affffffffaaffa9"
+          },
+          "LUT_MASK.6": {
+            "bt_line": 924024,
+            "value": "fff0f0ffffffdfff"
+          },
+          "LUT_MASK.7": {
+            "bt_line": 924025,
+            "value": "0001000000010001"
+          },
+          "SHARE.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLK_SEL.0": {
+            "bt_line": 924028,
+            "value": "CLK2"
+          },
+          "TCLK_SEL.5": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "TCLK_SEL.6": {
+            "bt_line": 924031,
+            "value": "CLK2"
+          },
+          "TCLK_SEL.7": {
+            "bt_line": 924032,
+            "value": "CLK2"
+          },
+          "TCLR_SEL.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TDFF0.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.6": {
+            "bt_line": 924034,
+            "value": "NLUT"
+          },
+          "TDFF1.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TEF_SEL.0": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.5": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.6": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.7": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TMODE.0": {
+            "bt_line": null,
+            "value": "D_E"
+          },
+          "TMODE.5": {
+            "bt_line": 924041,
+            "value": "E_0"
+          },
+          "TMODE.6": {
+            "bt_line": 924042,
+            "value": "E_0"
+          },
+          "TMODE.7": {
+            "bt_line": null,
+            "value": "D_E"
+          },
+          "TPKREG0.0": {
+            "bt_line": 924043,
+            "value": "1"
+          },
+          "TPKREG0.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG0.6": {
+            "bt_line": 924047,
+            "value": "1"
+          },
+          "TPKREG0.7": {
+            "bt_line": 924048,
+            "value": "1"
+          },
+          "TPKREG1.0": {
+            "bt_line": 924051,
+            "value": "1"
+          },
+          "TPKREG1.5": {
+            "bt_line": 924055,
+            "value": "1"
+          },
+          "TPKREG1.6": {
+            "bt_line": 924056,
+            "value": "1"
+          },
+          "TPKREG1.7": {
+            "bt_line": 924057,
+            "value": "1"
+          },
+          "TSCLR_DIS.0": {
+            "bt_line": 924060,
+            "value": "1"
+          },
+          "TSCLR_DIS.5": {
+            "bt_line": 924064,
+            "value": "1"
+          },
+          "TSCLR_DIS.6": {
+            "bt_line": 924065,
+            "value": "1"
+          },
+          "TSCLR_DIS.7": {
+            "bt_line": 924066,
+            "value": "1"
+          },
+          "TSLOAD_EN.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.7": {
+            "bt_line": null,
+            "value": "0"
+          }
+        },
+        "LAB.048.020": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 931994,
+            "value": "ACLR0"
+          },
+          "ARITH_SEL.4": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.9": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "BCLK_SEL.4": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLK_SEL.9": {
+            "bt_line": 932001,
+            "value": "CLK0"
+          },
+          "BCLR_SEL.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.9": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BDFF0.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.9": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.9": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BEF_SEL.4": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.9": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BMODE.4": {
+            "bt_line": 932006,
+            "value": "E_1"
+          },
+          "BMODE.9": {
+            "bt_line": 932011,
+            "value": "E_1"
+          },
+          "BPKREG0.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG0.9": {
+            "bt_line": 932017,
+            "value": "1"
+          },
+          "BPKREG1.4": {
+            "bt_line": 932022,
+            "value": "1"
+          },
+          "BPKREG1.9": {
+            "bt_line": 932026,
+            "value": "1"
+          },
+          "BSCLR_DIS.4": {
+            "bt_line": 932031,
+            "value": "1"
+          },
+          "BSCLR_DIS.9": {
+            "bt_line": 932036,
+            "value": "1"
+          },
+          "BSLOAD_EN.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.9": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK1_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK1_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK2_INV": {
+            "bt_line": 932037,
+            "value": "1"
+          },
+          "CLK2_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLKA_SEL": {
+            "bt_line": null,
+            "value": "CIN0"
+          },
+          "CLKB_SEL": {
+            "bt_line": null,
+            "value": "CIN1"
+          },
+          "EN0_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN0_NINV": {
+            "bt_line": 932038,
+            "value": "0"
+          },
+          "EN1_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN1_NINV": {
+            "bt_line": 932039,
+            "value": "0"
+          },
+          "EN2_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "LUT_MASK.4": {
+            "bt_line": 932042,
+            "value": "ffff0000ffff0000"
+          },
+          "LUT_MASK.9": {
+            "bt_line": 932047,
+            "value": "00000000ffff0000"
+          },
+          "SHARE.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.9": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLK_SEL.4": {
+            "bt_line": 932052,
+            "value": "CLK0"
+          },
+          "TCLK_SEL.9": {
+            "bt_line": 932057,
+            "value": "CLK0"
+          },
+          "TCLR_SEL.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.9": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TDFF0.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.9": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.9": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TEF_SEL.4": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.9": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TMODE.4": {
+            "bt_line": 932061,
+            "value": "E_0"
+          },
+          "TMODE.9": {
+            "bt_line": 932066,
+            "value": "E_0"
+          },
+          "TPKREG0.4": {
+            "bt_line": 932071,
+            "value": "1"
+          },
+          "TPKREG0.9": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG1.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG1.9": {
+            "bt_line": 932082,
+            "value": "1"
+          },
+          "TSCLR_DIS.4": {
+            "bt_line": 932087,
+            "value": "1"
+          },
+          "TSCLR_DIS.9": {
+            "bt_line": 932092,
+            "value": "1"
+          },
+          "TSLOAD_EN.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.9": {
+            "bt_line": null,
+            "value": "0"
+          }
+        },
+        "LAB.050.018": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 939691,
+            "value": "ACLR0"
+          },
+          "ARITH_SEL.0": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.2": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.3": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.6": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.7": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.9": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "BCLK_SEL.0": {
+            "bt_line": 939692,
+            "value": "CLK1"
+          },
+          "BCLK_SEL.2": {
+            "bt_line": 939694,
+            "value": "CLK1"
+          },
+          "BCLK_SEL.3": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLK_SEL.6": {
+            "bt_line": 939696,
+            "value": "CLK1"
+          },
+          "BCLK_SEL.7": {
+            "bt_line": 939697,
+            "value": "CLK1"
+          },
+          "BCLK_SEL.9": {
+            "bt_line": 939699,
+            "value": "CLK1"
+          },
+          "BCLR_SEL.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.9": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BDFF0.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.2": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.3": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.9": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.2": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.3": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.9": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BEF_SEL.0": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.2": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.3": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.6": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.7": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.9": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BMODE.0": {
+            "bt_line": 939700,
+            "value": "E_1"
+          },
+          "BMODE.2": {
+            "bt_line": 939702,
+            "value": "E_1"
+          },
+          "BMODE.3": {
+            "bt_line": 939703,
+            "value": "E_1"
+          },
+          "BMODE.6": {
+            "bt_line": null,
+            "value": "C_E"
+          },
+          "BMODE.7": {
+            "bt_line": 939706,
+            "value": "E_1"
+          },
+          "BMODE.9": {
+            "bt_line": 939708,
+            "value": "E_1"
+          },
+          "BPKREG0.0": {
+            "bt_line": 939709,
+            "value": "1"
+          },
+          "BPKREG0.2": {
+            "bt_line": 939710,
+            "value": "1"
+          },
+          "BPKREG0.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG0.6": {
+            "bt_line": 939712,
+            "value": "1"
+          },
+          "BPKREG0.7": {
+            "bt_line": 939713,
+            "value": "1"
+          },
+          "BPKREG0.9": {
+            "bt_line": 939715,
+            "value": "1"
+          },
+          "BPKREG1.0": {
+            "bt_line": 939716,
+            "value": "1"
+          },
+          "BPKREG1.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG1.3": {
+            "bt_line": 939718,
+            "value": "1"
+          },
+          "BPKREG1.6": {
+            "bt_line": 939721,
+            "value": "1"
+          },
+          "BPKREG1.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG1.9": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSCLR_DIS.0": {
+            "bt_line": 939723,
+            "value": "1"
+          },
+          "BSCLR_DIS.2": {
+            "bt_line": 939725,
+            "value": "1"
+          },
+          "BSCLR_DIS.3": {
+            "bt_line": 939726,
+            "value": "1"
+          },
+          "BSCLR_DIS.6": {
+            "bt_line": 939729,
+            "value": "1"
+          },
+          "BSCLR_DIS.7": {
+            "bt_line": 939730,
+            "value": "1"
+          },
+          "BSCLR_DIS.9": {
+            "bt_line": 939732,
+            "value": "1"
+          },
+          "BSLOAD_EN.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.9": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK1_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK1_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK2_INV": {
+            "bt_line": 939733,
+            "value": "1"
+          },
+          "CLK2_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLKA_SEL": {
+            "bt_line": null,
+            "value": "CIN0"
+          },
+          "CLKB_SEL": {
+            "bt_line": null,
+            "value": "CIN1"
+          },
+          "EN0_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN0_NINV": {
+            "bt_line": 939734,
+            "value": "0"
+          },
+          "EN1_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN1_NINV": {
+            "bt_line": 939735,
+            "value": "0"
+          },
+          "EN2_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "LUT_MASK.0": {
+            "bt_line": 939736,
+            "value": "00000000ffff0000"
+          },
+          "LUT_MASK.2": {
+            "bt_line": 939738,
+            "value": "ffff000000000000"
+          },
+          "LUT_MASK.3": {
+            "bt_line": 939739,
+            "value": "ffff0000ffff0000"
+          },
+          "LUT_MASK.6": {
+            "bt_line": 939742,
+            "value": "0505050500550054"
+          },
+          "LUT_MASK.7": {
+            "bt_line": 939743,
+            "value": "ffff0000ffff0000"
+          },
+          "LUT_MASK.9": {
+            "bt_line": 939745,
+            "value": "ffff0000ffff0000"
+          },
+          "SHARE.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.9": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLK_SEL.0": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "TCLK_SEL.2": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "TCLK_SEL.3": {
+            "bt_line": 939747,
+            "value": "CLK1"
+          },
+          "TCLK_SEL.6": {
+            "bt_line": 939750,
+            "value": "CLK1"
+          },
+          "TCLK_SEL.7": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "TCLK_SEL.9": {
+            "bt_line": 939752,
+            "value": "CLK1"
+          },
+          "TCLR_SEL.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.9": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TDFF0.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.2": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.3": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.6": {
+            "bt_line": 939753,
+            "value": "NLUT"
+          },
+          "TDFF0.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.9": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.0": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.2": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.3": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.7": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.9": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TEF_SEL.0": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.2": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.3": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.6": {
+            "bt_line": 939755,
+            "value": "F"
+          },
+          "TEF_SEL.7": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.9": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TMODE.0": {
+            "bt_line": 939756,
+            "value": "E_0"
+          },
+          "TMODE.2": {
+            "bt_line": 939758,
+            "value": "E_0"
+          },
+          "TMODE.3": {
+            "bt_line": 939759,
+            "value": "E_0"
+          },
+          "TMODE.6": {
+            "bt_line": null,
+            "value": "D_E"
+          },
+          "TMODE.7": {
+            "bt_line": 939762,
+            "value": "E_0"
+          },
+          "TMODE.9": {
+            "bt_line": 939764,
+            "value": "E_0"
+          },
+          "TPKREG0.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG0.2": {
+            "bt_line": 939766,
+            "value": "1"
+          },
+          "TPKREG0.3": {
+            "bt_line": 939767,
+            "value": "1"
+          },
+          "TPKREG0.6": {
+            "bt_line": 939770,
+            "value": "1"
+          },
+          "TPKREG0.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG0.9": {
+            "bt_line": 939771,
+            "value": "1"
+          },
+          "TPKREG1.0": {
+            "bt_line": 939772,
+            "value": "1"
+          },
+          "TPKREG1.2": {
+            "bt_line": 939774,
+            "value": "1"
+          },
+          "TPKREG1.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG1.6": {
+            "bt_line": 939776,
+            "value": "1"
+          },
+          "TPKREG1.7": {
+            "bt_line": 939777,
+            "value": "1"
+          },
+          "TPKREG1.9": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSCLR_DIS.0": {
+            "bt_line": 939779,
+            "value": "1"
+          },
+          "TSCLR_DIS.2": {
+            "bt_line": 939781,
+            "value": "1"
+          },
+          "TSCLR_DIS.3": {
+            "bt_line": 939782,
+            "value": "1"
+          },
+          "TSCLR_DIS.6": {
+            "bt_line": 939785,
+            "value": "1"
+          },
+          "TSCLR_DIS.7": {
+            "bt_line": 939786,
+            "value": "1"
+          },
+          "TSCLR_DIS.9": {
+            "bt_line": 939788,
+            "value": "1"
+          },
+          "TSLOAD_EN.0": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.2": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.3": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.7": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.9": {
+            "bt_line": null,
+            "value": "0"
+          }
+        },
+        "LAB.050.019": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 939789,
+            "value": "ACLR0"
+          },
+          "ARITH_SEL.6": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "BCLK_SEL.6": {
+            "bt_line": 939796,
+            "value": "CLK1"
+          },
+          "BCLR_SEL.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BDFF0.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BEF_SEL.6": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BMODE.6": {
+            "bt_line": null,
+            "value": "C_E"
+          },
+          "BPKREG0.6": {
+            "bt_line": 939810,
+            "value": "1"
+          },
+          "BPKREG1.6": {
+            "bt_line": 939819,
+            "value": "1"
+          },
+          "BSCLR_DIS.6": {
+            "bt_line": 939829,
+            "value": "1"
+          },
+          "BSLOAD_EN.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK1_INV": {
+            "bt_line": 939833,
+            "value": "1"
+          },
+          "CLK1_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK2_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK2_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLKA_SEL": {
+            "bt_line": null,
+            "value": "CIN0"
+          },
+          "CLKB_SEL": {
+            "bt_line": null,
+            "value": "CIN1"
+          },
+          "EN0_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN0_NINV": {
+            "bt_line": 939834,
+            "value": "0"
+          },
+          "EN1_EN": {
+            "bt_line": 939835,
+            "value": "0"
+          },
+          "EN1_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_NINV": {
+            "bt_line": 939836,
+            "value": "0"
+          },
+          "LUT_MASK.6": {
+            "bt_line": 939841,
+            "value": "0f0f0f0e00cc00cd"
+          },
+          "SHARE.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLK_SEL.6": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "TCLR_SEL.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TDFF0.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.6": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TEF_SEL.6": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TMODE.6": {
+            "bt_line": 939867,
+            "value": "D_F"
+          },
+          "TPKREG0.6": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG1.6": {
+            "bt_line": 939883,
+            "value": "1"
+          },
+          "TSCLR_DIS.6": {
+            "bt_line": 939893,
+            "value": "1"
+          },
+          "TSLOAD_EN.6": {
+            "bt_line": null,
+            "value": "0"
+          }
+        },
+        "LAB.050.021": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 940019,
+            "value": "ACLR0"
+          },
+          "ARITH_SEL.4": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "ARITH_SEL.5": {
+            "bt_line": null,
+            "value": "LUT"
+          },
+          "BCLK_SEL.4": {
+            "bt_line": null,
+            "value": "OFF"
+          },
+          "BCLK_SEL.5": {
+            "bt_line": 940023,
+            "value": "CLK1"
+          },
+          "BCLR_SEL.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BCLR_SEL.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BDFF0.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF0.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BDFF1.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "BEF_SEL.4": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BEF_SEL.5": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "BMODE.4": {
+            "bt_line": 940030,
+            "value": "F_1"
+          },
+          "BMODE.5": {
+            "bt_line": 940031,
+            "value": "F_1"
+          },
+          "BPKREG0.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG0.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BPKREG1.4": {
+            "bt_line": 940046,
+            "value": "1"
+          },
+          "BPKREG1.5": {
+            "bt_line": 940047,
+            "value": "1"
+          },
+          "BSCLR_DIS.4": {
+            "bt_line": 940056,
+            "value": "1"
+          },
+          "BSCLR_DIS.5": {
+            "bt_line": 940057,
+            "value": "1"
+          },
+          "BSLOAD_EN.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BSLOAD_EN.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK1_INV": {
+            "bt_line": 940062,
+            "value": "1"
+          },
+          "CLK1_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLK2_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK2_SEL": {
+            "bt_line": null,
+            "value": "CLKA"
+          },
+          "CLKA_SEL": {
+            "bt_line": null,
+            "value": "CIN0"
+          },
+          "CLKB_SEL": {
+            "bt_line": null,
+            "value": "CIN1"
+          },
+          "EN0_EN": {
+            "bt_line": 940063,
+            "value": "0"
+          },
+          "EN0_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN1_EN": {
+            "bt_line": 940064,
+            "value": "0"
+          },
+          "EN1_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_EN": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "EN2_NINV": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "LUT_MASK.4": {
+            "bt_line": 940069,
+            "value": "fff0fcf3be7dbe7d"
+          },
+          "LUT_MASK.5": {
+            "bt_line": 940070,
+            "value": "ffff00fffffff00f"
+          },
+          "SHARE.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SHARE.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLK_SEL.4": {
+            "bt_line": 940076,
+            "value": "CLK1"
+          },
+          "TCLK_SEL.5": {
+            "bt_line": 940077,
+            "value": "CLK1"
+          },
+          "TCLR_SEL.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TCLR_SEL.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TDFF0.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF0.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.4": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TDFF1.5": {
+            "bt_line": null,
+            "value": "REG"
+          },
+          "TEF_SEL.4": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TEF_SEL.5": {
+            "bt_line": null,
+            "value": "E"
+          },
+          "TMODE.4": {
+            "bt_line": 940087,
+            "value": "E_0"
+          },
+          "TMODE.5": {
+            "bt_line": 940088,
+            "value": "F_0"
+          },
+          "TPKREG0.4": {
+            "bt_line": 940096,
+            "value": "1"
+          },
+          "TPKREG0.5": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TPKREG1.4": {
+            "bt_line": 940103,
+            "value": "1"
+          },
+          "TPKREG1.5": {
+            "bt_line": 940104,
+            "value": "1"
+          },
+          "TSCLR_DIS.4": {
+            "bt_line": 940112,
+            "value": "1"
+          },
+          "TSCLR_DIS.5": {
+            "bt_line": 940113,
+            "value": "1"
+          },
+          "TSLOAD_EN.4": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "TSLOAD_EN.5": {
+            "bt_line": null,
+            "value": "0"
+          }
+        }
+      },
+      "source_sha256": {
+        "firmware/videoref_196.rbf": "438ef1a15f6d7a24ceaec466a835317a50b7d97cc45302332e42919996a8ba8d",
+        "reference/polarity/nextpnr_lab.cc": "0082b0b2636d9cec1dfaa9c938c28271f67bf8ffbb00e8bd98a8b1f42a9659a0",
+        "results/routes_polarity/pro_nodes.csv": "81854f25c82756ee4243738054767a48f1cb42a5cfbb13a9d2a0401f46f95f37",
+        "results/routes_polarity/pro_paths.csv": "22a08a37c83a6116bd4ee3abc295b78726a81e10fced6a3c7622b7142d7d2a59",
+        "results/routing/pro.bt": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+        "results/routing/pro_frontier.txt": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee"
+      }
+    }
+  }
+}
