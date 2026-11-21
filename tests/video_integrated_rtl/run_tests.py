@@ -24,7 +24,8 @@ STOCK_RTL=ROOT/"reference112"/"rtl"
 
 
 def run(*, linebuf=False, gradient=False, spatial=False,
-        dual_clock=False, clock_slip=False, phase_units=100, phase_sweep=False):
+        dual_clock=False, clock_slip=False, phase_units=100, phase_sweep=False,
+        diagnostic_dir=None):
     if (gradient or spatial or dual_clock) and not linebuf:
         raise ValueError('Gradient/spatial needs original linebuf RTL enabled')
     if sum(bool(x) for x in (gradient,spatial,dual_clock))>1:
@@ -35,6 +36,13 @@ def run(*, linebuf=False, gradient=False, spatial=False,
         raise ValueError('--phase-sweep requires --dual-clock')
     if not 1 <= phase_units < 400:
         raise ValueError('--phase-units must be between 1 and 399')
+    if diagnostic_dir is None and dual_clock:
+        diagnostic_dir=os.environ.get("NEOOSSC_VIDEO_DIAG_DIR")
+    if diagnostic_dir is not None and not dual_clock:
+        raise ValueError('--diagnostic-dir requires --dual-clock')
+    diagnostic_dir=Path(diagnostic_dir).resolve() if diagnostic_dir is not None else None
+    if diagnostic_dir is not None and diagnostic_dir.exists():
+        raise FileExistsError(f"Refusing to overwrite existing trace directory: {diagnostic_dir}")
     verilator=shlex.split(os.environ.get("VERILATOR","verilator"))
     if not verilator:
         raise RuntimeError("VERILATOR command is empty")
@@ -70,6 +78,8 @@ def run(*, linebuf=False, gradient=False, spatial=False,
         driver=str(HERE/"test_integrated.cpp")
     with tempfile.TemporaryDirectory(prefix="neoossc-connected-rtl-") as temp:
         folder=Path(temp)
+        if diagnostic_dir is not None:
+            diagnostic_dir.mkdir(parents=True,exist_ok=False)
         if not linebuf:
             (folder/"linebuf_stub.sv").write_text(stub,encoding="utf-8")
         command=verilator+[
@@ -93,6 +103,9 @@ def run(*, linebuf=False, gradient=False, spatial=False,
         ]
         result=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                               text=True,check=False,timeout=240)
+        if diagnostic_dir is not None:
+            (diagnostic_dir/"verilator_build.log").write_text(
+                result.stdout,encoding="utf-8")
         if result.returncode:
             print(result.stdout)
             raise SystemExit(result.returncode)
@@ -108,9 +121,29 @@ def run(*, linebuf=False, gradient=False, spatial=False,
                 executable.append(f"--phase-units={phase}")
             if clock_slip:
                 executable.append("--slip")
+            if diagnostic_dir is not None:
+                executable.append("--diagnostic")
             print(f"VIDEO_CLOCK_PHASE_TEST phase={phase} clock_slip={clock_slip}",
                   flush=True)
-            subprocess.run(executable,check=True,timeout=90)
+            if diagnostic_dir is None:
+                subprocess.run(executable,check=True,timeout=90)
+            else:
+                report=diagnostic_dir/f"phase_{phase:03d}.log"
+                try:
+                    proc=subprocess.run(executable,stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT,text=True,
+                                        check=False,timeout=90)
+                except subprocess.TimeoutExpired as exc:
+                    raw=exc.stdout or b""
+                    text=raw.decode("utf-8",errors="replace") if isinstance(raw,bytes) else raw
+                    report.write_text(text+"\n# blocked_timeout_seconds=90\n",encoding="utf-8")
+                    raise
+                report.write_text(proc.stdout,encoding="utf-8")
+                print(f"VIDEO_CLOCK_TRACE phase={phase} returncode={proc.returncode}"
+                      f" file={report}",flush=True)
+                if proc.returncode:
+                    print(proc.stdout[-6000:])
+                    raise SystemExit(proc.returncode)
 
 
 if __name__=="__main__":
@@ -129,6 +162,8 @@ if __name__=="__main__":
                    help="Output clock offset 1..399 ticks (requires --dual-clock for non-default)")
     p.add_argument("--phase-sweep",action="store_true",
                    help="Run seven independent output phases on one Verilator build")
+    p.add_argument("--diagnostic-dir",type=Path,
+                   help="New directory for persistent per-phase RGB/sync/RAM traces")
     a=p.parse_args()
     if (a.gradient or a.spatial or a.dual_clock) and not a.linebuf:
         p.error("--gradient/--spatial/--dual-clock requires --linebuf")
@@ -136,6 +171,8 @@ if __name__=="__main__":
         p.error("--gradient, --spatial and --dual-clock are mutually exclusive")
     if a.clock_slip and not a.dual_clock:
         p.error("--clock-slip requires --dual-clock")
+    if a.diagnostic_dir is not None and not a.dual_clock:
+        p.error("--diagnostic-dir requires --dual-clock")
     if a.phase_sweep and not a.dual_clock:
         p.error("--phase-sweep requires --dual-clock")
     if a.phase_units != 100 and not a.dual_clock:
@@ -144,4 +181,5 @@ if __name__=="__main__":
         p.error("--phase-units must be between 1 and 399")
     run(linebuf=a.linebuf, gradient=a.gradient, spatial=a.spatial,
         dual_clock=a.dual_clock, clock_slip=a.clock_slip,
-        phase_units=a.phase_units, phase_sweep=a.phase_sweep)
+        phase_units=a.phase_units, phase_sweep=a.phase_sweep,
+        diagnostic_dir=a.diagnostic_dir)
