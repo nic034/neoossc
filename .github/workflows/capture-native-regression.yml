@@ -7,9 +7,9 @@ on:
       - 'tests/video_integrated_rtl/dual_clock_waveform.h'
       - 'tests/video_integrated_rtl/coordinate_oracle.h'
       - 'tests/video_integrated_rtl/test_capture_input_setup.cpp'
-      - '.github/workflows/capture-native-regression.yml'
       - 'tools/m9k_oracle_audit.py'
       - 'tools/test_m9k_oracle_audit.py'
+      - '.github/workflows/capture-native-regression.yml'
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Record provenance and compiler
+      - name: Record provenance
         shell: bash
         run: |
           set -euo pipefail
@@ -39,7 +39,7 @@ jobs:
               git hash-object "$f"
             done
           } | tee validation/native_capture_ci/provenance.txt
-      - name: Compile and run existing synthetic regression
+      - name: Compile and run synthetic capture regression
         shell: bash
         run: |
           set -euo pipefail
@@ -47,22 +47,14 @@ jobs:
           /tmp/neoossc_capture_setup | tee validation/native_capture_ci/result.txt
           grep -q 'PASS NEOOSSC_V54_CAPTURE_INPUT_SETUP_SYNTHETIC_ONLY' validation/native_capture_ci/result.txt
           grep -q 'real_RTL_executed=false NOT_QUALIFIED' validation/native_capture_ci/result.txt
-      - name: Execute M9K synthetic provenance regression
+      - name: Run M9K synthetic negative tests
         shell: bash
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tools -p 'test_m9k_oracle_audit.py' -v 2>&1 | tee validation/native_capture_ci/m9k_negative_tests.txt
           grep -q 'Ran 8 tests' validation/native_capture_ci/m9k_negative_tests.txt
-          grep -q '^OK
-      - name: Preserve evidence even on failure
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: neoossc-capture-native-evidence
-          path: validation/native_capture_ci/
-          if-no-files-found: warn
- validation/native_capture_ci/m9k_negative_tests.txt
-      - name: Preserve evidence even on failure
+          grep -q '^OK$' validation/native_capture_ci/m9k_negative_tests.txt
+      - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
