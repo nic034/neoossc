@@ -25,13 +25,15 @@ jobs:
             -o /tmp/neoossc_spatial_checker
           /tmp/neoossc_spatial_checker
       - name: V0.47 require seven capture/output phase offsets on stock TVP/FPGA RAM
-        run: VERILATOR='python -m verilator' python tools/validate_video_chain_v36.py --output video_chain_v49_ci.json
-      - name: Preserve V0.46 eight-stage phase-sweep validation evidence even after a failing RTL stage
+        run: VERILATOR='python -m verilator' python tools/validate_video_chain_v36.py --output video_chain_v50_ci.json
+      - name: Preserve v0.50 RTL first-difference phase logs even if a simulation fails
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: neoossc-stock112-digital-chain-v49
-          path: video_chain_v49_ci.json
+          name: neoossc-stock112-digital-chain-v50
+          path: |
+            video_chain_v50_ci.json
+            video_chain_v50_ci.phase-traces/
           if-no-files-found: ignore
       - run: python tests/update_image/test_image.py
       - run: VERILATOR='python -m verilator' python research/videoref/test_raw_lut.py
@@ -112,7 +114,14 @@ jobs:
             tests/video_integrated_rtl/test_capture_input_setup.cpp \
             -o /tmp/neoossc_capture_setup_v49
           /tmp/neoossc_capture_setup_v49
-      - name: Python cross-source stock RTL provenance, v0.49
+      - name: v0.50 first RGB/sync/RAM mismatch trace native negative tests (not RTL)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror \
+            -Itests/video_integrated_rtl \
+            tests/video_integrated_rtl/test_video_first_diff_trace.cpp \
+            -o /tmp/neoossc_first_diff_v50
+          /tmp/neoossc_first_diff_v50
+      - name: Python cross-source stock RTL provenance, v0.50
         run: python -m unittest discover -s tests/video_integrated_rtl -p test_vendor_fidelity.py -v
       - name: Fail-closed v0.47 eight-stage gate mock tests (not HDL)
         run: python -m unittest discover -s tests/video_chain_gate -v
