@@ -31,7 +31,12 @@ def audit(manifest):
         if region in seen_regions:
             raise ValueError("duplicate CPU M9K region")
         seen_regions.add(region)
-        path = Path(entry["path"])
+        raw_path = entry.get("path")
+        if not isinstance(raw_path, str) or not raw_path.strip():
+            raise ValueError("candidate path must be a nonempty string")
+        path = Path(raw_path)
+        if not path.is_file():
+            raise ValueError("candidate path must be a regular file")
         data = path.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
         expected = entry.get("sha256", "")
