@@ -62,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tools -p 'test_verify_ossc_hex.py' -v 2>&1 | tee validation/native_capture_ci/hex_synthetic_tests.txt
-          grep -q 'Ran 7 tests' validation/native_capture_ci/hex_synthetic_tests.txt
+          grep -q 'Ran 8 tests' validation/native_capture_ci/hex_synthetic_tests.txt
           grep -q '^OK$' validation/native_capture_ci/hex_synthetic_tests.txt
       - name: Check workflow structure regression
         shell: bash
