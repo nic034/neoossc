@@ -35,8 +35,8 @@ def audit(manifest):
         if not isinstance(raw_path, str) or not raw_path.strip():
             raise ValueError("candidate path must be a nonempty string")
         path = Path(raw_path)
-        if not path.is_file():
-            raise ValueError("candidate path must be a regular file")
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("candidate path must be a regular non-symlink file")
         data = path.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
         expected = entry.get("sha256", "")
