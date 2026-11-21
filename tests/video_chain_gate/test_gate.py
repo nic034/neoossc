@@ -20,7 +20,7 @@ class Gate(unittest.TestCase):
             return SimpleNamespace(returncode=0, stdout="PASS on synthetic data")
         report = m.run(runner=fake, env={"VERILATOR":"python -m verilator"})
         self.assertEqual(len(seen),8)
-        self.assertEqual(report["schema"],"NEOOSSC_V49_EIGHT_STAGE_TVP_INPUT_SETUP_VALIDATION")
+        self.assertEqual(report["schema"],"NEOOSSC_V50_EIGHT_STAGE_FIRST_DIFFERENCE_TRACE")
         self.assertTrue(report["production_rtl_executed"])
         self.assertTrue(report["linebuf_rtl_path_executed"])
         self.assertTrue(report["linebuf_gradient_integrity_executed"])
@@ -35,6 +35,9 @@ class Gate(unittest.TestCase):
         self.assertEqual(report["linebuf_cap_high_ticks_nominal"],200)
         self.assertEqual(report["linebuf_out_high_ticks_nominal"],200)
         self.assertEqual(report["linebuf_output_phase_sweep"],[1,50,100,199,200,300,399])
+        self.assertFalse(report["linebuf_trace_requested"])
+        self.assertEqual(report["linebuf_trace_phase_files_present"],[])
+        self.assertFalse(report["linebuf_trace_all_phase_files_present"])
         self.assertFalse(report["linebuf_independent_frequency_qualified"])
         self.assertEqual(report["linebuf_spatial_frame_delimiter"],"registered_output_de_xy")
         self.assertFalse(report["linebuf_spatial_alignment_verified"])
@@ -176,6 +179,21 @@ class Gate(unittest.TestCase):
         self.assertFalse(report["production_rtl_executed"])
         self.assertFalse(report["all_digital_checks_passed"])
         self.assertFalse(report["flash_permission"])
+
+    def test_v50_traces_not_invented_by_mock_runner(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            requested=str(Path(tmp)/"would-be-video-traces")
+            def fake(command,**kwargs):
+                return SimpleNamespace(returncode=0,stdout="simulator not actually run")
+            report=m.run(runner=fake,env={
+                "VERILATOR":"custom-verilator",
+                "NEOOSSC_VIDEO_DIAG_DIR":requested})
+            self.assertTrue(report["linebuf_trace_requested"])
+            self.assertEqual(report["linebuf_trace_directory"],requested)
+            self.assertEqual(report["linebuf_trace_phase_files_present"],[])
+            self.assertFalse(report["linebuf_trace_all_phase_files_present"])
+            self.assertFalse(report["flash_permission"])
 
     def test_exception_never_counts_as_pass(self):
         def bad(command, **kwargs):
