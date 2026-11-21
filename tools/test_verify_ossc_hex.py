@@ -17,6 +17,10 @@ class OSSCHexTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'checksum'):
             decode(':040000000403020100\n:00000001FF')
 
+    def test_empty_eof_only_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'empty firmware image'):
+            decode(':00000001FF')
+
     def test_missing_eof(self):
         with self.assertRaisesRegex(ValueError, 'missing EOF'):
             decode(record(0, bytes(4)))
