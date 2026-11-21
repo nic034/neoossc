@@ -1,0 +1,3 @@
+- Verilator: Built from 19.403 MB sources in 58 modules, into 2.079 MB in 12 C++ files needing 0.002 MB
+IBEX_RTL reached GSFI command 0x0002011c=6 after timer start cycles=66516 ram_stores=2564 first_fetch=0x2050080
+PASS official Ibex RTL / Python: 10248 initialized BRAM bytes match; 38432 Python instructions to first GSFI write.

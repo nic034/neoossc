@@ -713,6 +713,9 @@ class RiscvPulpinoCPU:
                 break
         return self.report(fault)
 
+    def is_breakpoint_address(self, address):
+        return type(address) is int and not address & 1 and RV_RAM_BASE <= address < RV_RAM_BASE + RV_RAM_SIZE
+
     def run_until(self, max_steps=1000, stop_before_pcs=()):
         """Run guest code until an exact pre-instruction PC breakpoint.
 
@@ -725,8 +728,7 @@ class RiscvPulpinoCPU:
         if len(stops) > 64:
             raise RiscvFault('Too many CPU breakpoints')
         for address in stops:
-            if (type(address) is not int or address & 1 or
-                    not RV_RAM_BASE <= address < RV_RAM_BASE + RV_RAM_SIZE):
+            if not self.is_breakpoint_address(address):
                 raise RiscvFault('Invalid CPU breakpoint address')
         if self.halt_reason:
             return self.report(self.halt_reason)
@@ -802,7 +804,8 @@ OSSC112_RC_CODES = {
 # Models are instruction-ticked, NOT clock-accurate 27MHz FPGA simulation.
 class Ossc112Timer:
     """Altera Avalon 32-bit interval timer: software-visible register subset."""
-    def __init__(self):
+    def __init__(self, words=2):
+        self.words = words
         self.period = 0xffffffff
         self.counter = self.period
         self.snapshot = self.counter
@@ -831,10 +834,10 @@ class Ossc112Timer:
     def read(self, index):
         if index == 0: return int(self.timeout) | (2 if self.running else 0)
         if index == 1: return self.control & 3
-        if index == 2: return self.period & 0xffff
-        if index == 3: return (self.period >> 16) & 0xffff
-        if index == 4: return self.snapshot & 0xffff
-        if index == 5: return (self.snapshot >> 16) & 0xffff
+        if 2 <= index < 2 + self.words:
+            return (self.period >> (16 * (index - 2))) & 0xffff
+        if 2 + self.words <= index < 2 + 2 * self.words:
+            return (self.snapshot >> (16 * (index - 2 - self.words))) & 0xffff
         raise RiscvFault('Undocumented Avalon timer index %d' % index)
 
     def write(self, index, value):
@@ -847,11 +850,11 @@ class Ossc112Timer:
             if value & 4:
                 self.counter = self.period + 1
                 self.running = True
-        elif index in (2,3):
-            if index == 2: self.period = (self.period & 0xffff0000) | value
-            else: self.period = (self.period & 0xffff) | (value << 16)
+        elif 2 <= index < 2 + self.words:
+            shift = 16 * (index - 2)
+            self.period = (self.period & ~(0xffff << shift)) | (value << shift)
             self.counter = self.period + 1
-        elif index in (4,5):
+        elif 2 + self.words <= index < 2 + 2 * self.words:
             self.snapshot = self.counter
         else:
             raise RiscvFault('Undocumented Avalon timer index %d' % index)
@@ -1367,6 +1370,8 @@ class Ossc112Bus(RiscvBus):
     Other devices (FPGA signal path, I2C, ADC, HDMI, flash, PLL) BLOCK on access.
     Acknowledged OSD writes are not a claim of full hardware fidelity.
     """
+    JTAG_UART_BASE = 0x20020
+
     def __init__(self):
         super().__init__()
         self.osd_chars = bytearray(b' ' * 960)  # 30 rows * 2 sections * 16 chars
@@ -1531,7 +1536,7 @@ class Ossc112Bus(RiscvBus):
                 fidelity='RDID_DESIGN_ID_OR_CHECKED_JIC_XIP_READ_ONLY'))
             return result
         # Avalon TIMER: six 16-bit logical registers at word-aligned offsets.
-        if 0x20000 <= address and address+count <= 0x20018:
+        if 0x20000 <= address and address+count <= 0x20000 + 4 * (2 + 2 * self.timer.words):
             idx = (address-0x20000)//4
             if count not in (1,2,4): raise RiscvFault('Timer register access size')
             full = self.timer.read(idx)
@@ -1563,8 +1568,8 @@ class Ossc112Bus(RiscvBus):
                                   fidelity='I2C_REGISTER_SHADOW_NOT_ANALOG_OR_PHY'))
                 return None
         # JTAG UART Avalon data/control registers (write-through diagnostics).
-        if 0x20020 <= address and address+count <= 0x20028:
-            idx=(address-0x20020)//4
+        if self.JTAG_UART_BASE <= address and address+count <= self.JTAG_UART_BASE+8:
+            idx=(address-self.JTAG_UART_BASE)//4
             if idx==0:
                 if write is None: return 0  # RVALID=0, no physical host stream
                 b=write & 255
@@ -2363,7 +2368,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = 'NeoOSSC bench 0.36.0 — M9K ELF oracle + FPGA/TVP/IT6613 digital witness (NON QUALIFIÉ)'
+APP_VERSION = 'NeoOSSC — banc CPU OSSC Classic 1.22-aud'
 NEOGEO_AES_MASTER_HZ = 24_167_829
 NEOGEO_AES_PIXEL_HZ = NEOGEO_AES_MASTER_HZ / 4
 NEOGEO_ACTIVE_WIDTH = 320
@@ -2733,7 +2738,7 @@ class FirmwareError(ValueError):
 
 
 def inspect_ossc_bin(blob):
-    """Validate OSSC updater header and full payload CRC, but do not execute it.
+    """Validate the updater header and payload independently of CPU execution.
 
     Based on tools/create_fw_img.c, OSSC v1.12 upstream. CRC equality is
     integrity only; authenticity needs a pinned known-good digest/signature.
@@ -2771,6 +2776,244 @@ def inspect_ossc_bin(blob):
                 full_hardware_qualification=False, flash_permission=False)
 
 
+FW122_SOURCE_COMMIT = 'e800f095dee6954a38f652b0bd08e6915eab100a'
+FW122_FILENAME = 'ossc_1.22-aud.bin'
+FW122_RELEASE_URL = 'https://github.com/marqs85/ossc/releases/download/v1.22/' + FW122_FILENAME
+FW122_BIN_SHA256 = '69bf03c86ba873c90a5ebcdbef104bd7707253351f03d42ffd925463fb9d5d76'
+FW122_JIC_SHA256 = 'ca500e4fe1f99543ddeb5cb929fdb87154495bc2653560c8ba203c0491fd11e0'
+FW122_APP_SHA256 = '06c2e517997f81ba290b7061368b0c6caa279ed9f9796a4f24ac1db46fd154cb'
+FW122_FACTORY_FLASH_SHA256 = '182c395b18600cd218712141ccef2bc559d6bfb92e455a4857342567e2b27886'
+FW122_FLASH_SIZE = 0x200000
+FW122_APP_OFFSET = 0x50000
+FW122_APP_LENGTH = 74360
+FW122_FLASH_BASE = 0x02000000
+FW122_RESET_VECTOR = FW122_FLASH_BASE + FW122_APP_OFFSET + 0x80
+FW122_RAM_SIZE = 0x4000
+FW122_GUI_TIMER_SCALE = 32
+GUEST_FIRMWARE_KINDS = ('elf', 'cpuhex', 'demo', 'm9k_partial', 'stock122')
+_REVERSE_BYTE_BITS = bytes(int(f'{byte:08b}'[::-1], 2) for byte in range(256))
+
+
+def inspect_ossc122_cpu_image(blob):
+    """Recover the pinned stock CPU image from the SD updater or JIC flash."""
+    if blob.startswith(b'JIC\0'):
+        if hashlib.sha256(blob).hexdigest() != FW122_JIC_SHA256:
+            raise FirmwareError('JIC différent de la publication officielle 1.22-aud')
+        flash, info = inspect_ossc_jic(blob)
+        info.update(version='1.22', suffix='aud', authenticity_verified=True)
+    else:
+        info = inspect_ossc_bin(blob)
+        if info['sha256'] != FW122_BIN_SHA256:
+            raise FirmwareError('BIN différent de la publication officielle 1.22-aud')
+        info['format'] = 'OSSC 1.22 SD updater; FPGA plus CPU flash image'
+        # The matching stock JIC contains exactly this payload, followed
+        # by erased flash across all remaining sectors including profiles.
+        flash = bytes(blob[512:]).ljust(FW122_FLASH_SIZE, b'\xff')
+    if len(flash) != FW122_FLASH_SIZE or hashlib.sha256(flash).hexdigest() != FW122_FACTORY_FLASH_SHA256:
+        raise FirmwareError('Image de flash usine 1.22 incorrecte')
+    # create_fw_img.c reverses the bits of each byte of the CPU image.
+    flash = flash.translate(_REVERSE_BYTE_BITS)
+    app = flash[FW122_APP_OFFSET:FW122_APP_OFFSET + FW122_APP_LENGTH]
+    digest = hashlib.sha256(app).hexdigest()
+    if digest != FW122_APP_SHA256:
+        raise FirmwareError('Empreinte du programme CPU 1.22 incorrecte')
+    info.update(rv32e_image_extracted=True, cpu_image_extracted=True, sha256_known_122=True,
+                app_sha256=digest, app_bytes=len(app), entry=FW122_RESET_VECTOR,
+                source_commit=FW122_SOURCE_COMMIT, flash_origin='OFFICIAL_1_22_FACTORY_JIC',
+                firmware_booted=False)
+    return flash, info
+
+
+class Ossc122Bus(Ossc112Bus):
+    """Ibex sees the stock serial flash read-only and 16 KiB of on-chip RAM."""
+    JTAG_UART_BASE = 0x20040
+    REUSED_REGISTERS = ((0x20000, 0x20028), (0x20040, 0x20048),
+                        (0x21020, 0x21034), (0x21040, 0x21054),
+                        (0x210d0, 0x210d4), (0x210e0, 0x210e4),
+                        (0x22000, 0x2203c), (0x24000, 0x243d0))
+
+    def __init__(self, flash, timer_scale):
+        super().__init__()
+        self.flash = flash
+        self.timer = Ossc112Timer(words=4)
+        self.timer_scale = timer_scale
+        self.remote_pending = _rvdeque(maxlen=32)
+        self.remote_gap = False
+        self.boot_screen_seen = False
+        self.flash_command = None
+        self.flash_wren = False
+        self.flash_status = None
+        self.flash_status_payload = None
+        self.flash_readback = None
+        # TI SLES206C Table 11: power-on register defaults used by the guest.
+        for index, value in ((0x00, 0x02), (0x04, 0x80), (0x10, 0x5d),
+                             (0x1a, 0xc2), (0x22, 0x08)):
+            self.chips['TVP7002'].registers[(0, index)] = value
+        # CAT6613 Programming Guide, no connected sink or stable HDMI video.
+        for index, value in ((0x0e, 0x0c), (0x59, 0x00), (0x70, 0x00), (0x72, 0x00), (0xc1, 0x01)):
+            self.chips['IT6613'].registers[(0, index)] = value
+        self.pll_regs = [0] * 6
+        self.pll_current = 0
+        self.pll_busy_until = 0
+
+    def _clock_lcd_spi(self, value, command):
+        super()._clock_lcd_spi(value, command)
+        if not self.boot_screen_seen and self.lcd.write_count >= 30:
+            self.boot_screen_seen = self.lcd.lines() == (' OSSC fw. 1.22  ', '2014-2026  marqs')
+
+    def clock_guest(self, instruction_count=1):
+        self.timer.step(instruction_count * self.timer_scale)
+
+    def press_remote(self, key):
+        code = OSSC112_RC_CODES.get(key)
+        if code is None or len(self.remote_pending) == self.remote_pending.maxlen:
+            return False
+        self.remote_pending.append(code)
+        return True
+
+    def tick(self):
+        was_active = bool(self.remote_code)
+        super().tick()
+        if was_active and not self.remote_code:
+            self.remote_gap = True
+        elif self.remote_gap:
+            self.remote_gap = False
+        if not self.remote_code and not self.remote_gap and self.remote_pending:
+            self.remote_code = self.remote_pending.popleft()
+            self.remote_ticks = 1
+            self._event('remote', 0x210d0, self.remote_code)
+
+    def pll_csr(self, address, count, value):
+        offset = address - 0x28000
+        index, byte = divmod(offset, 4)
+        busy = self.timer.ticks < self.pll_busy_until
+        if self.pll_busy_until and not busy:
+            self.pll_current = (self.pll_regs[0] >> 2) & 15
+            self.pll_busy_until = 0
+        if value is None:
+            status = (self.pll_regs[0] & 0xfd) | (self.pll_current << 27) | (int(busy) << 31)
+            return ((status if index == 0 else 0) >> (8 * byte)) & ((1 << (8 * count)) - 1)
+        if index == 0 and byte == 0:
+            self.pll_regs[0] = value & 255
+            if value & 1:
+                self.pll_busy_until = 0
+            elif value & 2 and not busy:
+                self.pll_busy_until = self.timer.ticks + 146
+        elif index and not busy:
+            self.pll_regs[index] = self._byte_merge(self.pll_regs[index], address, count, value)
+        self._event('pll-register-model', address, value)
+        return None
+
+    def flash_csr(self, address, value):
+        # Only the startup status-register write/protection sequence from
+        # flash.c is modeled. Erase, program and clearing protection trap.
+        if address == 0x20130 and value is None and self.flash_readback is not None:
+            return self.flash_readback
+        if address == 0x2011c and value in (0x06, 0x1001, 0x1805, 0x04):
+            self.flash_command = value
+        elif address == 0x20128 and value == 0x5c and self.flash_command == 0x1001:
+            self.flash_status_payload = value
+        elif address == 0x20120 and value == 1:
+            if self.flash_command == 0x06:
+                self.flash_wren = True
+            elif self.flash_command == 0x1001 and self.flash_wren and self.flash_status_payload == 0x5c:
+                self.flash_status = self.flash_status_payload
+                self.flash_wren = False
+            elif self.flash_command == 0x1805 and self.flash_status is not None:
+                self.flash_readback = self.flash_status | (int(self.flash_wren) << 1)
+            elif self.flash_command == 0x04:
+                self.flash_wren = False
+            else:
+                raise RiscvFault('Unsupported OSSC 1.22 flash command execution')
+        else:
+            raise RiscvFault('Unsupported OSSC 1.22 flash CSR at 0x%08x' % address)
+        self._event('gsfi-protection-csr', address, value)
+        self.mmio_trace.append(dict(device='gsfi', address='0x%08x' % address, size=4,
+                                    operation='write', value=value, fidelity='PROTECTION_LATCH_ONLY'))
+        return None
+
+    def access(self, address, count, *, write=None, fetch=False):
+        if count not in (1, 2, 4) or address % count:
+            raise RiscvFault('Invalid or unaligned OSSC 1.22 bus access')
+        if FW122_FLASH_BASE <= address < FW122_FLASH_BASE + FW122_FLASH_SIZE:
+            offset = address - FW122_FLASH_BASE
+            if write is not None:
+                raise RiscvFault('OSSC 1.22 XIP flash is read-only')
+            if offset + count > len(self.flash):
+                raise RiscvFault('Unmapped OSSC 1.22 flash read at 0x%08x' % address)
+            if fetch and not FW122_APP_OFFSET <= offset <= FW122_APP_OFFSET + FW122_APP_LENGTH - count:
+                raise RiscvFault('Instruction outside the pinned OSSC 1.22 XIP CPU image')
+            return int.from_bytes(self.flash[offset:offset + count], 'little')
+        if RV_RAM_BASE <= address < RV_RAM_BASE + RV_RAM_SIZE:
+            if address + count > RV_RAM_BASE + FW122_RAM_SIZE:
+                raise RiscvFault('Unmapped OSSC 1.22 RAM at 0x%08x' % address)
+            return RiscvBus.access(self, address, count, write=write, fetch=fetch)
+        if not fetch and count == 4 and 0x20100 <= address < 0x20138:
+            return self.flash_csr(address, write)
+        if not fetch and 0x28000 <= address and address + count <= 0x28018:
+            return self.pll_csr(address, count, write)
+        if not fetch and any(lo <= address and address + count <= hi for lo, hi in self.REUSED_REGISTERS):
+            result = super().access(address, count, write=write)
+            if write is None and 0x210d0 <= address < 0x210d4 and self.remote_code:
+                result |= (1 << 24) >> (8 * (address - 0x210d0))
+                result &= (1 << (8 * count)) - 1
+            return result
+        self.mmio_trace.append(dict(address='0x%08x' % address, size=count,
+                                    operation='read' if write is None else 'write',
+                                    value=write, fidelity='UNIMPLEMENTED_OSSC_122'))
+        raise RiscvFault('Unmodeled OSSC 1.22 %s at 0x%08x' %
+                         ('fetch' if fetch else 'MMIO read' if write is None else 'MMIO write', address))
+
+    def summary(self):
+        result = super().summary()
+        result['flash'] = {'controller': 'intel_generic_serial_flash_interface_top',
+                           'xip_base': '0x02000000', 'cpu_offset': '0x50000', 'read_only': True}
+        del result['epcq']
+        return result
+
+
+class Ossc122CPU(RiscvPulpinoCPU):
+    def __init__(self, flash, metadata, *, timer_scale=1):
+        if type(timer_scale) is not int or not 1 <= timer_scale <= 64:
+            raise RiscvFault('Invalid OSSC 1.22 virtual timer scale')
+        super().__init__(Ossc122Bus(flash, timer_scale))
+        self.pc = FW122_RESET_VECTOR
+        self.image_info = metadata
+        self.icache_enabled = False
+
+    def is_breakpoint_address(self, address):
+        app_start = FW122_FLASH_BASE + FW122_APP_OFFSET
+        return type(address) is int and not address & 1 and (
+            RV_RAM_BASE <= address < RV_RAM_BASE + FW122_RAM_SIZE or
+            app_start <= address < app_start + FW122_APP_LENGTH
+        )
+
+    def _execute(self, word, pc):
+        # Stock crt0.boot_E.S writes CPUCTRLSTS.icache_enable on Ibex.
+        if word == 0x7c00d073:  # csrwi 0x7c0, 1
+            self.icache_enabled = True
+            return pc + 4
+        return super()._execute(word, pc)
+
+    def report(self, fault=None):
+        result = super().report(fault)
+        result.update(cpu='Ibex RV32EMC instruction model', firmware_profile='OSSC_FW_1_22_AUD',
+                      source_commit=FW122_SOURCE_COMMIT, icache_enable_requested=self.icache_enabled,
+                      model_ticks=self.bus.timer.ticks, timer_ticks_per_instruction=self.bus.timer_scale,
+                      clock_model='VIRTUAL_AVALON_TIMER_NOT_CYCLE_ACCURATE',
+                      firmware_1_22_booted=self.bus.boot_screen_seen,
+                      lcd_from_firmware=bool(self.bus.lcd.write_count),
+                      menu_active=bool(self.bus.osd_config & 4))
+        return result
+
+
+def load_ossc122_cpu(filename, *, timer_scale=1):
+    path = Path(filename)
+    with path.open('rb') as file:
+        flash, metadata = inspect_ossc122_cpu_image(file.read(MAX_FW_BYTES + 1))
+    return Ossc122CPU(flash, metadata, timer_scale=timer_scale)
+
+
 class FirmwareCatalogParser(HTMLParser):
     """Read ONLY simple firmware basenames from the approved index."""
     def __init__(self):
@@ -2797,6 +3040,8 @@ def parse_catalog(page):
 def checked_download_url(filename):
     if not FIRMWARE_RE.fullmatch(filename):
         raise FirmwareError('Nom de firmware non autorisé pour ce serveur')
+    if filename == FW122_FILENAME:
+        return FW122_RELEASE_URL
     return OSSC_BASE_URL + filename
 
 
@@ -2804,8 +3049,13 @@ def _fetch_limited(url, limit=MAX_FW_BYTES):
     request = urllib.request.Request(url, headers={'User-Agent': 'NeoOSSC-bench/0.12 read-only'})
     with urllib.request.urlopen(request, timeout=15) as response:
         final = urllib.parse.urlsplit(response.geturl())
-        if (final.scheme != 'https' or final.hostname not in ('www.infocult.com', 'infocult.com')
-                or not final.path.startswith('/m/ossc/fw/v1-series/')):
+        if url == FW122_RELEASE_URL:
+            accepted = (response.geturl() == FW122_RELEASE_URL or
+                        final.hostname in ('release-assets.githubusercontent.com', 'objects.githubusercontent.com'))
+        else:
+            accepted = (final.hostname in ('www.infocult.com', 'infocult.com') and
+                        final.path.startswith('/m/ossc/fw/v1-series/'))
+        if final.scheme != 'https' or not accepted:
             raise FirmwareError('Redirection hors serveur OSSC autorisé')
         content = response.read(limit + 1)
         if len(content) > limit:
@@ -2814,7 +3064,8 @@ def _fetch_limited(url, limit=MAX_FW_BYTES):
 
 
 def fetch_firmware_catalog():
-    return parse_catalog(_fetch_limited(OSSC_BASE_URL, MAX_INDEX_BYTES))
+    legacy = parse_catalog(_fetch_limited(OSSC_BASE_URL, MAX_INDEX_BYTES))
+    return [FW122_FILENAME, *(name for name in legacy if name != FW122_FILENAME)]
 
 
 def firmware_directory():
@@ -2828,7 +3079,10 @@ def firmware_directory():
 def download_online_firmware(filename):
     url = checked_download_url(filename)
     data = _fetch_limited(url)
-    metadata = inspect_ossc_bin(data)
+    if filename == FW122_FILENAME:
+        _, metadata = inspect_ossc122_cpu_image(data)
+    else:
+        metadata = inspect_ossc_bin(data)
     expected_minor = int(FIRMWARE_RE.fullmatch(filename).group(1))
     if metadata['version'] != '1.%02d' % expected_minor or metadata['suffix'] != 'aud':
         raise FirmwareError('Firmware téléchargé ne correspond pas au nom demandé')
@@ -3270,7 +3524,7 @@ class BenchUI(tk.Tk):
         self.log_widget.tag_configure('OK', foreground=TEAL)
         footer = tk.Frame(self, bg=DARK)
         footer.pack(fill='x', padx=26, pady=(0, 10))
-        self._label(footer, 'AUCUN FLASH  •  LAB CPU RISC-V / OSD  •  .BIN OSSC : DÉMARRAGE NON ÉMULÉ',
+        self._label(footer, '1.22-AUD  •  M : MENU  •  FLÈCHES / ENTRÉE / ÉCHAP',
                     9, ORANGE, 'bold').pack(side='left')
         self._label(footer, APP_VERSION, 8, MUTED).pack(side='right')
 
@@ -3307,9 +3561,11 @@ class BenchUI(tk.Tk):
             cpu_state = 'DÉMO SYNTHÉTIQUE'
         elif self.cpu_active and self.firmware_kind == 'm9k_partial':
             cpu_state = 'M9K 24 Kio PARTIEL EN COURS'
+        elif self.cpu_active and self.firmware_kind == 'stock122':
+            cpu_state = '1.22 ACTIF' if self.cpu.bus.boot_screen_seen else '1.22 EN DÉMARRAGE'
         elif self.cpu_active:
             cpu_state = 'ELF/HEX LAB EN COURS'
-        elif self.firmware_kind in ('m9k_partial', 'elf', 'cpuhex'):
+        elif self.firmware_kind in GUEST_FIRMWARE_KINDS:
             cpu_state = 'EN PAUSE'
         else:
             cpu_state = 'NON DÉMARRÉ / NON AUTHENTIFIÉ'
@@ -3390,8 +3646,8 @@ class BenchUI(tk.Tk):
             if len(raw) > 12 or not raw.lower().startswith('0x'):
                 raise ValueError('use hex address, e.g. 0x14966')
             address = int(raw, 16)
-            if address & 1 or not RV_RAM_BASE <= address < RV_RAM_BASE + RV_RAM_SIZE:
-                raise ValueError('PC outside halfword-aligned v1.12 RAM')
+            if not self.cpu.is_breakpoint_address(address):
+                raise ValueError('PC non aligné ou hors mémoire exécutable du profil chargé')
         except ValueError as exc:
             self.log('ERROR', 'Point arrêt refusé : ' + str(exc))
             return False
@@ -3400,7 +3656,7 @@ class BenchUI(tk.Tk):
         return True
 
     def toggle_cpu_pause(self):
-        if not self.powered or self.firmware_kind not in ('elf', 'cpuhex', 'demo', 'm9k_partial'):
+        if not self.powered or self.firmware_kind not in GUEST_FIRMWARE_KINDS:
             self.log('WARN', 'PAUSE : aucun CPU invité actif')
             return
         if self.cpu.halt_reason:
@@ -3412,7 +3668,7 @@ class BenchUI(tk.Tk):
         self._set_power_visual()
 
     def step_guest_cpu(self):
-        if not self.powered or self.firmware_kind not in ('elf', 'cpuhex', 'demo', 'm9k_partial'):
+        if not self.powered or self.firmware_kind not in GUEST_FIRMWARE_KINDS:
             self.log('WARN', 'PAS : charger et allumer un CPU invité')
             return
         self.cpu_active = False
@@ -3429,7 +3685,7 @@ class BenchUI(tk.Tk):
         self._render_video()
 
     def reset_guest_cpu(self):
-        if self.firmware_kind not in ('elf', 'cpuhex', 'demo', 'm9k_partial'):
+        if self.firmware_kind not in GUEST_FIRMWARE_KINDS:
             self.log('WARN', 'RESET : aucun CPU ELF/HEX/M9K sélectionné')
             return
         if self.powered:
@@ -3443,7 +3699,7 @@ class BenchUI(tk.Tk):
             self._render_video()
 
     def export_cpu_trace(self):
-        if self.firmware_kind not in ('elf', 'cpuhex', 'demo', 'm9k_partial'):
+        if self.firmware_kind not in GUEST_FIRMWARE_KINDS:
             self.log('WARN', 'TRACE : aucune image CPU invitée')
             return
         filename = filedialog.asksaveasfilename(parent=self, title='Exporter trace CPU NeoOSSC',
@@ -3516,7 +3772,20 @@ class BenchUI(tk.Tk):
             if candidate.stat().st_size > MAX_FW_BYTES:
                 raise FirmwareError('Fichier supérieur à la limite 8 Mio')
             payload = candidate.read_bytes()
-            if payload[:4] == b'JIC\0':
+            digest = hashlib.sha256(payload).hexdigest()
+            if metadata and digest != metadata['sha256']:
+                raise FirmwareError('Le fichier a changé entre téléchargement et chargement')
+            if payload[:6] == b'OSSC\x01\x16' or digest == FW122_JIC_SHA256:
+                flash, info = inspect_ossc122_cpu_image(payload)
+                self.cpu = Ossc122CPU(flash, info, timer_scale=FW122_GUI_TIMER_SCALE)
+                self.firmware_kind = 'stock122'
+                self.firmware = info
+                self.firmware_path = str(candidate)
+                self.cpu_active = False
+                self.fw_label.configure(text='OSSC CLASSIC 1.22-AUD • IBEX', fg=TEAL)
+                self.log('OK', '1.22-aud vérifié. Programme RV32E extrait, reset 0x%08x.' % self.cpu.pc)
+                self.log('INFO', 'Power On démarre le CPU invité. M ouvre son menu.')
+            elif payload[:4] == b'JIC\0':
                 _,info=inspect_ossc_jic(payload)
                 self.firmware_kind='jic'
                 self.firmware=info
@@ -3528,8 +3797,6 @@ class BenchUI(tk.Tk):
                 self.log('WARN','Configuration FPGA inspectée ; mémoire CPU non extraite, firmware NON démarré')
             elif payload[:4] == b'OSSC':
                 info = inspect_ossc_bin(payload)
-                if metadata and info['sha256'] != metadata['sha256']:
-                    raise FirmwareError('Le fichier a changé entre téléchargement et chargement')
                 self.firmware_kind = 'bin'
                 self.cpu = RiscvPulpinoCPU(Ossc112Bus())
                 self.cpu_active = False
@@ -3571,6 +3838,7 @@ class BenchUI(tk.Tk):
                 raise FirmwareError('Format inconnu : .bin OSSC, JIC, ELF32 ou mémoire .hex avec .hex.json attendu')
             self.epcq_jic_path = None
             self.epcq_jic_sha256 = None
+            self.cpu_breakpoints = frozenset()
             if self.powered:
                 self.powered = False
                 self.log('INFO', 'Alimentation du banc coupée après changement de firmware')
@@ -3593,15 +3861,15 @@ class BenchUI(tk.Tk):
         dialog.configure(bg=DARK)
         dialog.transient(self)
         self._label(dialog, 'FIRMWARES OSSC EN LIGNE', 15, BRIGHT, 'bold').pack(anchor='w', padx=19, pady=(18, 2))
-        self._label(dialog, 'Source : www.infocult.com/m/ossc/fw/v1-series/', 9, MUTED).pack(anchor='w', padx=19)
-        self._label(dialog, 'Seulement les fichiers .bin -aud (pas de JTAG/JIC).', 9, ORANGE).pack(anchor='w', padx=19, pady=(3, 10))
+        self._label(dialog, 'GitHub officiel pour 1.22-aud, Infocult pour les versions précédentes.', 9,
+                    MUTED).pack(anchor='w', padx=19, pady=(0, 10))
         lb = tk.Listbox(dialog, bg=PANEL, fg=BRIGHT, selectbackground='#226759',
                          relief='flat', bd=0, font=('Consolas', 11), height=13,
                          exportselection=False)
         lb.pack(fill='both', expand=True, padx=19)
-        lb.insert('end', 'ossc_1.12-aud.bin')
+        lb.insert('end', FW122_FILENAME, 'ossc_1.12-aud.bin')
         lb.selection_set(0)
-        status = tk.StringVar(value='Liste de secours : 1.12-aud. Actualiser pour consulter le serveur.')
+        status = tk.StringVar(value='1.22-aud est sélectionné.')
         tk.Label(dialog, textvariable=status, bg=DARK, fg=MUTED, wraplength=440,
                  justify='left').pack(anchor='w', padx=19, pady=9)
         actions = tk.Frame(dialog, bg=DARK)
@@ -3659,7 +3927,7 @@ class BenchUI(tk.Tk):
                     if alive:
                         lb = self._online_lb
                         lb.delete(0, 'end')
-                        names = result or ['ossc_1.12-aud.bin']
+                        names = result or [FW122_FILENAME, 'ossc_1.12-aud.bin']
                         for name in names:
                             lb.insert('end', name)
                         lb.selection_set(0)
@@ -3700,6 +3968,8 @@ class BenchUI(tk.Tk):
                 try:
                     if self.firmware_kind == 'm9k_partial':
                         self.cpu = load_m9k_v19_partial(Path(__file__).resolve().parent.parent)
+                    elif self.firmware_kind == 'stock122':
+                        self.cpu = load_ossc122_cpu(self.firmware_path, timer_scale=FW122_GUI_TIMER_SCALE)
                     else:
                         self.cpu = RiscvPulpinoCPU(Ossc112Bus())
                         if self.firmware_kind == 'cpuhex':
@@ -3718,7 +3988,8 @@ class BenchUI(tk.Tk):
                     self._set_power_visual()
                     return
                 self.cpu_active = not bool(self.cpu.halt_reason)
-                self.log('INFO', 'POWER ON : CPU '+('M9K 24 Kio' if self.firmware_kind == 'm9k_partial' else 'LAB')+
+                label = {'m9k_partial':'M9K 24 Kio', 'stock122':'Ibex OSSC 1.22'}.get(self.firmware_kind, 'LAB')
+                self.log('INFO', 'POWER ON : CPU '+label+
                          ' pc=0x%08x' % self.cpu.pc)
                 if self.firmware_kind == 'm9k_partial':
                     self.log('WARN', 'M9K partiel : arrêt sécurisé prévu à une instruction inconnue')
@@ -3729,14 +4000,16 @@ class BenchUI(tk.Tk):
 
     def _update_menu(self):
         self.menu_list.delete(0, 'end')
-        guest=self.powered and self.firmware_kind in ('elf','cpuhex','demo','m9k_partial') and isinstance(self.cpu.bus,Ossc112Bus)
+        guest=self.powered and self.firmware_kind in GUEST_FIRMWARE_KINDS and isinstance(self.cpu.bus,Ossc112Bus)
         if guest:
             bus=self.cpu.bus
-            for row in range(12):
-                if (bus.osd_lmask>>row)&1:
-                    buf=bus.osd_chars[row*32:row*32+16]
-                    left=bytes(buf).decode('cp437','replace')
-                    self.menu_list.insert('end',f'{row:02d}  {left}')
+            for row in range(30):
+                mask = 1 << row
+                if (bus.osd_lmask | bus.osd_rmask) & mask:
+                    start = 32 * row
+                    left = bytes(bus.osd_chars[start:start+16]).decode('cp437').rstrip('\0 ') if bus.osd_lmask & mask else ''
+                    right = bytes(bus.osd_chars[start+16:start+32]).decode('cp437').rstrip('\0 ') if bus.osd_rmask & mask else ''
+                    self.menu_list.insert('end', f'{left:<16}  {right}')
             if not self.menu_list.size():
                 self.menu_list.insert('end','(OSD non activé par le CPU)')
             if bus.lcd.write_count:
@@ -3768,7 +4041,7 @@ class BenchUI(tk.Tk):
 
     def _menu_click(self, event):
         sel = self.menu_list.curselection()
-        if sel and not (self.powered and self.firmware_kind in ('elf','cpuhex','demo','m9k_partial')):
+        if sel and not (self.powered and self.firmware_kind in GUEST_FIRMWARE_KINDS):
             self.menu.cursor = sel[0]
             self._update_lcd_only()
 
@@ -3779,7 +4052,7 @@ class BenchUI(tk.Tk):
             self.lcd_b.configure(text=b[:22])
 
     def _menu_doubleclick(self, event):
-        if self.powered and self.firmware_kind in ('elf','cpuhex','demo','m9k_partial'):
+        if self.powered and self.firmware_kind in GUEST_FIRMWARE_KINDS:
             if self.cpu_active and self.cpu.bus.press_remote('Return'):
                 self.log('INFO', 'Entrée envoyée à PIO_1 du CPU invité')
         elif self.powered:
@@ -3810,22 +4083,24 @@ class BenchUI(tk.Tk):
         if key == 'F6':
             self.choose_m9k_checkpoint()
             return 'break'
-        if key not in ('Up', 'Down', 'Left', 'Right', 'Return', 'KP_Enter', 'Escape', 'p', 'P'):
+        if key not in ('Up', 'Down', 'Left', 'Right', 'Return', 'KP_Enter', 'Escape', 'm', 'M', 'p', 'P'):
             return
         if not self.powered:
             return
         if key in ('p','P'):
+            if self.firmware_kind == 'stock122':
+                return 'break'
             self.menu.config['pattern']=(self.menu.config.get('pattern',0)+1)%4
             self.log('INFO','Source Neo Geo synthétique : '+('RGB','Damier','Rampe','Sprites')[self.menu.config['pattern']])
             self._render_video()
             return 'break'
-        if self.firmware_kind in ('elf','cpuhex','demo','m9k_partial') and self.cpu_active:
+        if self.firmware_kind in GUEST_FIRMWARE_KINDS and self.cpu_active:
             if self.cpu.bus.press_remote(key):
                 self.log('INFO', 'Télécommande OSSC CPU via PIO_1 : ' + key)
             else:
                 self.log('WARN', 'Touche non raccordée au firmware invité : ' + key)
             return 'break'
-        if self.firmware_kind in ('elf','cpuhex','demo','m9k_partial'):
+        if self.firmware_kind in GUEST_FIRMWARE_KINDS:
             self.log('WARN', 'CPU arrêté : navigation du firmware désactivée')
             return 'break'
         if key == 'Up':
@@ -3853,11 +4128,12 @@ class BenchUI(tk.Tk):
     def _render_video(self):
         try:
             display_cfg=self.menu.config
-            guest=self.powered and self.firmware_kind in ('elf','cpuhex','demo','m9k_partial') and isinstance(self.cpu.bus,Ossc112Bus)
+            guest=self.powered and self.firmware_kind in GUEST_FIRMWARE_KINDS and isinstance(self.cpu.bus,Ossc112Bus)
             guest_sc=False
-            if guest:
+            stock122 = guest and self.firmware_kind == 'stock122'
+            if guest and not stock122:
                 display_cfg,guest_sc=guest_visual_settings(display_cfg,self.cpu.bus)
-            ppm = frame_ppm(self.counter, display_cfg, self.powered)
+            ppm = frame_ppm(self.counter, display_cfg, self.powered and not stock122)
             guest_osd = bool(guest and
                              isinstance(self.cpu.bus, Ossc112Bus) and self.cpu.bus.has_guest_osd())
             if guest_osd:
@@ -3867,6 +4143,9 @@ class BenchUI(tk.Tk):
             self.video.itemconfigure(self._image_item, image=self._last_image)
             if not self.powered:
                 label, color = 'POWER OFF  •  AUCUN SIGNAL', RED
+            elif stock122:
+                label, color = ('OSSC 1.22  •  OSD DU FIRMWARE' if guest_osd else
+                                'OSSC 1.22  •  EN ATTENTE DE L’OSD', TEAL)
             else:
                 text=('OSD GUEST / CPU RV32E • SC APPROX' if guest_osd and guest_sc else
                       'OSD GUEST / CPU RV32E' if guest_osd else
@@ -3877,13 +4156,14 @@ class BenchUI(tk.Tk):
             self.log('ERROR', 'PhotoImage/Tk vidéo : ' + str(exc))
 
     def _tick(self):
+        stock122 = self.firmware_kind == 'stock122'
         if self.powered:
             self.counter += 1
             if self.cpu_active:
-                result = self.cpu.run_until(80, self.cpu_breakpoints)
+                result = self.cpu.run_until(18000 if stock122 else 80, self.cpu_breakpoints)
                 if isinstance(self.cpu.bus, Ossc112Bus):
                     self.cpu.bus.tick()
-                    if self.counter % 12 == 0 and self.cpu.bus.guest_events:
+                    if not stock122 and self.counter % 12 == 0 and self.cpu.bus.guest_events:
                         last = self.cpu.bus.guest_events[-1]
                         self.log('INFO', 'MMIO CPU : %s @0x%08x =0x%08x ; OSD=%d SC=%d' %
                                  (last[0],last[1],rv_u32(last[2]),
@@ -3898,14 +4178,17 @@ class BenchUI(tk.Tk):
                     for item in result['mmio_trace'][-3:]:
                         self.log('WARN', 'MMIO non implémenté : ' + json.dumps(item, ensure_ascii=False))
                     self._set_power_visual()
-                elif self.counter % 15 == 0:
+                elif not stock122 and self.counter % 15 == 0:
                     self.log('INFO', f'CPU LAB : {self.cpu.steps} instructions, pc=0x{self.cpu.pc:08x}')
-            if self.counter % 2 == 0:
-                if self.firmware_kind in ('elf','cpuhex','demo','m9k_partial') and isinstance(self.cpu.bus,Ossc112Bus) and self.cpu.bus.osd_writes:
+                elif stock122 and result['firmware_1_22_booted'] and 'DÉMARRAGE' in self.cpu_label.cget('text'):
+                    self.log('OK', 'Le firmware 1.22 a écrit son écran de démarrage sur le LCD.')
+                    self._set_power_visual()
+            if self.counter % (4 if stock122 else 2) == 0:
+                if self.firmware_kind in GUEST_FIRMWARE_KINDS and isinstance(self.cpu.bus,Ossc112Bus) and self.cpu.bus.osd_writes:
                     self._update_menu()
                 self._render_video()
         self._refresh_guest_status()
-        self.after(160, self._tick)
+        self.after(55 if stock122 and self.cpu_active else 160, self._tick)
 
     def export_log(self):
         filename = filedialog.asksaveasfilename(parent=self, title='Exporter journal NeoOSSC',
@@ -4609,7 +4892,18 @@ def main():
     parser.add_argument('--mrve32-crosscheck', action='store_true', help='cross-check stock M9K partial guest using optional mrve32 Rust engine')
     parser.add_argument('--trace-m9k', metavar='FILE', help='export complete 24 KiB guest execution trace JSON (creates new file)')
     parser.add_argument('--smoke-gui', action='store_true', help='short Xvfb GUI test')
+    parser.add_argument('--run-ossc122', type=Path, metavar='BIN_OR_JIC',
+                        help='execute the pinned official 1.22-aud guest and print a report')
     opts = parser.parse_args()
+    if opts.run_ossc122:
+        try:
+            cpu = load_ossc122_cpu(opts.run_ossc122, timer_scale=FW122_GUI_TIMER_SCALE)
+            result = cpu.run(1_000_000)
+        except (OSError, FirmwareError, RiscvFault) as exc:
+            print('OSSC122_ERROR:', exc)
+            raise SystemExit(2)
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        raise SystemExit(0 if result['firmware_1_22_booted'] and not result['blocked_reason'] else 2)
     if opts.trace_m9k:
         cpu = load_m9k_v19_partial(Path(__file__).resolve().parent.parent)
         cpu.run(10000)

@@ -141,7 +141,11 @@ int main(int argc,char** argv) {
         capture.pass();
     if(trace) trace->finish(pass);
     const auto offset=capture.oracle.dominant_offset();
+#ifdef NEOOSSC_STOCK122
+    std::cout<<(pass?"STOCK122_TWO_CLOCKS_TEST_PASS":"STOCK122_TWO_CLOCKS_TEST_FAIL")
+#else
     std::cout<<(pass?"STOCK112_TWO_CLOCKS_TEST_PASS":"STOCK112_TWO_CLOCKS_TEST_FAIL")
+#endif
              <<" capture_cycles="<<cap_cycles
              <<" output_cycles="<<out_cycles
              <<" capture_falling_edges="<<cap_falls
@@ -168,9 +172,17 @@ int main(int argc,char** argv) {
              <<" frame_order_errors="<<capture.out_of_order
              <<" unexpected_active="<<capture.unexpected_active
              <<" dx="<<offset.first<<" dy="<<offset.second
+#ifdef NEOOSSC_STOCK122
+             <<" stock_rtl_blobs_verified=true hdl_declarations_normalized=true"
+#else
              <<" stock_rtl_files_unchanged=true"
+#endif
              <<" intel_ram_vendor=false"
              <<" timing_closure_proven=false"
+#ifdef NEOOSSC_STOCK122
+             <<" cpu_executed_in_this_test=false NOT_QUALIFIED"<<std::endl;
+#else
              <<" fw112_booted=false NOT_QUALIFIED"<<std::endl;
+#endif
     return pass?0:2;
 }

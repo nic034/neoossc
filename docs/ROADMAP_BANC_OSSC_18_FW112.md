@@ -1,4 +1,7 @@
-# Plan d'action actif — banc NeoOSSC / OSSC Classic PCB 1.8 / stock 1.12-aud
+# Plan d'action du banc NeoOSSC pour OSSC Classic PCB 1.8 et firmware 1.12-aud
+
+La cible actuelle est le [firmware officiel 1.22-aud](ROADMAP_BANC_OSSC_18_FW122.md).
+Ce document conserve l'état de validation du firmware 1.12 livré avec le Bitfunx.
 
 **Date : 15 novembre 2026.** Dépôt `nic034/neoossc`, branche `main`.
 **Cible :** faire fonctionner le **firmware authentique 1.12** et ses menus
