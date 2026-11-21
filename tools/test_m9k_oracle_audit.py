@@ -55,6 +55,15 @@ class AuditGates(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "candidate path"):
                         audit({"candidates": [item]})
 
+    def test_symlink_candidate_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            target = Path(root) / "target.bin"
+            target.write_bytes(bytes(8192))  # Synthetic fixture, not firmware.
+            link = Path(root) / "link.bin"
+            link.symlink_to(target)
+            with self.assertRaisesRegex(ValueError, "non-symlink"):
+                audit({"candidates": [{"region": "0x12000", "path": str(link)}]})
+
     def test_nonhex_digest_rejected(self):
         with tempfile.TemporaryDirectory() as root:
             candidate = Path(root) / "synthetic.bin"
