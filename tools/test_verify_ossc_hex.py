@@ -37,5 +37,14 @@ class OSSCHexTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'word address'):
             decode(record(0, bytes.fromhex('0001'), 4) + '\n:00000001FF')
 
+
+# Synthetic boundary: the OSSC word-address format must not wrap at 0x10000.
+class OSSCHexAddressBoundaryTests(unittest.TestCase):
+    def test_maximum_16_bit_word_address_and_reject_wrap(self):
+        records = [record(i, bytes(4)) for i in range(65536)]
+        self.assertEqual(len(decode('\n'.join(records) + '\n:00000001FF')), 65536 * 4)
+        with self.assertRaisesRegex(ValueError, 'word address'):
+            decode('\n'.join(records + [record(0, bytes(4)), ':00000001FF']))
+
 if __name__ == '__main__':
     unittest.main()
