@@ -19,6 +19,10 @@ class CaptureWorkflowTests(unittest.TestCase):
         self.assertIn("grep -q '^OK$' validation/native_capture_ci/hex_synthetic_tests.txt", data)
         self.assertNotIn("grep -q '^OK\n", data)
 
+    def test_hex_count_matches_boundary_regression(self):
+        data = WORKFLOW.read_text(encoding='utf-8')
+        self.assertIn("grep -q 'Ran 8 tests' validation/native_capture_ci/hex_synthetic_tests.txt", data)
+
     def test_artifact_upload_single_and_unconditional(self):
         data = WORKFLOW.read_text(encoding='utf-8')
         self.assertEqual(data.count('uses: actions/upload-artifact@v4'), 1)
