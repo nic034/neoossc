@@ -1,0 +1,56 @@
+NeoOSSC 2026-11-21 — true Verilator OSSC 1.12 execution attempt
+
+ACTUAL HOST COMMAND RESULTS:
+$ verilator --version
+bash: verilator: command not found
+$ iverilog -V
+bash: iverilog: command not found
+$ python -m verilator --version
+/opt/pyvenv/bin/python: No module named verilator
+$ apt-cache policy verilator
+[empty output, no local apt index]
+$ getent hosts deb.debian.org
+[no resolution, exit code 2]
+
+ACTUAL GITHUB ACTIONS ATTEMPT:
+Repository: private nic034/neoossc
+Run 44878740634, attempt 2 (explicitly retried job spatial-native).
+Conclusion failure. No runner allocated: runner_id=0, steps=[].
+No HDL compilation or pixel simulation occurred.
+Further run after v0.50 report: 44878940975 failed before runner assignment.
+
+FIRST ACTUAL STOCK OSSC RTL VIDEO DIFFERENCES:
+RGB: UNMEASURED (no RTL samples exist)
+HS/VS/DE: UNMEASURED
+LINEBUFFER WRITES: UNMEASURED
+LINEBUFFER READS: UNMEASURED
+OUTPUT XY/RGB PIPELINE PHASE: UNMEASURED
+Not zero mismatches; NOT MEASURED.
+
+ACTUAL LOCAL C++ SYNTHETIC DIAGNOSTIC TEST EXECUTED:
+$ g++ -std=c++17 -O2 -Wall -Wextra -Werror -I/mnt/data/neoossc_v50 \
+    /mnt/data/neoossc_v50/test_video_first_diff_trace.cpp \
+    -o /mnt/data/neoossc_v50/test_video_first_diff_trace
+$ /mnt/data/neoossc_v50/test_video_first_diff_trace
+
+ACTUAL stdout, exit code 0:
+PASS NEOOSSC_V50_FIRST_DIFFERENCE_TRACE_SYNTHETIC_ONLY cap_edges=32 writes=4 out_edges=12 rgb_decode_candidates=1 xy_jump_errors=5 xy_bounds_errors=1 cap_hs_edges=1 out_hs_edges=1 out_vs_edges=2 actual_rtl_executed=false NOT_QUALIFIED
+
+All differences in this native test were INTENTIONALLY injected and are NOT
+observations from OSSC stock RTL.
+
+ACTUAL local git hash-object, cross-checked with exact live GitHub blobs:
+tests/video_integrated_rtl/coordinate_oracle.h
+  b7ce4e3c22b04e32037fa5731d2e3264922fd90e
+tests/video_integrated_rtl/video_first_diff_trace.h
+  3aa1d25d552ea9d4085d11eea36192642739fdc1
+tests/video_integrated_rtl/test_video_first_diff_trace.cpp
+  73cf70d8747b978ffd7e0916741dda632527fbd8
+
+Real stock RTL driver now records cap event, output active and sync edge,
+linebuffer writes and candidate pixel/geometry mismatches in bounded logs
+per phase. Gate refuses to claim completed trace evidence unless every
+requested per-phase file includes its header, final summary and PASS from
+the actual Verilator driver. No Verilator run was possible here.
+
+FW112_BOOTED=false; flash_permission=false; NOT_QUALIFIED.
