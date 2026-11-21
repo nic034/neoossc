@@ -47,6 +47,14 @@ class AuditGates(unittest.TestCase):
             with self.assertRaises(ValueError):
                 audit(manifest)
 
+    def test_invalid_candidate_path_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            for value in [None, 123, "", [], root, str(Path(root) / "missing.bin")]:
+                item = {"region": "0x12000", "path": value}
+                with self.subTest(path=value):
+                    with self.assertRaisesRegex(ValueError, "candidate path"):
+                        audit({"candidates": [item]})
+
     def test_nonhex_digest_rejected(self):
         with tempfile.TemporaryDirectory() as root:
             candidate = Path(root) / "synthetic.bin"
