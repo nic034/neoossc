@@ -26,7 +26,7 @@ def decode(text):
                 raise ValueError('malformed EOF')
             eof = True
             continue
-        if kind != 0 or count != 4 or address != expected_word:
+        if kind != 0 or count != 4 or expected_word >= 65536 or address != expected_word:
             raise ValueError(f'line {lineno}: unexpected record type/word address')
         result.extend(rec[4:8][::-1])
         expected_word += 1
