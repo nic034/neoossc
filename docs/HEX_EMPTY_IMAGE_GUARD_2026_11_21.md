@@ -7,7 +7,7 @@ The read-only `tools/verify_ossc_hex.py` decoder accepted the valid Intel HEX EO
 Added `test_empty_eof_only_rejected` to the existing synthetic-only test suite; workflow expected count updated from 8 to 9, and its structural test updated to match.
 
 ## Evidence boundaries
-The GitHub connector confirmed publication of changes to `main`. The execution host currently cannot resolve `github.com` and lacks both `verilator` and `iverilog`; thus real RTL execution and fresh GitHub Actions runner execution have **not** been established in this lot. Python test execution is to be recorded separately if performed; a commit is not evidence of test execution.
+The GitHub connector confirmed publication of changes to `main`. The execution host currently cannot resolve `github.com` and lacks both `verilator` and `iverilog`; thus real RTL execution and fresh GitHub Actions runner execution have **not** been established in this lot. Executed a manually reconstructed local copy of the GitHub-fetched decoder and nine regression tests with Python 3.13.5: **Ran 9 tests in 0.118s, OK**. This is a **synthetic native test on a reconstructed copy**, not a GitHub runner execution, authentic firmware oracle, or RTL simulation. The GitHub workflow itself was not run.
 
 ## Next
 - Resolve GitHub Actions pre-runner admission (issue #2); require actual runner ID, executed steps and logs.
