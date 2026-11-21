@@ -32,6 +32,8 @@ def decode(text):
         expected_word += 1
     if not eof:
         raise ValueError('missing EOF')
+    if not result:
+        raise ValueError('empty firmware image')
     return bytes(result)
 
 def main():
