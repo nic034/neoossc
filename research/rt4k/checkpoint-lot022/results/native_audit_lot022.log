@@ -1,0 +1,3 @@
+Native Mistral probe rebuilt with C++14, -Werror; audit JSON reproduced byte for byte.
+CE: 2 blocks, 512 native RAM rows, 16 DSP wires, 96 routing edges.
+PRO: 3 blocks, 768 native RAM rows, 16 DSP wires, 126 routing edges.
