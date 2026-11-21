@@ -859,3 +859,56 @@ flash_permission=false.**
 
 **Statut inchangé : NOT_QUALIFIED ; FW112_BOOTED=false ;
 flash_permission=false.**
+
+## 21 novembre 2026 — tentative Verilator OSSC 1.12 et collecte de premiers écarts
+
+- [x] Vérifier le dernier `main` (ne pas repartir d'un prototype
+  isolé) et les sources existantes du RTL officiel stock 1.12.
+- [x] **Tenter réellement** `verilator --version`,
+  `iverilog -V` et `python -m verilator --version` :
+  commandes absentes ; `apt-cache policy verilator` ne fournit
+  aucun paquet local ; récupération externe bloquée par DNS.
+- [x] Relancer réellement le job GitHub Actions
+  `spatial-native` sur le
+  [run 44878740634](https://github.com/nic034/neoossc/actions/runs/44878740634),
+  tentative 2 : **échec avant runner** (`runner_id=0`,
+  `steps=[]`). Aucun RTL compilé.
+- [x] Ajouter `video_first_diff_trace.h` et sa suite
+  `test_video_first_diff_trace.cpp`, avec premiers échantillons
+  RGB/HS/VS/DE, écritures linebuffer PCLK_CAP, transitions
+  synchro et anomalies candidats RGB et x/y.
+- [x] Exécuter **réellement sous g++** le test autonome,
+  positif/négatif synthétique : **PASS** ;
+  SHA Git des trois fichiers exécutés identiques
+  aux sources publiées.
+- [x] Raccorder le collecteur au pilote stock
+  `test_linebuf_dualclock.cpp`, sans modifier
+  les fichiers Verilog d'origine.
+- [x] Ajouter `--diagnostic-dir` au runner et conserver
+  `verilator_build.log` puis les sept
+  `phase_NNN.log`, y compris lors d'un échec.
+- [x] Faire du répertoire de traces une preuve obligatoire
+  pour une validation numérique réclamant ce diagnostic :
+  ne jamais faire passer la porte si l'un des sept fichiers
+  manque ou si le résumé + PASS du pilote manquent.
+- [x] Ajouter le test natif à `spatial-native` et
+  les logs par phase à l'artefact GitHub Actions.
+- [x] Consigner [la tentative exacte](../validation/video_spatial_v50/ACTUAL_ATTEMPT_AND_NATIVE_TRACE_RUN.txt)
+  et [le rapport technique](VIDEO_FIRST_RTL_DIFFERENCES_V50.md).
+- [ ] **Exécuter Verilator avec un runner disponible** et
+  obtenir réellement le CSV/journal des phases :
+  **aucun écart RGB/HS/VS/RAM réel n'est encore mesuré**.
+- [ ] Comparer les premiers événements RGB/HS/VS/DE
+  et les écritures RAM ; exporter aussi l'activité
+  de lecture d'Intel `linebuf` sans inventer d'adresse.
+- [ ] Ne considérer le modèle Intel `altera_mf`,
+  la synchro Neo Geo AES, la TVP7002 analogique et
+  l'IT6613 HDMI qualifiés qu'après simulations
+  et mesures physiques authentiques.
+- [ ] Reprendre le CPU stock 1.12 quand un oracle
+  indépendant exact des 16 Kio M9K manquants
+  sera accessible ; pas de remplissage arbitraire.
+
+**Dernier verdict : RTL réel NON EXÉCUTÉ, écarts
+stock NON MESURÉS. Tests C++ synthétiques PASS ;
+`NOT_QUALIFIED`, `flash_permission=false`.**
