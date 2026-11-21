@@ -1,0 +1,94 @@
+{
+  "firmware": "OSSC Classic 1.22-aud",
+  "upstream": "e800f095dee6954a38f652b0bd08e6915eab100a",
+  "neoossc_patch_base": "d545af59c013c4de7c12ce1d8ef3a3de6ba1a813",
+  "verilator": "5.032",
+  "hardware_comparison": {
+    "status": "pending",
+    "reason": "No physical OSSC 1.8 acquisition available"
+  },
+  "simulation": {
+    "phase0": {
+      "lcd": [
+        "AV1_RGBS 263-p  ",
+        "15.67kHz 59.59Hz"
+      ],
+      "cpu_cycles": 30000000,
+      "writes_scanconverter": 27,
+      "line_buffer_writes": 1740352,
+      "tmds_words_per_lane": 720,
+      "verified_eight_color_bars": true,
+      "digital_timing": {
+        "tvp_h_period_ps": 63555492,
+        "tvp_h_pulse_ps": 4666662.0,
+        "tvp_v_period_ps": 16778649888,
+        "tvp_v_pulse_ps": 508443936.0,
+        "tvp_lines_per_frame": 264,
+        "tvp_vs_phase_from_hs_ps": 0.0,
+        "output_h_period_ps": 31897866,
+        "output_h_pulse_ps": 2304974.0,
+        "output_v_period_ps": 16778277516,
+        "output_v_pulse_ps": 191387196.0,
+        "output_lines_per_frame": 526,
+        "output_de_pulse_ps": 26767440.0
+      },
+      "source_mire_sha256": "0e8a3f0d69f269f1abb7acb999fd6985b61ed8d2e6d7e5a0195ae55320664cbb",
+      "fw_detected_vtotal": 263,
+      "tvp_dataclk_period_ps": 37037,
+      "nominal_tmds_clock_period_ps": 37177
+    },
+    "phase1": {
+      "lcd": [
+        "AV1_RGBS 264-p  ",
+        "15.73kHz 59.59Hz"
+      ],
+      "cpu_cycles": 30000000,
+      "writes_scanconverter": 27,
+      "line_buffer_writes": 1740352,
+      "tmds_words_per_lane": 720,
+      "verified_eight_color_bars": true,
+      "digital_timing": {
+        "tvp_h_period_ps": 63555492,
+        "tvp_h_pulse_ps": 4666662.0,
+        "tvp_v_period_ps": 16778649888,
+        "tvp_v_pulse_ps": 508443936.0,
+        "tvp_lines_per_frame": 264,
+        "tvp_vs_phase_from_hs_ps": 185185.0,
+        "output_h_period_ps": 31776888.0,
+        "output_h_pulse_ps": 2296232,
+        "output_v_period_ps": 16778196864,
+        "output_v_pulse_ps": 190661328.0,
+        "output_lines_per_frame": 528,
+        "output_de_pulse_ps": 26665920.0
+      },
+      "source_mire_sha256": "e193d38bb3ab5dc01196db9d3e866385f7151a3c893719c2a96487f13bf83a2e",
+      "fw_detected_vtotal": 264,
+      "tvp_dataclk_period_ps": 37037,
+      "nominal_tmds_clock_period_ps": 37036
+    },
+    "no-sync": {
+      "lcd": [
+        "AV1_RGBS        ",
+        "    NO SYNC     "
+      ],
+      "cpu_cycles": 30000000,
+      "writes_scanconverter": 15,
+      "line_buffer_writes": 0,
+      "tmds_words_per_lane": 0,
+      "verified_eight_color_bars": false
+    }
+  },
+  "live_menu": {
+    "tested_states": [
+      "OSSC fw. 1.22 | OSD confirmé | AV1",
+      "AV1_RGBS 264-p | OSD confirmé | Menu",
+      "Video in opt.  > | OSD confirmé | ↓",
+      "Sync opt.      > | OSD confirmé | OK",
+      "Analog sync LPF | OSD confirmé | Retour",
+      "Sync opt.      > | OSD confirmé | terminé"
+    ],
+    "wall_seconds": 50.066248,
+    "simulated_seconds": 1.534998465,
+    "simulated_seconds_per_wall_second": 0.030659346891742316
+  }
+}

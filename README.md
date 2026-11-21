@@ -20,11 +20,15 @@ ce menu. L'interface affiche le LCD et l'OSD écrits par le firmware.
 Sous Verilator 5.032, l'Ibex officiel a atteint le premier accès au
 contrôleur flash. Les 10 248 octets de RAM initialisés concordent avec
 le modèle logiciel. Le banc vidéo du RTL 1.22 passe les sept
-déphasages testés jusqu'au bus parallèle avant IT6613. Les essais
-CPU et vidéo tournent séparément.
+déphasages de la suite vidéo jusqu'au bus parallèle avant IT6613.
 
-La validation sur carte et l'émulation matérielle complète restent
-ouvertes. [Résultats et feuille de route](docs/ROADMAP_BANC_OSSC_18_FW122.md).
+Le banc commun fait maintenant piloter le RTL vidéo par l'Ibex stock
+sous Verilator. Le firmware démarre, sélectionne AV1 et configure le
+scanconverter depuis les registres Avalon. Le banc génère une mire
+RGBS à huit couleurs et enregistre la réaction à deux phases de VS
+et au retrait du signal. Le mode `--live` raccorde le LCD, l'OSD et
+la télécommande du firmware. La cadence à 1× et la comparaison sur
+carte restent à valider. [Co-simulation et format des captures](docs/OSSC122_COSIM_BOARD.md).
 
 ## 21 novembre 2026 — diagnostic des premiers écarts RTL (suite v0.50)
 
