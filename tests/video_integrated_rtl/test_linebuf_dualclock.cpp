@@ -10,20 +10,25 @@
 #include "dual_clock_waveform.h"
 #include "capture_domain_witness.h"
 #include "capture_input_setup.h"
+#include "video_first_diff_trace.h"
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
 #include <cerrno>
 #include <iostream>
+#include <memory>
 
 int main(int argc,char** argv) {
     VerilatedContext context;
     context.commandArgs(argc,argv);
     bool slip=false;
+    bool diagnostic=false;
     unsigned phase=100;
     for(int i=1;i<argc;++i) {
         if(std::strcmp(argv[i],"--slip")==0) {
             slip=true;
+        } else if(std::strcmp(argv[i],"--diagnostic")==0) {
+            diagnostic=true;
         } else if(std::strncmp(argv[i],"--phase-units=",14)==0) {
             errno=0;
             char* end=nullptr;
@@ -56,6 +61,9 @@ int main(int argc,char** argv) {
     // Capture-domain DE and write strobes must NEVER be counted on OUT PCLK.
     neoossc::CaptureDomainWitness witness(WARMUP*FRAME);
     neoossc::OutputFrameCapture capture(3);
+    if(diagnostic) std::cout << std::unitbuf;
+    std::unique_ptr<neoossc::VideoFirstDiffTrace> trace;
+    if(diagnostic) trace=std::make_unique<neoossc::VideoFirstDiffTrace>(std::cout,12);
     uint64_t cap_last=0,out_last=0,event_time=0;
     uint64_t coincident_edges=0;
     bool was_cap=false,was_out=false;
@@ -75,6 +83,15 @@ int main(int argc,char** argv) {
                 d.clk=1;d.clk_measure=1;d.eval();
                 // Only PCLK_CAP rising edges sample input and RAM writes.
                 witness.capture_rising(d.fe_de,d.lb_write_event);
+                if(trace && cap_cycles>=WARMUP*FRAME) {
+                    const uint32_t source_rgb=(uint32_t(d.tvp_r)<<16)|
+                                              (uint32_t(d.tvp_g)<<8)|uint32_t(d.tvp_b);
+                    trace->capture(edge.time_units,
+                                   unsigned(cap_cycles%H),
+                                   unsigned((cap_cycles/H)%V),
+                                   source_rgb,d.tvp_hs,d.tvp_vs,
+                                   d.fe_de,d.lb_write_event);
+                }
                 if(was_cap && edge.time_units-cap_last!=CAP_PERIOD) {
                     std::cerr<<"Unexpected capture clock period\n";return 3;
                 }
@@ -101,6 +118,10 @@ int main(int argc,char** argv) {
                                        (uint32_t(d.it_g)<<8)|uint32_t(d.it_b);
                     capture.observe(d.it_de,unsigned(d.it_x),unsigned(d.it_y),
                                     rgb,d.it_vs);
+                    if(trace) {
+                        trace->output(edge.time_units,unsigned(d.it_x),unsigned(d.it_y),
+                                      rgb,d.it_hs,d.it_vs,d.it_de);
+                    }
                 }
                 if(was_out && edge.time_units-out_last!=schedule.output_period()) {
                     std::cerr<<"Unexpected output clock period\n";return 3;
@@ -118,6 +139,7 @@ int main(int argc,char** argv) {
         input_setup.prepared_updates()+1==cap_cycles &&
         witness.sufficient_capture_traffic(3u*320u*200u,3u*320u*200u) &&
         capture.pass();
+    if(trace) trace->finish(pass);
     const auto offset=capture.oracle.dominant_offset();
     std::cout<<(pass?"STOCK112_TWO_CLOCKS_TEST_PASS":"STOCK112_TWO_CLOCKS_TEST_FAIL")
              <<" capture_cycles="<<cap_cycles
