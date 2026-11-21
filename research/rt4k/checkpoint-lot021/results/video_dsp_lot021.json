@@ -1,0 +1,3014 @@
+{
+  "ce": {
+    "hardware_verified": false,
+    "native_scoped_edges_checked": 68,
+    "parent_sha256": "7f6d69b7b649e4e01ebe347044f27e402f0006707a30e121cc099e9fa04bc1d8",
+    "reference_bitstream_sha256": "623c2f697bc71eca1b869fec8a008f5e8ef14b0393e14714b30318e4efcae4d3",
+    "reference_map_sha256": "b0261c39157e91b82abdc75aa56a30148f1cde16f6ffd95e84e294d8826ef9ee",
+    "source_sha256": {
+      "firmware/rt4kce_196.rbf": "6cbfc2814343f9b8fbc7ba3b0a308dff37b366313f54f081c4af076c52b8925a",
+      "results/routes_polarity/ce_nodes.csv": "93745deff1e359a322c6baeb37bd5005954fc21bd79bd5b40c39dbbd323cce6a",
+      "results/routes_polarity/ce_paths.csv": "a8334a5453928044b412b33434585e7d80fbc8ac9de9b56766cce59aac369082",
+      "results/routing/ce.bt": "30e0b864e97c12d682c8e7175f0d506deba52de5119025aa468a331ad2b24ea4",
+      "results/routing/ce_frontier.txt": "d4ecc7fcafb5c499a3ba0f2d4743177f2ad4e438e657e3555d9945238b31a933"
+    },
+    "tiles": {
+      "DSP.066.017": {
+        "clock": {
+          "destination": "DSP.066.017:CLKIN.0",
+          "line": 58714,
+          "parity_csv_line": 58715,
+          "route_parity": 0,
+          "source": "CMUXVG.028.061.3:CLKOUT"
+        },
+        "lanes": {
+          "0": {
+            "input_register": "BYPASS",
+            "operands": {
+              "a": [
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.0:DATAIN.0",
+                    "line": 119315,
+                    "parity_csv_line": 119316,
+                    "route_parity": 1,
+                    "source": "M10K.062.017:DATABOUT.10"
+                  },
+                  "endpoint": "DSP.066.017.0:DATAIN.0"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.0:DATAIN.1",
+                    "line": 22156,
+                    "parity_csv_line": 22157,
+                    "route_parity": 1,
+                    "source": "M10K.062.017:DATABOUT.11"
+                  },
+                  "endpoint": "DSP.066.017.0:DATAIN.1"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.0:DATAIN.2",
+                    "line": 11665,
+                    "parity_csv_line": 11666,
+                    "route_parity": 1,
+                    "source": "M10K.062.017:DATABOUT.12"
+                  },
+                  "endpoint": "DSP.066.017.0:DATAIN.2"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.0:DATAIN.3",
+                    "line": 105174,
+                    "parity_csv_line": 105175,
+                    "route_parity": 1,
+                    "source": "M10K.062.017:DATABOUT.13"
+                  },
+                  "endpoint": "DSP.066.017.0:DATAIN.3"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.0:DATAIN.4",
+                    "line": 114699,
+                    "parity_csv_line": 114700,
+                    "route_parity": 1,
+                    "source": "M10K.062.017:DATABOUT.14"
+                  },
+                  "endpoint": "DSP.066.017.0:DATAIN.4"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.0:DATAIN.5",
+                    "line": 42175,
+                    "parity_csv_line": 42176,
+                    "route_parity": 1,
+                    "source": "M10K.062.017:DATABOUT.15"
+                  },
+                  "endpoint": "DSP.066.017.0:DATAIN.5"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.0:DATAIN.6",
+                    "line": 132619,
+                    "parity_csv_line": 132620,
+                    "route_parity": 1,
+                    "source": "M10K.062.017:DATABOUT.16"
+                  },
+                  "endpoint": "DSP.066.017.0:DATAIN.6"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.0:DATAIN.7",
+                    "line": 136067,
+                    "parity_csv_line": 136068,
+                    "route_parity": 1,
+                    "source": "M10K.062.017:DATABOUT.17"
+                  },
+                  "endpoint": "DSP.066.017.0:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.0:DATAIN.8"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.1:DATAIN.0"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.1:DATAIN.1"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.1:DATAIN.2"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.1:DATAIN.3"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.1:DATAIN.4"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.1:DATAIN.5"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.1:DATAIN.6"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.1:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.1:DATAIN.8"
+                }
+              ],
+              "b": [
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.2:DATAIN.0",
+                    "line": 146269,
+                    "parity_csv_line": 146270,
+                    "route_parity": 1,
+                    "source": "LAB.063.028.9:FFB1"
+                  },
+                  "endpoint": "DSP.066.017.2:DATAIN.0",
+                  "lot020_bank2_bit": 0
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.2:DATAIN.1",
+                    "line": 126143,
+                    "parity_csv_line": 126144,
+                    "route_parity": 1,
+                    "source": "LAB.063.028.6:FFB1"
+                  },
+                  "endpoint": "DSP.066.017.2:DATAIN.1",
+                  "lot020_bank2_bit": 1
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.2:DATAIN.2",
+                    "line": 91408,
+                    "parity_csv_line": 91409,
+                    "route_parity": 1,
+                    "source": "LAB.063.028.1:FFT1"
+                  },
+                  "endpoint": "DSP.066.017.2:DATAIN.2",
+                  "lot020_bank2_bit": 2
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.2:DATAIN.3",
+                    "line": 56851,
+                    "parity_csv_line": 56852,
+                    "route_parity": 1,
+                    "source": "LAB.063.028.4:FFT1"
+                  },
+                  "endpoint": "DSP.066.017.2:DATAIN.3",
+                  "lot020_bank2_bit": 3
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.2:DATAIN.4",
+                    "line": 106854,
+                    "parity_csv_line": 106855,
+                    "route_parity": 1,
+                    "source": "LAB.064.029.8:FFT1"
+                  },
+                  "endpoint": "DSP.066.017.2:DATAIN.4",
+                  "lot020_bank2_bit": 4
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.2:DATAIN.5",
+                    "line": 50156,
+                    "parity_csv_line": 50157,
+                    "route_parity": 1,
+                    "source": "LAB.064.029.3:FFT1"
+                  },
+                  "endpoint": "DSP.066.017.2:DATAIN.5",
+                  "lot020_bank2_bit": 5
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.2:DATAIN.6",
+                    "line": 130958,
+                    "parity_csv_line": 130959,
+                    "route_parity": 1,
+                    "source": "LAB.065.029.4:FFT1"
+                  },
+                  "endpoint": "DSP.066.017.2:DATAIN.6",
+                  "lot020_bank2_bit": 6
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.2:DATAIN.7",
+                    "line": 32688,
+                    "parity_csv_line": 32689,
+                    "route_parity": 1,
+                    "source": "LAB.065.029.1:FFT1"
+                  },
+                  "endpoint": "DSP.066.017.2:DATAIN.7",
+                  "lot020_bank2_bit": 7
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.2:DATAIN.8",
+                    "line": 107071,
+                    "parity_csv_line": 107072,
+                    "route_parity": 1,
+                    "source": "LAB.064.028.0:FFT1"
+                  },
+                  "endpoint": "DSP.066.017.2:DATAIN.8",
+                  "lot020_bank2_bit": 8
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.3:DATAIN.0",
+                    "line": 97368,
+                    "parity_csv_line": 97369,
+                    "route_parity": 1,
+                    "source": "LAB.064.028.1:FFT1"
+                  },
+                  "endpoint": "DSP.066.017.3:DATAIN.0"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.3:DATAIN.1",
+                    "line": 142023,
+                    "parity_csv_line": 142024,
+                    "route_parity": 1,
+                    "source": "LAB.063.028.0:FFB1"
+                  },
+                  "endpoint": "DSP.066.017.3:DATAIN.1"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.017.3:DATAIN.2",
+                    "line": 60712,
+                    "parity_csv_line": 60713,
+                    "route_parity": 1,
+                    "source": "LAB.064.028.8:FFT1"
+                  },
+                  "endpoint": "DSP.066.017.3:DATAIN.2"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.3:DATAIN.3"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.3:DATAIN.4"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.3:DATAIN.5"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.3:DATAIN.6"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.3:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.3:DATAIN.8"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.017.5:DATAIN.8"
+                }
+              ]
+            }
+          }
+        },
+        "outputs": {
+          "DSP.066.017:RESULT.10": {
+            "bit": 10,
+            "fanout": [
+              {
+                "destination": "LAB.063.017.4:E1",
+                "line": 6357,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9133,
+                  "raw_node": "GIN.066.018.0010"
+                },
+                "parity_csv_line": 6358,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.10",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.11": {
+            "bit": 11,
+            "fanout": [
+              {
+                "destination": "LAB.065.017.2:E1",
+                "line": 57855,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9134,
+                  "raw_node": "GIN.066.018.0011"
+                },
+                "parity_csv_line": 57856,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.11",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.12": {
+            "bit": 12,
+            "fanout": [
+              {
+                "destination": "LAB.063.017.6:D",
+                "line": 63650,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9135,
+                  "raw_node": "GIN.066.018.0012"
+                },
+                "parity_csv_line": 63651,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.12",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.13": {
+            "bit": 13,
+            "fanout": [
+              {
+                "destination": "LAB.065.017.1:E1",
+                "line": 68778,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9136,
+                  "raw_node": "GIN.066.018.0013"
+                },
+                "parity_csv_line": 68779,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.13",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.14": {
+            "bit": 14,
+            "fanout": [
+              {
+                "destination": "LAB.067.017.4:E0",
+                "line": 21497,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9137,
+                  "raw_node": "GIN.066.018.0014"
+                },
+                "parity_csv_line": 21498,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.14",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.15": {
+            "bit": 15,
+            "fanout": [
+              {
+                "destination": "LAB.067.017.9:B",
+                "line": 23926,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9138,
+                  "raw_node": "GIN.066.018.0015"
+                },
+                "parity_csv_line": 23927,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.15",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.16": {
+            "bit": 16,
+            "fanout": [
+              {
+                "destination": "LAB.067.017.0:C",
+                "line": 111377,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9139,
+                  "raw_node": "GIN.066.018.0016"
+                },
+                "parity_csv_line": 111378,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.16",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.17": {
+            "bit": 17,
+            "fanout": [
+              {
+                "destination": "LAB.067.017.3:C",
+                "line": 32987,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9140,
+                  "raw_node": "GIN.066.018.0017"
+                },
+                "parity_csv_line": 32988,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.17",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.18": {
+            "bit": 18,
+            "fanout": [
+              {
+                "destination": "LAB.065.017.4:D",
+                "line": 54359,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9141,
+                  "raw_node": "GIN.066.017.0000"
+                },
+                "parity_csv_line": 54360,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.18",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.19": {
+            "bit": 19,
+            "fanout": [
+              {
+                "destination": "LAB.063.013.8:F0",
+                "line": 77940,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9142,
+                  "raw_node": "GIN.066.017.0001"
+                },
+                "parity_csv_line": 77941,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.19",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.7": {
+            "bit": 7,
+            "fanout": [
+              {
+                "destination": "LAB.067.017.8:E1",
+                "line": 128679,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9143,
+                  "raw_node": "GIN.066.018.0007"
+                },
+                "parity_csv_line": 128680,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.7",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.8": {
+            "bit": 8,
+            "fanout": [
+              {
+                "destination": "LAB.067.016.3:E0",
+                "line": 144715,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9144,
+                  "raw_node": "GIN.066.018.0008"
+                },
+                "parity_csv_line": 144716,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.8",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.017:RESULT.9": {
+            "bit": 9,
+            "fanout": [
+              {
+                "destination": "LAB.065.017.9:E0",
+                "line": 19334,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9145,
+                  "raw_node": "GIN.066.018.0009"
+                },
+                "parity_csv_line": 19335,
+                "route_parity": 0,
+                "source": "DSP.066.017:RESULT.9",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          }
+        },
+        "settings": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 846975,
+            "value": "2"
+          },
+          "AX_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "AY_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BX_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BY_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CASCADE_1ST_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CASCADE_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CHAIN_OUTPUT_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK_AX17_SEL": {
+            "bt_line": 846979,
+            "value": "2"
+          },
+          "CLK_AYZ17_SEL": {
+            "bt_line": 846980,
+            "value": "2"
+          },
+          "CLK_BX17_SEL": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK_BYZ17_SEL": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK_OPREG_SEL": {
+            "bt_line": 846982,
+            "value": "2"
+          },
+          "COEF_INPUT_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DATA_INV.0": {
+            "bt_line": 846983,
+            "value": "0100"
+          },
+          "DATA_INV.1": {
+            "bt_line": 846984,
+            "value": "01ff"
+          },
+          "DATA_INV.10": {
+            "bt_line": 846992,
+            "value": "01ff"
+          },
+          "DATA_INV.11": {
+            "bt_line": 846993,
+            "value": "01ff"
+          },
+          "DATA_INV.2": {
+            "bt_line": null,
+            "value": "0000"
+          },
+          "DATA_INV.3": {
+            "bt_line": 846985,
+            "value": "01f8"
+          },
+          "DATA_INV.4": {
+            "bt_line": 846986,
+            "value": "01ff"
+          },
+          "DATA_INV.5": {
+            "bt_line": 846987,
+            "value": "01ff"
+          },
+          "DATA_INV.6": {
+            "bt_line": 846988,
+            "value": "01ff"
+          },
+          "DATA_INV.7": {
+            "bt_line": 846989,
+            "value": "01ff"
+          },
+          "DATA_INV.8": {
+            "bt_line": 846990,
+            "value": "01ff"
+          },
+          "DATA_INV.9": {
+            "bt_line": 846991,
+            "value": "01ff"
+          },
+          "DELAY_CASCADE_AY_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DELAY_CASCADE_BY_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DFT_CLK_DIS": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "DFT_ITG_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DFT_TDF_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DOUBLE_ACC_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ENABLE0_FORCE": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ENABLE0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "IDIREG_ACC_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "IDIREG_DEC_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "IDIREG_PRELOAD_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "IDIREG_SUB": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "INREG_CTRL_AX": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "INREG_CTRL_AY": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "INREG_CTRL_AZ": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "INREG_CTRL_BX": {
+            "bt_line": 846995,
+            "value": "REG"
+          },
+          "INREG_CTRL_BY": {
+            "bt_line": 846996,
+            "value": "REG"
+          },
+          "INREG_CTRL_BZ": {
+            "bt_line": 846997,
+            "value": "REG"
+          },
+          "MODE": {
+            "bt_line": null,
+            "value": "M18X19"
+          },
+          "OREG_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "PREADDER_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SYSTOLIC_REG_EN": {
+            "bt_line": null,
+            "value": "0"
+          }
+        }
+      },
+      "DSP.066.019": {
+        "clock": {
+          "destination": "DSP.066.019:CLKIN.0",
+          "line": 115091,
+          "parity_csv_line": 115092,
+          "route_parity": 0,
+          "source": "CMUXVG.028.061.3:CLKOUT"
+        },
+        "lanes": {
+          "0": {
+            "input_register": "BYPASS",
+            "operands": {
+              "a": [
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.0:DATAIN.0",
+                    "line": 3185,
+                    "parity_csv_line": 3186,
+                    "route_parity": 1,
+                    "source": "M10K.062.017:DATABOUT.8"
+                  },
+                  "endpoint": "DSP.066.019.0:DATAIN.0"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.0:DATAIN.1",
+                    "line": 91746,
+                    "parity_csv_line": 91747,
+                    "route_parity": 1,
+                    "source": "M10K.062.016:DATABOUT.3"
+                  },
+                  "endpoint": "DSP.066.019.0:DATAIN.1"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.0:DATAIN.2",
+                    "line": 56779,
+                    "parity_csv_line": 56780,
+                    "route_parity": 1,
+                    "source": "M10K.062.016:DATABOUT.4"
+                  },
+                  "endpoint": "DSP.066.019.0:DATAIN.2"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.0:DATAIN.3",
+                    "line": 44616,
+                    "parity_csv_line": 44617,
+                    "route_parity": 1,
+                    "source": "M10K.062.016:DATABOUT.5"
+                  },
+                  "endpoint": "DSP.066.019.0:DATAIN.3"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.0:DATAIN.4",
+                    "line": 112901,
+                    "parity_csv_line": 112902,
+                    "route_parity": 1,
+                    "source": "M10K.062.016:DATABOUT.6"
+                  },
+                  "endpoint": "DSP.066.019.0:DATAIN.4"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.0:DATAIN.5",
+                    "line": 74726,
+                    "parity_csv_line": 74727,
+                    "route_parity": 1,
+                    "source": "M10K.062.016:DATABOUT.7"
+                  },
+                  "endpoint": "DSP.066.019.0:DATAIN.5"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.0:DATAIN.6",
+                    "line": 94243,
+                    "parity_csv_line": 94244,
+                    "route_parity": 1,
+                    "source": "M10K.062.016:DATABOUT.8"
+                  },
+                  "endpoint": "DSP.066.019.0:DATAIN.6"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.0:DATAIN.7",
+                    "line": 6883,
+                    "parity_csv_line": 6884,
+                    "route_parity": 1,
+                    "source": "M10K.062.016:DATABOUT.9"
+                  },
+                  "endpoint": "DSP.066.019.0:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.0:DATAIN.8"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.1:DATAIN.0"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.1:DATAIN.1"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.1:DATAIN.2"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.1:DATAIN.3"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.1:DATAIN.4"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.1:DATAIN.5"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.1:DATAIN.6"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.1:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.1:DATAIN.8"
+                }
+              ],
+              "b": [
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.2:DATAIN.0",
+                    "line": 62049,
+                    "parity_csv_line": 62050,
+                    "route_parity": 1,
+                    "source": "MLAB.055.039.6:FFT1"
+                  },
+                  "endpoint": "DSP.066.019.2:DATAIN.0",
+                  "lot020_bank2_bit": 0
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.2:DATAIN.1",
+                    "line": 110681,
+                    "parity_csv_line": 110682,
+                    "route_parity": 1,
+                    "source": "MLAB.055.039.7:FFB1"
+                  },
+                  "endpoint": "DSP.066.019.2:DATAIN.1",
+                  "lot020_bank2_bit": 1
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.2:DATAIN.2",
+                    "line": 106352,
+                    "parity_csv_line": 106353,
+                    "route_parity": 1,
+                    "source": "LAB.056.039.4:FFT1"
+                  },
+                  "endpoint": "DSP.066.019.2:DATAIN.2",
+                  "lot020_bank2_bit": 2
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.2:DATAIN.3",
+                    "line": 44641,
+                    "parity_csv_line": 44642,
+                    "route_parity": 1,
+                    "source": "LAB.056.039.7:FFT1"
+                  },
+                  "endpoint": "DSP.066.019.2:DATAIN.3",
+                  "lot020_bank2_bit": 3
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.2:DATAIN.4",
+                    "line": 85269,
+                    "parity_csv_line": 85270,
+                    "route_parity": 1,
+                    "source": "LAB.054.039.0:FFT1"
+                  },
+                  "endpoint": "DSP.066.019.2:DATAIN.4",
+                  "lot020_bank2_bit": 4
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.2:DATAIN.5",
+                    "line": 137442,
+                    "parity_csv_line": 137443,
+                    "route_parity": 1,
+                    "source": "LAB.054.039.3:FFT1"
+                  },
+                  "endpoint": "DSP.066.019.2:DATAIN.5",
+                  "lot020_bank2_bit": 5
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.2:DATAIN.6",
+                    "line": 127918,
+                    "parity_csv_line": 127919,
+                    "route_parity": 1,
+                    "source": "MLAB.055.039.0:FFT1"
+                  },
+                  "endpoint": "DSP.066.019.2:DATAIN.6",
+                  "lot020_bank2_bit": 6
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.2:DATAIN.7",
+                    "line": 64733,
+                    "parity_csv_line": 64734,
+                    "route_parity": 1,
+                    "source": "MLAB.055.039.5:FFT1"
+                  },
+                  "endpoint": "DSP.066.019.2:DATAIN.7",
+                  "lot020_bank2_bit": 7
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.2:DATAIN.8",
+                    "line": 127188,
+                    "parity_csv_line": 127189,
+                    "route_parity": 1,
+                    "source": "LAB.053.039.4:FFT1"
+                  },
+                  "endpoint": "DSP.066.019.2:DATAIN.8",
+                  "lot020_bank2_bit": 8
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.3:DATAIN.0",
+                    "line": 52783,
+                    "parity_csv_line": 52784,
+                    "route_parity": 1,
+                    "source": "LAB.053.039.7:FFT1"
+                  },
+                  "endpoint": "DSP.066.019.3:DATAIN.0"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.3:DATAIN.1",
+                    "line": 42001,
+                    "parity_csv_line": 42002,
+                    "route_parity": 1,
+                    "source": "LAB.053.039.6:FFT1"
+                  },
+                  "endpoint": "DSP.066.019.3:DATAIN.1"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.066.019.3:DATAIN.2",
+                    "line": 111414,
+                    "parity_csv_line": 111415,
+                    "route_parity": 1,
+                    "source": "LAB.053.039.1:FFT1"
+                  },
+                  "endpoint": "DSP.066.019.3:DATAIN.2"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.3:DATAIN.3"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.3:DATAIN.4"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.3:DATAIN.5"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.3:DATAIN.6"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.3:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.3:DATAIN.8"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.066.019.5:DATAIN.8"
+                }
+              ]
+            }
+          }
+        },
+        "outputs": {
+          "DSP.066.019:RESULT.10": {
+            "bit": 10,
+            "fanout": [
+              {
+                "destination": "LAB.065.019.9:B",
+                "line": 106103,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9167,
+                  "raw_node": "GIN.066.020.0010"
+                },
+                "parity_csv_line": 106104,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.10",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.11": {
+            "bit": 11,
+            "fanout": [
+              {
+                "destination": "LAB.065.019.2:B",
+                "line": 95412,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9168,
+                  "raw_node": "GIN.066.020.0011"
+                },
+                "parity_csv_line": 95413,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.11",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.12": {
+            "bit": 12,
+            "fanout": [
+              {
+                "destination": "LAB.065.019.5:E1",
+                "line": 143667,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9169,
+                  "raw_node": "GIN.066.020.0012"
+                },
+                "parity_csv_line": 143668,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.12",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.13": {
+            "bit": 13,
+            "fanout": [
+              {
+                "destination": "LAB.067.019.8:E0",
+                "line": 15446,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9170,
+                  "raw_node": "GIN.066.020.0013"
+                },
+                "parity_csv_line": 15447,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.13",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.14": {
+            "bit": 14,
+            "fanout": [
+              {
+                "destination": "LAB.067.019.9:D",
+                "line": 94576,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9171,
+                  "raw_node": "GIN.066.020.0014"
+                },
+                "parity_csv_line": 94577,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.14",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.15": {
+            "bit": 15,
+            "fanout": [
+              {
+                "destination": "LAB.067.019.6:D",
+                "line": 67417,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9172,
+                  "raw_node": "GIN.066.020.0015"
+                },
+                "parity_csv_line": 67418,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.15",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.16": {
+            "bit": 16,
+            "fanout": [
+              {
+                "destination": "LAB.067.019.7:F1",
+                "line": 49535,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9173,
+                  "raw_node": "GIN.066.020.0016"
+                },
+                "parity_csv_line": 49536,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.16",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.17": {
+            "bit": 17,
+            "fanout": [
+              {
+                "destination": "LAB.065.017.0:C",
+                "line": 141102,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9174,
+                  "raw_node": "GIN.066.020.0017"
+                },
+                "parity_csv_line": 141103,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.17",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.18": {
+            "bit": 18,
+            "fanout": [
+              {
+                "destination": "LAB.067.019.2:E1",
+                "line": 111629,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9175,
+                  "raw_node": "GIN.066.019.0000"
+                },
+                "parity_csv_line": 111630,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.18",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.19": {
+            "bit": 19,
+            "fanout": [
+              {
+                "destination": "LAB.064.019.1:F1",
+                "line": 101595,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9176,
+                  "raw_node": "GIN.066.019.0001"
+                },
+                "parity_csv_line": 101596,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.19",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.7": {
+            "bit": 7,
+            "fanout": [
+              {
+                "destination": "LAB.065.019.8:E0",
+                "line": 24472,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9177,
+                  "raw_node": "GIN.066.020.0007"
+                },
+                "parity_csv_line": 24473,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.7",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.8": {
+            "bit": 8,
+            "fanout": [
+              {
+                "destination": "LAB.065.019.1:D",
+                "line": 8616,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9178,
+                  "raw_node": "GIN.066.020.0008"
+                },
+                "parity_csv_line": 8617,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.8",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.066.019:RESULT.9": {
+            "bit": 9,
+            "fanout": [
+              {
+                "destination": "LAB.065.019.6:E0",
+                "line": 74232,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 9179,
+                  "raw_node": "GIN.066.020.0009"
+                },
+                "parity_csv_line": 74233,
+                "route_parity": 0,
+                "source": "DSP.066.019:RESULT.9",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          }
+        },
+        "settings": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 847001,
+            "value": "2"
+          },
+          "AX_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "AY_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BX_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BY_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CASCADE_1ST_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CASCADE_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CHAIN_OUTPUT_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK_AX17_SEL": {
+            "bt_line": 847005,
+            "value": "2"
+          },
+          "CLK_AYZ17_SEL": {
+            "bt_line": 847006,
+            "value": "2"
+          },
+          "CLK_BX17_SEL": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK_BYZ17_SEL": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK_OPREG_SEL": {
+            "bt_line": 847008,
+            "value": "2"
+          },
+          "COEF_INPUT_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DATA_INV.0": {
+            "bt_line": 847009,
+            "value": "0100"
+          },
+          "DATA_INV.1": {
+            "bt_line": 847010,
+            "value": "01ff"
+          },
+          "DATA_INV.10": {
+            "bt_line": 847018,
+            "value": "01ff"
+          },
+          "DATA_INV.11": {
+            "bt_line": 847019,
+            "value": "01ff"
+          },
+          "DATA_INV.2": {
+            "bt_line": null,
+            "value": "0000"
+          },
+          "DATA_INV.3": {
+            "bt_line": 847011,
+            "value": "01f8"
+          },
+          "DATA_INV.4": {
+            "bt_line": 847012,
+            "value": "01ff"
+          },
+          "DATA_INV.5": {
+            "bt_line": 847013,
+            "value": "01ff"
+          },
+          "DATA_INV.6": {
+            "bt_line": 847014,
+            "value": "01ff"
+          },
+          "DATA_INV.7": {
+            "bt_line": 847015,
+            "value": "01ff"
+          },
+          "DATA_INV.8": {
+            "bt_line": 847016,
+            "value": "01ff"
+          },
+          "DATA_INV.9": {
+            "bt_line": 847017,
+            "value": "01ff"
+          },
+          "DELAY_CASCADE_AY_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DELAY_CASCADE_BY_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DFT_CLK_DIS": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "DFT_ITG_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DFT_TDF_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DOUBLE_ACC_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ENABLE0_FORCE": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ENABLE0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "IDIREG_ACC_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "IDIREG_DEC_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "IDIREG_PRELOAD_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "IDIREG_SUB": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "INREG_CTRL_AX": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "INREG_CTRL_AY": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "INREG_CTRL_AZ": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "INREG_CTRL_BX": {
+            "bt_line": 847021,
+            "value": "REG"
+          },
+          "INREG_CTRL_BY": {
+            "bt_line": 847022,
+            "value": "REG"
+          },
+          "INREG_CTRL_BZ": {
+            "bt_line": 847023,
+            "value": "REG"
+          },
+          "MODE": {
+            "bt_line": null,
+            "value": "M18X19"
+          },
+          "OREG_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "PREADDER_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SYSTOLIC_REG_EN": {
+            "bt_line": null,
+            "value": "0"
+          }
+        }
+      }
+    }
+  },
+  "pro": {
+    "hardware_verified": false,
+    "native_scoped_edges_checked": 67,
+    "parent_sha256": "7f6d69b7b649e4e01ebe347044f27e402f0006707a30e121cc099e9fa04bc1d8",
+    "reference_bitstream_sha256": "607f673fc0ac11b036530dab36ae16ff24a80df6c56f0570ed0bb9b75ca84bac",
+    "reference_map_sha256": "8f50ab9fa82f257c37496c03f81a505b5ccd1534880a93bf37ec8f3055604f54",
+    "source_sha256": {
+      "firmware/rt4k_196.rbf": "438ef1a15f6d7a24ceaec466a835317a50b7d97cc45302332e42919996a8ba8d",
+      "results/routes_polarity/pro_nodes.csv": "81854f25c82756ee4243738054767a48f1cb42a5cfbb13a9d2a0401f46f95f37",
+      "results/routes_polarity/pro_paths.csv": "22a08a37c83a6116bd4ee3abc295b78726a81e10fced6a3c7622b7142d7d2a59",
+      "results/routing/pro.bt": "60ba0e8e135ebc63887e7f105ba3d2adde56b9d1a7543b1142e438300d110a7a",
+      "results/routing/pro_frontier.txt": "ba24ef6f9d61002d9308b13235ac8aa5e9f4772fa0a3dbc4625826bf804df8ee"
+    },
+    "tiles": {
+      "DSP.054.016": {
+        "clock": {
+          "destination": "DSP.054.016:CLKIN.0",
+          "line": 190690,
+          "parity_csv_line": 190691,
+          "route_parity": 0,
+          "source": "CMUXVG.042.081.0:CLKOUT"
+        },
+        "lanes": {
+          "0": {
+            "input_register": "REG",
+            "operands": {
+              "a": [
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.0:DATAIN.0",
+                    "line": 179144,
+                    "parity_csv_line": 179145,
+                    "route_parity": 1,
+                    "source": "M10K.049.018:DATAAOUT.10"
+                  },
+                  "endpoint": "DSP.054.016.0:DATAIN.0"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.0:DATAIN.1",
+                    "line": 183002,
+                    "parity_csv_line": 183003,
+                    "route_parity": 1,
+                    "source": "M10K.049.018:DATAAOUT.11"
+                  },
+                  "endpoint": "DSP.054.016.0:DATAIN.1"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.0:DATAIN.2",
+                    "line": 18900,
+                    "parity_csv_line": 18901,
+                    "route_parity": 1,
+                    "source": "M10K.049.018:DATAAOUT.12"
+                  },
+                  "endpoint": "DSP.054.016.0:DATAIN.2"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.0:DATAIN.3",
+                    "line": 99285,
+                    "parity_csv_line": 99286,
+                    "route_parity": 1,
+                    "source": "M10K.049.019:DATAAOUT.10"
+                  },
+                  "endpoint": "DSP.054.016.0:DATAIN.3"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.0:DATAIN.4",
+                    "line": 152944,
+                    "parity_csv_line": 152945,
+                    "route_parity": 1,
+                    "source": "M10K.049.019:DATAAOUT.11"
+                  },
+                  "endpoint": "DSP.054.016.0:DATAIN.4"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.0:DATAIN.5",
+                    "line": 225372,
+                    "parity_csv_line": 225373,
+                    "route_parity": 1,
+                    "source": "M10K.049.019:DATAAOUT.12"
+                  },
+                  "endpoint": "DSP.054.016.0:DATAIN.5"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.0:DATAIN.6",
+                    "line": 26438,
+                    "parity_csv_line": 26439,
+                    "route_parity": 1,
+                    "source": "M10K.049.019:DATAAOUT.13"
+                  },
+                  "endpoint": "DSP.054.016.0:DATAIN.6"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.0:DATAIN.7",
+                    "line": 188746,
+                    "parity_csv_line": 188747,
+                    "route_parity": 1,
+                    "source": "M10K.049.019:DATAAOUT.14"
+                  },
+                  "endpoint": "DSP.054.016.0:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.0:DATAIN.8"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.1:DATAIN.0"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.1:DATAIN.1"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.1:DATAIN.2"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.1:DATAIN.3"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.1:DATAIN.4"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.1:DATAIN.5"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.1:DATAIN.6"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.1:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.1:DATAIN.8"
+                }
+              ],
+              "b": [
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.2:DATAIN.0",
+                    "line": 68978,
+                    "parity_csv_line": 68979,
+                    "route_parity": 1,
+                    "source": "MLAB.025.008.5:FFB1"
+                  },
+                  "endpoint": "DSP.054.016.2:DATAIN.0",
+                  "lot020_bank2_bit": 0
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.2:DATAIN.1",
+                    "line": 70873,
+                    "parity_csv_line": 70874,
+                    "route_parity": 1,
+                    "source": "MLAB.025.008.0:FFB1"
+                  },
+                  "endpoint": "DSP.054.016.2:DATAIN.1",
+                  "lot020_bank2_bit": 1
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.2:DATAIN.2",
+                    "line": 6881,
+                    "parity_csv_line": 6882,
+                    "route_parity": 1,
+                    "source": "MLAB.025.008.7:FFB1"
+                  },
+                  "endpoint": "DSP.054.016.2:DATAIN.2",
+                  "lot020_bank2_bit": 2
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.2:DATAIN.3",
+                    "line": 143366,
+                    "parity_csv_line": 143367,
+                    "route_parity": 1,
+                    "source": "LAB.024.008.6:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.2:DATAIN.3",
+                  "lot020_bank2_bit": 3
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.2:DATAIN.4",
+                    "line": 196547,
+                    "parity_csv_line": 196548,
+                    "route_parity": 1,
+                    "source": "LAB.024.008.8:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.2:DATAIN.4",
+                  "lot020_bank2_bit": 4
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.2:DATAIN.5",
+                    "line": 109457,
+                    "parity_csv_line": 109458,
+                    "route_parity": 1,
+                    "source": "LAB.024.008.3:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.2:DATAIN.5",
+                  "lot020_bank2_bit": 5
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.2:DATAIN.6",
+                    "line": 123770,
+                    "parity_csv_line": 123771,
+                    "route_parity": 1,
+                    "source": "LAB.023.008.8:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.2:DATAIN.6",
+                  "lot020_bank2_bit": 6
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.2:DATAIN.7",
+                    "line": 163997,
+                    "parity_csv_line": 163998,
+                    "route_parity": 1,
+                    "source": "LAB.023.008.3:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.2:DATAIN.7",
+                  "lot020_bank2_bit": 7
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.2:DATAIN.8",
+                    "line": 241193,
+                    "parity_csv_line": 241194,
+                    "route_parity": 1,
+                    "source": "MLAB.021.008.6:FFB1"
+                  },
+                  "endpoint": "DSP.054.016.2:DATAIN.8",
+                  "lot020_bank2_bit": 8
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.3:DATAIN.0",
+                    "line": 106288,
+                    "parity_csv_line": 106289,
+                    "route_parity": 1,
+                    "source": "MLAB.021.008.5:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.3:DATAIN.0"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.3:DATAIN.1",
+                    "line": 158617,
+                    "parity_csv_line": 158618,
+                    "route_parity": 1,
+                    "source": "LAB.023.008.0:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.3:DATAIN.1"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.3:DATAIN.2",
+                    "line": 217437,
+                    "parity_csv_line": 217438,
+                    "route_parity": 1,
+                    "source": "MLAB.025.008.8:FFB1"
+                  },
+                  "endpoint": "DSP.054.016.3:DATAIN.2"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.3:DATAIN.3"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.3:DATAIN.4"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.3:DATAIN.5"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.3:DATAIN.6"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.3:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.3:DATAIN.8"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.5:DATAIN.8"
+                }
+              ]
+            }
+          },
+          "1": {
+            "input_register": "REG",
+            "operands": {
+              "a": [
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.6:DATAIN.0",
+                    "line": 184371,
+                    "parity_csv_line": 184372,
+                    "route_parity": 1,
+                    "source": "M10K.049.020:DATABOUT.0"
+                  },
+                  "endpoint": "DSP.054.016.6:DATAIN.0"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.6:DATAIN.1",
+                    "line": 65466,
+                    "parity_csv_line": 65467,
+                    "route_parity": 1,
+                    "source": "M10K.049.020:DATABOUT.1"
+                  },
+                  "endpoint": "DSP.054.016.6:DATAIN.1"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.6:DATAIN.2",
+                    "line": 236717,
+                    "parity_csv_line": 236718,
+                    "route_parity": 1,
+                    "source": "M10K.049.020:DATABOUT.2"
+                  },
+                  "endpoint": "DSP.054.016.6:DATAIN.2"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.6:DATAIN.3",
+                    "line": 40001,
+                    "parity_csv_line": 40002,
+                    "route_parity": 1,
+                    "source": "M10K.049.020:DATABOUT.3"
+                  },
+                  "endpoint": "DSP.054.016.6:DATAIN.3"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.6:DATAIN.4",
+                    "line": 141128,
+                    "parity_csv_line": 141129,
+                    "route_parity": 1,
+                    "source": "M10K.049.020:DATABOUT.4"
+                  },
+                  "endpoint": "DSP.054.016.6:DATAIN.4"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.6:DATAIN.5",
+                    "line": 218256,
+                    "parity_csv_line": 218257,
+                    "route_parity": 1,
+                    "source": "M10K.049.020:DATABOUT.5"
+                  },
+                  "endpoint": "DSP.054.016.6:DATAIN.5"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.6:DATAIN.6",
+                    "line": 21062,
+                    "parity_csv_line": 21063,
+                    "route_parity": 1,
+                    "source": "M10K.049.020:DATABOUT.6"
+                  },
+                  "endpoint": "DSP.054.016.6:DATAIN.6"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.6:DATAIN.7",
+                    "line": 96849,
+                    "parity_csv_line": 96850,
+                    "route_parity": 1,
+                    "source": "M10K.049.020:DATABOUT.7"
+                  },
+                  "endpoint": "DSP.054.016.6:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.6:DATAIN.8"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.7:DATAIN.0"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.7:DATAIN.1"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.7:DATAIN.2"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.7:DATAIN.3"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.7:DATAIN.4"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.7:DATAIN.5"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.7:DATAIN.6"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.7:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.7:DATAIN.8"
+                }
+              ],
+              "b": [
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.8:DATAIN.0",
+                    "line": 54680,
+                    "parity_csv_line": 54681,
+                    "route_parity": 1,
+                    "source": "LAB.036.016.7:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.8:DATAIN.0"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.8:DATAIN.1",
+                    "line": 181054,
+                    "parity_csv_line": 181055,
+                    "route_parity": 1,
+                    "source": "LAB.036.016.2:FFB1"
+                  },
+                  "endpoint": "DSP.054.016.8:DATAIN.1"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.8:DATAIN.2",
+                    "line": 71879,
+                    "parity_csv_line": 71880,
+                    "route_parity": 1,
+                    "source": "MLAB.039.015.5:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.8:DATAIN.2"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.8:DATAIN.3",
+                    "line": 71363,
+                    "parity_csv_line": 71364,
+                    "route_parity": 1,
+                    "source": "LAB.037.015.1:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.8:DATAIN.3"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.8:DATAIN.4",
+                    "line": 195030,
+                    "parity_csv_line": 195031,
+                    "route_parity": 1,
+                    "source": "MLAB.039.015.0:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.8:DATAIN.4"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.8:DATAIN.5",
+                    "line": 255637,
+                    "parity_csv_line": 255638,
+                    "route_parity": 1,
+                    "source": "LAB.040.015.4:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.8:DATAIN.5"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.8:DATAIN.6",
+                    "line": 194584,
+                    "parity_csv_line": 194585,
+                    "route_parity": 1,
+                    "source": "LAB.040.015.1:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.8:DATAIN.6"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.8:DATAIN.7",
+                    "line": 192048,
+                    "parity_csv_line": 192049,
+                    "route_parity": 1,
+                    "source": "LAB.040.015.0:FFB1"
+                  },
+                  "endpoint": "DSP.054.016.8:DATAIN.7"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.8:DATAIN.8",
+                    "line": 253050,
+                    "parity_csv_line": 253051,
+                    "route_parity": 1,
+                    "source": "LAB.037.015.8:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.8:DATAIN.8"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.9:DATAIN.0",
+                    "line": 131114,
+                    "parity_csv_line": 131115,
+                    "route_parity": 1,
+                    "source": "LAB.037.015.7:FFT1"
+                  },
+                  "endpoint": "DSP.054.016.9:DATAIN.0"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.9:DATAIN.1",
+                    "line": 254662,
+                    "parity_csv_line": 254663,
+                    "route_parity": 1,
+                    "source": "LAB.037.015.6:FFB1"
+                  },
+                  "endpoint": "DSP.054.016.9:DATAIN.1"
+                },
+                {
+                  "data_inv": 0,
+                  "edge": {
+                    "destination": "DSP.054.016.9:DATAIN.2",
+                    "line": 103688,
+                    "parity_csv_line": 103689,
+                    "route_parity": 1,
+                    "source": "LAB.036.016.6:FFB1"
+                  },
+                  "endpoint": "DSP.054.016.9:DATAIN.2"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.9:DATAIN.3"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.9:DATAIN.4"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.9:DATAIN.5"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.9:DATAIN.6"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.9:DATAIN.7"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.9:DATAIN.8"
+                },
+                {
+                  "constant_with_mistral_default": 0,
+                  "data_inv": 1,
+                  "endpoint": "DSP.054.016.11:DATAIN.8"
+                }
+              ]
+            }
+          }
+        },
+        "outputs": {
+          "DSP.054.016:RESULT.10": {
+            "bit": 10,
+            "fanout": [
+              {
+                "destination": "LAB.048.016.3:E1",
+                "line": 172506,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6621,
+                  "raw_node": "GIN.054.017.0010"
+                },
+                "parity_csv_line": 172507,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.10",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.11": {
+            "bit": 11,
+            "fanout": [
+              {
+                "destination": "LAB.051.017.9:F0",
+                "line": 76987,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6622,
+                  "raw_node": "GIN.054.017.0011"
+                },
+                "parity_csv_line": 76988,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.11",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.12": {
+            "bit": 12,
+            "fanout": [
+              {
+                "destination": "LAB.051.017.3:E0",
+                "line": 121079,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6623,
+                  "raw_node": "GIN.054.017.0012"
+                },
+                "parity_csv_line": 121080,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.12",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.13": {
+            "bit": 13,
+            "fanout": [
+              {
+                "destination": "LAB.050.016.4:E1",
+                "line": 148326,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6624,
+                  "raw_node": "GIN.054.017.0013"
+                },
+                "parity_csv_line": 148327,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.13",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.14": {
+            "bit": 14,
+            "fanout": [
+              {
+                "destination": "LAB.053.016.5:F1",
+                "line": 204324,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6625,
+                  "raw_node": "GIN.054.017.0014"
+                },
+                "parity_csv_line": 204325,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.14",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.15": {
+            "bit": 15,
+            "fanout": [
+              {
+                "destination": "LAB.053.016.6:E1",
+                "line": 217424,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6626,
+                  "raw_node": "GIN.054.017.0015"
+                },
+                "parity_csv_line": 217425,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.15",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.16": {
+            "bit": 16,
+            "fanout": [
+              {
+                "destination": "LAB.050.016.9:E0",
+                "line": 136269,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6627,
+                  "raw_node": "GIN.054.017.0016"
+                },
+                "parity_csv_line": 136270,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.16",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.17": {
+            "bit": 17,
+            "fanout": [
+              {
+                "destination": "LAB.050.016.0:E0",
+                "line": 144960,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6628,
+                  "raw_node": "GIN.054.017.0017"
+                },
+                "parity_csv_line": 144961,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.17",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.18": {
+            "bit": 18,
+            "fanout": [
+              {
+                "destination": "LAB.053.017.1:F1",
+                "line": 187055,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6629,
+                  "raw_node": "GIN.054.016.0000"
+                },
+                "parity_csv_line": 187056,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.18",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.19": {
+            "bit": 19,
+            "fanout": [
+              {
+                "destination": "MLAB.052.016.8:E0",
+                "line": 117772,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6630,
+                  "raw_node": "GIN.054.016.0001"
+                },
+                "parity_csv_line": 117773,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.19",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.44": {
+            "bit": 7,
+            "fanout": [
+              {
+                "destination": "LAB.053.016.7:F0",
+                "line": 167524,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6631,
+                  "raw_node": "GIN.054.017.0026"
+                },
+                "parity_csv_line": 167525,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.44",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.45": {
+            "bit": 8,
+            "fanout": [
+              {
+                "destination": "LAB.053.016.9:F0",
+                "line": 12565,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6632,
+                  "raw_node": "GIN.054.017.0027"
+                },
+                "parity_csv_line": 12566,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.45",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.46": {
+            "bit": 9,
+            "fanout": [
+              {
+                "destination": "LAB.053.016.9:D",
+                "line": 126857,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6633,
+                  "raw_node": "GIN.054.017.0028"
+                },
+                "parity_csv_line": 126858,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.46",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.47": {
+            "bit": 10,
+            "fanout": [
+              {
+                "destination": "LAB.053.016.6:F0",
+                "line": 200345,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6634,
+                  "raw_node": "GIN.054.017.0029"
+                },
+                "parity_csv_line": 200346,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.47",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.48": {
+            "bit": 11,
+            "fanout": [
+              {
+                "destination": "LAB.055.016.4:E0",
+                "line": 173952,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6635,
+                  "raw_node": "GIN.054.017.0030"
+                },
+                "parity_csv_line": 173953,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.48",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.49": {
+            "bit": 12,
+            "fanout": [
+              {
+                "destination": "LAB.053.016.2:E1",
+                "line": 149276,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6636,
+                  "raw_node": "GIN.054.017.0031"
+                },
+                "parity_csv_line": 149277,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.49",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.50": {
+            "bit": 13,
+            "fanout": [
+              {
+                "destination": "LAB.053.016.1:C",
+                "line": 188560,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6637,
+                  "raw_node": "GIN.054.017.0032"
+                },
+                "parity_csv_line": 188561,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.50",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.51": {
+            "bit": 14,
+            "fanout": [
+              {
+                "destination": "LAB.053.016.1:D",
+                "line": 41406,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6638,
+                  "raw_node": "GIN.054.017.0033"
+                },
+                "parity_csv_line": 41407,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.51",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.52": {
+            "bit": 15,
+            "fanout": [
+              {
+                "destination": "LAB.055.016.9:D",
+                "line": 160145,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6639,
+                  "raw_node": "GIN.054.017.0034"
+                },
+                "parity_csv_line": 160146,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.52",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.53": {
+            "bit": 16,
+            "fanout": [
+              {
+                "destination": "LAB.053.016.8:F1",
+                "line": 91436,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6640,
+                  "raw_node": "GIN.054.017.0035"
+                },
+                "parity_csv_line": 91437,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.53",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.54": {
+            "bit": 17,
+            "fanout": [
+              {
+                "destination": "LAB.055.016.6:B",
+                "line": 67870,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6641,
+                  "raw_node": "GIN.054.017.0036"
+                },
+                "parity_csv_line": 67871,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.54",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.55": {
+            "bit": 18,
+            "fanout": [
+              {
+                "destination": "LAB.055.016.5:D",
+                "line": 125008,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6642,
+                  "raw_node": "GIN.054.016.0018"
+                },
+                "parity_csv_line": 125009,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.55",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.56": {
+            "bit": 19,
+            "fanout": [
+              {
+                "destination": "MLAB.052.016.0:E0",
+                "line": 131686,
+                "origin_driver": {
+                  "driver": "gin_dsp_b",
+                  "invert": 1,
+                  "nodes_csv_line": 6643,
+                  "raw_node": "GIN.054.016.0019"
+                },
+                "parity_csv_line": 131687,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.56",
+                "total_invert": 1
+              }
+            ],
+            "lane": 1
+          },
+          "DSP.054.016:RESULT.7": {
+            "bit": 7,
+            "fanout": [
+              {
+                "destination": "LAB.048.016.1:E0",
+                "line": 138557,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6644,
+                  "raw_node": "GIN.054.017.0007"
+                },
+                "parity_csv_line": 138558,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.7",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.8": {
+            "bit": 8,
+            "fanout": [
+              {
+                "destination": "LAB.050.016.7:E1",
+                "line": 239608,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6645,
+                  "raw_node": "GIN.054.017.0008"
+                },
+                "parity_csv_line": 239609,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.8",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          },
+          "DSP.054.016:RESULT.9": {
+            "bit": 9,
+            "fanout": [
+              {
+                "destination": "LAB.053.016.8:E0",
+                "line": 227413,
+                "origin_driver": {
+                  "driver": "gin_dsp_a",
+                  "invert": 1,
+                  "nodes_csv_line": 6646,
+                  "raw_node": "GIN.054.017.0009"
+                },
+                "parity_csv_line": 227414,
+                "route_parity": 0,
+                "source": "DSP.054.016:RESULT.9",
+                "total_invert": 1
+              }
+            ],
+            "lane": 0
+          }
+        },
+        "settings": {
+          "ACLR0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ACLR0_SEL": {
+            "bt_line": 1438059,
+            "value": "2"
+          },
+          "AX_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "AY_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BX_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "BY_SIGNED": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CASCADE_1ST_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CASCADE_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CHAIN_OUTPUT_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK0_SEL": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK_AX17_SEL": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK_AYZ17_SEL": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK_BX17_SEL": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK_BYZ17_SEL": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "CLK_OPREG_SEL": {
+            "bt_line": 1438064,
+            "value": "2"
+          },
+          "COEF_INPUT_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DATA_INV.0": {
+            "bt_line": 1438065,
+            "value": "0100"
+          },
+          "DATA_INV.1": {
+            "bt_line": 1438066,
+            "value": "01ff"
+          },
+          "DATA_INV.10": {
+            "bt_line": 1438073,
+            "value": "01ff"
+          },
+          "DATA_INV.11": {
+            "bt_line": 1438074,
+            "value": "01ff"
+          },
+          "DATA_INV.2": {
+            "bt_line": null,
+            "value": "0000"
+          },
+          "DATA_INV.3": {
+            "bt_line": 1438067,
+            "value": "01f8"
+          },
+          "DATA_INV.4": {
+            "bt_line": 1438068,
+            "value": "01ff"
+          },
+          "DATA_INV.5": {
+            "bt_line": 1438069,
+            "value": "01ff"
+          },
+          "DATA_INV.6": {
+            "bt_line": 1438070,
+            "value": "0100"
+          },
+          "DATA_INV.7": {
+            "bt_line": 1438071,
+            "value": "01ff"
+          },
+          "DATA_INV.8": {
+            "bt_line": null,
+            "value": "0000"
+          },
+          "DATA_INV.9": {
+            "bt_line": 1438072,
+            "value": "01f8"
+          },
+          "DELAY_CASCADE_AY_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DELAY_CASCADE_BY_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DFT_CLK_DIS": {
+            "bt_line": null,
+            "value": "1"
+          },
+          "DFT_ITG_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DFT_TDF_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "DOUBLE_ACC_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ENABLE0_FORCE": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "ENABLE0_INV": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "IDIREG_ACC_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "IDIREG_DEC_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "IDIREG_PRELOAD_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "IDIREG_SUB": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "INREG_CTRL_AX": {
+            "bt_line": 1438076,
+            "value": "REG"
+          },
+          "INREG_CTRL_AY": {
+            "bt_line": 1438077,
+            "value": "REG"
+          },
+          "INREG_CTRL_AZ": {
+            "bt_line": 1438078,
+            "value": "REG"
+          },
+          "INREG_CTRL_BX": {
+            "bt_line": 1438079,
+            "value": "REG"
+          },
+          "INREG_CTRL_BY": {
+            "bt_line": 1438080,
+            "value": "REG"
+          },
+          "INREG_CTRL_BZ": {
+            "bt_line": 1438081,
+            "value": "REG"
+          },
+          "MODE": {
+            "bt_line": null,
+            "value": "M18X19"
+          },
+          "OREG_CTRL": {
+            "bt_line": null,
+            "value": "BYPASS"
+          },
+          "PREADDER_EN": {
+            "bt_line": null,
+            "value": "0"
+          },
+          "SYSTOLIC_REG_EN": {
+            "bt_line": null,
+            "value": "0"
+          }
+        }
+      }
+    }
+  }
+}
