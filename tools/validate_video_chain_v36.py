@@ -59,8 +59,11 @@ def run(*, timeout=300, phase_timeout=1200, runner=None, env=None):
         except (OSError, subprocess.TimeoutExpired) as exc:
             stages.append({"name": name, "status": "BLOCKED",
                            "reason": str(exc)[:1000]})
+    trace_dir=variables.get("NEOOSSC_VIDEO_DIAG_DIR")
+    trace_phases=[p for p in (1,50,100,199,200,300,399)
+                  if trace_dir and (Path(trace_dir)/f"phase_{p:03d}.log").is_file()]
     return {
-        "schema": "NEOOSSC_V49_EIGHT_STAGE_TVP_INPUT_SETUP_VALIDATION",
+        "schema": "NEOOSSC_V50_EIGHT_STAGE_FIRST_DIFFERENCE_TRACE",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "stages": stages,
         "all_digital_checks_passed": all(s["status"] == "PASS" for s in stages),
@@ -72,6 +75,10 @@ def run(*, timeout=300, phase_timeout=1200, runner=None, env=None):
         "linebuf_output_frames_confirmed": stages[5]["status"] == "PASS",
         "linebuf_separate_pclk_phase_executed": stages[6]["status"] == "PASS",
         "linebuf_output_phase_sweep": [1, 50, 100, 199, 200, 300, 399],
+        "linebuf_trace_requested": bool(trace_dir),
+        "linebuf_trace_directory": str(trace_dir) if trace_dir else None,
+        "linebuf_trace_phase_files_present": trace_phases,
+        "linebuf_trace_all_phase_files_present": len(trace_phases)==7,
         "linebuf_output_phase_sweep_executed": stages[6]["status"] == "PASS",
         "linebuf_finite_pclk_waveform_executed": stages[6]["status"] == "PASS",
         "tvp_cap_input_setup_verified_rtl": stages[6]["status"] == "PASS",
@@ -106,7 +113,12 @@ def main(argv=None):
         ap.error("Phase sweep timeout must be 900..1800 seconds")
     if ns.output.suffix.lower() != ".json" or ns.output.exists():
         ap.error("Output must be a new JSON path; refusing to overwrite")
-    report = run(timeout=ns.timeout, phase_timeout=ns.phase_timeout)
+    diagnostic_dir=ns.output.with_suffix(".phase-traces")
+    if diagnostic_dir.exists():
+        ap.error("Trace directory already exists; refusing to overwrite")
+    variables={**os.environ,"NEOOSSC_VIDEO_DIAG_DIR":str(diagnostic_dir.resolve())}
+    report = run(timeout=ns.timeout, phase_timeout=ns.phase_timeout,
+                 env=variables)
     ns.output.parent.mkdir(parents=True, exist_ok=True)
     ns.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n",
                          encoding="utf-8")
