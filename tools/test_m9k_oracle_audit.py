@@ -41,6 +41,25 @@ class AuditGates(unittest.TestCase):
                 self.assertFalse(result["candidates"][0]["authenticated"])
                 self.assertFalse(result["flash_permission"])
 
+    def test_invalid_manifest_shape(self):
+        for manifest in [None, [], "bad", {"candidates": [None]},
+                         {"candidates": ["bad"]}, {"candidates": {}}]:
+            with self.assertRaises(ValueError):
+                audit(manifest)
+
+    def test_nonhex_digest_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            candidate = Path(root) / "synthetic.bin"
+            candidate.write_bytes(bytes(8192))
+            result = audit({"candidates": [{
+                "region": "0x12000", "path": str(candidate),
+                "sha256": "z" * 64,
+                "source_url": "https://source.example/a",
+                "independent_oracle_url": "https://other.example/b",
+            }]})
+            self.assertFalse(result["candidates"][0]["eligible_for_manual_review"])
+            self.assertFalse(result["flash_permission"])
+
     def test_nonstring_digest_rejected(self):
         with tempfile.TemporaryDirectory() as root:
             candidate = Path(root) / "synthetic.bin"
