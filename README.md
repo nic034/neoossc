@@ -9,6 +9,41 @@ firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
 > ni un démarrage complet ni la compatibilité des futures mises à jour.
 
+## 21 novembre 2026 — diagnostic des premiers écarts RTL (suite v0.50)
+
+**Tentative d'exécution Verilator effectuée, mais non démarrée.**
+L'hôte ne dispose ni de `verilator`, ni d'`iverilog`,
+ni du module Python Verilator ; les téléchargements externes
+sont bloqués par l'échec DNS. La relance réelle du
+[workflow GitHub 44878740634](https://github.com/nic034/neoossc/actions/runs/44878740634)
+a échoué avant attribution de runner (`steps=[]`).
+
+**Premiers écarts authentiques RGB/HS/VS/RAM : NON MESURÉS.**
+Il serait trompeur de dire qu'ils sont nuls ou de
+reprendre des écarts injectés synthétiquement.
+
+Pour le prochain passage Verilator, le banc stock 1.12 contient
+désormais un **collecteur borné des premiers événements et écarts
+candidats** : `CAP_SAMPLE`, `OUT_ACTIVE`,
+`RAM_WRITE_CAP`, transitions HS/VS, sauts x/y et
+anomalies de motif RGB. Les sept phases
+(`1,50,100,199,200,300,399`) écrivent chacune leur
+journal, conservé même en cas d'échec. La porte numérique
+refuse un succès si une trace demandée manque ou n'est
+pas signée par les messages de sortie du vrai pilote.
+
+**Test natif réellement compilé et exécuté (g++ C++17, -Werror) :
+PASS sur des défauts injectés synthétiquement.** Les trois
+fichiers compilés correspondent aux blobs Git exacts
+du dépôt. Aucun modèle fournisseur Intel, TVP7002
+analogique ou IT6613 TMDS n'a été qualifié.
+
+[Rapport et limites](docs/VIDEO_FIRST_RTL_DIFFERENCES_V50.md) ·
+[Journal d'exécution authentique de la tentative](validation/video_spatial_v50/ACTUAL_ATTEMPT_AND_NATIVE_TRACE_RUN.txt).
+
+**`NOT_QUALIFIED` ; `FW112_BOOTED=false` ;
+`flash_permission=false`.**
+
 ## v0.50 — garde du premier front CAP (correctif non encore exécuté)
 
 Revue de code : le stimulus v0.49 acceptait par erreur un premier front
