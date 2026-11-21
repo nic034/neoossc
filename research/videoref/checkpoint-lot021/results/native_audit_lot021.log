@@ -1,0 +1,6 @@
+Mistral frontier probe recompiled from source with C++14, -Wall -Wextra -Werror.
+Replayed Quartus calibration on both devices; maps matched their archived references.
+Native stock .bt decodes, all scoped route endpoints and probe settings verified.
+Result JSON reproduced byte for byte with the recompiled probe.
+CE: 68 checked input, output and clock edges.
+PRO: 67 checked input, output and clock edges.
