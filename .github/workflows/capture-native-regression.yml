@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tools -p 'test_capture_workflow_structure.py' -v 2>&1 | tee validation/native_capture_ci/workflow_structure_tests.txt
-          grep -q 'Ran 3 tests' validation/native_capture_ci/workflow_structure_tests.txt
+          grep -q 'Ran 4 tests' validation/native_capture_ci/workflow_structure_tests.txt
           grep -q '^OK$' validation/native_capture_ci/workflow_structure_tests.txt
       - name: Preserve evidence
         if: always()
