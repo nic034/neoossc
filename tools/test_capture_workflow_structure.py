@@ -21,7 +21,7 @@ class CaptureWorkflowTests(unittest.TestCase):
 
     def test_hex_count_matches_boundary_regression(self):
         data = WORKFLOW.read_text(encoding='utf-8')
-        self.assertIn("grep -q 'Ran 8 tests' validation/native_capture_ci/hex_synthetic_tests.txt", data)
+        self.assertIn("grep -q 'Ran 9 tests' validation/native_capture_ci/hex_synthetic_tests.txt", data)
 
     def test_artifact_upload_single_and_unconditional(self):
         data = WORKFLOW.read_text(encoding='utf-8')
