@@ -12,6 +12,14 @@ $ apt-cache policy verilator
 $ getent hosts deb.debian.org
 [no resolution, exit code 2]
 
+ADDITIONAL ACTUAL PIP INSTALL ATTEMPT:
+$ python -m pip install --no-input --retries 0 --timeout 4 \
+    --target /mnt/data/neoossc_v50/verilator_tool verilator==5.48.0
+ERROR: Could not find a version that satisfies the requirement
+ERROR: No matching distribution found for verilator==5.48.0
+This is a limitation of the current environment's configured package access;
+it is NOT evidence that the public PyPI release does not exist.
+
 ACTUAL GITHUB ACTIONS ATTEMPT:
 Repository: private nic034/neoossc
 Run 44878740634, attempt 2 (explicitly retried job spatial-native).
