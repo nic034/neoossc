@@ -63,6 +63,24 @@ def normalize_verilator_net_declarations(source):
     return text
 
 
+def prepare_rtl_inputs(rtl, root):
+    substitutions = {
+        "scanconverter.v": ("wire bfi_frame;", "reg bfi_frame;"),
+        "tvp7002_frontend.v": ("wire [2:0] LC_SAMPLES;", "reg [2:0] LC_SAMPLES;"),
+    }
+    for name, (old, new) in substitutions.items():
+        source = (rtl / name).read_text(encoding="utf-8")
+        # Quartus accepts an implicit procedural variable. Verilator
+        # requires it to be declared as such. The always blocks stay intact.
+        if source.count(old) != 1:
+            raise ValueError(f"Ambiguous procedural variable in {name}")
+        if name == "scanconverter.v":
+            source = normalize_verilator_net_declarations(source)
+        (root / name).write_text(source.replace(old, new), encoding="utf-8")
+    return [str((root if name in substitutions else rtl) / name)
+                  for name in STOCK_BLOBS if name != "lat_tester_includes.v"]
+
+
 def record_run(command, log, timeout):
     with log.open("w", encoding="utf-8", newline="\n") as stream:
         stream.write(shlex.join(command) + "\n")
@@ -81,21 +99,7 @@ def run(upstream, log_dir):
         root = Path(folder)
         wrapper = root / "neoossc_rtl_video_link.sv"
         wrapper.write_text(adapt_wrapper(), encoding="utf-8")
-        substitutions = {
-            "scanconverter.v": ("wire bfi_frame;", "reg bfi_frame;"),
-            "tvp7002_frontend.v": ("wire [2:0] LC_SAMPLES;", "reg [2:0] LC_SAMPLES;"),
-        }
-        for name, (old, new) in substitutions.items():
-            source = (rtl / name).read_text(encoding="utf-8")
-            # Quartus accepts an implicit procedural variable. Verilator
-            # requires it to be declared as such. The always blocks stay intact.
-            if source.count(old) != 1:
-                raise ValueError(f"Ambiguous procedural variable in {name}")
-            if name == "scanconverter.v":
-                source = normalize_verilator_net_declarations(source)
-            (root / name).write_text(source.replace(old, new), encoding="utf-8")
-        rtl_inputs = [str((root if name in substitutions else rtl) / name)
-                      for name in STOCK_BLOBS if name != "lat_tester_includes.v"]
+        rtl_inputs = prepare_rtl_inputs(rtl, root)
         command = [*verilator, "--cc", "--exe", "--build", "-j", "2", "-Wno-fatal",
                    "--language", "1800-2017", "+1800-2017ext+v",
                    "--top-module", "neoossc_rtl_video_link", "-GUSE_LINEBUF=1", "-GSEPARATE_CLOCKS=1",

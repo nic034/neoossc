@@ -43,18 +43,20 @@ Le test Ibex requiert les sous-modules imbriqués du tag officiel.
 `VERILATOR` permet de désigner l'exécutable HDL.
 Les mesures sont archivées dans [validation/v122](../validation/v122).
 
-## Équivalence matérielle à démontrer
+## Co-simulation Ibex et vidéo
 
-1. Raccorder le CPU Ibex au fabric Avalon et aux périphériques de la
-   carte dans la même simulation. Comparer les transactions, les délais,
-   les interruptions et les pannes à des traces capturées.
-2. Faire piloter le RTL vidéo par les écritures invitées. Valider les
-   primitives Cyclone IV, la RAM de lignes, le changement de PLL, les
-   domaines d'horloge et les sorties RGB/HS/VS/DE.
-3. Comparer acquisition TVP7002 et CSYNC Neo Geo AES/MVS, niveaux vidéo,
-   séquences IT6613, EDID et sortie TMDS à des mesures sur OSSC 1.8.
-4. Vérifier les entrées télécommande et les profils SD/flash en lecture
-   et écriture dans la simulation, puis qualifier l'application sur Windows.
+Le firmware pilote désormais le scanconverter dans la même simulation
+que l'Ibex, avec le module Avalon stock. Le CPU lit les statuts du RTL
+de capture, règle l'échantillonnage et programme la vidéo AV1. Le banc
+enregistre les accès et les signaux et encode une ligne en mots TMDS de
+référence. La mire AV1 RGBS et le menu interactif du firmware partagent
+cette co-simulation. La cadence à 1× reste à valider.
+[Résultats et comparaison sur carte](OSSC122_COSIM_BOARD.md).
+
+Les primitives Cyclone IV et la PLL restent modélisées. La qualification
+requiert des traces physiques RGBS, DATACLK et TMDS ainsi que l'observation
+de l'EDID et des paquets HDMI. La couverture des interruptions et des
+profils SD/flash et la validation Windows restent également ouvertes.
 
 Le modèle GSFI accepte la séquence de protection du démarrage et conserve
 l'image de flash en lecture seule. La vidéo du mode 1.22 dans l'interface
