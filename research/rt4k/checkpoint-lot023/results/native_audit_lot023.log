@@ -1,0 +1,4 @@
+Mistral frontier probe rebuilt with g++ C++14, -Wall -Wextra -Werror.
+Both firmware .bt exports and scoped route endpoints matched; the audit reproduced byte for byte.
+CE: 57 native route checks; {'d_boundary': 6, 'off': 4, 'packed': 5, 'lut5': 3}; {'falling': 6, 'rising': 8}.
+PRO: 74 native route checks; {'off': 7, 'lut5': 6, 'packed': 3, 'd_boundary': 2}; {'rising': 9, 'falling': 2}.
