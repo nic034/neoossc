@@ -193,6 +193,10 @@ class Gate(unittest.TestCase):
             self.assertEqual(report["linebuf_trace_directory"],requested)
             self.assertEqual(report["linebuf_trace_phase_files_present"],[])
             self.assertFalse(report["linebuf_trace_all_phase_files_present"])
+            self.assertEqual(report["linebuf_trace_validated_phase_files"],[])
+            self.assertFalse(report["linebuf_trace_digital_evidence_complete"])
+            self.assertFalse(report["production_rtl_executed"])
+            self.assertFalse(report["all_digital_checks_passed"])
             self.assertFalse(report["flash_permission"])
 
     def test_exception_never_counts_as_pass(self):
