@@ -70,14 +70,7 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s tools -p 'test_capture_workflow_structure.py' -v 2>&1 | tee validation/native_capture_ci/workflow_structure_tests.txt
           grep -q 'Ran 3 tests' validation/native_capture_ci/workflow_structure_tests.txt
-          grep -q '^OK
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: neoossc-capture-native-evidence
-          path: validation/native_capture_ci/
-          if-no-files-found: warn
- validation/native_capture_ci/workflow_structure_tests.txt
+          grep -q '^OK$' validation/native_capture_ci/workflow_structure_tests.txt
       - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@v4
