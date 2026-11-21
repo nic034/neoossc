@@ -1,0 +1,10 @@
+test_boot_both_containers_and_navigate_real_menu_commands (test_stock_firmware.StockFirmwareTests.test_boot_both_containers_and_navigate_real_menu_commands) ... ok
+test_gui_power_reset_keys_and_actual_guest_display (test_stock_firmware.StockFirmwareTests.test_gui_power_reset_keys_and_actual_guest_display) ... ok
+test_identical_factory_flash_and_real_reset_instruction (test_stock_firmware.StockFirmwareTests.test_identical_factory_flash_and_real_reset_instruction) ... ok
+test_modified_image_with_valid_crcs_cannot_execute (test_stock_firmware.StockFirmwareTests.test_modified_image_with_valid_crcs_cannot_execute) ... ok
+test_unknown_mmio_and_writes_cannot_modify_the_factory_flash (test_stock_firmware.StockFirmwareTests.test_unknown_mmio_and_writes_cannot_modify_the_factory_flash) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 15.075s
+
+OK

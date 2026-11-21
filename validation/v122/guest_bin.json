@@ -1,0 +1,41 @@
+{
+  "cpu": "Ibex RV32EMC instruction model",
+  "executed_instructions": 1000000,
+  "pc": "0x00010422",
+  "firmware_1_22_booted": true,
+  "clock_model": "VIRTUAL_AVALON_TIMER_NOT_CYCLE_ACCURATE",
+  "timer_ticks_per_instruction": 32,
+  "image": {
+    "format": "OSSC 1.22 SD updater; FPGA plus CPU flash image",
+    "version": "1.22",
+    "suffix": "aud",
+    "size": 402552,
+    "payload_size": 402040,
+    "crc_header": "7260ffd2",
+    "crc_payload": "e857e2bd",
+    "sha256": "69bf03c86ba873c90a5ebcdbef104bd7707253351f03d42ffd925463fb9d5d76",
+    "sha256_known_112": false,
+    "integrity": "PASS",
+    "rv32e_image_extracted": true,
+    "firmware_booted": false,
+    "full_hardware_qualification": false,
+    "flash_permission": false,
+    "cpu_image_extracted": true,
+    "sha256_known_122": true,
+    "app_sha256": "06c2e517997f81ba290b7061368b0c6caa279ed9f9796a4f24ac1db46fd154cb",
+    "app_bytes": 74360,
+    "entry": 33882240,
+    "source_commit": "e800f095dee6954a38f652b0bd08e6915eab100a",
+    "flash_origin": "OFFICIAL_1_22_FACTORY_JIC"
+  },
+  "blocked_reason": null,
+  "guest_lcd": {
+    "lines": [
+      " OSSC fw. 1.22  ",
+      "2014-2026  marqs"
+    ],
+    "character_writes": 30,
+    "commands": 12,
+    "fidelity": "DDRAM_COMMAND_SUBSET_ONLY"
+  }
+}

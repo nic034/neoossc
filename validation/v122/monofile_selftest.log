@@ -1,0 +1,69 @@
+PASS OSSC updater format CRC
+PASS OSSC payload tamper rejection
+PASS OSSC header tamper rejection
+PASS OSSC length rejection
+PASS Secure online catalog
+PASS Remote filename path traversal rejected
+PASS Keyboard menu controller
+PASS Neo Geo 320x224 PPM framebuffer
+PASS RV32E arithmetic smoke
+PASS RV32E x16 forbidden
+PASS FPGA MMIO blocked without hardware model
+PASS Standard library only
+PASS CPU OSD Avalon and ROM-font composition
+PASS CPU scanconverter Avalon byte enable
+PASS Keyboard remote code exposed to PIO guest
+PASS OpenCores I2C prescaler modeled, slave stays NACK
+PASS RISC-V CPU writes OSD over real MMIO bus
+PASS RISC-V CPU reads keyboard from PIO MMIO
+PASS Neo Geo AES timing 384x264 / 59.60 Hz
+PASS RV32E binary really draws ten OSD rows
+PASS Keyboard Up Down changes guest OSD via CPU
+PASS Guest toggles SC scanline register and preview
+PASS Authentic OSSC 8x8 ROM composited on RGBS
+PASS Clang RV32EM ELF32 PT_LOAD overlap and MUL/STORE
+PASS Altera Avalon TIMER start / timeout / acknowledge
+PASS Altera TIMER continuous count and snapshot
+PASS OpenCores I2C absent address NACK, never fake ACK
+PASS Avalon JTAG UART TX and empty RX
+PASS Neo Geo AES synthetic FE_STATUS MMIO provenance
+PASS FPGA PLL remains fail-closed and NOT QUALIFIED
+PASS THS7353 I2C ACK, pointer/write/read, STOP
+PASS IT6613 documented ID / bank isolation / unknown defaults rejected
+PASS PCM1862 driver ID / page selection / DSP software handshake
+PASS TVP7002 Avalon I2C write/read + chip-revision not invented
+PASS ST7032-like LCD PIO CS/RS + SPI guest DDRAM two rows
+PASS RV32E opcodes -> Avalon MMIO -> I2C -> THS7353
+PASS Chip models are register shadows, NOT 100%-qualified hardware
+PASS SPI RX blocked without stale TXR LCD side effect
+PASS Unmodeled SD SPI write blocks rather than completing
+PASS I2C read/write direction checked before slave side effects
+PASS PCM1862 official HAL repeated START / final NACK STOP sequence
+PASS Unsupported I2C command combinations block
+PASS Disabled I2C controller cannot ACK or select a slave
+PASS Report identifies board/firmware and separates ticks from hardware cycles
+PASS OSSC word HEX endian/address decoding and hardware reset vector
+PASS CPU HEX manifest rejects cpu_isa
+PASS CPU HEX manifest rejects cpu_abi
+PASS CPU HEX manifest rejects load_address
+PASS CPU HEX manifest rejects reset_vector
+PASS CPU HEX manifest rejects ram_size
+PASS CPU HEX manifest rejects build_commit
+PASS CPU HEX manifest rejects provenance_level
+PASS CPU HEX manifest rejects memory_sha256
+PASS CPU HEX rejects checksum, missing EOF, trailing data and byte addressing
+PASS JIC TLV CRC, EP4CE15/EPCS16 profile and exact flash slice
+PASS JIC CRC-16/IBM-SDLC published check vector
+PASS JIC payload corruption blocked by file CRC
+PASS JIC truncation, excess bytes and oversized TLV rejected
+PASS JIC incompatible FPGA rejected even with valid CRC
+PASS JIC duplicate metadata rejected
+PASS Sparse nibble decoder known literal and zero cases
+PASS Candidate decoder enforces bounded output
+PASS Configuration frame CRC and single-bit mutation
+PASS Rolling configuration CRC search matches direct verifier
+PASS RV32E guest LW reads official v1.12 EPCQ2 RDID
+PASS Pinned EPCQ2 RDID and byte lanes without physical identity claim
+PASS EPCQ unknown CSR, missing XIP, and writes always fail closed
+PASS JIC integrity-checked XIP read-only and corruption rejection
+SELFTEST_PASS

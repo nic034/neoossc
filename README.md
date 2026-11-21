@@ -2,12 +2,29 @@
 
 NeoOSSC développe un firmware expérimental pour **OSSC Classic PCB 1.8**,
 avec une cible **Neo Geo AES/MVS RGBS**, réglages CRT, masques et cadrage.
-Le travail prioritaire actuel est le **banc d'émulation hors matériel** du
-firmware **OSSC officiel 1.12-aud**, avant tout portage complémentaire.
+Le banc vise le **firmware officiel OSSC Classic 1.22-aud** sur PCB 1.8.
+Le statut du firmware 1.12 livré avec le Bitfunx figure dans la feuille de route historique.
 
 > **Statut de sécurité : `NOT_QUALIFIED` — `flash_permission=false`.**
 > Ne pas flasher une image NeoOSSC sur l'OSSC Bitfunx 1.8. Le banc ne garantit
-> ni un démarrage complet ni la compatibilité des futures mises à jour.
+> l'équivalence matérielle ni la compatibilité des mises à jour sur la carte.
+
+## OSSC 1.22-aud
+
+Le [banc monofichier](tools/neoossc_riscv_bench.pyw) exécute le programme RV32E
+extrait des deux images officielles. Ouvrir le fichier `.pyw`, charger le
+`.bin` ou le `.jic` 1.22-aud, puis cliquer sur **Power On**.
+**M** ouvre le menu invité. Les flèches, **Entrée** et **Échap** pilotent
+ce menu. L'interface affiche le LCD et l'OSD écrits par le firmware.
+
+Sous Verilator 5.032, l'Ibex officiel a atteint le premier accès au
+contrôleur flash. Les 10 248 octets de RAM initialisés concordent avec
+le modèle logiciel. Le banc vidéo du RTL 1.22 passe les sept
+déphasages testés jusqu'au bus parallèle avant IT6613. Les essais
+CPU et vidéo tournent séparément.
+
+La validation sur carte et l'émulation matérielle complète restent
+ouvertes. [Résultats et feuille de route](docs/ROADMAP_BANC_OSSC_18_FW122.md).
 
 ## 21 novembre 2026 — diagnostic des premiers écarts RTL (suite v0.50)
 
