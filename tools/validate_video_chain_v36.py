@@ -60,14 +60,31 @@ def run(*, timeout=300, phase_timeout=1200, runner=None, env=None):
             stages.append({"name": name, "status": "BLOCKED",
                            "reason": str(exc)[:1000]})
     trace_dir=variables.get("NEOOSSC_VIDEO_DIAG_DIR")
-    trace_phases=[p for p in (1,50,100,199,200,300,399)
+    required_phases=(1,50,100,199,200,300,399)
+    trace_phases=[p for p in required_phases
                   if trace_dir and (Path(trace_dir)/f"phase_{p:03d}.log").is_file()]
+    # Mere file presence is not enough. Require the actual stock RTL driver's
+    # diagnostic header, completed failure-aware summary and explicit PASS in
+    # EACH phase. This remains a digital bench test, never hardware validation.
+    validated_phases=[]
+    for p in trace_phases:
+        payload=(Path(trace_dir)/f"phase_{p:03d}.log").read_text(
+            encoding="utf-8",errors="replace")
+        if ("kind,tick,x,y,rgb24,hs,vs,de,ram_write,detail" in payload
+            and "# summary,rtl_test_pass=1" in payload
+            and "STOCK112_TWO_CLOCKS_TEST_PASS" in payload):
+            validated_phases.append(p)
+    trace_complete=len(validated_phases)==len(required_phases)
+    digital_pass=all(stage["status"]=="PASS" for stage in stages)
+    if trace_dir:
+        digital_pass=digital_pass and trace_complete
     return {
         "schema": "NEOOSSC_V50_EIGHT_STAGE_FIRST_DIFFERENCE_TRACE",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "stages": stages,
-        "all_digital_checks_passed": all(s["status"] == "PASS" for s in stages),
-        "production_rtl_executed": all(s["status"] == "PASS" for s in stages[:7]),
+        "all_digital_checks_passed": digital_pass,
+        "production_rtl_executed": all(s["status"] == "PASS" for s in stages[:7]) and
+                                   (not trace_dir or trace_complete),
         "linebuf_rtl_path_executed": stages[3]["status"] == "PASS",
         "linebuf_gradient_integrity_executed": stages[4]["status"] == "PASS",
         "linebuf_spatial_oracle_executed": stages[5]["status"] == "PASS",
@@ -78,6 +95,8 @@ def run(*, timeout=300, phase_timeout=1200, runner=None, env=None):
         "linebuf_trace_requested": bool(trace_dir),
         "linebuf_trace_directory": str(trace_dir) if trace_dir else None,
         "linebuf_trace_phase_files_present": trace_phases,
+        "linebuf_trace_validated_phase_files": validated_phases,
+        "linebuf_trace_digital_evidence_complete": trace_complete,
         "linebuf_trace_all_phase_files_present": len(trace_phases)==7,
         "linebuf_output_phase_sweep_executed": stages[6]["status"] == "PASS",
         "linebuf_finite_pclk_waveform_executed": stages[6]["status"] == "PASS",
