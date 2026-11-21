@@ -105,5 +105,24 @@ class AuditGates(unittest.TestCase):
             self.assertFalse(result["flash_permission"])
 
 
+    def test_unknown_region_rejected(self):
+        with self.assertRaisesRegex(ValueError, "unknown CPU M9K region"):
+            audit({"candidates": [{"region": "0x16000", "path": "/does/not/matter"}]})
+
+    def test_wrong_size_is_never_eligible(self):
+        with tempfile.TemporaryDirectory() as root:
+            candidate = Path(root) / "synthetic_wrong_size.bin"
+            candidate.write_bytes(bytes(8191))  # Synthetic fixture, never firmware.
+            result = audit({"candidates": [{
+                "region": "0x12000", "path": str(candidate),
+                "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
+                "source_url": "https://source.example/a",
+                "independent_oracle_url": "https://other.example/b",
+            }]})
+            self.assertEqual(result["candidates"][0]["bytes"], 8191)
+            self.assertFalse(result["candidates"][0]["eligible_for_manual_review"])
+            self.assertFalse(result["candidates"][0]["authenticated"])
+            self.assertFalse(result["flash_permission"])
+
 if __name__ == "__main__":
     unittest.main()
