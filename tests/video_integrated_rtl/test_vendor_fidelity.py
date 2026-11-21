@@ -115,7 +115,7 @@ class TestStockFidelity(unittest.TestCase):
                          '"test_linebuf_gradient.cpp" if gradient else'):
             self.assertIn(fragment,runner)
         for fragment in ('"tvp_fpga_linebuf_gradient_integrity"',
-                         '"--linebuf","--gradient"', 'NEOOSSC_V49_EIGHT_STAGE_TVP_INPUT_SETUP_VALIDATION',
+                         '"--linebuf","--gradient"', 'NEOOSSC_V50_EIGHT_STAGE_FIRST_DIFFERENCE_TRACE',
                          '"linebuf_spatial_alignment_verified": False'):
             self.assertIn(fragment,gate)
         for fragment in ('d.lb_write_event', 'd.it_de', 'observed.size()>=1024u',
@@ -147,13 +147,13 @@ class TestStockFidelity(unittest.TestCase):
         for fragment in ("shifted rows were accepted", "repeated columns were accepted",
                          "corrupt RGB was accepted", "frozen image was accepted"):
             self.assertIn(fragment,native)
-        for fragment in ("NEOOSSC_V49_EIGHT_STAGE_TVP_INPUT_SETUP_VALIDATION",
+        for fragment in ("NEOOSSC_V50_EIGHT_STAGE_FIRST_DIFFERENCE_TRACE",
                          '"tvp_fpga_linebuf_spatial_alignment"',
                          '"linebuf_spatial_oracle_executed": stages[5]["status"] == "PASS"',
                          '"linebuf_spatial_alignment_verified": False'):
             self.assertIn(fragment,gate)
         self.assertIn("test_coordinate_oracle.cpp",workflow)
-        self.assertIn("video_chain_v49_ci.json",workflow)
+        self.assertIn("video_chain_v50_ci.json",workflow)
 
     def test_v43_spatial_oracle_has_no_fabricated_phase_or_forgiven_pixels(self):
         header=(ROOT/"tests/video_integrated_rtl/coordinate_oracle.h").read_text()
@@ -249,10 +249,44 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn('"linebuf_finite_pclk_waveform_executed": stages[6]["status"] == "PASS"',gate)
         self.assertIn('"tvp_cap_input_setup_verified_rtl": stages[6]["status"] == "PASS"',gate)
 
-        self.assertIn('NEOOSSC_V49_EIGHT_STAGE_TVP_INPUT_SETUP_VALIDATION',gate)
+        self.assertIn('NEOOSSC_V50_EIGHT_STAGE_FIRST_DIFFERENCE_TRACE',gate)
         self.assertIn('"tvp_fpga_linebuf_independent_clocks"',gate)
         self.assertIn('"linebuf_separate_pclk_phase_executed": stages[6]["status"] == "PASS"',gate)
         self.assertIn('"linebuf_independent_frequency_qualified": False',gate)
+
+    def test_v50_diagnostic_is_bounded_and_attached_to_stock_rtl_driver(self):
+        driver=(ROOT/"tests/video_integrated_rtl/test_linebuf_dualclock.cpp").read_text()
+        header=(ROOT/"tests/video_integrated_rtl/video_first_diff_trace.h").read_text()
+        native=(ROOT/"tests/video_integrated_rtl/test_video_first_diff_trace.cpp").read_text()
+        runner=(ROOT/"tests/video_integrated_rtl/run_tests.py").read_text()
+        gate=(ROOT/"tools/validate_video_chain_v36.py").read_text()
+        workflow=(ROOT/".github/workflows/host-validation.yml").read_text()
+        for fragment in ('#include "video_first_diff_trace.h"',
+                         'std::make_unique<neoossc::VideoFirstDiffTrace>(std::cout,12)',
+                         'trace->capture(edge.time_units',
+                         'trace->output(edge.time_units',
+                         'if(trace) trace->finish(pass)', '--diagnostic'):
+            self.assertIn(fragment,driver)
+        for fragment in ('RAM_WRITE_CAP','CAP_HS_EDGE','OUT_VS_EDGE',
+                         'RGB_UNDECODABLE_CANDIDATE','RGB_PHASE_CHANGE_CANDIDATE',
+                         'OUT_XY_JUMP','OUT_XY_BOUNDS',
+                         'vendor_ram_qualified=0'):
+            self.assertIn(fragment,header)
+        for fragment in ('NEOOSSC_V50_FIRST_DIFFERENCE_TRACE_SYNTHETIC_ONLY',
+                         'log.size()<10000', 'actual_rtl_executed=false'):
+            self.assertIn(fragment,native)
+        for fragment in ('p.add_argument("--diagnostic-dir"',
+                         'diagnostic_dir.mkdir(parents=True,exist_ok=False)',
+                         '(diagnostic_dir/"verilator_build.log").write_text',
+                         'report=diagnostic_dir/f"phase_{phase:03d}.log"',
+                         'executable.append("--diagnostic")'):
+            self.assertIn(fragment,runner)
+        for fragment in ('NEOOSSC_V50_EIGHT_STAGE_FIRST_DIFFERENCE_TRACE',
+                         '"linebuf_trace_requested": bool(trace_dir)',
+                         '"linebuf_trace_phase_files_present": trace_phases'):
+            self.assertIn(fragment,gate)
+        self.assertIn('test_video_first_diff_trace.cpp',workflow)
+        self.assertIn('video_chain_v50_ci.phase-traces/',workflow)
 
     def test_v49_tvp_input_has_real_cap_setup_before_rising_edge(self):
         driver=(ROOT/"tests/video_integrated_rtl/test_linebuf_dualclock.cpp").read_text()
