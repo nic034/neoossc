@@ -10,7 +10,7 @@ python -m unittest discover -s tools -p 'test_verify_ossc_hex.py' -v
 Observed **7 tests passed in 0.002 s**, including malformed checksum, duplicate/missing EOF, word-address gap, extended-address record rejection and two-word roundtrip. This was a **synthetic Python test**, not authentic firmware, Verilator, or physical OSSC validation.
 
 ## Actions retry
-Called GitHub Actions `rerun_failed_workflow_run_jobs` for run `44878740634`: API returned `success=true`. Immediately queried `fetch_workflow_run_jobs`: all six jobs reported **queued**, no completion and no executed steps established. Run: https://github.com/nic034/neoossc/actions/runs/44878740634
+Called GitHub Actions `rerun_failed_workflow_run_jobs` for run `44878740634`: API returned `success=true`. Initial query: all six jobs were **queued**. Follow-up query: five jobs **completed/failure**, one **completed/cancelled**, **all six with zero steps**. No runner-side execution established. Run: https://github.com/nic034/neoossc/actions/runs/44878740634
 
 The container cannot resolve `github.com` through git, and `verilator` and `iverilog` are absent. **No real RTL simulation was executed.**
 
