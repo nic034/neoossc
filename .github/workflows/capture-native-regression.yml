@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m unittest discover -s tools -p 'test_m9k_oracle_audit.py' -v 2>&1 | tee validation/native_capture_ci/m9k_negative_tests.txt
-          grep -q 'Ran 9 tests' validation/native_capture_ci/m9k_negative_tests.txt
+          grep -q 'Ran 11 tests' validation/native_capture_ci/m9k_negative_tests.txt
           grep -q '^OK$' validation/native_capture_ci/m9k_negative_tests.txt
       - name: Run OSSC HEX synthetic regression
         shell: bash
