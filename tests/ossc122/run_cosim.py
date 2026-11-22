@@ -8,17 +8,20 @@ from itertools import groupby
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import shlex
 import subprocess
 import sys
 import tempfile
+from time import monotonic
 
 from run_ibex_boot_probe import ROOT, read_fileset
 from compare_board import decode_active_word, read_reference_line
 from scart_mire import BARS, HEIGHT, PIXEL_PS, WIDTH, source_raster
 
 HERE = Path(__file__).resolve().parent
+SUBPROCESS_FLAGS = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
 sys.path.insert(0, str(HERE.parent / "video_integrated_rtl"))
 from run_stock122 import prepare_rtl_inputs, verified_rtl
 
@@ -119,7 +122,8 @@ def simulate(executable, flash_file, raster_file, bus, directory, cycles, mode, 
         font = executable.parents[1] / "osd_font.mem"
         process = subprocess.Popen([str(executable), str(flash_file), str(directory), str(cycles), mode,
                                     str(raster_file), execution, f"+neoossc_osd_font={font.as_posix()}"],
-                                   text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
+                                   text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log,
+                                   creationflags=SUBPROCESS_FLAGS)
         try:
             for line in process.stdout:
                 marker, *args = line.split()
@@ -137,6 +141,8 @@ def simulate(executable, flash_file, raster_file, bus, directory, cycles, mode, 
                     process.stdin.write("0\n")
                     process.stdin.flush()
                 elif marker == "MMIO":
+                    if live is not None:
+                        live.exchange()
                     cycle, address, mask = map(int, args[:3])
                     operation, value = args[3], int(args[4])
                     try:
@@ -159,7 +165,77 @@ def simulate(executable, flash_file, raster_file, bus, directory, cycles, mode, 
     return result, status, fault, dict(sorted(transactions.items()))
 
 
-def build_model(upstream, build, log):
+def make_objects(output):
+    return set(re.findall(rb"update target '([^'\r\n]+\.o)'", output))
+
+
+def compile_model(command, obj, log, jobs, progress):
+    deadline = monotonic() + 240
+    make = ["make", "-C", obj.as_posix(), "-f", "Vossc122_cosim.mk"]
+    # Keep GNU Make's trace format stable across host locales.
+    env = {**os.environ, "LC_ALL": "C"}
+    with log.open("w", encoding="utf-8") as compile_log:
+        def record(args):
+            compile_log.write((subprocess.list2cmdline(args) if os.name == "nt" else shlex.join(args)) + "\n")
+            compile_log.flush()
+
+        progress(2, "Génération du modèle C++ par Verilator")
+        record(command)
+        subprocess.run(command, check=True, stdout=compile_log, stderr=subprocess.STDOUT,
+                       timeout=240, creationflags=SUBPROCESS_FLAGS)
+
+        progress(3, "Inventaire des objets C++ à compiler")
+        plan = subprocess.run([*make, "--dry-run", "--trace"], stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, env=env, timeout=max(0, deadline - monotonic()),
+                              creationflags=SUBPROCESS_FLAGS)
+        objects = make_objects(plan.stdout) if plan.returncode == 0 else set()
+        build = [*make, "-j", jobs, "--trace", "--output-sync=target"]
+        record(build)
+        trace_start = compile_log.tell()
+        finished = set()
+        progress(3, f"Compilation C++ (0/{len(objects)} objets)" if objects else "Compilation C++",
+                 0 if objects else None)
+
+        with (log.open("rb") as trace,
+              subprocess.Popen(build, stdout=compile_log, stderr=subprocess.STDOUT, env=env,
+                               creationflags=SUBPROCESS_FLAGS) as process):
+            trace.seek(trace_start)
+            try:
+                while True:
+                    status = process.poll()
+                    if status:
+                        raise subprocess.CalledProcessError(status, build)
+                    position = trace.tell()
+                    output = trace.read()
+                    # Read only complete lines while Make is still writing the log.
+                    if status is None:
+                        output = output[:output.rfind(b"\n") + 1]
+                        trace.seek(position + len(output))
+                    new = {name for name in (make_objects(output) & objects) - finished
+                           if (obj / os.fsdecode(name)).is_file()}
+                    if new:
+                        finished.update(new)
+                        count, total = len(finished), len(objects)
+                        if count < total:
+                            progress(3, f"Compilation C++ ({count}/{total} objets)", count * 100 // total)
+                        else:
+                            progress(3, f"Compilation C++ ({count}/{total} objets)", 100)
+                            progress(4, "Archivage et édition des liens")
+                    if status is not None:
+                        break
+                    try:
+                        process.wait(timeout=min(0.15, max(0, deadline - monotonic())))
+                    except subprocess.TimeoutExpired:
+                        if monotonic() >= deadline:
+                            raise subprocess.TimeoutExpired(build, 240) from None
+            finally:
+                if process.poll() is None:
+                    process.kill()
+
+
+def build_model(upstream, build, log, *, progress=None):
+    if progress is not None:
+        progress(1, "Vérification et préparation des sources RTL")
     rtl = verified_rtl(upstream)
     qsys, cpu_inputs = read_fileset(upstream)
     config = upstream / "ip/sc_config/sc_config_top.sv"
@@ -174,10 +250,17 @@ def build_model(upstream, build, log):
     osd.write_bytes(osd_code.replace(declaration, b"output reg [31:0] avalon_s_readdata,"))
     prepare_font(osd_source.parent / "bin/char_rom.hex", build / "osd_font.mem")
     command = verilator_command()
-    command.extend(["--cc", "--exe", "--build", "-O3", "+define+GENERIC_RAM",
+    jobs = str(min(4, os.cpu_count() or 1))
+    cflags = "-O3 -march=native -DVL_TIME_CONTEXT"
+    # GCC UCRT64 16 can emit an unresolved std::string constructor in C++20.
+    # The RTL model uses neither C++20 features nor Verilator's timing coroutines.
+    build_flags = (["-CFLAGS", f"{cflags} -std=gnu++17 -fno-lto"] if os.name == "nt"
+                   else ["-CFLAGS", f"{cflags} -flto=auto", "-LDFLAGS", "-flto=auto"])
+    command.extend(["--cc", "--exe", "-O3", "+define+GENERIC_RAM",
                     "--language", "1800-2017", "+1800-2017ext+v",
                     "--top-module", "ossc122_cosim", "--Mdir", (build / "obj").as_posix(),
-                    "-j", "2", "-Wno-fatal", "-CFLAGS", "-O3",
+                    "-j", jobs, "-Wno-fatal",
+                    *build_flags,
                     "-I" + (qsys / "rtl_extra").as_posix(), "-I" + rtl.as_posix(),
                     *(Path(path).as_posix() for path in cpu_inputs),
                     *(Path(path).as_posix() for path in prepare_rtl_inputs(rtl, build)), config.as_posix(),
@@ -186,11 +269,17 @@ def build_model(upstream, build, log):
                     (HERE.parent / "video_integrated_rtl/altsyncram_linebuf_behavior.sv").as_posix(),
                     (HERE / "hdl_util_hdmi/tmds_channel.sv").as_posix(), (HERE / "ossc122_cosim.sv").as_posix(),
                     (HERE / "ossc122_cosim.cpp").as_posix()])
-    with log.open("w", encoding="utf-8") as compile_log:
-        compile_log.write((subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command)) + "\n")
-        compile_log.flush()
-        subprocess.run(command, check=True, stdout=compile_log, stderr=subprocess.STDOUT, timeout=240)
-    binary = build / "obj" / ("Vossc122_cosim.exe" if os.name == "nt" else "Vossc122_cosim")
+    obj = build / "obj"
+    if progress is None:
+        command.append("--build")
+        with log.open("w", encoding="utf-8") as compile_log:
+            compile_log.write((subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command)) + "\n")
+            compile_log.flush()
+            subprocess.run(command, check=True, stdout=compile_log, stderr=subprocess.STDOUT, timeout=240,
+                           creationflags=SUBPROCESS_FLAGS)
+    else:
+        compile_model(command, obj, log, jobs, progress)
+    binary = obj / ("Vossc122_cosim.exe" if os.name == "nt" else "Vossc122_cosim")
     if not binary.is_file():
         raise FileNotFoundError(f"Verilator build produced no simulator at {binary}")
     return binary
@@ -199,8 +288,10 @@ def build_model(upstream, build, log):
 def run_scenario(executable, firmware, directory, cycles, mode, vs_offset, live=None):
     bench = runpy.run_path(str(ROOT / "tools/neoossc_riscv_bench.pyw"))
     cpu = bench["load_ossc122_cpu"](firmware)
+    if cpu.image_info.get("simulation_only"):
+        raise ValueError("Ce BIN de simulation NeoOSSC se lance avec le moteur rapide.")
     raster, _ = source_raster(vs_offset)
-    with tempfile.TemporaryDirectory(prefix="neoossc-input-122-") as temp:
+    with tempfile.TemporaryDirectory(prefix="input-", dir=directory.parent) as temp:
         flash = Path(temp) / "factory_flash.bin"
         flash.write_bytes(cpu.bus.flash)
         raster_file = Path(temp) / "source_rgbs.bin"

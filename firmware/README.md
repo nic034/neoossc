@@ -15,4 +15,6 @@ Pour une carte livrée en 1.12, consultez les [instructions de mise à jour OSSC
 
 ## NeoOSSC 1.22n1 expérimental
 
-Le [port Neo Geo et son mini banc](neoossc-v1.22/README.md) s’appliquent aux [sources OSSC v1.22](https://github.com/marqs85/ossc/tree/v1.22). L’image à flasher attend la qualification sur Bitfunx PCB 1.8, y compris le passage depuis 1.12 et la récupération.
+Téléchargez [NeoOSSC_1.22n1_simulation.bin](neoossc-v1.22/NeoOSSC_1.22n1_simulation.bin), puis chargez-le dans le lanceur avec **Choisir la ROM**. Cette image RISC-V est réservée à la simulation en mode rapide.
+
+Le [port Neo Geo et son mini banc](neoossc-v1.22/README.md) reposent sur les [sources OSSC v1.22](https://github.com/marqs85/ossc/tree/v1.22). La qualification sur Bitfunx PCB 1.8 reste ouverte, y compris le passage depuis 1.12 et la récupération.

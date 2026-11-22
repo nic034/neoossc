@@ -1,6 +1,16 @@
 # Port NeoOSSC CRT sur OSSC Classic v1.22
 
-[Patch à télécharger](neoossc-crt-v1.22.patch) · [Capture de l’accueil](../../docs/NeoOSSC_Menu_NeoGeo.png) · [Résultat du mini banc](../../validation/v122/neoossc_menu.json).
+[BIN pour l’émulateur](NeoOSSC_1.22n1_simulation.bin) · [Sources du port](neoossc-crt-v1.22.patch) · [Capture de l’accueil](../../docs/NeoOSSC_Menu_NeoGeo.png) · [Résultat du mini banc](../../validation/v122/neoossc_menu.json).
+
+## BIN de simulation
+
+Sélectionnez `NeoOSSC_1.22n1_simulation.bin` avec **Choisir la ROM** dans le [lanceur NeoOSSC](../../NeoOSSC_Windows11.pyw). Le moteur rapide est sélectionné automatiquement. Le fichier contient 69 672 octets de programme RISC-V dans un conteneur NeoOSSC de 69 712 octets. Utilisez-le exclusivement dans le simulateur.
+
+- **SHA-256 du BIN** `bb2811cf0d79582acaca61c92ac34cbe5cadf8d82cff2d563dfdac19466b8916`
+- **Compilation** GCC RISC-V 14.2.0 et Picolibc 1.8.10, à partir de la base et des sources indiquées ci-dessous.
+- **Essai du BIN** Démarrage, accueil Neo Geo, AV1 RGBS à 264 lignes, 12 étapes LCD jusqu’au préréglage « RGB grille », et écriture du motif dans la RAM de masque simulée. Cadence logicielle mesurée à 60,0 images par seconde sous Linux.
+
+## Sources du port
 
 Appliquer le patch depuis la racine d’une copie propre d’OSSC Classic v1.22.
 

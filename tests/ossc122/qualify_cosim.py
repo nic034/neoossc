@@ -11,7 +11,7 @@ import tempfile
 
 from compare_board import compare
 from live_menu import LiveControls
-from run_cosim import HERE, ROOT, build_model, run_scenario
+from run_cosim import HERE, ROOT, SUBPROCESS_FLAGS, build_model, run_scenario
 from scart_mire import BARS
 
 
@@ -61,7 +61,8 @@ def reference_hashes(directory, expected):
     return actual
 
 
-def qualify(args):
+def qualify(args, cached_executable=None, *, progress=None):
+    progress = progress or (lambda *_: None)
     output = args.directory
     output.mkdir(parents=True, exist_ok=False)
     assets = {kind: args.assets / f"ossc_1.22-aud.{kind}" for kind in ("bin", "jic")}
@@ -69,16 +70,21 @@ def qualify(args):
     report = {"firmware": "OSSC Classic 1.22-aud", "host_platform": sys.platform,
               "cases": {}, "hardware": {"status": "NOT_RUN"}}
     tests = report["cases"]
+    progress(0, "Tests des images et du comparateur")
     try:
         with (output / "unittest.log").open("w", encoding="utf-8") as log:
             result = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(HERE), "-v"],
                                     env={**os.environ, "NEOOSSC_122_ASSET_DIR": str(args.assets)},
-                                    check=False, timeout=90, stdout=log, stderr=subprocess.STDOUT)
+                                    check=False, timeout=90, stdout=log, stderr=subprocess.STDOUT,
+                                    creationflags=SUBPROCESS_FLAGS)
         tests["asset_and_comparator_tests"] = {"pass": result.returncode == 0}
         with tempfile.TemporaryDirectory(prefix="neoossc-qualification-") as temp:
-            executable = build_model(args.upstream, Path(temp), output / "build.log")
-            for name, mode, phase, kind in (("phase0", "av1", 0, "bin"), ("phase1", "av1", 1, "jic"),
-                                            ("no-sync", "no-sync", 1, "bin")):
+            executable = cached_executable or build_model(args.upstream, Path(temp), output / "build.log")
+            cases = (("phase0", "av1", 0, "bin", "Simulation AV1 · image BIN"),
+                     ("phase1", "av1", 1, "jic", "Simulation AV1 · image JIC"),
+                     ("no-sync", "no-sync", 1, "bin", "Simulation sans synchronisation"))
+            for index, (name, mode, phase, kind, label) in enumerate(cases, 1):
+                progress(index, label)
                 case = output / name
                 case.mkdir()
                 observed = run_scenario(executable, assets[kind], case, 30_000_000, mode, phase)
@@ -88,6 +94,7 @@ def qualify(args):
                                "container": kind.upper(), "lcd": observed["lcd"], "identical_traces": traces,
                                "speed": observed["simulated_seconds_per_wall_second"]}
             case = output / "interactive"
+            progress(4, "Mire, LCD, OSD et cadence")
             case.mkdir()
             controls = MenuCheck()
             observed = run_scenario(executable, assets["bin"], case, 45_000_000, "av1", 1, controls)
@@ -105,6 +112,7 @@ def qualify(args):
             speed = observed["simulated_seconds_per_wall_second"] or 0
             report["realtime"] = {"pass": speed >= 1, "measured": speed, "target": 1}
         if args.board_capture:
+            progress(5, "Comparaison avec la capture matérielle")
             edges, manifest = args.board_capture
             board = compare(output / "phase1", edges, json.loads(manifest.read_text(encoding="utf-8")),
                             args.tmds, args.tvp)
@@ -114,12 +122,15 @@ def qualify(args):
             report["hardware"] = {"status": "PASS" if board_ok else "FAIL_OR_INCOMPLETE", "comparison": board}
     except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
         report["error"] = str(exc)
+    else:
+        progress(5 + bool(args.board_capture), "Écriture du rapport")
     functional = len(tests) == 5 and all(item["pass"] for item in tests.values()) and "error" not in report
     report["simulation_pass"] = functional
     report["full_acceptance"] = (functional and sys.platform == "win32" and report["realtime"]["pass"]
                                  and report["hardware"]["status"] == "PASS")
     (output / "acceptance.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(report, indent=2))
+    if sys.stdout is not None:
+        print(json.dumps(report, indent=2))
     if not functional:
         return 1
     return 0 if args.simulation_only or report["full_acceptance"] else 2

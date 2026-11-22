@@ -108,9 +108,12 @@ struct Traces {
                      << ",0x" << std::hex << dut.data_addr << ",0x" << unsigned(dut.data_be)
                      << ",0x" << (dut.sc_read ? dut.sc_rdata : dut.data_wdata) << std::dec << '\n';
     }
-    void reference_line(const Vossc122_cosim& dut, uint64_t time) {
-        if (!captured_line && !prior_de && dut.parallel_de && (dut.sys_ctrl & 2) &&
-            dut.hv_in && time >= last_sc_write + 2 * aes_frame_period) {
+    bool arm_reference(const Vossc122_cosim& dut, uint64_t time) const {
+        return capture_symbols || (!captured_line && !prior_de && (dut.sys_ctrl & 2) &&
+                                   dut.hv_in && time >= last_sc_write + 2 * aes_frame_period);
+    }
+    void reference_line(const Vossc122_cosim& dut) {
+        if (!prior_de && dut.parallel_de && dut.tmds_armed) {
             capture_symbols = true;
         }
         if (capture_symbols && !dut.parallel_de) {
@@ -191,8 +194,15 @@ int main(int argc, char** argv) {
         const std::string execution = argv[6];
         const bool live = execution != "batch", pace = execution == "live";
         std::ifstream source(argv[5], std::ios::binary);
-        const std::vector<uint8_t> raster{std::istreambuf_iterator<char>(source), {}};
-        if (raster.size() != 4 * aes_width * aes_height) throw std::runtime_error("Invalid RGBS raster");
+        std::vector<uint32_t> raster(aes_width * aes_height);
+        for (auto& pixel : raster) {
+            unsigned char bytes[4];
+            if (!source.read(reinterpret_cast<char*>(bytes), sizeof(bytes)))
+                throw std::runtime_error("Invalid RGBS raster");
+            pixel = (uint32_t(bytes[3]) << 24) | (uint32_t(bytes[0]) << 16) |
+                    (uint32_t(bytes[1]) << 8) | bytes[2];
+        }
+        if (source.peek() != EOF) throw std::runtime_error("Invalid RGBS raster length");
         std::ifstream image(argv[1], std::ios::binary);
         Memory memory{{std::istreambuf_iterator<char>(image), {}}};
         if (memory.flash.size() != flash_size) throw std::runtime_error("Invalid flash size");
@@ -205,10 +215,16 @@ int main(int argc, char** argv) {
         dut.tvp_hs = dut.tvp_vs = 1;
         dut.tvp_rgb = 0;
         dut.preview_enable = live;
+        dut.tmds_armed = 0;
         dut.eval();
         Clock cpu{cpu_period, 0}, cap{aes_pixel_period, 850}, out{cpu_period, 1450};
         uint64_t cycle = 0;
         unsigned x = 0, y = 0, samples = aes_width, programmed_divider = 0;
+        std::array<unsigned, 4096> source_x{};
+        for (unsigned i = 0; i < samples; ++i) source_x[i] = i;
+        uint32_t previous_width = 0, previous_height = 0;
+        bool previous_video_mux = false;
+        bool evaluated_cap = false, evaluated_out = false;
         uint32_t first_fetch = 0;
         TimestampTimer timer;
         uint32_t remote = 0;
@@ -237,16 +253,24 @@ int main(int argc, char** argv) {
             }
             const uint64_t t = std::min({cpu.next, cap.next, out.next});
             const bool cpu_edge = t == cpu.next, cap_edge = t == cap.next, out_edge = t == out.next;
-            if (cap_edge && cap.high) {
-                if (x == 0 && programmed_divider && (dut.sys_ctrl & 2)) {
+            const bool cap_rise = cap_edge && !cap.high, out_rise = out_edge && !out.high;
+            // The video RTL samples on rising edges. Coalesce independent falling
+            // edges with the next evaluation, except when doing so would hide a rise.
+            if ((cap_rise && evaluated_cap) || (out_rise && evaluated_out)) {
+                dut.eval();
+                evaluated_cap = cap.high;
+                evaluated_out = out.high;
+            }
+            if (cap_edge && !cap_rise) {
+                if (x == 0 && programmed_divider && programmed_divider != samples && (dut.sys_ctrl & 2)) {
                     samples = programmed_divider;
                     cap.period = (aes_pixel_period * aes_width + samples / 2) / samples;
+                    for (unsigned i = 0; i < samples; ++i) source_x[i] = i * aes_width / samples;
                 }
-                const auto source_x = x * aes_width / samples;
-                const auto* pixel = &raster[4 * (y * aes_width + source_x)];
-                dut.tvp_rgb = (pixel[0] << 16) | (pixel[1] << 8) | pixel[2];
-                dut.tvp_hs = (pixel[3] >> 1) & 1;
-                dut.tvp_vs = pixel[3] >> 2;
+                const auto pixel = raster[y * aes_width + source_x[x]];
+                dut.tvp_rgb = pixel & 0xffffff;
+                dut.tvp_hs = (pixel >> 25) & 1;
+                dut.tvp_vs = pixel >> 26;
                 if (no_sync) {
                     dut.tvp_hs = 1;
                     dut.tvp_vs = 1;
@@ -321,17 +345,27 @@ int main(int argc, char** argv) {
             if (cpu_edge) { cpu.advance(); dut.clk27 = cpu.high; }
             if (cap_edge) { cap.advance(); dut.pclk_cap = cap.high; }
             if (out_edge) {
-                if (!out.high) {
-                    const uint64_t width = dut.hv_out & 4095u;
-                    const uint64_t height = (dut.hv_out2 >> 9) & 2047u;
-                    out.period = (dut.sys_ctrl & 2) && width && height ?
-                        aes_frame_period / (width * height) : cpu_period;
+                if (out_rise) {
+                    dut.tmds_armed = trace.arm_reference(dut, t);
+                    const uint32_t width = dut.hv_out & 4095u;
+                    const uint32_t height = (dut.hv_out2 >> 9) & 2047u;
+                    const bool video_mux = dut.sys_ctrl & 2;
+                    if (width != previous_width || height != previous_height || video_mux != previous_video_mux) {
+                        out.period = video_mux && width && height ? aes_frame_period / (uint64_t(width) * height) : cpu_period;
+                        previous_width = width;
+                        previous_height = height;
+                        previous_video_mux = video_mux;
+                    }
                 }
                 out.advance();
                 dut.pclk_out = out.high;
             }
-            if (cap_edge && cap.high && dut.lb_write) ++trace.linebuf_writes;
-            dut.eval();
+            if (cap_rise && dut.lb_write) ++trace.linebuf_writes;
+            if (cpu_edge || cap_rise || out_rise) {
+                dut.eval();
+                evaluated_cap = cap.high;
+                evaluated_out = out.high;
+            }
             if (cpu_edge && cpu.high) {
                 dut.instr_valid = fetch;
                 dut.ext_rvalid = read;
@@ -339,14 +373,14 @@ int main(int argc, char** argv) {
                 dut.instr_rdata = instruction;
                 dut.ext_rdata = data;
             }
-            if (out_edge && out.high) {
+            if (out_rise) {
                 if (live) preview.sample(dut);
                 if (!live) {
                     trace.edge(2, dut.parallel_hs, t);
                     trace.edge(3, dut.parallel_vs, t);
                     trace.edge(4, dut.parallel_de, t);
                 }
-                trace.reference_line(dut, t);
+                trace.reference_line(dut);
                 if (dut.parallel_de) {
                     ++trace.active_pixels;
                     trace.rgb_hash = (trace.rgb_hash ^ dut.parallel_rgb) * 16777619u;

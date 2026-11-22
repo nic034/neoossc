@@ -2786,6 +2786,10 @@ FW122_FACTORY_FLASH_SHA256 = '182c395b18600cd218712141ccef2bc559d6bfb92e455a4857
 FW122_FLASH_SIZE = 0x200000
 FW122_APP_OFFSET = 0x50000
 FW122_APP_LENGTH = 74360
+FW122_APP_LIMIT = 0x80000
+FW122_SIM_MAGIC = b'NEOSIM1\0'
+FW122_STOCK_LCD = (' OSSC fw. 1.22  ', '2014-2026  marqs')
+FW122_CRT_LCD = (' OSSC fw. 1.22n1', '2014-2026  marqs')
 FW122_FLASH_BASE = 0x02000000
 FW122_RESET_VECTOR = FW122_FLASH_BASE + FW122_APP_OFFSET + 0x80
 FW122_RAM_SIZE = 0x4000
@@ -2795,7 +2799,21 @@ _REVERSE_BYTE_BITS = bytes(int(f'{byte:08b}'[::-1], 2) for byte in range(256))
 
 
 def inspect_ossc122_cpu_image(blob):
-    """Recover the pinned stock CPU image from the SD updater or JIC flash."""
+    """Load the pinned official image or a CPU-only NeoOSSC simulation image."""
+    if blob.startswith(FW122_SIM_MAGIC):
+        # Private simulator container: magic, SHA-256, then the linked XIP app.
+        header_size = len(FW122_SIM_MAGIC) + 32
+        app = blob[header_size:]
+        if not 0x84 <= len(app) <= FW122_APP_LIMIT - FW122_APP_OFFSET:
+            raise FirmwareError('Taille incorrecte du programme NeoOSSC pour simulation')
+        digest = hashlib.sha256(app)
+        if blob[len(FW122_SIM_MAGIC):header_size] != digest.digest():
+            raise FirmwareError('Image NeoOSSC pour simulation altérée')
+        flash = bytes(b'\xff' * FW122_APP_OFFSET + app).ljust(FW122_FLASH_SIZE, b'\xff')
+        return flash, dict(format='NeoOSSC CPU simulation', version='1.22n1',
+                           sha256=hashlib.sha256(blob).hexdigest(), app_sha256=digest.hexdigest(),
+                           app_bytes=len(app), simulation_only=True, authenticity_verified=False,
+                           cpu_image_extracted=True, entry=FW122_RESET_VECTOR)
     if blob.startswith(b'JIC\0'):
         if hashlib.sha256(blob).hexdigest() != FW122_JIC_SHA256:
             raise FirmwareError('JIC différent de la publication officielle 1.22-aud')
@@ -2832,9 +2850,11 @@ class Ossc122Bus(Ossc112Bus):
                         (0x210d0, 0x210d4), (0x210e0, 0x210e4),
                         (0x22000, 0x2203c), (0x24000, 0x243d0))
 
-    def __init__(self, flash, timer_scale):
+    def __init__(self, flash, timer_scale, *, app_length=FW122_APP_LENGTH, boot_lcd=FW122_STOCK_LCD):
         super().__init__()
         self.flash = flash
+        self.app_length = app_length
+        self.boot_lcd = boot_lcd
         self.timer = Ossc112Timer(words=4)
         self.timer_scale = timer_scale
         self.remote_pending = _rvdeque(maxlen=32)
@@ -2855,11 +2875,13 @@ class Ossc122Bus(Ossc112Bus):
         self.pll_regs = [0] * 6
         self.pll_current = 0
         self.pll_busy_until = 0
+        self.shadow_mask_ram = [0] * 256
+        self.lumacode_ram = [0] * 256
 
     def _clock_lcd_spi(self, value, command):
         super()._clock_lcd_spi(value, command)
         if not self.boot_screen_seen and self.lcd.write_count >= 30:
-            self.boot_screen_seen = self.lcd.lines() == (' OSSC fw. 1.22  ', '2014-2026  marqs')
+            self.boot_screen_seen = self.lcd.lines() == self.boot_lcd
 
     def clock_guest(self, instruction_count=1):
         self.timer.step(instruction_count * self.timer_scale)
@@ -2941,8 +2963,8 @@ class Ossc122Bus(Ossc112Bus):
                 raise RiscvFault('OSSC 1.22 XIP flash is read-only')
             if offset + count > len(self.flash):
                 raise RiscvFault('Unmapped OSSC 1.22 flash read at 0x%08x' % address)
-            if fetch and not FW122_APP_OFFSET <= offset <= FW122_APP_OFFSET + FW122_APP_LENGTH - count:
-                raise RiscvFault('Instruction outside the pinned OSSC 1.22 XIP CPU image')
+            if fetch and not FW122_APP_OFFSET <= offset <= FW122_APP_OFFSET + self.app_length - count:
+                raise RiscvFault('Instruction outside the OSSC 1.22 XIP CPU image')
             return int.from_bytes(self.flash[offset:offset + count], 'little')
         if RV_RAM_BASE <= address < RV_RAM_BASE + RV_RAM_SIZE:
             if address + count > RV_RAM_BASE + FW122_RAM_SIZE:
@@ -2952,6 +2974,20 @@ class Ossc122Bus(Ossc112Bus):
             return self.flash_csr(address, write)
         if not fetch and 0x28000 <= address and address + count <= 0x28018:
             return self.pll_csr(address, count, write)
+        # The Avalon host can write these two video RAMs without CPU readback.
+        if not fetch and 0x22400 <= address < 0x22c00:
+            if write is None:
+                return 0
+            if count != 4:
+                raise RiscvFault('Expected a word write to OSSC scanconverter RAM')
+            index = (address >> 2) & 0xff
+            if address < 0x22800:
+                self.shadow_mask_ram[index] = write & 0x7ff
+                self._event('shadow-mask', address, self.shadow_mask_ram[index])
+            else:
+                self.lumacode_ram[index] = rv_u32(write)
+                self._event('lumacode', address, self.lumacode_ram[index])
+            return None
         if not fetch and any(lo <= address and address + count <= hi for lo, hi in self.REUSED_REGISTERS):
             result = super().access(address, count, write=write)
             if write is None and 0x210d0 <= address < 0x210d4 and self.remote_code:
@@ -2976,7 +3012,8 @@ class Ossc122CPU(RiscvPulpinoCPU):
     def __init__(self, flash, metadata, *, timer_scale=1):
         if type(timer_scale) is not int or not 1 <= timer_scale <= 64:
             raise RiscvFault('Invalid OSSC 1.22 virtual timer scale')
-        super().__init__(Ossc122Bus(flash, timer_scale))
+        boot_lcd = FW122_CRT_LCD if metadata.get('simulation_only') else FW122_STOCK_LCD
+        super().__init__(Ossc122Bus(flash, timer_scale, app_length=metadata['app_bytes'], boot_lcd=boot_lcd))
         self.pc = FW122_RESET_VECTOR
         self.image_info = metadata
         self.icache_enabled = False
@@ -2985,7 +3022,7 @@ class Ossc122CPU(RiscvPulpinoCPU):
         app_start = FW122_FLASH_BASE + FW122_APP_OFFSET
         return type(address) is int and not address & 1 and (
             RV_RAM_BASE <= address < RV_RAM_BASE + FW122_RAM_SIZE or
-            app_start <= address < app_start + FW122_APP_LENGTH
+            app_start <= address < app_start + self.bus.app_length
         )
 
     def _execute(self, word, pc):

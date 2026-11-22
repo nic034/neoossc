@@ -6,6 +6,14 @@ exacte et ses timings restent à comparer avec le modèle. [Publication officiel
 
 ## Exécution et reproduction
 
+Le [lanceur NeoOSSC](../NeoOSSC_Windows11.pyw) propose un moteur rapide
+avec traduction RISC-V et un moteur de co-simulation RTL. Le moteur rapide
+exécute les deux images officielles et le
+[BIN NeoOSSC 1.22n1](../firmware/neoossc-v1.22/NeoOSSC_1.22n1_simulation.bin).
+Sous Linux, ces trois images ont démarré et joué leur séquence de menus
+à environ 60 images simulées par seconde. Le rendu et la cadence sous
+Windows 11 natif restent à vérifier.
+
 Le banc monofichier se lance avec Python et Tkinter. Il charge le `.bin`
 ou le `.jic` officiel, vérifie les CRC et les SHA-256, puis démarre le
 CPU à `0x02050080`. Les deux conteneurs donnent la même image de flash
@@ -50,7 +58,7 @@ que l'Ibex, avec le module Avalon stock. Le CPU lit les statuts du RTL
 de capture, règle l'échantillonnage et programme la vidéo AV1. Le banc
 enregistre les accès et les signaux et encode une ligne en mots TMDS de
 référence. La mire AV1 RGBS et le menu interactif du firmware partagent
-cette co-simulation. La cadence à 1× reste à valider.
+cette co-simulation. Le RTL reste sous la cadence temps réel.
 [Résultats et comparaison sur carte](OSSC122_COSIM_BOARD.md).
 
 Les primitives Cyclone IV et la PLL restent modélisées. La qualification
