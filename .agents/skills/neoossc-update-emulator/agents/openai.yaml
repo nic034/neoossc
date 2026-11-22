@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mettre à jour l’émulateur NeoOSSC"
+  short_description: "Modifier et tester le lanceur NeoOSSC"
+  default_prompt: "Utilise $neoossc-update-emulator pour mettre à jour et tester l’émulateur."
