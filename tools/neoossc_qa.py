@@ -19,7 +19,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CACHE = ROOT / ".neoossc-bench-cache"
 STOCK = ("ossc_1.22-aud.bin", "ossc_1.22-aud.jic")
-CUSTOM = ROOT / "firmware/neoossc-v1.22/NeoOSSC_1.22n3_simulation.bin"
+CUSTOM = ROOT / "tests/fixtures/neoossc_122n3_cpu_lab.bin"
 CUSTOM_HOME = ("NEO GEO RGBS", "RGBS source >", "Framing / zoom >", "CRT rendering >", "Color >",
                "RGBS settings >", "Neo Geo presets>")
 CUSTOM_STEPS = (
@@ -169,6 +169,7 @@ def check_firmware_diagnosis(args, launcher, model):
     _, image = model["inspect_ossc122_cpu_image"](data)
     target = image["reset_target"] - model["FW122_RESET_VECTOR"] + 0x80
     verify = launcher["verify_firmware"]
+    args.banc_cpu = True
     healthy, _ = verify(args, args.custom, lambda *_: None)
     require(healthy["status"] == "pass", f"Diagnostic custom: {healthy}")
     require(healthy["sd_installation"]["status"] == "blocked", "Le BIN de simulation doit être refusé pour la SD")

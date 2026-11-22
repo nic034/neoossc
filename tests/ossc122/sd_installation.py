@@ -10,10 +10,8 @@ from fast_session import firmware_model
 
 PCB_OPTIONS = {
     "unknown": "Carte inconnue",
-    "classic-1.8": "OSSC Classic v1.8 ou ultérieur",
-    "classic-modified": "Classic ≤ v1.7 modifié pour v1.xx",
-    "classic-old": "Classic ≤ v1.7 non modifié",
-    "other": "OSSC Pro / autre carte",
+    "classic-1.8": "OSSC Classic PCB 1.8.x",
+    "other": "Autre révision",
 }
 
 
@@ -51,14 +49,22 @@ def inspect_installation(path, pcb="unknown", installed=None):
     if info["target_slot"] != "primary":
         result.update(status="unqualified", message="Image secondaire OSS2. La qualification actuelle couvre l’image primaire OSSC.")
         return result
-    if not 0 < len(payload) <= model["FW122_APP_LIMIT"] or len(payload) % 4:
-        result["message"] = "La charge utile doit tenir dans 512 Kio et être alignée sur quatre octets."
+    if not 0 < len(payload) <= model["FW122_APP_LIMIT"]:
+        result["message"] = "La charge utile doit tenir dans le slot primaire de 512 Kio."
         return result
-    if pcb in {"classic-old", "other"}:
-        result["message"] = "Cette carte ne correspond pas à la cible du firmware Classic v1.xx."
+    if pcb not in {"classic-1.8", "unknown"}:
+        result["message"] = "NeoOSSC cible exclusivement les cartes OSSC Classic PCB 1.8.x."
+        return result
+    if info["image_version"] == "1.12" and result["image"]["sha256"] == model["FW112_SHA256"]:
+        result.update(status="unqualified", reference_verified=True,
+                      message="Référence officielle 1.12-aud reconnue. Le rapport couvre le conteneur "
+                              "et les limites de flash ; le banc CPU 1.22 ne démarre pas ce firmware.")
         return result
     if info["image_version"] not in {"1.20", "1.21", "1.22"}:
         result.update(status="unqualified", message="Ce contrôle couvre les conteneurs Classic v1.20 à v1.22.")
+        return result
+    if len(payload) % 4:
+        result["message"] = "L’image de série 1.20–1.22 doit être alignée sur quatre octets."
         return result
 
     flash = payload.translate(model["_REVERSE_BYTE_BITS"])
@@ -82,7 +88,7 @@ def inspect_installation(path, pcb="unknown", installed=None):
         result.update(status="unqualified", message="CRC, format et démarrage CPU plausibles. "
                       "Cette image FPGA personnalisée reste à qualifier sur une carte réelle.")
         return result
-    if pcb not in {"classic-1.8", "classic-modified"} or not version:
+    if pcb != "classic-1.8" or not version:
         result.update(status="unqualified", message="Firmware officiel authentifié. "
                       "Renseigner la révision PCB et la version installée pour vérifier la voie SD.")
         return result
