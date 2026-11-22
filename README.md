@@ -10,12 +10,16 @@ NeoOSSC réunit un émulateur de l’OSSC Classic, un banc de test et un firmwar
 
 Les boutons **?** expliquent les commandes au survol ou quand ils reçoivent le focus au clavier. La LED verte clignote pendant les échanges. Les indicateurs à droite montrent l’état et l’activité des composants. Le LCD rétroéclairé et l’OSD affichent les messages du firmware.
 
+En mode rapide, les réglages sous l’image permettent de passer en cours de session des barres RVB au damier, au dégradé ou à la grille. Le zoom automatique s’adapte à la fenêtre jusqu’à 2×. Les réglages 1× et 1,5× abaissent ce plafond.
+
 | Moteur | Usage | Préparation |
 | --- | --- | --- |
 | **Rapide · mire logicielle** | Démarrage, menus et réglages du firmware avec une mire redimensionnable jusqu’à 2×. Environ 60 images simulées par seconde mesurées sous Linux. | Le lanceur installe Unicorn. |
 | **Précis · co-simulation RTL** | Vérification des cycles de l’Ibex, de la chaîne vidéo et des traces avec le firmware officiel. | Verilator et un compilateur C++ construisent le moteur au premier lancement. Les lancements suivants réutilisent le binaire en cache. |
 
 **Banc de test** exécute la recette du moteur sélectionné avec les images officielles. En ligne de commande, utilisez `python NeoOSSC_Windows11.pyw --test-rapide bin`, `--test-rapide jic` ou `--test` pour le RTL. La validation de l’interface et de la cadence sur Windows 11 natif reste ouverte.
+
+Pour mesurer la marge de calcul du moteur rapide, exécutez `python NeoOSSC_Windows11.pyw --test-rapide bin --duree 15 --sans-limite`. Sous Linux, la médiane de trois essais de 900 images simulées est passée de 152 à 271 images par seconde avec les mêmes journaux LCD, OSD et télécommande. La session interactive conserve sa cadence cible de 60 images simulées par seconde.
 
 ## Firmware NeoOSSC 1.22n1
 

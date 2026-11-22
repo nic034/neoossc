@@ -14,6 +14,24 @@ BIN = "ossc_1.22-aud.bin"
 JIC = "ossc_1.22-aud.jic"
 
 
+class TimerBusTests(unittest.TestCase):
+    def test_avalon_timer_word_and_halfword_access(self):
+        bus = BENCH["Ossc122Bus"](b"", 32)
+        bus.write(0x20008, 4, 0xDEAD1234)
+        bus.write(0x2000A, 2, 0xF00D)
+        bus.write(0x20009, 1, 0x56)
+        self.assertEqual(bus.read(0x20008, 4), 0x5634)
+        self.assertEqual(bus.read(0x2000A, 2), 0)
+        bus.write(0x20004, 4, 0x04)
+        bus.clock_guest(1)
+        bus.write(0x20018, 4, 0)
+        self.assertEqual(bus.read(0x20018, 2), 0x5615)
+        with self.assertRaises(BENCH["RiscvFault"]):
+            bus.read(0x20027, 2)
+        with self.assertRaises(BENCH["RiscvFault"]):
+            bus.read(0x20028, 4)
+
+
 @unittest.skipUnless(ASSETS, "Set NEOOSSC_122_ASSET_DIR to the official .bin and .jic assets")
 class StockFirmwareTests(unittest.TestCase):
     def setUp(self):

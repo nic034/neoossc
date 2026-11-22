@@ -9,6 +9,8 @@ SPINNER = "-\\|/"
 LED_PULSE = 0.32
 LED_ON_TIME = 0.15
 LED_IDLE_TIME = 0.24
+TEST_PATTERNS = ("Barres RVB", "Damier", "Dégradé", "Grille")
+PREVIEW_ZOOMS = {"Auto": 4, "1×": 2, "1,5×": 3}
 
 
 def help_marker(parent, description):
@@ -75,6 +77,7 @@ class LiveControls:
         self.first_time = self.last_update = monotonic()
         self.frames = self.overlay_frames = 0
         self.last_exchange = float("-inf")
+        self.preview_pattern = 0
 
     def exchange(self):
         now = monotonic()
@@ -145,6 +148,8 @@ class SessionPanel:
         self.preview_source = None
         self.preview_scale = None
         self.fast_preview = False
+        self.preview_pattern = 0
+        self.preview_zoom = 4
         self.lcd = tk.StringVar(value="                \n                ")
         self.rate = tk.StringVar(value="Vitesse  —")
         self.status = tk.StringVar(value="Éteint")
@@ -176,11 +181,27 @@ class SessionPanel:
         ttk.Label(toolbar, textvariable=self.rate).pack(side="left", padx=14)
         ttk.Label(toolbar, textvariable=self.spinner, width=2, font="TkFixedFont").pack(side="left", anchor="n")
         ttk.Label(toolbar, textvariable=self.status, justify="left").pack(side="left", fill="x", expand=True)
-        self.screen = tk.Canvas(panel, width=1, height=1, bg="#11151B", highlightthickness=0)
-        self.screen.grid(row=1, column=0, sticky="nsew", padx=(0, 12))
+        video = ttk.Frame(panel)
+        video.grid(row=1, column=0, sticky="nsew", padx=(0, 12))
+        self.screen = tk.Canvas(video, width=1, height=1, bg="#11151B", highlightthickness=0)
+        self.screen.pack(fill="both", expand=True)
         self.picture = self.screen.create_image(0, 0)
         self.placeholder = self.screen.create_text(0, 0, fill="#D9DEE5", text="Sortie vidéo")
         self.screen.bind("<Configure>", lambda event: self.fit_preview(event.width, event.height))
+        options = ttk.Frame(video)
+        options.pack(fill="x", pady=(6, 0))
+        ttk.Label(options, text="Mire").pack(side="left", padx=(0, 5))
+        self.pattern_picker = ttk.Combobox(options, values=TEST_PATTERNS, width=12, state="disabled")
+        self.pattern_picker.current(0)
+        self.pattern_picker.pack(side="left")
+        self.pattern_picker.bind("<<ComboboxSelected>>", self.set_test_pattern)
+        help_marker(options, "Choisit la mire logicielle du moteur rapide. Le changement prend effet pendant la session.")
+        ttk.Label(options, text="Zoom").pack(side="left", padx=(10, 5))
+        self.zoom_picker = ttk.Combobox(options, values=tuple(PREVIEW_ZOOMS), width=6, state="disabled")
+        self.zoom_picker.current(0)
+        self.zoom_picker.pack(side="left")
+        self.zoom_picker.bind("<<ComboboxSelected>>", self.set_video_zoom)
+        help_marker(options, "Limite l’agrandissement en mode rapide. L’image se réduit si la fenêtre manque de place.")
         side = ttk.Frame(panel)
         side.grid(row=1, column=1, sticky="new")
         ttk.Label(side, text="Afficheur LCD").pack(anchor="w")
@@ -214,6 +235,20 @@ class SessionPanel:
             window.bind(f"<KeyPress-{key}>", send)
         window.protocol("WM_DELETE_WINDOW", self.close)
         window.after(30, self.update)
+
+    def set_preview_mode(self, fast):
+        self.fast_preview = fast
+        for picker in (self.pattern_picker, self.zoom_picker):
+            picker.configure(state="readonly" if fast else "disabled")
+
+    def set_test_pattern(self, _event):
+        self.preview_pattern = self.pattern_picker.current()
+        if self.controls is not None:
+            self.controls.preview_pattern = self.preview_pattern
+
+    def set_video_zoom(self, _event):
+        self.preview_zoom = PREVIEW_ZOOMS[self.zoom_picker.get()]
+        self.fit_preview(self.screen.winfo_width(), self.screen.winfo_height())
 
     def build_lcd(self, parent):
         width = self.lcd_font.measure("M" * 16) + 40
@@ -261,9 +296,9 @@ class SessionPanel:
         divisor = max(1, (w + available_w - 1) // available_w, (h + available_h - 1) // available_h)
         zoom = 1
         if self.fast_preview:
-            if w * 2 <= available_w and h * 2 <= available_h:
+            if self.preview_zoom >= 4 and w * 2 <= available_w and h * 2 <= available_h:
                 zoom = 2
-            elif w * 3 <= available_w * 2 and h * 3 <= available_h * 2:
+            elif self.preview_zoom >= 3 and w * 3 <= available_w * 2 and h * 3 <= available_h * 2:
                 zoom, divisor = 3, 2
         if (zoom, divisor) == self.preview_scale:
             return
@@ -308,6 +343,7 @@ class SessionPanel:
         self.set_lcd_glow(True)
         self.set_status("Préparation de l’émulateur…", active=True)
         self.controls = LiveControls(lambda name, value: self.events.put((name, value)))
+        self.controls.preview_pattern = self.preview_pattern
         Thread(target=self.work, args=(runner, self.controls), daemon=True).start()
 
     def work(self, runner, controls):
