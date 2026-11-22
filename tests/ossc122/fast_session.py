@@ -113,13 +113,13 @@ class VideoPreview:
         self.rasters = {}
         self.images = {}
 
-    def render(self, frame):
+    def render(self, frame, pattern=0):
         model, bus = self.machine.model, self.machine.bus
-        config, _ = model["guest_visual_settings"]({}, bus)
+        config, _ = model["guest_visual_settings"]({"pattern": pattern}, bus)
         # The two phases of the existing moving motif repeat every 36 frames.
         # Keep both rasters for the current scanline configuration.
         phase = (frame // 18) % 2
-        config_key = (config.get("sl_mode"), config.get("sl_str"))
+        config_key = (pattern, config.get("sl_mode"), config.get("sl_str"))
         if config_key != self.config_key:
             self.rasters.clear()
             self.images.clear()
@@ -161,7 +161,7 @@ def run_fast(firmware, controls, directory, *, frames=None):
             if machine.mmio_pending:
                 controls.exchange()
                 machine.mmio_pending = False
-            image, active = preview.render(frame)
+            image, active = preview.render(frame, controls.preview_pattern)
             remaining = started + frame / FPS - perf_counter()
             late_frames += remaining < 0
             max_lag = max(max_lag, -remaining)

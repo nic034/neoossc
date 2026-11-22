@@ -14,6 +14,15 @@ Sous Linux, ces trois images ont démarré et joué leur séquence de menus
 à environ 60 images simulées par seconde. Le rendu et la cadence sous
 Windows 11 natif restent à vérifier.
 
+La distribution des accès MMIO et le traitement des registres du timer
+ont été optimisés pour le moteur rapide. Trois essais de 900 images
+sans attente de cadence donnent une médiane de 271 images simulées par
+seconde sous Linux, contre 152 auparavant. Les journaux LCD, OSD et
+télécommande sont identiques à chaque paire d’essais. Les quatre mires
+du moteur rapide permettent d’examiner les réglages de l’OSD et l’aperçu
+des scanlines. La validation des effets CRT au niveau FPGA passe par la
+co-simulation RTL dédiée.
+
 Le banc monofichier se lance avec Python et Tkinter. Il charge le `.bin`
 ou le `.jic` officiel, vérifie les CRC et les SHA-256, puis démarre le
 CPU à `0x02050080`. Les deux conteneurs donnent la même image de flash

@@ -1513,6 +1513,20 @@ class Ossc112Bus(RiscvBus):
         mask = ((1 << (8*count)) - 1) << shift
         return (old & ~mask) | ((value << shift) & mask)
 
+    def _timer_access(self, address, count, write):
+        index = (address - 0x20000) // 4
+        full = self.timer.read(index)
+        if write is None:
+            if count == 4:
+                return full
+            return (full >> ((address & 3) * 8)) & ((1 << (8 * count)) - 1)
+        updated = (write if count == 4 else self._byte_merge(full, address, count, write)) & 0xffff
+        self.timer.write(index, updated)
+        self._event('timer-reg-%d' % index, address, updated)
+        self.mmio_trace.append(dict(device='timer', operation='write', address='0x%08x' % address,
+                                    value='0x%04x' % updated, fidelity='AVALON_REGISTER_MODEL_NON_CYCLE_ACCURATE'))
+        return None
+
     def access(self, address, count, *, write=None, fetch=False):
         if not (0 <= address <= RV32_MASK) or count not in (1,2,4):
             raise RiscvFault('Invalid bus address/count')
@@ -1537,21 +1551,7 @@ class Ossc112Bus(RiscvBus):
             return result
         # Avalon TIMER: six 16-bit logical registers at word-aligned offsets.
         if 0x20000 <= address and address+count <= 0x20000 + 4 * (2 + 2 * self.timer.words):
-            idx = (address-0x20000)//4
-            if count not in (1,2,4): raise RiscvFault('Timer register access size')
-            full = self.timer.read(idx)
-            if write is None:
-                return (full >> ((address&3)*8)) & ((1<<(8*count))-1)
-            if count == 4 and write & ~0xffff:
-                # Avalon timer uses lower 16 bits of each word.
-                write &= 0xffff
-            updated = self._byte_merge(full,address,count,write) & 0xffff
-            self.timer.write(idx,updated)
-            self._event('timer-reg-%d'%idx,address,updated)
-            self.mmio_trace.append(dict(device='timer',operation='write',
-                              address='0x%08x'%address,value='0x%04x'%updated,
-                              fidelity='AVALON_REGISTER_MODEL_NON_CYCLE_ACCURATE'))
-            return None
+            return self._timer_access(address, count, write)
         # OpenCores I2C, 8-bit regs at 32-bit Avalon offsets.
         for base, ctrl in ((0x21040,self.i2c_video),(0x21020,self.i2c_sd)):
             if base <= address and address+count <= base+20:
@@ -2845,10 +2845,10 @@ def inspect_ossc122_cpu_image(blob):
 class Ossc122Bus(Ossc112Bus):
     """Ibex sees the stock serial flash read-only and 16 KiB of on-chip RAM."""
     JTAG_UART_BASE = 0x20040
-    REUSED_REGISTERS = ((0x20000, 0x20028), (0x20040, 0x20048),
-                        (0x21020, 0x21034), (0x21040, 0x21054),
+    REUSED_REGISTERS = ((0x20040, 0x20048), (0x21020, 0x21034), (0x21040, 0x21054),
                         (0x210d0, 0x210d4), (0x210e0, 0x210e4),
                         (0x22000, 0x2203c), (0x24000, 0x243d0))
+    REUSED_REGISTER_END = {address: end for start, end in REUSED_REGISTERS for address in range(start, end)}
 
     def __init__(self, flash, timer_scale, *, app_length=FW122_APP_LENGTH, boot_lcd=FW122_STOCK_LCD):
         super().__init__()
@@ -2957,6 +2957,9 @@ class Ossc122Bus(Ossc112Bus):
     def access(self, address, count, *, write=None, fetch=False):
         if count not in (1, 2, 4) or address % count:
             raise RiscvFault('Invalid or unaligned OSSC 1.22 bus access')
+        # Timer reads and snapshot writes dominate the translated CPU's MMIO.
+        if not fetch and 0x20000 <= address < 0x20028:
+            return self._timer_access(address, count, write)
         if FW122_FLASH_BASE <= address < FW122_FLASH_BASE + FW122_FLASH_SIZE:
             offset = address - FW122_FLASH_BASE
             if write is not None:
@@ -2988,7 +2991,7 @@ class Ossc122Bus(Ossc112Bus):
                 self.lumacode_ram[index] = rv_u32(write)
                 self._event('lumacode', address, self.lumacode_ram[index])
             return None
-        if not fetch and any(lo <= address and address + count <= hi for lo, hi in self.REUSED_REGISTERS):
+        if not fetch and address + count <= self.REUSED_REGISTER_END.get(address, address):
             result = super().access(address, count, write=write)
             if write is None and 0x210d0 <= address < 0x210d4 and self.remote_code:
                 result |= (1 << 24) >> (8 * (address - 0x210d0))
