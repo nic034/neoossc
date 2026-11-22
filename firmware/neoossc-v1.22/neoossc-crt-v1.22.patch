@@ -1,0 +1,2102 @@
+diff --git a/docs/NEOOSSC_CRT_V122.md b/docs/NEOOSSC_CRT_V122.md
+new file mode 100644
+index 0000000..b126283
+--- /dev/null
++++ b/docs/NEOOSSC_CRT_V122.md
+@@ -0,0 +1,102 @@
++# Port NeoOSSC CRT sur OSSC Classic v1.22
++
++Base du patch : tag officiel `v1.22`, commit
++`e800f095dee6954a38f652b0bd08e6915eab100a`. Le code des effets reprend le
++projet NeoOSSC au commit `cc7aca1470d5696139fe10b9bdd9c2eb1f9af18e`.
++Le suffixe affiché du programme de test est `1.22n1`.
++[Publication officielle](https://github.com/marqs85/ossc/releases/tag/v1.22).
++
++## Fonctions intégrées
++
++- Préréglages vidéo Clean pixels, Arcade lines et RGB grille.
++- Scanlines du moteur OSSC, masques NeoOSSC RGB grille, slot et shadow.
++- Cadrage manuel 320 pixels ou 304 centrés sur une acquisition RGBS
++  progressive avec mode optimisé 320 colonnes, sans changer la cadence.
++- Seize combinaisons gamma/niveaux et quatre forces de filtre horizontal.
++  Les six bits de réglage empruntent `misc_config[30:25]`. L'historique
++  du filtre est effacé aux bordures et aux changements de configuration.
++- Accueil dédié à la Neo Geo. Sur le LCD, chaque rubrique de l'accueil
++  indique sa position. L'OSD affiche le titre et l'état de la source,
++  puis la sélection sur une ligne distincte.
++
++| Accueil | Contenu |
++| --- | --- |
++| Source RGBS | AV1 Péritel et AV3 RGBS |
++| Cadre / zoom | 320 optimisé 2× à 6×, cadrage 320/304, bordures et ratio HDMI |
++| Rendu CRT | Rendus rapides, scanlines, trois masques et réglage de leur intensité |
++| Couleur | Gamma, niveaux numériques et adoucissement horizontal |
++| Synchro RGBS | Filtres, seuils, tolérance et coast de l'OSSC |
++| Profils Neo Geo | Chargement et sauvegarde flash/SD, retour aux valeurs initiales |
++
++Les réglages de couleur restent désactivés par défaut et sont ignorés hors
++AV1/AV3 RGBS progressif synchronisé. Les nouvelles entrées de profils 70–72
++s'ajoutent à la table stock et reviennent à zéro si un ancien profil ne les
++contient pas. Les indices stock de masques 0–9 sont conservés. Le moteur
++rejette les indices hors plage et traite le masque désactivé même après
++invalidation du cache du profil. La migration physique des profils, en
++particulier depuis le firmware 1.12 du Bitfunx, reste à vérifier.
++
++Les effets ci-dessus sont des implémentations NeoOSSC pour reproduire des
++réglages visuels de type CRT. Le mode Wide Tolerance du Videoref 4K et la
++synchro composite analogique correspondent à un autre travail.
++Notes publiques Videoref.
++
++## Vérifications jouées
++
++- C hôte avec ASan/UBSan et `-Os` pour les menus, préréglages, mots de
++  masques, indices hors plage et cadrage des modes 2× à 6×.
++- Verilator 5.032 : 70 401 échantillons du bloc pixel, 131 072 pixels du
++  FIR intégré et latence RGB externe inchangée à huit horloges. Deux
++  mutations du branchement FIR ont été rejetées par l'oracle.
++- GNU RISC-V 14.2.0 et Picolibc 1.8.10 : compilation et liaison du
++  programme RV32EMC/ILP32E. Le test utilise les fichiers BSP du tag v1.22.
++- Ibex et nouveau RTL vidéo dans le même Verilator. Le programme lié
++  affiche `OSSC fw. 1.22n1`, verrouille AV1 à 264 lignes et passe par le
++  nouveau menu. Le banc vérifie les six rubriques de l'accueil sur l'OSD,
++  la pagination LCD et l'action AV1. L'action `<RGB grille>` écrit le
++  motif en RAM et active son bit de configuration. Les données vidéo
++  proviennent d'une mire RGBS.
++
++Les résultats portent sur le programme CPU, le RTL et les modèles du
++banc. La synthèse, le placement et les contraintes du Cyclone IV restent
++à valider sous Quartus, puis les acquisitions sur la carte et le chemin de
++mise à niveau/récupération depuis 1.12. Ne pas utiliser ce patch comme un
++fichier de mise à jour SD.
++
++## Reproduction locale
++
++Appliquer le patch sur une copie propre du tag v1.22 et exécuter les tests
++suivants depuis la racine de cette copie. `VERILATOR` peut pointer vers le
++binaire à utiliser.
++
++```sh
++python3 tests/neogeo_crt/run_tests.py
++python3 tests/neogeo_crt/run_framing_tests.py
++python3 tests/neogeo_crt/run_column_tests.py
++python3 tests/neogeo_pixel/run_tests.py
++python3 tests/video_rtl/run_tests.py
++python3 tests/video_rtl/check_fir_mutations.py
++```
++
++Dans l'environnement de test avec GCC 14, la compilation utilise `-std=gnu2x`
++et `gcc-ar` pour les objets LTO. Le BSP est celui de l'amont inchangé.
++
++```sh
++touch software/sys_controller_bsp/bsp_timestamp
++make -C software/sys_controller -j4 AR=riscv64-unknown-elf-gcc-ar \
++  'APP_CFLAGS_USER_FLAGS=-fdata-sections -ffunction-sections -fshort-enums -fgnu89-inline -flto -msmall-data-limit=0 -std=gnu2x'
++```
++
++Pour le démarrage intégré, renseigner `OSSC_STOCK` avec une **seconde copie
++propre** d'OSSC v1.22 (sous-modules récursifs), `NEOOSSC_BENCH` avec la
++racine du banc NeoOSSC ou ses sources extraites du lanceur, et `OSSC_BIN`
++avec le conteneur officiel `ossc_1.22-aud.bin`. Le test charge le programme
++reconstruit uniquement dans la mémoire temporaire de simulation.
++
++```sh
++python3 tests/neogeo_crt/run_elf_cosim.py "$OSSC_STOCK" "$NEOOSSC_BENCH" "$OSSC_BIN" \
++  software/sys_controller/mem_init/flash.bin /tmp/neoossc-crt-guest
++```
++
++Le banc enregistre `crt_guest.json`, les écritures Avalon et une trame
++`neo-geo-home.ppm` contenant l'OSD réellement produit par le RTL vidéo.
+diff --git a/ip/sc_config/inc/sc_config_regs.h b/ip/sc_config/inc/sc_config_regs.h
+index ea03762..8a94f61 100644
+--- a/ip/sc_config/inc/sc_config_regs.h
++++ b/ip/sc_config/inc/sc_config_regs.h
+@@ -112,7 +112,8 @@ typedef union {
+         uint8_t shmask_iv_x:4;
+         uint8_t shmask_iv_y:4;
+         uint8_t panasonic_hack:1;
+-        uint32_t misc_rsv:7;
++        uint8_t neogeo_effect:6;
++        uint8_t misc_rsv:1;
+     } __attribute__((packed, __may_alias__));
+     uint32_t data;
+ } misc_config_reg;
+diff --git a/ossc.qsf b/ossc.qsf
+index b610324..2747870 100644
+--- a/ossc.qsf
++++ b/ossc.qsf
+@@ -272,4 +272,6 @@ set_global_assignment -name VERILOG_MACRO "SYNTHESIS=<None>"
+ set_global_assignment -name STRATIXIII_UPDATE_MODE REMOTE
+ 
+ 
+-set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
+\ No newline at end of file
++set_instance_assignment -name PARTITION_HIERARCHY root_partition -to | -section_id Top
++
++set_global_assignment -name VERILOG_FILE rtl/neogeo_pixel.v
+diff --git a/rtl/neogeo_pixel.v b/rtl/neogeo_pixel.v
+new file mode 100644
+index 0000000..9a5176a
+--- /dev/null
++++ b/rtl/neogeo_pixel.v
+@@ -0,0 +1,124 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++// Authored OSSC artistic processing; no recovered VIDEOREF algorithm.
++// Combinational RGB path: no added raster latency. History is local to visible rows.
++module neogeo_pixel (
++ input clk, reset_n, visible_i,
++ input [5:0] config_i,
++ input [7:0] R_i,G_i,B_i,
++ output [7:0] R_o,G_o,B_o
++);
++function [7:0] level_map;
++ input [7:0] v; input [1:0] mode;
++ reg [12:0] tmp;
++ begin
++  tmp=0;
++  case(mode)
++   1: level_map=v+((8'd255-v)>>5);
++   2: begin
++    tmp=(v>8'd8) ? ({5'b0,v}-13'd8)*13'd17 : 13'd0;
++    level_map=(tmp>=4080) ? 8'd255 : tmp[11:4];
++   end
++   3: begin tmp={5'b0,v}*13'd15+13'd8;level_map=tmp[11:4];end
++   default: level_map=v;
++  endcase
++ end
++endfunction
++function [7:0] knot;
++ input [1:0] mode; input [4:0] index;
++ begin
++  case({mode,index})
++   7'd32: knot=8'd0;
++   7'd33: knot=8'd24;
++   7'd34: knot=8'd44;
++   7'd35: knot=8'd62;
++   7'd36: knot=8'd79;
++   7'd37: knot=8'd95;
++   7'd38: knot=8'd111;
++   7'd39: knot=8'd127;
++   7'd40: knot=8'd142;
++   7'd41: knot=8'd157;
++   7'd42: knot=8'd172;
++   7'd43: knot=8'd186;
++   7'd44: knot=8'd200;
++   7'd45: knot=8'd214;
++   7'd46: knot=8'd228;
++   7'd47: knot=8'd242;
++   7'd48: knot=8'd255;
++   7'd64: knot=8'd0;
++   7'd65: knot=8'd11;
++   7'd66: knot=8'd23;
++   7'd67: knot=8'd37;
++   7'd68: knot=8'd52;
++   7'd69: knot=8'd67;
++   7'd70: knot=8'd83;
++   7'd71: knot=8'd99;
++   7'd72: knot=8'd115;
++   7'd73: knot=8'd132;
++   7'd74: knot=8'd149;
++   7'd75: knot=8'd166;
++   7'd76: knot=8'd184;
++   7'd77: knot=8'd202;
++   7'd78: knot=8'd220;
++   7'd79: knot=8'd238;
++   7'd80: knot=8'd255;
++   7'd96: knot=8'd0;
++   7'd97: knot=8'd6;
++   7'd98: knot=8'd15;
++   7'd99: knot=8'd27;
++   7'd100: knot=8'd39;
++   7'd101: knot=8'd53;
++   7'd102: knot=8'd68;
++   7'd103: knot=8'd84;
++   7'd104: knot=8'd101;
++   7'd105: knot=8'd118;
++   7'd106: knot=8'd136;
++   7'd107: knot=8'd155;
++   7'd108: knot=8'd174;
++   7'd109: knot=8'd194;
++   7'd110: knot=8'd214;
++   7'd111: knot=8'd235;
++   7'd112: knot=8'd255;
++   default: knot=8'd255;
++  endcase
++ end
++endfunction
++function [7:0] gamma_map;
++ input [7:0] v; input [1:0] mode;
++ reg [7:0] a,b;reg [12:0] sum;
++ begin
++  a=knot(mode,{1'b0,v[7:4]});b=knot(mode,{1'b0,v[7:4]}+5'd1);
++  sum={5'b0,a}*(13'd16-{9'b0,v[3:0]})+{5'b0,b}*{9'b0,v[3:0]}+13'd8;
++  gamma_map=(mode==0 || v==255) ? v : sum[11:4];
++ end
++endfunction
++function [7:0] soften;
++ input [7:0] v,p,q;input [1:0] mode,count;
++ reg [9:0] sum;
++ begin
++  sum=0;
++  if(count==0 || mode==0)soften=v;
++  else if(mode==1)begin sum=3*{2'b0,v}+{2'b0,p}+10'd2;soften=sum[9:2];end
++  else if(mode==2 || count==1)begin sum={2'b0,v}+{2'b0,p}+10'd1;soften=sum[8:1];end
++  else begin sum={2'b0,v}+2*{2'b0,p}+{2'b0,q}+10'd2;soften=sum[9:2];end
++ end
++endfunction
++wire [7:0] r=gamma_map(level_map(R_i,config_i[3:2]),config_i[1:0]);
++wire [7:0] g=gamma_map(level_map(G_i,config_i[3:2]),config_i[1:0]);
++wire [7:0] b=gamma_map(level_map(B_i,config_i[3:2]),config_i[1:0]);
++reg [7:0] rp,gp,bp,rq,gq,bq;
++reg [1:0] count;
++reg [5:0] config_prev;
++wire [1:0] history=(!reset_n || !visible_i || config_prev!=config_i) ? 2'd0 : count;
++assign R_o=soften(r,rp,rq,config_i[5:4],history);
++assign G_o=soften(g,gp,gq,config_i[5:4],history);
++assign B_o=soften(b,bp,bq,config_i[5:4],history);
++always @(posedge clk)begin
++ config_prev<=config_i;
++ if(!reset_n || !visible_i)begin
++  count<=0;rp<=0;gp<=0;bp<=0;rq<=0;gq<=0;bq<=0;
++ end else begin
++  count<=(history<2) ? history+2'd1 : 2'd2;
++  rp<=r;gp<=g;bp<=b;rq<=rp;gq<=gp;bq<=bp;
++ end
++end
++endmodule
+diff --git a/rtl/scanconverter.v b/rtl/scanconverter.v
+index 73e6515..7f0e46a 100644
+--- a/rtl/scanconverter.v
++++ b/rtl/scanconverter.v
+@@ -142,8 +142,10 @@ wire signed [3:0] Y_RPT = xy_out_config2[31:28];
+ wire Y_SKIP = (Y_RPT == 4'(-1));
+ wire [1:0] Y_STEP = Y_SKIP+1'b1;
+ 
+-wire [3:0] SL_L_STR[5:0] = '{sl_config[23:20], sl_config[19:16], sl_config[15:12], sl_config[11:8], sl_config[7:4], sl_config[3:0]};
+-wire [3:0] SL_C_STR[9:0] = '{sl_config3[7:4], sl_config3[3:0], sl_config2[31:28], sl_config2[27:24], sl_config2[23:20], sl_config2[19:16], sl_config2[15:12], sl_config2[11:8], sl_config2[7:4], sl_config2[3:0]};
++wire [3:0] SL_L_STR[5:0];
++wire [3:0] SL_C_STR[9:0];
++assign SL_L_STR = '{sl_config[23:20], sl_config[19:16], sl_config[15:12], sl_config[11:8], sl_config[7:4], sl_config[3:0]};
++assign SL_C_STR = '{sl_config3[7:4], sl_config3[3:0], sl_config2[31:28], sl_config2[27:24], sl_config2[23:20], sl_config2[19:16], sl_config2[15:12], sl_config2[11:8], sl_config2[7:4], sl_config2[3:0]};
+ wire [5:0] SL_L_OVERLAY = sl_config[29:24];
+ wire SL_METHOD_PRE = sl_config[30];
+ wire SL_BOB_ALTERN = sl_config[31];
+@@ -195,7 +197,7 @@ reg sl_method;
+ reg [3:0] sl_str;
+ reg [7:0] sl_str_thold, Y_sl_str, R_sl_str, G_sl_str, B_sl_str;
+ wire [7:0] R_sl_mult, G_sl_mult, B_sl_mult;
+-wire bfi_frame;
++reg bfi_frame;
+ 
+ reg [8:0] Y_rb_tmp;
+ reg [9:0] Y;
+@@ -207,6 +209,16 @@ wire [8:0] R_shmask_mult, G_shmask_mult, B_shmask_mult;
+ 
+ wire [7:0] R_vg, G_vg, B_vg;
+ wire [7:0] R_linebuf, G_linebuf, B_linebuf;
++wire [7:0] R_ng, G_ng, B_ng;
++neogeo_pixel neogeo_pixel_u (
++    .clk(PCLK_OUT_i), .reset_n(reset_n),
++    .visible_i(DE_pp[PP_SRCSEL_START] & ~mask_enable_pp[PP_SRCSEL_START]),
++    .config_i(misc_config[30:25]),
++    .R_i(ext_sync_mode ? ext_R_i : R_linebuf),
++    .G_i(ext_sync_mode ? ext_G_i : G_linebuf),
++    .B_i(ext_sync_mode ? ext_B_i : B_linebuf),
++    .R_o(R_ng), .G_o(G_ng), .B_o(B_ng)
++);
+ 
+ // Pipeline registers
+ reg [7:0] R_pp[PP_SRCSEL_END:PP_PL_END] /* synthesis ramstyle = "logic" */;
+@@ -534,11 +546,14 @@ always @(posedge PCLK_OUT_i) begin
+         x_ctr_sl_pp[pp_idx] <= x_ctr_sl_pp[pp_idx-1];
+         y_ctr_sl_pp[pp_idx] <= y_ctr_sl_pp[pp_idx-1];
+     end
+-    // Overridden later where necessary
++    // Stages with a dedicated transform are assigned below.
+     for (pp_idx = PP_SRCSEL_END+1; pp_idx <= PP_PL_END; pp_idx = pp_idx+1) begin
+-        R_pp[pp_idx] <= R_pp[pp_idx-1];
+-        G_pp[pp_idx] <= G_pp[pp_idx-1];
+-        B_pp[pp_idx] <= B_pp[pp_idx-1];
++        if (pp_idx != PP_SHMASK_END && pp_idx != PP_SLGEN_START+4 &&
++            pp_idx != PP_SLGEN_END && pp_idx != PP_TP_END) begin
++            R_pp[pp_idx] <= R_pp[pp_idx-1];
++            G_pp[pp_idx] <= G_pp[pp_idx-1];
++            B_pp[pp_idx] <= B_pp[pp_idx-1];
++        end
+     end
+ 
+     /* ---------- Mask / Latency tester overlay enable calculation (1 cycle) ---------- */
+@@ -564,9 +579,9 @@ always @(posedge PCLK_OUT_i) begin
+     end
+ 
+     /* ---------- Source selection (1 cycle) ---------- */
+-    R_pp[PP_SRCSEL_END] <= ext_sync_mode ? ext_R_i : R_linebuf;
+-    G_pp[PP_SRCSEL_END] <= ext_sync_mode ? ext_G_i : G_linebuf;
+-    B_pp[PP_SRCSEL_END] <= ext_sync_mode ? ext_B_i : B_linebuf;
++    R_pp[PP_SRCSEL_END] <= R_ng;
++    G_pp[PP_SRCSEL_END] <= G_ng;
++    B_pp[PP_SRCSEL_END] <= B_ng;
+ 
+     /* ---------- Calculate Y from RGB for hybrid scanlines (2 cycles) ---------- */
+     Y_rb_tmp <=  {1'b0, R_pp[PP_Y_CALC_START]} + {1'b0, B_pp[PP_Y_CALC_START]};
+diff --git a/software/sys_controller/Makefile b/software/sys_controller/Makefile
+index d820580..9a5d4e2 100644
+--- a/software/sys_controller/Makefile
++++ b/software/sys_controller/Makefile
+@@ -144,6 +144,9 @@ ELF := sys_controller.elf
+ # Paths to C, C++, and assembly source files.
+ C_SRCS += av_controller.c
+ C_SRCS += src/avconfig.c
++C_SRCS += src/neogeo_presets.c
++C_SRCS += src/neogeo_menu.c
++C_SRCS += src/neogeo_video.c
+ C_SRCS += src/utils.c
+ C_SRCS += src/controls.c
+ ifeq ($(OSDLANG),JP)
+diff --git a/software/sys_controller/av_controller.c b/software/sys_controller/av_controller.c
+index 860e323..a35f330 100644
+--- a/software/sys_controller/av_controller.c
++++ b/software/sys_controller/av_controller.c
+@@ -33,6 +33,8 @@
+ #include "sdcard.h"
+ #include "menu.h"
+ #include "avconfig.h"
++#include "neogeo_video.h"
++#include "neogeo_menu.h"
+ #include "firmware.h"
+ #include "userdata.h"
+ #include "it6613.h"
+@@ -135,7 +137,7 @@ volatile osd_regs *osd = (volatile osd_regs*)OSD_GENERATOR_0_BASE;
+ volatile pll_reconfig_regs *pll_reconfig = (volatile pll_reconfig_regs*)PLL_RECONFIG_0_BASE;
+ 
+ c_shmask_t c_shmask;
+-const shmask_data_arr* shmask_data_arr_list[] = {NULL, &shmask_agrille, &shmask_tv, &shmask_pvm, &shmask_pvm_2530, &shmask_xc_3315c, &shmask_c_1084, &shmask_jvc, &shmask_vga, &c_shmask.arr};
++const shmask_data_arr* shmask_data_arr_list[] = {NULL, &shmask_agrille, &shmask_tv, &shmask_pvm, &shmask_pvm_2530, &shmask_xc_3315c, &shmask_c_1084, &shmask_jvc, &shmask_vga, &c_shmask.arr, &shmask_ng_rgb, &shmask_ng_slot, &shmask_ng_shadow};
+ int shmask_loaded_array = 0;
+ int shmask_loaded_str = -1;
+ #define SHMASKS_SIZE  (sizeof(shmask_data_arr_list) / sizeof((shmask_data_arr_list)[0]))
+@@ -402,7 +404,8 @@ status_t get_status(tvp_sync_input_t syncinput)
+         cm.progressive = progressive;
+     }
+ 
+-    if (memcmp(&tc.sl_mode, &cm.cc.sl_mode, offsetof(avconfig_t, sync_vth) - offsetof(avconfig_t, sl_mode)))
++    if (memcmp(&tc.sl_mode, &cm.cc.sl_mode, offsetof(avconfig_t, sync_vth) - offsetof(avconfig_t, sl_mode)) ||
++        tc.ng_gamma != cm.cc.ng_gamma || tc.ng_levels != cm.cc.ng_levels || tc.ng_soften != cm.cc.ng_soften)
+         status = (status < SC_CONFIG_CHANGE) ? SC_CONFIG_CHANGE : status;
+ 
+     if (tc.sync_vth != cm.cc.sync_vth)
+@@ -463,7 +466,7 @@ status_t get_status(tvp_sync_input_t syncinput)
+ void update_sc_config()
+ {
+     int i, p, t;
+-    shmask_data_arr *shmask_data_arr_ptr;
++    const shmask_data_arr *shmask_data_arr_ptr;
+     struct {uint32_t offset; uint32_t size; uint8_t mode;} lc_cfg_arr[] = {{0, 0, 0},
+                                                              {offsetof(lc_palette_set, vic20_pal), sizeof(lc_palette_pal.vic20_pal), 2},
+                                                              {offsetof(lc_palette_set, c64_pal), sizeof(lc_palette_pal.c64_pal), 1},
+@@ -481,6 +484,7 @@ void update_sc_config()
+     mode_data_t *vm_in = &vmode_in;
+     mode_data_t *vm_out = &vmode_out;
+     avconfig_t *avconfig = &cm.cc;
++    const unsigned shmask_mode = avconfig->shmask_mode < SHMASKS_SIZE ? avconfig->shmask_mode : 0;
+ 
+     hv_config_reg hv_in_config = {.data=0x00000000};
+     hv_config2_reg hv_in_config2 = {.data=0x00000000};
+@@ -495,8 +499,8 @@ void update_sc_config()
+     sl_config2_reg sl_config2 = {.data=0x00000000};
+     sl_config3_reg sl_config3 = {.data=0x00000000};
+ 
+-    if (avconfig->shmask_mode && ((avconfig->shmask_mode != shmask_loaded_array) || (avconfig->shmask_str != shmask_loaded_str))) {
+-        shmask_data_arr_ptr = (shmask_data_arr*)shmask_data_arr_list[avconfig->shmask_mode];
++    if (shmask_mode && ((shmask_mode != shmask_loaded_array) || (avconfig->shmask_str != shmask_loaded_str))) {
++        shmask_data_arr_ptr = shmask_data_arr_list[shmask_mode];
+ 
+         for (p=0; p<=shmask_data_arr_ptr->iv_y; p++) {
+             for (t=0; t<=shmask_data_arr_ptr->iv_x; t++)
+@@ -505,10 +509,10 @@ void update_sc_config()
+                                                                                                                  (15-(((avconfig->shmask_str+1)*(15-(shmask_data_arr_ptr->v[p][t]&0x00f))) / 16));
+         }
+ 
+-        shmask_loaded_array = avconfig->shmask_mode;
++        shmask_loaded_array = shmask_mode;
+         shmask_loaded_str = avconfig->shmask_str;
+     } else {
+-        shmask_data_arr_ptr = shmask_loaded_array ? (shmask_data_arr*)shmask_data_arr_list[shmask_loaded_array] : (shmask_data_arr*)shmask_data_arr_list[1];
++        shmask_data_arr_ptr = shmask_data_arr_list[shmask_mode ? shmask_mode : 1];
+     }
+ 
+     if (avconfig->lumacode_mode && ((avconfig->lumacode_pal*100)+avconfig->lumacode_mode != loaded_lc_palette)) {
+@@ -554,11 +558,14 @@ void update_sc_config()
+     misc_config.mask_br = avconfig->mask_br;
+     misc_config.mask_color = avconfig->mask_color;
+     misc_config.reverse_lpf = avconfig->reverse_lpf;
+-    misc_config.shmask_enable = (avconfig->shmask_mode != 0);
++    misc_config.shmask_enable = (shmask_mode != 0);
+     misc_config.shmask_iv_x = shmask_data_arr_ptr->iv_x;
+     misc_config.shmask_iv_y = shmask_data_arr_ptr->iv_y;
+     misc_config.lumacode_mode = lc_cfg_arr[avconfig->lumacode_mode].mode;
+     misc_config.panasonic_hack = avconfig->panasonic_hack;
++    misc_config.neogeo_effect = neogeo_effect_config(avconfig,
++        cm.sync_active && cm.progressive &&
++        (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs));
+     /*misc_config.lm_deint_mode = 0;
+     misc_config.nir_even_offset = 0;*/
+ 
+@@ -585,16 +592,20 @@ void update_sc_config()
+     }
+     for (i=0; i<10; i++) {
+         if (avconfig->sl_type == 3) {
++            /* The saved custom profile has six columns. Leave the remaining
++             * hardware columns disabled instead of reading adjacent settings. */
++            if (i >= (int)(sizeof(avconfig->sl_cust_c_str) / sizeof(avconfig->sl_cust_c_str[0])))
++                continue;
+             if (i<8)
+-                sl_config2.sl_c_str_arr_l |= ((avconfig->sl_cust_c_str[i]-1)&0xf)<<(4*i);
++                sl_config2.sl_c_str_arr_l |= (uint32_t)((avconfig->sl_cust_c_str[i]-1)&0xf)<<(4*i);
+             else
+-                sl_config3.sl_c_str_arr_h |= ((avconfig->sl_cust_c_str[i]-1)&0xf)<<(4*(i-8));
++                sl_config3.sl_c_str_arr_h |= (uint32_t)((avconfig->sl_cust_c_str[i]-1)&0xf)<<(4*(i-8));
+             sl_config3.sl_c_overlay |= (avconfig->sl_cust_c_str[i]!=0)<<i;
+         } else {
+             if (i<8)
+-                sl_config2.sl_c_str_arr_l |= avconfig->sl_str<<(4*i);
++                sl_config2.sl_c_str_arr_l |= (uint32_t)avconfig->sl_str<<(4*i);
+             else
+-                sl_config3.sl_c_str_arr_h |= avconfig->sl_str<<(4*(i-8));
++                sl_config3.sl_c_str_arr_h |= (uint32_t)avconfig->sl_str<<(4*(i-8));
+ 
+             if ((i==9) && ((avconfig->sl_type == 1) || (avconfig->sl_type == 2)))
+                 sl_config3.sl_c_overlay = (1<<((sl_config3.sl_iv_x+1)/2))-1;
+@@ -1128,6 +1139,12 @@ int main(int argc, char **argv, char **envp)
+         if (menu_active)
+             display_menu(0);
+ 
++        avinput_t menu_input = neogeo_take_input_request();
++        if (menu_input != AV_LAST) {
++            target_input = menu_input;
++            man_input_change = 1;
++        }
++
+         // Only auto load profile when input is manually changed or when sync is active after automatic switch.
+         if ((target_input != cm.avinput && man_input_change) || (auto_input_changed && cm.sync_active))  {
+             // The input changed, so load the appropriate profile if
+diff --git a/software/sys_controller/inc/avconfig.h b/software/sys_controller/inc/avconfig.h
+index de6ed0c..2e188ee 100644
+--- a/software/sys_controller/inc/avconfig.h
++++ b/software/sys_controller/inc/avconfig.h
+@@ -159,6 +159,10 @@ typedef struct {
+     alt_u8 full_tx_setup;
+     alt_u8 av3_alt_rgb;
+     avinput_t link_av;
++    /* Appended to preserve all existing field offsets. Zero means bypass. */
++    alt_u8 ng_gamma;
++    alt_u8 ng_levels;
++    alt_u8 ng_soften;
+ } __attribute__((packed)) avconfig_t;
+ 
+ int set_default_profile(int update_cc);
+diff --git a/software/sys_controller/inc/firmware.h b/software/sys_controller/inc/firmware.h
+index 84c9dba..8d2cbbd 100644
+--- a/software/sys_controller/inc/firmware.h
++++ b/software/sys_controller/inc/firmware.h
+@@ -27,9 +27,9 @@
+ #define FW_VER_MINOR            22
+ 
+ #ifdef OSDLANG_JP
+-#define FW_SUFFIX              "j"
++#define FW_SUFFIX              "nj"
+ #else
+-#define FW_SUFFIX              ""
++#define FW_SUFFIX              "n1"
+ #endif
+ 
+ typedef struct {
+diff --git a/software/sys_controller/inc/neogeo_menu.h b/software/sys_controller/inc/neogeo_menu.h
+new file mode 100644
+index 0000000..43957f7
+--- /dev/null
++++ b/software/sys_controller/inc/neogeo_menu.h
+@@ -0,0 +1,11 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#ifndef NEOGEO_MENU_H_
++#define NEOGEO_MENU_H_
++
++#include "avconfig.h"
++
++struct menustruct;
++extern const struct menustruct menu_neogeo_crt;
++avinput_t neogeo_take_input_request(void);
++
++#endif
+diff --git a/software/sys_controller/inc/neogeo_presets.h b/software/sys_controller/inc/neogeo_presets.h
+new file mode 100644
+index 0000000..7aa9e2f
+--- /dev/null
++++ b/software/sys_controller/inc/neogeo_presets.h
+@@ -0,0 +1,21 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#ifndef NEOGEO_PRESETS_H_
++#define NEOGEO_PRESETS_H_
++
++#include "avconfig.h"
++
++typedef enum {
++    NEOGEO_CRT_PIXELS = 0,
++    NEOGEO_CRT_ARCADE,
++    NEOGEO_CRT_RGB_GRILLE,
++    NEOGEO_CRT_PRESET_COUNT
++} neogeo_crt_preset_t;
++
++/* Visual starting points, not measured CRT or Videoref emulations.
++ * Invalid requests return -1 without writing to config. Successful requests
++ * change only effects settings; source timing, sampling, audio and TX stay put.
++ * Saving uses the normal OSSC profile mechanism; no new persistent field.
++ */
++int neogeo_crt_apply(avconfig_t *config, neogeo_crt_preset_t preset);
++
++#endif
+diff --git a/software/sys_controller/inc/neogeo_video.h b/software/sys_controller/inc/neogeo_video.h
+new file mode 100644
+index 0000000..ff15e8a
+--- /dev/null
++++ b/software/sys_controller/inc/neogeo_video.h
+@@ -0,0 +1,8 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#ifndef NEOGEO_VIDEO_H_
++#define NEOGEO_VIDEO_H_
++#include "video_modes.h"
++/* Mask only; never alter sampling, sync timings or the line multiplier. */
++int neogeo_frame_apply(mode_data_t *mode, unsigned width);
++uint8_t neogeo_effect_config(const avconfig_t *config, unsigned enabled);
++#endif
+diff --git a/software/sys_controller/src/menu.c b/software/sys_controller/src/menu.c
+index cf6a4bc..9cc2ce8 100644
+--- a/software/sys_controller/src/menu.c
++++ b/software/sys_controller/src/menu.c
+@@ -20,6 +20,8 @@
+ #include <string.h>
+ #include <stdio.h>
+ #include "menu.h"
++#include "neogeo_menu.h"
++#include "neogeo_video.h"
+ #include "av_controller.h"
+ #include "firmware.h"
+ #include "userdata.h"
+@@ -58,6 +60,9 @@ alt_u8 menu_active;
+ alt_u8 vm_sel, vm_edit, palset_type_sel;
+ 
+ static const char* const off_on_desc[] = { LNG("Off","ｵﾌ"), LNG("On","ｵﾝ") };
++static const char* const ng_gamma_desc[] = { "Off", "Lift 0.85", "Darken 1.15", "Darken 1.35" };
++static const char* const ng_levels_desc[] = { "Full range", "Lift shadows", "Contrast", "Dim 15/16" };
++static const char* const ng_soften_desc[] = { "Off", "Light", "Medium", "Soft" };
+ static const char* const video_lpf_desc[] = { LNG("Auto","ｵｰﾄ"), LNG("Off","ｵﾌ"), "95MHz (HDTV II)", "35MHz (HDTV I)", "16MHz (EDTV)", "9MHz (SDTV)" };
+ static const char* const ypbpr_cs_desc[] = { "Rec. 601", "Rec. 709", "Auto" };
+ static const char* const s480p_mode_desc[] = { LNG("Auto","ｵｰﾄ"), "DTV 480p", "VESA 640x480@60", "PSP 480x272" };
+@@ -90,7 +95,7 @@ static const char* const rgsb_ypbpr_desc[] = { "RGsB", "YPbPr" };
+ static const char* const auto_input_desc[] = { "Off", "Current input", "All inputs" };
+ static const char* const mask_color_desc[] = { "Black", "Blue", "Green", "Cyan", "Red", "Magenta", "Yellow", "White" };
+ static const char* const av3_alt_rgb_desc[] = { "Off", "AV1", "AV2" };
+-static const char* const shmask_mode_desc[] = { "Off", "A-Grille", "TV", "PVM", "PVM-2530", "XC-3315C", "C-1084", "JVC", "VGA", c_shmask.name };
++static const char* const shmask_mode_desc[] = { "Off", "A-Grille", "TV", "PVM", "PVM-2530", "XC-3315C", "C-1084", "JVC", "VGA", c_shmask.name, "NG RGB grille", "NG slot mask", "NG shadow mask" };
+ static const char* const lumacode_mode_desc[] = { "Off", "VIC20", "C64", "Spectrum", "Coleco/MSX", "Intellivision", "G7000", "MC6847", "Master System", "NES", "Atari GTIA", "Atari VCS", "Atari 7800" };
+ static const char* const lumacode_pal_desc[] = { "PAL", "NTSC", c_lc_palette_set.name };
+ static const char* const adc_pll_bw_desc[] = { "High", "Medium", "Low", "Ultra low" };
+@@ -283,20 +288,124 @@ MENU(menu_settings, P99_PROTECT({ \
+ }))
+ 
+ 
++/* Changes the mask of the current optimized mode, not the acquisition timings. */
++static int neogeo_frame(unsigned width)
++{
++    if (!cm.sync_active || !cm.progressive ||
++        (cm.avinput != AV1_RGBs && cm.avinput != AV3_RGBs)) {
++        set_func_ret_msg("RGBS sync needed");
++        return 1;
++    }
++    if (cm.id < 0 || cm.id >= num_video_modes_plm ||
++        neogeo_frame_apply(&video_modes_plm[cm.id], width)) {
++        set_func_ret_msg("Use 320 optim.");
++        return 1;
++    }
++    update_cur_vm = 1;
++    if (vm_edit == cm.id)
++        tc_h_mask = video_modes_plm[cm.id].mask.h;
++    return 0;
++}
++static int neogeo_frame320(void) { return neogeo_frame(320); }
++static int neogeo_frame304(void) { return neogeo_frame(304); }
++
++MENU(menu_neogeo_frame, P99_PROTECT({ \
++    { "<320 full>", OPT_FUNC_CALL, { .fun = { neogeo_frame320, NULL } } },
++    { "<304 center>", OPT_FUNC_CALL, { .fun = { neogeo_frame304, NULL } } },
++    { "Border color", OPT_AVCONFIG_SELECTION, { .sel = { &tc.mask_color, OPT_WRAP, SETTING_ITEM(mask_color_desc) } } },
++    { "Border level", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.mask_br, OPT_NOWRAP, 0, HV_MASK_MAX_BR, value_disp } } },
++}))
++
++MENU(menu_neogeo_color, P99_PROTECT({ \
++    { "Gamma curve", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_gamma, OPT_WRAP, SETTING_ITEM(ng_gamma_desc) } } },
++    { "Digital levels", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_levels, OPT_WRAP, SETTING_ITEM(ng_levels_desc) } } },
++    { "H softening", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_soften, OPT_WRAP, SETTING_ITEM(ng_soften_desc) } } },
++}))
++
++static avinput_t neogeo_input_request = AV_LAST;
++
++avinput_t neogeo_take_input_request(void)
++{
++    avinput_t request = neogeo_input_request;
++    neogeo_input_request = AV_LAST;
++    return request;
++}
++
++static int neogeo_av1(void) { neogeo_input_request = AV1_RGBs; return 0; }
++static int neogeo_av3(void) { neogeo_input_request = AV3_RGBs; return 0; }
++
++static int neogeo_scale(unsigned factor)
++{
++    tc.pm_240p = factor - 1;
++    tc.l2_mode = tc.l4_mode = tc.l5_mode = tc.l6_mode = 3;
++    tc.l3_mode = 4;
++    update_cur_vm = 1;
++    return 0;
++}
++
++static int neogeo_scale2(void) { return neogeo_scale(2); }
++static int neogeo_scale3(void) { return neogeo_scale(3); }
++static int neogeo_scale4(void) { return neogeo_scale(4); }
++static int neogeo_scale5(void) { return neogeo_scale(5); }
++static int neogeo_scale6(void) { return neogeo_scale(6); }
++
++static int neogeo_mask_off(void) { tc.shmask_mode = 0; return 0; }
++static int neogeo_mask_rgb(void) { tc.shmask_mode = 10; return 0; }
++static int neogeo_mask_slot(void) { tc.shmask_mode = 11; return 0; }
++static int neogeo_mask_shadow(void) { tc.shmask_mode = 12; return 0; }
++
++MENU(menu_neogeo_source, P99_PROTECT({ \
++    { "AV1 Peritel", OPT_FUNC_CALL, { .fun = { neogeo_av1, NULL } } },
++    { "AV3 RGBS", OPT_FUNC_CALL, { .fun = { neogeo_av3, NULL } } },
++}))
++
++MENU(menu_neogeo_scale, P99_PROTECT({ \
++    { "320 optim. 2x", OPT_FUNC_CALL, { .fun = { neogeo_scale2, NULL } } },
++    { "320 optim. 3x", OPT_FUNC_CALL, { .fun = { neogeo_scale3, NULL } } },
++    { "320 optim. 4x", OPT_FUNC_CALL, { .fun = { neogeo_scale4, NULL } } },
++    { "320 optim. 5x", OPT_FUNC_CALL, { .fun = { neogeo_scale5, NULL } } },
++    { "320 optim. 6x", OPT_FUNC_CALL, { .fun = { neogeo_scale6, NULL } } },
++}))
++
++MENU(menu_neogeo_format, P99_PROTECT({ \
++    { "Echelle 320 >", OPT_SUBMENU, { .sub = { &menu_neogeo_scale, NULL, NULL } } },
++    { "Zone visible >", OPT_SUBMENU, { .sub = { &menu_neogeo_frame, NULL, NULL } } },
++    { "Ratio HDMI", OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_ar, OPT_WRAP, SETTING_ITEM(hdmi_ar_desc) } } },
++}))
++
++MENU(menu_neogeo_masks, P99_PROTECT({ \
++    { "Sans masque", OPT_FUNC_CALL, { .fun = { neogeo_mask_off, NULL } } },
++    { "Grille RGB", OPT_FUNC_CALL, { .fun = { neogeo_mask_rgb, NULL } } },
++    { "Slot mask", OPT_FUNC_CALL, { .fun = { neogeo_mask_slot, NULL } } },
++    { "Shadow mask", OPT_FUNC_CALL, { .fun = { neogeo_mask_shadow, NULL } } },
++    { "Intensite", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.shmask_str, OPT_NOWRAP, 0, SCANLINESTR_MAX, sl_str_disp } } },
++}))
++
++MENU(menu_neogeo_look, P99_PROTECT({ \
++    { "Rendus rapides >", OPT_SUBMENU, { .sub = { &menu_neogeo_crt, NULL, NULL } } },
++    { "Scanlines >", OPT_SUBMENU, { .sub = { &menu_scanlines, NULL, NULL } } },
++    { "Masques Neo Geo>", OPT_SUBMENU, { .sub = { &menu_neogeo_masks, NULL, NULL } } },
++}))
++
++MENU(menu_neogeo_profiles, P99_PROTECT({ \
++    { "Charger profil", OPT_FUNC_CALL, { .fun = { load_profile, &profile_arg_info } } },
++    { "Sauver profil", OPT_FUNC_CALL, { .fun = { save_profile, &profile_arg_info } } },
++    { "Charger SD", OPT_FUNC_CALL, { .fun = { load_profile_sd, &sd_profile_arg_info } } },
++    { "Sauver SD", OPT_FUNC_CALL, { .fun = { save_profile_sd, &sd_profile_arg_info } } },
++    { "Reset profil", OPT_FUNC_CALL, { .fun = { reset_profile, NULL } } },
++}))
++
+ MENU(menu_main, P99_PROTECT({ \
+-    { LNG("Video in opt.  >","ﾀｲｵｳｴｲｿﾞｳ     >"),  OPT_SUBMENU,            { .sub = { &menu_vinput_opt, NULL, NULL } } },
+-    { LNG("Sync opt.      >","ﾄﾞｳｷｵﾌﾟｼｮﾝ    >"),  OPT_SUBMENU,            { .sub = { &menu_sync, NULL, NULL } } },
+-    {     "Line mult opt. >",                   OPT_SUBMENU,            { .sub = { &menu_lm, NULL, NULL } } },
+-    { LNG("Output opt.    >","ｼｭﾂﾘｮｸｵﾌﾟｼｮﾝ  >"),  OPT_SUBMENU,            { .sub = { &menu_output, NULL, NULL } } },
+-    { LNG("Scanline opt.  >","ｽｷｬﾝﾗｲﾝｵﾌﾟｼｮﾝ >"),  OPT_SUBMENU,            { .sub = { &menu_scanlines, NULL, NULL } } },
+-    { LNG("Post-proc.     >","ｱﾄｼｮﾘ         >"),  OPT_SUBMENU,            { .sub = { &menu_postproc, NULL, NULL } } },
+-    { LNG("Compatibility  >","ｺﾞｶﾝｾｲ        >"),  OPT_SUBMENU,            { .sub = { &menu_compatibility, NULL, NULL } } },
+-    AUDIO_MENU
+-    { LNG("Settings opt   >","ｾｯﾃｲｶﾝﾘ       >"),  OPT_SUBMENU,            { .sub = { &menu_settings, NULL, NULL } } },
++    { "Source RGBS >", OPT_SUBMENU, { .sub = { &menu_neogeo_source, NULL, NULL } } },
++    { "Cadre / zoom >", OPT_SUBMENU, { .sub = { &menu_neogeo_format, NULL, NULL } } },
++    { "Rendu CRT >", OPT_SUBMENU, { .sub = { &menu_neogeo_look, NULL, NULL } } },
++    { "Couleur >", OPT_SUBMENU, { .sub = { &menu_neogeo_color, NULL, NULL } } },
++    { "Synchro RGBS >", OPT_SUBMENU, { .sub = { &menu_sync, NULL, NULL } } },
++    { "Profils Neo Geo>", OPT_SUBMENU, { .sub = { &menu_neogeo_profiles, NULL, NULL } } },
+ }))
+ 
+-// Max 3 levels currently
+-menunavi navi[] = {{&menu_main, 0}, {NULL, 0}, {NULL, 0}};
++// Four levels: Neo Geo -> CRT -> scanlines -> custom profile.
++menunavi navi[] = {{&menu_main, 0}, {NULL, 0}, {NULL, 0}, {NULL, 0}};
+ alt_u8 navlvl = 0;
+ 
+ static int osd_list_iter;
+@@ -358,22 +467,34 @@ void write_option_value(const menuitem_t *item, int func_called, int retval)
+ }
+ 
+ void render_osd_page() {
+-    int i;
+     const menuitem_t *item;
+-    uint32_t row_mask[2] = {0, 0};
++    uint32_t row_mask[2] = {1, 1};
+ 
+     if (!menu_active || (ts.osd_enable != 1))
+         return;
+ 
+-    for (i=0; i < navi[navlvl].m->num_items; i++) {
++    const char *heading = "CHOISIR SOURCE";
++    if (navlvl) {
++        const menunavi *parent = &navi[navlvl-1];
++        heading = parent->m->items[parent->mp].name;
++    } else if (cm.avinput == AV1_RGBs) {
++        heading = cm.sync_active ? "AV1 SYNCHRO" : "AV1 SANS SYNC";
++    } else if (cm.avinput == AV3_RGBs) {
++        heading = cm.sync_active ? "AV3 SYNCHRO" : "AV3 SANS SYNC";
++    }
++    strncpy((char*)osd->osd_array.data[0][0], "NEO GEO RGBS", OSD_CHAR_COLS);
++    strncpy((char*)osd->osd_array.data[0][1], heading, OSD_CHAR_COLS);
++
++    for (int i=0; i < navi[navlvl].m->num_items; i++) {
++        unsigned row = i+1;
+         item = &navi[navlvl].m->items[i];
+-        strncpy((char*)osd->osd_array.data[i][0], item->name, OSD_CHAR_COLS);
+-        row_mask[0] |= (1<<i);
++        strncpy((char*)osd->osd_array.data[row][0], item->name, OSD_CHAR_COLS);
++        row_mask[0] |= 1u<<row;
+ 
+         if ((item->type != OPT_SUBMENU) && (item->type != OPT_CUSTOMMENU) && (item->type != OPT_FUNC_CALL)) {
+             write_option_value(item, 0, 0);
+-            strncpy((char*)osd->osd_array.data[i][1], menu_row2, OSD_CHAR_COLS);
+-            row_mask[1] |= (1<<i);
++            strncpy((char*)osd->osd_array.data[row][1], menu_row2, OSD_CHAR_COLS);
++            row_mask[1] |= 1u<<row;
+         }
+     }
+ 
+@@ -413,7 +534,7 @@ void display_menu(alt_u8 forcedisp)
+     case PREV_PAGE:
+     case NEXT_PAGE:
+         if ((item->type == OPT_FUNC_CALL) || (item->type == OPT_SUBMENU) || (item->type == OPT_CUSTOMMENU))
+-            osd->osd_sec_enable[1].mask &= ~(1<<navi[navlvl].mp);
++            osd->osd_sec_enable[1].mask &= ~(1u<<(navi[navlvl].mp + (ts.osd_enable == 1)));
+ 
+         if (code == PREV_PAGE)
+             navi[navlvl].mp = (navi[navlvl].mp == 0) ? navi[navlvl].m->num_items-1 : (navi[navlvl].mp-1);
+@@ -438,6 +559,8 @@ void display_menu(alt_u8 forcedisp)
+     case OPT_SELECT:
+         switch (item->type) {
+             case OPT_SUBMENU:
++                if (navlvl+1 >= sizeof(navi)/sizeof(navi[0]))
++                    break;
+                 if (item->sub.arg_f)
+                     item->sub.arg_f();
+ 
+@@ -510,10 +633,14 @@ void display_menu(alt_u8 forcedisp)
+     item = &navi[navlvl].m->items[navi[navlvl].mp];
+     strncpy(menu_row1, item->name, LCD_ROW_LEN+1);
+     write_option_value(item, func_called, retval);
+-    strncpy((char*)osd->osd_array.data[navi[navlvl].mp][1], menu_row2, OSD_CHAR_COLS);
+-    osd->osd_row_color.mask = (1<<navi[navlvl].mp);
++    if (!navlvl && item->type == OPT_SUBMENU)
++        sniprintf(menu_row2, LCD_ROW_LEN+1, "Neo Geo %u/%u", (unsigned)navi[0].mp+1, (unsigned)menu_main.num_items);
++    unsigned row = navi[navlvl].mp + (ts.osd_enable == 1);
++    if (navlvl || ts.osd_enable != 1)
++        strncpy((char*)osd->osd_array.data[row][1], menu_row2, OSD_CHAR_COLS);
++    osd->osd_row_color.mask = (1u<<row) | (ts.osd_enable == 1);
+     if (func_called || ((item->type >= OPT_SUBMENU) && (item->type <= OPT_FUNC_CALL) && item->fun.arg_info != NULL))
+-        osd->osd_sec_enable[1].mask |= (1<<navi[navlvl].mp);
++        osd->osd_sec_enable[1].mask |= 1u<<row;
+ 
+     ui_disp_menu(0);
+ }
+diff --git a/software/sys_controller/src/neogeo_menu.c b/software/sys_controller/src/neogeo_menu.c
+new file mode 100644
+index 0000000..fbabea8
+--- /dev/null
++++ b/software/sys_controller/src/neogeo_menu.c
+@@ -0,0 +1,31 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#include "menu.h"
++#include "neogeo_menu.h"
++#include "neogeo_presets.h"
++
++extern avconfig_t tc;
++
++static int neogeo_pixels(void)
++{
++    return neogeo_crt_apply(&tc, NEOGEO_CRT_PIXELS);
++}
++
++static int neogeo_arcade(void)
++{
++    return neogeo_crt_apply(&tc, NEOGEO_CRT_ARCADE);
++}
++
++static int neogeo_rgb_grille(void)
++{
++    return neogeo_crt_apply(&tc, NEOGEO_CRT_RGB_GRILLE);
++}
++
++/* These are actions, not a persisted mode selector: after a manual adjustment
++ * no stale preset name is displayed as though it still described the output.
++ * Every action fits the 16-column LCD and the existing OSD navigation model.
++ */
++MENU(menu_neogeo_crt, P99_PROTECT({ \
++    { "<Clean pixels>", OPT_FUNC_CALL, { .fun = { neogeo_pixels, NULL } } },
++    { "<Arcade lines>", OPT_FUNC_CALL, { .fun = { neogeo_arcade, NULL } } },
++    { "<RGB grille>",   OPT_FUNC_CALL, { .fun = { neogeo_rgb_grille, NULL } } },
++}))
+diff --git a/software/sys_controller/src/neogeo_presets.c b/software/sys_controller/src/neogeo_presets.c
+new file mode 100644
+index 0000000..10dfe20
+--- /dev/null
++++ b/software/sys_controller/src/neogeo_presets.c
+@@ -0,0 +1,25 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#include "neogeo_presets.h"
++
++int neogeo_crt_apply(avconfig_t *config, neogeo_crt_preset_t preset)
++{
++    if (!config || (unsigned int)preset >= NEOGEO_CRT_PRESET_COUNT)
++        return -1;
++
++    /* Match the existing menu/register encodings. Auto scanlines suppress
++     * overlays in passthrough. Keep custom sub-line/column definitions intact.
++     * Strength 7 means 8/16 (50%); strength 5 means 6/16 (37.5%).
++     */
++    config->sl_mode = (preset == NEOGEO_CRT_PIXELS) ? 0 : 1;
++    config->sl_type = 0;          /* Horizontal */
++    config->sl_method = 0;        /* Multiplication */
++    config->sl_altern = 0;        /* Stable alignment */
++    config->sl_id = 0;            /* Top */
++    config->sl_str = (preset == NEOGEO_CRT_RGB_GRILLE) ? 5 : 7;
++    config->sl_hybr_str = (preset == NEOGEO_CRT_PIXELS) ? 0 : 8;
++    config->reverse_lpf = 0;      /* No inherited sharpening */
++    config->shmask_mode = (preset == NEOGEO_CRT_RGB_GRILLE) ? 1 : 0;
++    config->shmask_str = 7;       /* Half-strength existing A-Grille pattern */
++
++    return 0;
++}
+diff --git a/software/sys_controller/src/neogeo_video.c b/software/sys_controller/src/neogeo_video.c
+new file mode 100644
+index 0000000..abbb9ce
+--- /dev/null
++++ b/software/sys_controller/src/neogeo_video.c
+@@ -0,0 +1,21 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#include "neogeo_video.h"
++uint8_t neogeo_effect_config(const avconfig_t *config, unsigned enabled)
++{
++    if (!config || !enabled) return 0;
++    return (config->ng_gamma <= 3 ? config->ng_gamma : 0) |
++        ((config->ng_levels <= 3 ? config->ng_levels : 0) << 2) |
++        ((config->ng_soften <= 3 ? config->ng_soften : 0) << 4);
++}
++int neogeo_frame_apply(mode_data_t *mode, unsigned width)
++{
++    const unsigned optimized320 = MODE_L2_320_COL | MODE_L3_320_COL |
++        MODE_L4_320_COL | MODE_L5_320_COL | MODE_L6_320_COL;
++    if (!mode || (width != 304 && width != 320) ||
++        mode->timings.h_active != 320 || mode->timings.interlaced ||
++        (mode->group != GROUP_240P && mode->group != GROUP_288P) ||
++        !(mode->flags & optimized320))
++        return -1;
++    mode->mask.h = (320-width)/2;
++    return 0;
++}
+diff --git a/software/sys_controller/src/shmask_arrays.c b/software/sys_controller/src/shmask_arrays.c
+index d05b2e1..cf077e2 100644
+--- a/software/sys_controller/src/shmask_arrays.c
++++ b/software/sys_controller/src/shmask_arrays.c
+@@ -43,3 +43,15 @@ const shmask_data_arr shmask_vga =     {.iv_x=5, .iv_y=3, .v={
+                                         {0x42a, 0x42a, 0x22a, 0x22a, 0x12a, 0x12a},
+                                         {0x22a, 0x12a, 0x12a, 0x42a, 0x42a, 0x22a},
+                                         {0x22a, 0x12a, 0x12a, 0x42a, 0x42a, 0x22a}}};
++
++/* Authored lightweight patterns, not recovered Videoref tables. No boost. */
++const shmask_data_arr shmask_ng_rgb = {.iv_x=2, .iv_y=0, .v={
++    {0x408, 0x208, 0x108}}};
++const shmask_data_arr shmask_ng_slot = {.iv_x=2, .iv_y=3, .v={
++    {0x408, 0x208, 0x108}, {0x408, 0x208, 0x108},
++    {0x008, 0x208, 0x008}, {0x408, 0x008, 0x108}}};
++const shmask_data_arr shmask_ng_shadow = {.iv_x=5, .iv_y=3, .v={
++    {0x408, 0x008, 0x208, 0x008, 0x108, 0x008},
++    {0x008, 0x008, 0x008, 0x008, 0x008, 0x008},
++    {0x008, 0x108, 0x008, 0x408, 0x008, 0x208},
++    {0x008, 0x008, 0x008, 0x008, 0x008, 0x008}}};
+diff --git a/software/sys_controller/src/userdata.c b/software/sys_controller/src/userdata.c
+index bb61d25..3a5205f 100644
+--- a/software/sys_controller/src/userdata.c
++++ b/software/sys_controller/src/userdata.c
+@@ -144,6 +144,9 @@ const ude_item_map ude_profile_items[] = {
+     UDE_ITEM(67, 120, tc.o480p_pbox),
+     UDE_ITEM(61, 122, tc.hdmi_ar),
+     UDE_ITEM(61, 122, tc.hdmi_pr2x_disable),
++    UDE_ITEM(70, 122, tc.ng_gamma),
++    UDE_ITEM(71, 122, tc.ng_levels),
++    UDE_ITEM(72, 122, tc.ng_soften),
+ };
+ 
+ int write_userdata(uint8_t entry) {
+@@ -245,6 +248,9 @@ int read_userdata(uint8_t entry, int dry_run) {
+     if (dry_run)
+         return 0;
+ 
++    /* Older profiles have no NeoOSSC color entries: start in bypass. */
++    if (hdr.type == UDE_PROFILE) { tc.ng_gamma=0; tc.ng_levels=0; tc.ng_soften=0; }
++
+     target_map = (hdr.type == UDE_INITCFG) ? ude_initcfg_items : ude_profile_items;
+     target_map_items = (hdr.type == UDE_INITCFG) ? sizeof(ude_initcfg_items)/sizeof(ude_item_map) : sizeof(ude_profile_items)/sizeof(ude_item_map);
+ 
+@@ -420,6 +426,9 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
+     if (dry_run)
+         goto close_file;
+ 
++    /* Older profiles have no NeoOSSC color entries: start in bypass. */
++    if (hdr.type == UDE_PROFILE) { tc.ng_gamma=0; tc.ng_levels=0; tc.ng_soften=0; }
++
+     target_map = (hdr.type == UDE_INITCFG) ? ude_initcfg_items : ude_profile_items;
+     target_map_items = (hdr.type == UDE_INITCFG) ? sizeof(ude_initcfg_items)/sizeof(ude_item_map) : sizeof(ude_profile_items)/sizeof(ude_item_map);
+ 
+diff --git a/tests/neogeo_crt/run_column_tests.py b/tests/neogeo_crt/run_column_tests.py
+new file mode 100644
+index 0000000..9f71a61
+--- /dev/null
++++ b/tests/neogeo_crt/run_column_tests.py
+@@ -0,0 +1,36 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: GPL-3.0-or-later
++"""Compile the actual column-building loop with the real configuration layout.
++This isolates register construction; it is not a complete controller build.
++"""
++import os
++from pathlib import Path
++import subprocess
++import tempfile
++ROOT=Path(__file__).resolve().parents[2]
++APP=ROOT/'software/sys_controller'
++
++def run():
++    source=(APP/'av_controller.c').read_text()
++    start=source.index('    for (i=0; i<10; i++) {',source.index('// construct custom/default scanline overlay'))
++    opening=source.index('{',start)
++    depth=1;end=opening+1
++    while depth:
++        depth += (source[end]=='{')-(source[end]=='}');end+=1
++    loop=source[start:end]
++    wrapper='''#include "avconfig.h"
++#include "sc_config_regs.h"
++void build_columns(const avconfig_t *avconfig,sl_config2_reg *lo,sl_config3_reg *hi){
++int i;sl_config2_reg sl_config2=*lo;sl_config3_reg sl_config3=*hi;
++'''+loop+'\n*lo=sl_config2;*hi=sl_config3;\n}\n'
++    includes=[APP/'inc',APP/'config',APP/'ic_drivers/it6613',ROOT/'software/sys_controller_bsp/HAL/inc',ROOT/'ip/sc_config/inc']
++    flags=['-std=gnu11','-fshort-enums','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-unused-variable']
++    with tempfile.TemporaryDirectory(prefix='neoossc-columns-') as directory:
++        tmp=Path(directory);(tmp/'columns.c').write_text(wrapper)
++        for name,options in [('debug',['-O0','-g','-fsanitize=address,undefined','-fno-pie','-no-pie']),('release',['-Os'])]:
++            output=tmp/name
++            subprocess.run([os.environ.get('CC','gcc'),*flags,*options,*['-I'+str(p) for p in includes],
++                str(tmp/'columns.c'),str(ROOT/'tests/neogeo_crt/test_columns.c'),'-o',str(output)],check=True)
++            env=os.environ.copy();env['ASAN_OPTIONS']='detect_leaks=0';env['UBSAN_OPTIONS']='halt_on_error=1'
++            subprocess.run([str(output)],env=env,check=True)
++if __name__=='__main__':run()
+diff --git a/tests/neogeo_crt/run_elf_cosim.py b/tests/neogeo_crt/run_elf_cosim.py
+new file mode 100644
+index 0000000..51f2566
+--- /dev/null
++++ b/tests/neogeo_crt/run_elf_cosim.py
+@@ -0,0 +1,143 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: GPL-3.0-or-later
++"""Boot the locally linked OSSC v1.22 NeoOSSC app on Verilated Ibex and video RTL."""
++
++import argparse
++import csv
++import hashlib
++import json
++from pathlib import Path
++import runpy
++import subprocess
++import sys
++import tempfile
++
++ROOT = Path(__file__).resolve().parents[2]
++UPSTREAM = 'e800f095dee6954a38f652b0bd08e6915eab100a'
++HOME = ('Source RGBS >', 'Cadre / zoom >', 'Rendu CRT >', 'Couleur >',
++        'Synchro RGBS >', 'Profils Neo Geo>')
++STEPS = (
++    ('OSSC fw. 1.22n1', None, 0x3E29), ('AV1_RGBS 264-p', None, 0x3E4D),
++    ('Source RGBS >', 'Neo Geo 1/6', 0x3E1D), ('AV1 Peritel', '', 0x3E1D),
++    ('AV1 Peritel', 'Done', 0x3EED), ('Source RGBS >', 'Neo Geo 1/6', 0x3ECD),
++    ('Cadre / zoom >', 'Neo Geo 2/6', 0x3ECD), ('Rendu CRT >', 'Neo Geo 3/6', 0x3E1D),
++    ('Rendus rapides >', '', 0x3E1D), ('<Clean pixels>', '', 0x3ECD),
++    ('<Arcade lines>', '', 0x3ECD), ('<RGB grille>', '', 0x3E1D),
++)
++
++
++def main(args):
++    stock_rev = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
++    if stock_rev != UPSTREAM:
++        raise ValueError('Apply the patch to the official v1.22 tag before running this check')
++    sys.path.insert(0, str(args.bench / 'tests/ossc122'))
++    import run_cosim
++    from live_menu import LiveControls
++    from scart_mire import source_raster
++
++    class PresetPath(LiveControls):
++        def __init__(self):
++            self.visited = []
++            self.apply_cycle = None
++            self.home_frame = None
++            self.is_home = False
++            self.home_rows = ()
++            self.source_menu_verified = False
++            super().__init__(self.observe, pace=False)
++
++        def observe(self, kind, data):
++            if kind != 'display':
++                return
++            lcd, osd = data
++            names = tuple(row[:16].strip() for row in osd)
++            self.is_home = names == ('NEO GEO RGBS', *HOME) and 'AV1 SYNCHRO' in osd[0]
++            if self.is_home:
++                self.home_rows = tuple(osd)
++            if names == ('NEO GEO RGBS', 'AV1 Peritel', 'AV3 RGBS'):
++                self.source_menu_verified = True
++            if len(self.visited) == len(STEPS):
++                return
++            expected, value, code = STEPS[len(self.visited)]
++            if lcd[0].strip().startswith(expected) and (value is None or lcd[1].strip() == value):
++                self.visited.append(expected)
++                self.remote.put(code)
++
++        def frame(self, ppm, width, height, overlay_pixels):
++            super().frame(ppm, width, height, overlay_pixels)
++            if self.is_home and overlay_pixels:
++                self.home_frame = ppm
++
++        def poll(self, bus, cycle, remote_ready, log):
++            if self.apply_cycle is not None and cycle >= self.apply_cycle + 5_400_000:
++                self.stop.set()
++            code = super().poll(bus, cycle, remote_ready, log)
++            if self.apply_cycle is None and len(self.visited) == len(STEPS) and code == 0x3E1D:
++                self.apply_cycle = cycle
++            return code
++
++    # Reuse the untouched stock Qsys and other verified RTL from the upstream checkout.
++    # Replace just the scanconverter input of the bench with the patched source and pixel block.
++    prepare = run_cosim.prepare_rtl_inputs
++
++    def prepare_port(rtl, build):
++        paths = prepare(rtl, build)
++        (build / 'scanconverter.v').write_bytes((ROOT / 'rtl/scanconverter.v').read_bytes())
++        return [*paths, str(ROOT / 'rtl/neogeo_pixel.v')]
++
++    run_cosim.prepare_rtl_inputs = prepare_port
++    app = runpy.run_path(str(args.bench / 'tools/neoossc_riscv_bench.pyw'))
++    cpu = app['load_ossc122_cpu'](args.stock_bin)
++    # The loader authenticates the stock container first. The linked program is
++    # installed solely into the temporary simulation contents.
++    program = args.cpu_bin.read_bytes()
++    start = app['FW122_APP_OFFSET']
++    limit = 0x80000
++    if not 0x80 < len(program) <= limit - start:
++        raise ValueError('The linked app is outside the primary CPU slot')
++    flash = bytearray(cpu.bus.flash)
++    flash[start:limit] = program.ljust(limit - start, b'\xff')
++    cpu.bus.flash = bytes(flash)
++    args.output.mkdir(parents=True, exist_ok=False)
++    controls = PresetPath()
++    with tempfile.TemporaryDirectory(prefix='neoossc-crt-cosim-') as temporary:
++        build = Path(temporary)
++        executable = run_cosim.build_model(args.upstream, build, args.output / 'build.log')
++        flash_path = build / 'simulation-only.bin'
++        flash_path.write_bytes(cpu.bus.flash)
++        raster_path = build / 'source.bin'
++        raster_path.write_bytes(source_raster(1)[0])
++        result, status, fault, _ = run_cosim.simulate(executable, flash_path, raster_path, cpu.bus,
++                                                      args.output, 78_000_000, 'av1', controls)
++    assert result is not None, (status, fault)
++    with (args.output / 'video_avalon.csv').open(newline='') as source:
++        writes = [(int(r['cpu_cycle']), int(r['address'], 16), int(r['value'], 16))
++                  for r in csv.DictReader(source) if r['operation'] == 'write']
++    misc_port = 0x2202c
++    shmask_bit = 0x8000
++    changed = (controls.apply_cycle is not None and
++               any(cycle < controls.apply_cycle and addr == misc_port and not value & shmask_bit for cycle, addr, value in writes) and
++               any(cycle >= controls.apply_cycle and addr == misc_port and value & shmask_bit for cycle, addr, value in writes) and
++               any(cycle >= controls.apply_cycle and 0x22400 <= addr < 0x22600 for cycle, addr, _ in writes))
++    report = {
++        'cpu_sha256': hashlib.sha256(program).hexdigest(), 'cpu_bytes': len(program),
++        'guest_lcd_states': controls.visited, 'frontend_lines': result['frontend_status'] & 0x7ff,
++        'root_osd_rows': controls.home_rows, 'source_menu_verified': controls.source_menu_verified,
++        'video_line_buffer_writes': result['line_buffer_writes'], 'preview_frames': controls.frames,
++        'preset_applied_cycle': controls.apply_cycle, 'guest_enabled_mask_and_wrote_tile': bool(changed),
++        'simulator_exit': status, 'fault': fault,
++        'pass': status == 0 and fault is None and len(controls.visited) == len(STEPS)
++        and bool(changed) and controls.home_frame is not None and controls.source_menu_verified,
++        'board_validated': False,
++    }
++    if controls.home_frame is not None:
++        (args.output / 'neo-geo-home.ppm').write_bytes(controls.home_frame)
++    (args.output / 'crt_guest.json').write_text(json.dumps(report, indent=2) + '\n')
++    print(json.dumps(report, indent=2), flush=True)
++    return 0 if report['pass'] else 1
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ('upstream', 'bench', 'stock_bin', 'cpu_bin', 'output'):
++        parser.add_argument(name, type=lambda path: Path(path).resolve())
++    raise SystemExit(main(parser.parse_args()))
+diff --git a/tests/neogeo_crt/run_framing_tests.py b/tests/neogeo_crt/run_framing_tests.py
+new file mode 100644
+index 0000000..92db96f
+--- /dev/null
++++ b/tests/neogeo_crt/run_framing_tests.py
+@@ -0,0 +1,94 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: GPL-3.0-or-later
++"""Compile real framing callbacks, mode engine and mask-loading loop on host.
++No MMIO: only the new menu table is linked; display calls are host fixtures.
++"""
++import os
++from pathlib import Path
++import re
++import subprocess
++import tempfile
++import sys
++import run_tests as base
++ROOT=base.ROOT;APP=base.APP
++def block(source,start):
++    pos=source.index('{',start);end=pos+1;depth=1
++    while depth:
++        depth+=(source[end]=='{')-(source[end]=='}');end+=1
++    return source[start:end]
++def run():
++    menu=(APP/'src/menu.c').read_text();controller=(APP/'av_controller.c').read_text()
++    callbacks=menu[menu.index('static int neogeo_frame(unsigned'):menu.index('MENU(menu_neogeo_profiles,')]
++    table=re.search(r'const shmask_data_arr\* shmask_data_arr_list\[\].*?;',controller)[0]
++    mask_start=controller.index('    if (shmask_mode &&')
++    mask_load=controller[mask_start:controller.index('    if (avconfig->lumacode_mode',mask_start)]
++    mask_mode=re.search(r'const unsigned shmask_mode = .*?;',controller)[0]
++    mask_count=re.search(r'^#define SHMASKS_SIZE .*$',controller,re.M)[0]
++    home=menu[menu.index('MENU(menu_main,'):menu.index('// Four levels:')]
++    allmenus=menu+'\n'+(APP/'src/neogeo_menu.c').read_text()
++    graph={}
++    for match in re.finditer(r'MENU\((menu_\w+),',allmenus):
++        body=block(allmenus,match.start())
++        graph[match[1]]=re.findall(r'&(menu_\w+)',body)
++        if 'AUDIO_MENU' in body:graph[match[1]].append('menu_audio')
++    def depth(name,path=()):
++        assert name not in path,'menu cycle'
++        return 1+max([depth(child,(*path,name)) for child in graph[name]],default=0)
++    assert depth('menu_main')==4
++    assert 'navlvl+1 >= sizeof(navi)/sizeof(navi[0])' in menu
++    with tempfile.TemporaryDirectory(prefix='neoossc-framing-') as folder:
++        p=Path(folder);(p/'system.h').write_text('/* mode engine does not use host MMIO */\n')
++        fixture='''#include <stddef.h>
++#include "menu.h"
++#include "av_controller.h"
++#include "neogeo_video.h"
++#include "neogeo_menu.h"
++extern mode_data_t video_modes_plm[];extern const int num_video_modes_plm;
++avmode_t cm;avconfig_t tc;alt_u8 vm_edit,update_cur_vm;alt_u16 tc_h_mask;
++extern const menu_t menu_scanlines;
++void set_func_ret_msg(char *s){(void)s;}
++static void value_disp(alt_u8 v){(void)v;}
++static void sl_str_disp(alt_u8 v){(void)v;}
++static const char* const mask_color_desc[]={"Black","Blue","Green","Cyan","Red","Magenta","Yellow","White"};
++static const char* const hdmi_ar_desc[]={"Not set","4:3","16:9"};
++#define OPT_WRAP 1
++#define OPT_NOWRAP 0
++'''+ '\n'.join(re.findall(r'static const char\* const ng_\w+_desc\[\] = .*?;',menu))+'\n'+callbacks+'''
++/* Legacy pages are link fixtures, their bodies are outside this harness. */
++const menu_t menu_scanlines={0},menu_sync={0},menu_neogeo_profiles={0};
++'''+home+'\nc_shmask_t c_shmask;\n#include "'+str(APP/'src/shmask_arrays.c')+'"\n'+table+'\n'+mask_count+'''
++unsigned test_mask_count=sizeof(shmask_data_arr_list)/sizeof(shmask_data_arr_list[0]);
++unsigned load_mask(unsigned id,unsigned strength,uint16_t output[16][16]){
++struct {struct {uint16_t data[16][16];} shmask_data_array;} value={0},*sc=&value;
++const shmask_data_arr* shmask_data_arr_ptr;
++avconfig_t cfg={0};cfg.shmask_mode=id;cfg.shmask_str=strength;avconfig_t *avconfig=&cfg;
++int shmask_loaded_array=-1,shmask_loaded_str=-1,p,t;
++'''+mask_mode+'\n'+mask_load+'''
++for(p=0;p<16;p++)for(t=0;t<16;t++)output[p][t]=value.shmask_data_array.data[p][t];
++return shmask_data_arr_ptr==shmask_data_arr_list[shmask_mode ? shmask_mode : 1] ? shmask_mode : 255;
++}
++'''
++        (p/'fixture.c').write_text(fixture)
++        includes=[*base.INCLUDES,p,ROOT/'ip/sc_config/inc',ROOT/'ip/osd_generator/inc',ROOT/'ip/pll_reconfig/inc']
++        for name,opts in [('sanitized',['-O0','-g','-fsanitize=address,undefined','-fno-pie','-no-pie']),('release',['-Os'])]:
++            exe=p/name
++            subprocess.run([base.CC,*base.FLAGS,'-Wno-sign-compare','-Wno-format-truncation','-Dsniprintf=snprintf',*opts,
++                *['-I'+str(i) for i in includes],str(p/'fixture.c'),str(APP/'src/neogeo_video.c'),
++                str(APP/'src/video_modes.c'),str(APP/'src/neogeo_menu.c'),str(APP/'src/neogeo_presets.c'),str(ROOT/'tests/neogeo_crt/test_framing.c'),'-o',str(exe)],check=True)
++            env=os.environ.copy();env['ASAN_OPTIONS']='detect_leaks=0';env['UBSAN_OPTIONS']='halt_on_error=1'
++            subprocess.run([str(exe),*sys.argv[1:]],check=True,env=env)
++    assert table.index('&c_shmask.arr')<table.index('&shmask_ng_rgb')
++    assert 'src/neogeo_video.c' in (APP/'Makefile').read_text()
++    assert '&menu_neogeo_frame, NULL' in menu
++    assert '"NG RGB grille", "NG slot mask", "NG shadow mask"' in menu
++    print('PASS: Neo Geo home, six categories, four-level navigation graph and guard')
++    userdata=(APP/'src/userdata.c').read_text()
++    for index,field in enumerate(('ng_gamma','ng_levels','ng_soften'),70):
++        assert f'UDE_ITEM({index}, 122, tc.{field})' in userdata
++    assert userdata.count('if (hdr.type == UDE_PROFILE) { tc.ng_gamma=0; tc.ng_levels=0; tc.ng_soften=0; }')==2
++    assert 'misc_config.neogeo_effect = neogeo_effect_config(avconfig,' in controller
++    assert '(cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs)' in controller
++    assert 'rtl/neogeo_pixel.v' in (ROOT/'ossc.qsf').read_text()
++    print('PASS: color profile map, older-profile bypass reset, RGBS gate and FPGA source list')
++    print('PASS: mask IDs appended, framing root entry and source integration')
++if __name__=='__main__':run()
+diff --git a/tests/neogeo_crt/run_tests.py b/tests/neogeo_crt/run_tests.py
+new file mode 100644
+index 0000000..447f966
+--- /dev/null
++++ b/tests/neogeo_crt/run_tests.py
+@@ -0,0 +1,58 @@
++#!/usr/bin/env python3
++"""Host checks of production C and menu actions; not an FPGA simulation."""
++import os
++from pathlib import Path
++import re
++import subprocess
++import tempfile
++
++ROOT = Path(__file__).resolve().parents[2]
++APP = ROOT / "software/sys_controller"
++CC = os.environ.get("CC", "gcc")
++INCLUDES = [APP / "inc", APP / "config", APP / "ic_drivers/it6613",
++            ROOT / "software/sys_controller_bsp/HAL/inc"]
++FLAGS = ["-std=gnu11", "-fshort-enums", "-Wall", "-Wextra", "-Werror",
++         "-Wno-unused-function", "-Wno-unused-variable"]
++SOURCES = [ROOT / "tests/neogeo_crt/test_presets.c",
++           APP / "src/neogeo_presets.c", APP / "src/neogeo_menu.c"]
++
++
++def run():
++    print(subprocess.check_output([CC, "--version"], text=True).splitlines()[0],
++          flush=True)
++    with tempfile.TemporaryDirectory(prefix="ossc-neogeo-tests-") as tmp:
++        for name, opts in [("debug-sanitized", ["-O0", "-g",
++                              "-fsanitize=address,undefined", "-fno-pie", "-no-pie"]),
++                           ("release", ["-Os"])]:
++            output = str(Path(tmp) / name)
++            command = [CC, *FLAGS, *opts]
++            command += ["-I" + str(p) for p in INCLUDES]
++            command += [str(p) for p in SOURCES] + ["-o", output]
++            subprocess.run(command, check=True)
++            print("BUILD:", name, flush=True)
++            env = os.environ.copy()
++            # This harness allocates no heap memory. LeakSanitizer cannot run
++            # under some managed/ptraced hosts; retain ASan and UBSan checks.
++            env["ASAN_OPTIONS"] = "detect_leaks=0"
++            env["UBSAN_OPTIONS"] = "halt_on_error=1"
++            subprocess.run([output], check=True, env=env)
++
++    # Guard the integration contracts, not just the standalone preset helper.
++    menu = (APP / "src/menu.c").read_text()
++    look_menu = menu.split("MENU(menu_neogeo_look,", 1)[1].split("MENU(menu_neogeo_profiles,", 1)[0]
++    assert look_menu.count("&menu_neogeo_crt") == 1
++    assert '#include "neogeo_menu.h"' in menu
++    makefile = (APP / "Makefile").read_text()
++    for source in ("neogeo_presets", "neogeo_menu"):
++        assert f"C_SRCS += src/{source}.c" in makefile
++    userdata = (APP / "src/userdata.c").read_text()
++    presets = (APP / "src/neogeo_presets.c").read_text()
++    fields = set(re.findall(r"config->(\w+)\s*=", presets))
++    for field in fields:
++        assert re.search(r"UDE_ITEM\(\d+,\s*\d+,\s*tc\." + field + r"\)", userdata)
++    print("PASS: root menu, firmware source list and existing profile field mapping")
++    print("NOT RUN: full RISC-V link, Quartus synthesis/timing, board and display tests")
++
++
++if __name__ == "__main__":
++    run()
+diff --git a/tests/neogeo_crt/test_columns.c b/tests/neogeo_crt/test_columns.c
+new file mode 100644
+index 0000000..4853f03
+--- /dev/null
++++ b/tests/neogeo_crt/test_columns.c
+@@ -0,0 +1,38 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#include <assert.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <string.h>
++#include "avconfig.h"
++#include "sc_config_regs.h"
++void build_columns(const avconfig_t *,sl_config2_reg *,sl_config3_reg *);
++int main(void) {
++    unsigned cases=0;
++    for(unsigned seed=0;seed<256;seed++)for(unsigned type=0;type<4;type++){
++        avconfig_t c;memset(&c,0xa5,sizeof(c));
++        c.sl_type=type;c.sl_str=seed&15;
++        for(unsigned i=0;i<6;i++)c.sl_cust_c_str[i]=(seed+3*i)%17;
++        /* These adjacent bytes must never become columns 7 through 10. */
++        c.sl_cust_iv_x=4;c.sl_cust_iv_y=5;c.mask_br=13;c.mask_color=7;
++        sl_config2_reg low={.data=0};sl_config3_reg high={.data=0};
++        high.sl_iv_x=seed%5;
++        build_columns(&c,&low,&high);
++        unsigned overlay=0;
++        if(type==3){
++            for(unsigned i=0;i<6;i++){
++                unsigned value=(low.sl_c_str_arr_l>>(4*i))&15;
++                assert(value==((c.sl_cust_c_str[i]-1u)&15));
++                overlay|=(c.sl_cust_c_str[i]!=0)<<i;
++            }
++            assert((low.sl_c_str_arr_l>>24)==0);
++            assert(high.sl_c_str_arr_h==0);
++        }else{
++            for(unsigned i=0;i<8;i++)assert(((low.sl_c_str_arr_l>>(4*i))&15)==c.sl_str);
++            for(unsigned i=0;i<2;i++)assert(((high.sl_c_str_arr_h>>(4*i))&15)==c.sl_str);
++            if(type==1 || type==2)overlay=(1u<<((high.sl_iv_x+1)/2))-1;
++        }
++        assert(high.sl_c_overlay==overlay);cases++;
++    }
++    puts("PASS: 1024 production column configurations; adjacent fields never become custom columns");
++    assert(cases==1024);return 0;
++}
+diff --git a/tests/neogeo_crt/test_framing.c b/tests/neogeo_crt/test_framing.c
+new file mode 100644
+index 0000000..55886d3
+--- /dev/null
++++ b/tests/neogeo_crt/test_framing.c
+@@ -0,0 +1,125 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#include <assert.h>
++#include <stdio.h>
++#include <string.h>
++#include "av_controller.h"
++#include "menu.h"
++#include "neogeo_menu.h"
++#include "neogeo_video.h"
++extern mode_data_t video_modes_plm[];
++extern const int num_video_modes_plm;
++extern const shmask_data_arr* shmask_data_arr_list[];
++extern const menu_t menu_neogeo_frame;
++extern const menu_t menu_main,menu_neogeo_color;
++extern avmode_t cm;
++extern avconfig_t tc;
++extern alt_u8 update_cur_vm,vm_edit;
++extern alt_u16 tc_h_mask;
++extern unsigned test_mask_count;
++extern unsigned load_mask(unsigned,unsigned,uint16_t[16][16]);
++extern const menu_t menu_neogeo_source, menu_neogeo_scale, menu_neogeo_masks;
++int main(int argc,char**argv) {
++ unsigned applications=0,engine_cases=0,mask_words=0;
++ for(unsigned seed=0;seed<256;seed++)for(unsigned group=1;group<=2;group++){
++  mode_data_t m,before,expected;memset(&m,seed,sizeof(m));
++  m.timings.h_active=320;m.timings.interlaced=0;m.group=group;m.flags=MODE_L2_320_COL;
++  before=m;expected=m;expected.mask.h=8;
++  assert(neogeo_frame_apply(&m,304)==0);assert(!memcmp(&m,&expected,sizeof(m)));
++  assert(neogeo_frame_apply(&m,304)==0);assert(!memcmp(&m,&expected,sizeof(m)));
++  expected.mask.h=0;assert(neogeo_frame_apply(&m,320)==0);assert(!memcmp(&m,&expected,sizeof(m)));
++  m=before;assert(neogeo_frame_apply(&m,305)<0);assert(!memcmp(&m,&before,sizeof(m)));applications++;
++ }
++ assert(neogeo_frame_apply(NULL,304)<0);
++ assert(neogeo_effect_config(NULL,1)==0);
++ for(unsigned seed=0;seed<256;seed++){
++  avconfig_t c={0};c.ng_gamma=seed;c.ng_levels=seed^1;c.ng_soften=seed^2;
++  unsigned expected=(c.ng_gamma<=3?c.ng_gamma:0)|((c.ng_levels<=3?c.ng_levels:0)<<2)|((c.ng_soften<=3?c.ng_soften:0)<<4);
++  assert(neogeo_effect_config(&c,1)==expected);assert(neogeo_effect_config(&c,0)==0);
++  misc_config_reg r={.data=0};r.neogeo_effect=expected;
++  assert(r.data==(expected<<25));
++ }
++ for(unsigned group=1;group<=2;group++)for(unsigned mult=2;mult<=6;mult++){
++  set_default_vm_table();memset(&tc,0,sizeof(tc));
++  assert(menu_neogeo_scale.items[mult-2].fun.f()==0);avconfig_t c=tc;
++  mode_data_t input={0},output={0};vm_proc_config_t conf={0};
++  input.timings.v_total=group==1?264:312;input.timings.v_hz_x100=group==1?5960:5043;
++  input.timings.h_synclen=28;
++  int id=get_pure_lm_mode(&c,&input,&output,&conf);assert(id>=0);
++  assert(video_modes_plm[id].timings.h_active==320);
++  mode_data_t before=video_modes_plm[id];
++  cm.sync_active=1;cm.progressive=1;cm.avinput=AV1_RGBs;cm.id=id;vm_edit=id;update_cur_vm=0;
++  assert(menu_neogeo_frame.items[1].fun.f()==0);assert(update_cur_vm==1&&tc_h_mask==8);
++  before.mask.h=8;assert(!memcmp(&before,&video_modes_plm[id],sizeof(before)));
++  memset(&input,0,sizeof(input));memset(&output,0,sizeof(output));memset(&conf,0,sizeof(conf));
++  input.timings.v_total=group==1?264:312;input.timings.v_hz_x100=group==1?5960:5043;input.timings.h_synclen=28;
++  assert(get_pure_lm_mode(&c,&input,&output,&conf)==id);
++  assert(conf.x_start_lb==8);assert(conf.x_size==304*(conf.x_rpt+1));
++  assert(menu_neogeo_frame.items[0].fun.f()==0);assert(video_modes_plm[id].mask.h==0);
++  /* Both permitted RGBS paths, then reject all other inputs without mutation. */
++  cm.avinput=AV3_RGBs;assert(menu_neogeo_frame.items[1].fun.f()==0);
++  before=video_modes_plm[id];update_cur_vm=0;cm.avinput=AV3_RGBHV;
++  assert(menu_neogeo_frame.items[0].fun.f()==1);assert(!update_cur_vm);assert(!memcmp(&before,&video_modes_plm[id],sizeof(before)));
++  cm.avinput=AV1_RGBs;cm.sync_active=0;assert(menu_neogeo_frame.items[0].fun.f()==1);
++  cm.sync_active=1;cm.progressive=0;assert(menu_neogeo_frame.items[0].fun.f()==1);
++  cm.progressive=1;cm.id=-1;assert(menu_neogeo_frame.items[0].fun.f()==1);
++  cm.id=num_video_modes_plm;assert(menu_neogeo_frame.items[0].fun.f()==1);
++  engine_cases++;
++ }
++ mode_data_t bad={0};bad.timings.h_active=320;bad.group=GROUP_240P;
++ assert(neogeo_frame_apply(&bad,304)<0);bad.flags=MODE_L2_320_COL;
++ bad.timings.h_active=384;assert(neogeo_frame_apply(&bad,304)<0);
++ bad.timings.h_active=320;bad.timings.interlaced=1;assert(neogeo_frame_apply(&bad,304)<0);
++ bad.timings.interlaced=0;bad.group=GROUP_480P;assert(neogeo_frame_apply(&bad,304)<0);
++ assert(test_mask_count==13);
++ for(unsigned id=10;id<=12;id++)for(unsigned strength=0;strength<16;strength++){
++  const shmask_data_arr* a=shmask_data_arr_list[id];uint16_t out[16][16]={{0}};assert(load_mask(id,strength,out)==id);
++  assert(a->iv_x==(id==12?5:2));assert(a->iv_y==(id==10?0:3));
++  for(unsigned y=0;y<=a->iv_y;y++)for(unsigned x=0;x<=a->iv_x;x++){
++   assert((out[y][x]&0xf0)==0);assert((out[y][x]&0xf)>=8);
++   assert((out[y][x]&0x700)==(a->v[y][x]&0x700));
++   if(strength==15)assert(out[y][x]==a->v[y][x]);
++   mask_words++;
++  }
++ }
++ uint16_t rejected[16][16];
++ assert(load_mask(0,15,rejected)==0);
++ for(unsigned id=13;id<256;id++){
++  assert(load_mask(id,15,rejected)==0);
++  for(unsigned y=0;y<16;y++)for(unsigned x=0;x<16;x++)assert(rejected[y][x]==0);
++ }
++ for(unsigned i=0;i<menu_neogeo_frame.num_items;i++)assert(strlen(menu_neogeo_frame.items[i].name)<=16);
++ static const char *const home[]={"Source RGBS >","Cadre / zoom >","Rendu CRT >","Couleur >","Synchro RGBS >","Profils Neo Geo>"};
++ assert(menu_main.num_items==sizeof(home)/sizeof(home[0]));assert(menu_neogeo_color.num_items==3);
++ for(unsigned i=0;i<menu_main.num_items;i++)assert(!strcmp(menu_main.items[i].name,home[i]));
++ assert(neogeo_take_input_request()==AV_LAST);
++ assert(menu_neogeo_source.items[0].fun.f()==0 && neogeo_take_input_request()==AV1_RGBs);
++ assert(menu_neogeo_source.items[1].fun.f()==0 && neogeo_take_input_request()==AV3_RGBs);
++ assert(neogeo_take_input_request()==AV_LAST);
++ static const unsigned mask_ids[]={0,10,11,12};
++ for(unsigned i=0;i<sizeof(mask_ids)/sizeof(mask_ids[0]);i++)
++  assert(menu_neogeo_masks.items[i].fun.f()==0 && tc.shmask_mode==mask_ids[i]);
++ for(unsigned i=0;i<menu_main.num_items;i++)assert(strlen(menu_main.items[i].name)<=16);
++ for(unsigned i=0;i<menu_neogeo_color.num_items;i++){
++  const menuitem_t* item=&menu_neogeo_color.items[i];
++  assert(strlen(item->name)<=16);assert(item->type==OPT_AVCONFIG_SELECTION);
++  assert(item->sel.min==0&&item->sel.max==3);
++ }
++ fprintf(stderr,"PASS: %u isolated frame configurations, %u actual mode-engine/UI cases, %u production mask words\n",applications,engine_cases,mask_words);
++ if(argc==2){
++  FILE* f=fopen(argv[1],"w");assert(f);
++  for(unsigned id=10;id<=12;id++){
++   const shmask_data_arr* a=shmask_data_arr_list[id];
++   fprintf(f,"%u %u\n",a->iv_x+1,a->iv_y+1);
++   for(unsigned y=0;y<=a->iv_y;y++)for(unsigned x=0;x<=a->iv_x;x++)fprintf(f,"%u\n",a->v[y][x]);
++  }
++  assert(fclose(f)==0);
++  char path[4096];assert(snprintf(path,sizeof(path),"%s.ui.tsv",argv[1])>0);
++  f=fopen(path,"w");assert(f);
++  const menu_t* pages[]={&menu_main,&menu_neogeo_color,&menu_neogeo_frame};
++  for(unsigned p=0;p<3;p++)for(unsigned i=0;i<pages[p]->num_items;i++){
++   const menuitem_t* item=&pages[p]->items[i];
++   fprintf(f,"%u\t%s\t%s\n",p,item->name,item->type==OPT_AVCONFIG_SELECTION?item->sel.setting_str[0]:"");
++  }
++  assert(fclose(f)==0);
++ }
++}
+diff --git a/tests/neogeo_crt/test_presets.c b/tests/neogeo_crt/test_presets.c
+new file mode 100644
+index 0000000..520c373
+--- /dev/null
++++ b/tests/neogeo_crt/test_presets.c
+@@ -0,0 +1,112 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#include <assert.h>
++#include <stddef.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <string.h>
++#include "neogeo_presets.h"
++#include "menu.h"
++#include "neogeo_menu.h"
++
++/* sysconfig.h disables printf in firmware builds; puts remains available. */
++avconfig_t tc;
++
++static const size_t owned[] = {
++    offsetof(avconfig_t, sl_mode), offsetof(avconfig_t, sl_type),
++    offsetof(avconfig_t, sl_hybr_str), offsetof(avconfig_t, sl_method),
++    offsetof(avconfig_t, sl_altern), offsetof(avconfig_t, sl_str),
++    offsetof(avconfig_t, sl_id), offsetof(avconfig_t, reverse_lpf),
++    offsetof(avconfig_t, shmask_mode), offsetof(avconfig_t, shmask_str)
++};
++
++static void check_unowned(const avconfig_t *before, const avconfig_t *after)
++{
++    const unsigned char *b = (const unsigned char *)before;
++    const unsigned char *a = (const unsigned char *)after;
++    size_t i, j;
++    for (i = 0; i < sizeof(*before); ++i) {
++        for (j = 0; j < sizeof(owned)/sizeof(*owned); ++j)
++            if (i == owned[j])
++                break;
++        if (j == sizeof(owned)/sizeof(*owned))
++            assert(a[i] == b[i]);
++    }
++}
++
++static void check_values(const avconfig_t *c, int p)
++{
++    static const unsigned char mode[] = {0, 1, 1};
++    static const unsigned char strength[] = {7, 7, 5};
++    static const unsigned char hybrid[] = {0, 8, 8};
++    static const unsigned char mask[] = {0, 0, 1};
++    assert(c->sl_mode == mode[p]);
++    assert(c->sl_str == strength[p]);
++    assert(c->sl_hybr_str == hybrid[p]);
++    assert(c->shmask_mode == mask[p]);
++    assert(c->sl_type == 0 && c->sl_method == 0 && c->sl_altern == 0);
++    assert(c->sl_id == 0 && c->reverse_lpf == 0 && c->shmask_str == 7);
++    assert(c->sl_str <= SCANLINESTR_MAX);
++    assert(c->shmask_str <= SCANLINESTR_MAX);
++    assert(c->sl_hybr_str <= SL_HYBRIDSTR_MAX);
++}
++
++int main(void)
++{
++    avconfig_t before, result, twice;
++    unsigned int seed;
++    int p, q;
++    size_t i;
++
++    /* Every possible byte seed exercises non-default settings and all fields,
++     * including custom scanlines, AFE, audio, HDMI and line multiplier options.
++     */
++    for (seed = 0; seed < 256; ++seed) {
++        for (i = 0; i < sizeof(before); ++i)
++            ((unsigned char *)&before)[i] = (unsigned char)(seed + 37*i);
++        for (p = 0; p < NEOGEO_CRT_PRESET_COUNT; ++p) {
++            result = before;
++            assert(neogeo_crt_apply(&result, (neogeo_crt_preset_t)p) == 0);
++            check_values(&result, p);
++            check_unowned(&before, &result);
++            twice = result;
++            assert(neogeo_crt_apply(&twice, (neogeo_crt_preset_t)p) == 0);
++            assert(memcmp(&twice, &result, sizeof(result)) == 0);
++            for (q = 0; q < NEOGEO_CRT_PRESET_COUNT; ++q) {
++                twice = result;
++                assert(neogeo_crt_apply(&twice, (neogeo_crt_preset_t)q) == 0);
++                check_values(&twice, q);
++                check_unowned(&before, &twice);
++            }
++        }
++    }
++    puts("PASS: 768 applications preserve all non-effect bytes and satisfy values");
++    puts("PASS: 768 repeated applications are idempotent");
++    puts("PASS: 2304 preset transitions do not inherit stale effect values");
++
++    memset(&before, 0xa5, sizeof(before));
++    for (p = NEOGEO_CRT_PRESET_COUNT; p < 256; ++p) {
++        result = before;
++        assert(neogeo_crt_apply(&result, (neogeo_crt_preset_t)p) == -1);
++        assert(memcmp(&before, &result, sizeof(before)) == 0);
++    }
++    result = before;
++    assert(neogeo_crt_apply(&result, (neogeo_crt_preset_t)-1) == -1);
++    assert(memcmp(&before, &result, sizeof(before)) == 0);
++    assert(neogeo_crt_apply(NULL, NEOGEO_CRT_PIXELS) == -1);
++    puts("PASS: invalid preset IDs and NULL rejected without mutation");
++
++    /* Call the production menu table's real function pointers. */
++    assert(menu_neogeo_crt.num_items == NEOGEO_CRT_PRESET_COUNT);
++    for (p = 0; p < menu_neogeo_crt.num_items; ++p) {
++        const menuitem_t *item = &menu_neogeo_crt.items[p];
++        assert(strlen(item->name) <= 16);
++        assert(item->type == OPT_FUNC_CALL);
++        assert(item->fun.arg_info == NULL);
++        tc = before;
++        assert(item->fun.f() == 0);
++        check_values(&tc, p);
++        check_unowned(&before, &tc);
++    }
++    puts("PASS: all 3 production menu actions call the intended presets");
++    return 0;
++}
+diff --git a/tests/neogeo_pixel/knots.json b/tests/neogeo_pixel/knots.json
+new file mode 100644
+index 0000000..841b026
+--- /dev/null
++++ b/tests/neogeo_pixel/knots.json
+@@ -0,0 +1,66 @@
++{
++  "exponents": [
++    0.85,
++    1.15,
++    1.35
++  ],
++  "knots": [
++    [
++      0,
++      24,
++      44,
++      62,
++      79,
++      95,
++      111,
++      127,
++      142,
++      157,
++      172,
++      186,
++      200,
++      214,
++      228,
++      242,
++      255
++    ],
++    [
++      0,
++      11,
++      23,
++      37,
++      52,
++      67,
++      83,
++      99,
++      115,
++      132,
++      149,
++      166,
++      184,
++      202,
++      220,
++      238,
++      255
++    ],
++    [
++      0,
++      6,
++      15,
++      27,
++      39,
++      53,
++      68,
++      84,
++      101,
++      118,
++      136,
++      155,
++      174,
++      194,
++      214,
++      235,
++      255
++    ]
++  ]
++}
+diff --git a/tests/neogeo_pixel/oracle.h b/tests/neogeo_pixel/oracle.h
+new file mode 100644
+index 0000000..bdf0863
+--- /dev/null
++++ b/tests/neogeo_pixel/oracle.h
+@@ -0,0 +1,14 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#pragma once
++#include <algorithm>
++#include <cmath>
++static unsigned level_oracle(unsigned v,unsigned mode){
++ switch(mode){case 1:return v+(255-v)/32;case 2:return v<=8?0:std::min(255u,(v-8)*17/16);case 3:return (v*15+8)/16;default:return v;}
++}
++static unsigned gamma_oracle(unsigned v,unsigned mode){
++ if(!mode||v==255)return v;
++ const double exponents[]={1,0.85,1.15,1.35};
++ auto knot=[&](unsigned i){return unsigned(std::lround(255*std::pow(std::min(255u,i*16)/255.,exponents[mode])));};
++ return (knot(v/16)*(16-v%16)+knot(v/16+1)*(v%16)+8)/16;
++}
++static unsigned color_oracle(unsigned v,unsigned cfg){return gamma_oracle(level_oracle(v,(cfg>>2)&3),cfg&3);}
+diff --git a/tests/neogeo_pixel/run_tests.py b/tests/neogeo_pixel/run_tests.py
+new file mode 100644
+index 0000000..b3eb861
+--- /dev/null
++++ b/tests/neogeo_pixel/run_tests.py
+@@ -0,0 +1,17 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: GPL-3.0-or-later
++import os
++from pathlib import Path
++import shlex
++import subprocess
++import tempfile
++ROOT=Path(__file__).resolve().parents[2]
++with tempfile.TemporaryDirectory(prefix='neoossc-pixel-') as folder:
++    obj=Path(folder)/'obj'
++    command=shlex.split(os.environ.get('VERILATOR','verilator'))+[
++        '--cc','--exe','--build','-j','2','--top-module','neogeo_pixel','--Mdir',str(obj),
++        '-Wno-fatal',str(ROOT/'rtl/neogeo_pixel.v'),str(ROOT/'tests/neogeo_pixel/test_pixel.cpp')]
++    result=subprocess.run(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
++    if result.returncode:print(result.stdout);raise SystemExit(result.returncode)
++    args=[os.environ['NEOOSSC_COLOR_PREVIEW']] if os.environ.get('NEOOSSC_COLOR_PREVIEW') else []
++    subprocess.run([str(obj/'Vneogeo_pixel'),*args],check=True)
+diff --git a/tests/neogeo_pixel/test_pixel.cpp b/tests/neogeo_pixel/test_pixel.cpp
+new file mode 100644
+index 0000000..c9a51ac
+--- /dev/null
++++ b/tests/neogeo_pixel/test_pixel.cpp
+@@ -0,0 +1,70 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#include "Vneogeo_pixel.h"
++#include "verilated.h"
++#include "oracle.h"
++#include <array>
++#include <iostream>
++#include <stdexcept>
++#include <fstream>
++#include <vector>
++using RGB=std::array<unsigned,3>;
++int main(int argc,char**argv){
++ Verilated::commandArgs(argc,argv);Vneogeo_pixel d;
++ RGB prev={0,0,0},older=prev;unsigned count=0,oldcfg=0,cases=0;
++ auto sample=[&](RGB input,unsigned cfg,bool visible,bool reset){
++  d.clk=0;d.config_i=cfg;d.visible_i=visible;d.reset_n=reset;
++  d.R_i=input[0];d.G_i=input[1];d.B_i=input[2];d.eval();
++  unsigned n=(!reset||!visible||cfg!=oldcfg)?0:count,soft=cfg>>4;
++  RGB converted,expected;
++  for(unsigned c=0;c<3;c++){
++   unsigned v=color_oracle(input[c],cfg);converted[c]=v;
++   expected[c]=(n==0||soft==0)?v:soft==1?(3*v+prev[c]+2)/4:
++       (soft==2||n==1)?(v+prev[c]+1)/2:(v+2*prev[c]+older[c]+2)/4;
++  }
++  RGB actual={d.R_o,d.G_o,d.B_o};
++  if(actual!=expected){std::cerr<<"mismatch cfg="<<cfg<<" n="<<n<<" input="<<input[0]<<" actual="<<actual[0]<<" expected="<<expected[0]<<"\n";throw std::runtime_error("pixel mismatch");}
++  d.clk=1;d.eval();oldcfg=cfg;
++  if(!reset||!visible){count=0;prev={0,0,0};older=prev;}
++  else{count=std::min(2u,n+1);older=prev;prev=converted;}
++  cases++;return actual;
++ };
++ sample({0,0,0},0,false,false);
++ if(argc==2){
++  std::vector<unsigned char> image(640*384*3);
++  for(unsigned id=0;id<4;id++)for(unsigned y=0;y<192;y++){
++   unsigned cfg=id==3?48:id;sample({0,0,0},cfg,false,true);
++   for(unsigned x=0;x<320;x++){
++    unsigned v=x*255/319;RGB pixel={v,v,v};
++    if(y>=64&&y<128)pixel=((x/4+y/4)&1)?RGB{255,255,255}:RGB{0,0,0};
++    if(y>=128)pixel={x<160?255u:0u,((x/8)&1)?255u:0u,((x/2)&1)?255u:0u};
++    RGB out=sample(pixel,cfg,true,true);
++    unsigned dest=((y+(id/2)*192)*640+x+(id%2)*320)*3;
++    for(unsigned c=0;c<3;c++)image[dest+c]=out[c];
++   }
++  }
++  std::ofstream f(argv[1],std::ios::binary);f<<"P6\n640 384\n255\n";
++  f.write(reinterpret_cast<const char*>(image.data()),image.size());
++  if(!f)throw std::runtime_error("pixel preview write failed");
++  std::cout<<"PASS new pixel-block preview: 245760 RGB pixels checked\n";return 0;
++ }
++ for(unsigned cfg=0;cfg<64;cfg++){
++  // Every input code with three unequal channels. No history for transfer checks.
++  for(unsigned v=0;v<256;v++)sample({v,255-v,(v*53)%256},cfg,false,true);
++  // Row starts, edges, DC, impulse and configuration transitions.
++  for(unsigned row=0;row<12;row++){
++   sample({255,0,255},cfg,false,true);
++   for(unsigned x=0;x<64;x++){
++    unsigned v=row<4?row*85:row<8?(x==19?255:0):(x<32?0:255);
++    sample({v,(x*37+row*17)%256,(x+row)%2?255u:0u},cfg,true,true);
++   }
++  }
++ }
++ // Sudden config changes and reset while a row remains visible.
++ for(unsigned n=0;n<4096;n++)sample({n%256,(n*11)%256,(n*7)%256},n%64,true,n%97!=0);
++ for(unsigned mode=0;mode<4;mode++){
++  unsigned last=0;
++  for(unsigned v=0;v<256;v++){unsigned y=gamma_oracle(v,mode);if(y<last)throw std::runtime_error("nonmonotone gamma");last=y;}
++  if(gamma_oracle(0,mode)!=0||gamma_oracle(255,mode)!=255)throw std::runtime_error("gamma endpoints");
++ }
++ std::cout<<"PASS pixel RTL: "<<cases<<" RGB samples, 64 combinations, transfer codes, row boundaries, impulses, config changes and reset\n";
++}
+diff --git a/tests/video_rtl/check_fir_mutations.py b/tests/video_rtl/check_fir_mutations.py
+new file mode 100644
+index 0000000..82c4c69
+--- /dev/null
++++ b/tests/video_rtl/check_fir_mutations.py
+@@ -0,0 +1,32 @@
++#!/usr/bin/env python3
++# SPDX-License-Identifier: GPL-3.0-or-later
++"""Verify the integrated FIR bench rejects two intentional wiring defects."""
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++import tempfile
++ROOT=Path(__file__).resolve().parents[2]
++MUTATIONS={
++ 'softening_disconnected':('.config_i(misc_config[30:25])',".config_i({2'b00, misc_config[28:25]})"),
++ 'history_crosses_borders':('.visible_i(DE_pp[PP_SRCSEL_START] & ~mask_enable_pp[PP_SRCSEL_START])',".visible_i(1'b1)"),
++}
++def main():
++ for name,(before,after) in MUTATIONS.items():
++  with tempfile.TemporaryDirectory(prefix='neoossc-fir-mutation-') as folder:
++   root=Path(folder)
++   for path in ('rtl','tests/video_rtl','tests/neogeo_pixel','software/sys_controller/inc'):
++    shutil.copytree(ROOT/path,root/path)
++   source=root/'rtl/scanconverter.v';text=source.read_text()
++   if text.count(before)!=1:raise RuntimeError('mutation anchor changed: '+name)
++   source.write_text(text.replace(before,after))
++   result=subprocess.run([sys.executable,str(root/'tests/video_rtl/run_tests.py')],cwd=root,
++     env=os.environ.copy(),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=300)
++   if result.returncode==0 or 'FIR pipeline mismatch' not in result.stdout:
++    print(result.stdout);raise RuntimeError('mutation was not rejected by FIR check: '+name)
++   print('PASS rejected '+name)
++   for line in result.stdout.splitlines():
++    if 'FIR pipeline mismatch' in line:print(line)
++ return 0
++if __name__=='__main__':raise SystemExit(main())
+diff --git a/tests/video_rtl/lpm_mult_model.sv b/tests/video_rtl/lpm_mult_model.sv
+new file mode 100644
+index 0000000..c507fa1
+--- /dev/null
++++ b/tests/video_rtl/lpm_mult_model.sv
+@@ -0,0 +1,20 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++// Test-only subset used by the two production OSSC multiplier wrappers.
++// Intel UG-01063 / 683490, table 8: narrowed products retain MSBs.
++module lpm_mult #(
++ parameter lpm_widtha=8, lpm_widthb=5, lpm_widthp=9,
++ parameter lpm_pipeline=1,
++ parameter lpm_representation="UNSIGNED", lpm_type="LPM_MULT", lpm_hint=""
++)(input clock, input [lpm_widtha-1:0] dataa,
++ input [lpm_widthb-1:0] datab, input aclr, clken, sclr, sum,
++ output reg [lpm_widthp-1:0] result);
++ wire [lpm_widtha+lpm_widthb-1:0] product = dataa * datab;
++ initial begin
++  if (lpm_pipeline != 1 || lpm_representation != "UNSIGNED" ||
++      lpm_widthp > lpm_widtha+lpm_widthb) $fatal(1,"unsupported LPM model");
++ end
++ always @(posedge clock) begin
++  if (aclr || sclr || !clken || sum) $fatal(1,"unsupported LPM controls");
++  result <= product[lpm_widtha+lpm_widthb-1 -: lpm_widthp];
++ end
++endmodule
+diff --git a/tests/video_rtl/run_tests.py b/tests/video_rtl/run_tests.py
+new file mode 100644
+index 0000000..ee59204
+--- /dev/null
++++ b/tests/video_rtl/run_tests.py
+@@ -0,0 +1,48 @@
++#!/usr/bin/env python3
++"""Simulate the production scanconverter and real LPM wrappers.
++The line buffer is a zero-output stub: external RGB is the tested source.
++"""
++from collections import Counter
++import os
++from pathlib import Path
++import re
++import shlex
++import subprocess
++import tempfile
++ROOT = Path(__file__).resolve().parents[2]
++HERE = Path(__file__).resolve().parent
++
++def run():
++    verilator = shlex.split(os.environ.get('VERILATOR', 'verilator'))
++    header = (ROOT/'software/sys_controller/inc/avconfig.h').read_text()
++    hybrid_max = int(re.search(r'^#define\s+SL_HYBRIDSTR_MAX\s+(\d+)', header, re.M)[1])
++    if not 0 <= hybrid_max <= 31:
++        raise ValueError('hybrid strength does not fit the RTL register')
++    with tempfile.TemporaryDirectory(prefix='neoossc-video-') as directory:
++        tmp = Path(directory)
++        # Reuse the exact production interface, but explicitly omit buffer behavior.
++        source = (ROOT/'rtl/linebuf_top.v').read_text()
++        interface = source[source.index('module linebuf_top'):source.index('localparam EMIF_WR_MAXBURST')]
++        outputs = re.findall(r'output\s+(?:reg\s+)?(?:\[[^\]]+\]\s+)?(\w+)', interface)
++        stub = interface + '\n' + '\n'.join(f"assign {name} = '0;" for name in outputs) + '\nendmodule\n'
++        (tmp/'linebuf_stub.sv').write_text(stub)
++        command = verilator + ['--cc', '--exe', '--build', '-j', '2',
++            '--top-module', 'scanconverter', '--Mdir', str(tmp/'obj'),
++            '-Wno-fatal', '-CFLAGS', f'-DSL_HYBRIDSTR_MAX={hybrid_max}', '-I'+str(ROOT/'rtl'),
++            str(ROOT/'rtl/scanconverter.v'), str(ROOT/'rtl/neogeo_pixel.v'), str(ROOT/'rtl/videogen.v'),
++            str(ROOT/'rtl/lpm_mult_8x5_9.v'), str(ROOT/'rtl/lpm_mult_sl.v'),
++            str(HERE/'lpm_mult_model.sv'), str(tmp/'linebuf_stub.sv'),
++            str(HERE/'test_video.cpp')]
++        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
++        if result.returncode:
++            print(result.stdout)
++            raise SystemExit(result.returncode)
++        categories = Counter(re.findall(r'%Warning-([A-Z0-9_]+)', result.stdout))
++        print('Verilator build passed; warnings:', dict(categories), flush=True)
++        args=[]
++        if os.environ.get('NEOOSSC_MASK_PREVIEW'):
++            folder=Path(os.environ['NEOOSSC_MASK_PREVIEW']).resolve()
++            args=['--mask-preview',str(folder/'masks.txt'),str(folder/'masks.ppm')]
++        subprocess.run([str(tmp/'obj/Vscanconverter'),*args], check=True)
++if __name__ == '__main__':
++    run()
+diff --git a/tests/video_rtl/test_video.cpp b/tests/video_rtl/test_video.cpp
+new file mode 100644
+index 0000000..0936cb8
+--- /dev/null
++++ b/tests/video_rtl/test_video.cpp
+@@ -0,0 +1,174 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#include "Vscanconverter.h"
++#include "verilated.h"
++#include <array>
++#include <deque>
++#include <iostream>
++#include <stdexcept>
++#include <cstdint>
++#include <algorithm>
++#include <fstream>
++#include <string>
++#include <vector>
++#include "../neogeo_pixel/oracle.h"
++using RGB=std::array<unsigned,3>;
++static uint32_t rng=196007;
++static unsigned next(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return rng;}
++static void tick(Vscanconverter& d){d.PCLK_OUT_i=0;d.eval();d.PCLK_OUT_i=1;d.eval();}
++static RGB read(Vscanconverter& d){return {d.R_o,d.G_o,d.B_o};}
++static void input(Vscanconverter& d,RGB p){d.ext_R_i=p[0];d.ext_G_i=p[1];d.ext_B_i=p[2];}
++static RGB oracle(RGB p,unsigned str,unsigned hybr,unsigned method,bool scan,
++                  bool mask,unsigned flags,unsigned light,unsigned dark){
++ unsigned y=(p[0]+2*p[1]+p[2])/4;
++ auto reduction=[&](unsigned v){
++  unsigned pre=v*hybr/16;
++  unsigned ref=(pre/2)*(2*str)/16;
++  unsigned threshold=(str+1)*16-1;
++  return threshold>ref ? threshold-ref : 0;
++ };
++ RGB out=p;
++ for(unsigned c=0;c<3;c++){
++  unsigned v=mask ? std::min(255u,p[c]*((flags&(4>>c)) ? 16+light : dark)/16) : p[c];
++  out[c]=!scan ? v : (method==0 ? v*(255-reduction(y))/256 :
++          (v>reduction(v) ? v-reduction(v) : 0));
++ }
++ return out;
++}
++static void config(Vscanconverter& d,unsigned str,unsigned hybr,unsigned method,
++                   bool scan,bool mask,unsigned flags,unsigned light,unsigned dark){
++ unsigned packed=0;for(int n=0;n<6;n++)packed|=str<<(4*n);
++ d.sl_config=packed | (scan ? 0x3f000000u : 0) | (method<<30);
++ d.sl_config2=0; d.sl_config3=hybr<<25;
++ d.misc_config=mask ? 0x8000 : 0;
++ d.shmask_data=(flags<<8)|(light<<4)|dark;
++}
++// A settled-pixel preview: real arithmetic, externally supplied spatial words.
++// This does not model the shadow-mask RAM or its raster-address latency.
++static void preview(Vscanconverter& d,const char* source,const char* destination){
++ struct Mask {unsigned w,h;std::vector<unsigned> words;};
++ std::array<Mask,4> masks; masks[0]={1,1,{0}};
++ std::ifstream in(source);if(!in)throw std::runtime_error("mask input missing");
++ for(unsigned id=1;id<4;id++){
++  auto& m=masks[id];in>>m.w>>m.h;
++  if(!in||m.w<1||m.w>16||m.h<1||m.h>16)throw std::runtime_error("invalid mask dimensions");
++  for(unsigned n=0;n<m.w*m.h;n++){unsigned word;in>>word;if(!in||word>0x7ff)throw std::runtime_error("invalid mask word");m.words.push_back(word);}
++ }
++ std::ofstream out(destination,std::ios::binary);if(!out)throw std::runtime_error("preview output unavailable");
++ out<<"P6\n640 384\n255\n";
++ for(unsigned y=0;y<384;y++)for(unsigned x=0;x<640;x++){
++  unsigned id=(y/192)*2+x/320,px=x%320,py=y%192;auto& m=masks[id];
++  unsigned word=m.words[(py%m.h)*m.w+px%m.w];
++  RGB p={px*255/319,px*255/319,px*255/319};
++  if(py>=64&&py<128)p=((px/4+py/4)&1)?RGB{255,255,255}:RGB{0,0,0};
++  if(py>=128){static const RGB bars[]={{255,0,0},{0,255,0},{0,0,255},{255,255,0},{0,255,255},{255,0,255},{255,255,255},{0,0,0}};p=bars[px/40];}
++  config(d,0,0,0,false,id!=0,(word>>8)&7,(word>>4)&15,word&15);input(d,p);
++  for(unsigned n=0;n<20;n++)tick(d);
++  unsigned wait=0;while(!d.DE_o&&wait++<2048)tick(d);
++  if(!d.DE_o)throw std::runtime_error("preview has no active output");
++  RGB pixel=read(d),expected=oracle(p,0,0,0,false,id!=0,(word>>8)&7,(word>>4)&15,word&15);
++  if(pixel!=expected)throw std::runtime_error("preview arithmetic mismatch");
++  for(unsigned c:pixel)out.put(static_cast<char>(c));
++ }
++ if(!out)throw std::runtime_error("preview write failed");
++ std::cout<<"PASS settled-pixel mask preview: 245760 actual RTL pixels checked\n";
++}
++int main(int argc,char** argv){
++ Verilated::commandArgs(argc,argv); Vscanconverter d;
++ d.ext_sync_mode=1; d.reset_n=1;
++ d.hv_out_config=64 | (32<<12) | (4<<24);
++ d.hv_out_config2=4 | (16<<9) | (8<<20);
++ d.hv_out_config3=1 | (1<<4);
++ d.xy_out_config=4095 | (2047<<12); d.xy_out_config2=0;
++ d.ext_frame_change_i=1;tick(d);d.ext_frame_change_i=0;
++ // Reach a full raster before checking; uninitialized and border cycles excluded.
++ for(int n=0;n<2048;n++)tick(d);
++ if(argc==4&&std::string(argv[1])=="--mask-preview"){
++  preview(d,argv[2],argv[3]);return 0;
++ }
++ unsigned steady=0,stream=0;
++ // Every strength, hybrid setting through the firmware maximum, both scanline methods, all RGB masks.
++ for(unsigned str=0;str<16;str++)for(unsigned hybr=0;hybr<=SL_HYBRIDSTR_MAX;hybr++)
++ for(unsigned method=0;method<2;method++)for(unsigned flags=0;flags<8;flags++){
++  unsigned light=next()%16,dark=next()%16;
++  bool scan=(next()&7)!=0,mask=(next()&3)!=0;
++  config(d,str,hybr,method,scan,mask,flags,light,dark);
++  RGB p={next()%256,next()%256,next()%256};
++  if(steady%17==0)p={255,255,255};if(steady%19==0)p={0,0,0};
++  input(d,p);for(int n=0;n<20;n++)tick(d);
++  for(int n=0;!d.DE_o && n<2048;n++)tick(d);
++  if(!d.DE_o) throw std::runtime_error("no active video");
++  auto expected=oracle(p,str,hybr,method,scan,mask,flags,light,dark);
++  if(read(d)!=expected){std::cerr<<"steady "<<steady<<" str="<<str<<" hybr="<<hybr
++   <<" method="<<method<<" pixel="<<p[0]<<","<<p[1]<<","<<p[2]<<" scan="<<scan<<" mask="<<mask<<" flags="<<flags<<" gains="<<light<<","<<dark<<" actual="<<d.R_o+0<<","<<d.G_o+0<<","<<d.B_o+0
++   <<" expected="<<expected[0]<<","<<expected[1]<<","<<expected[2]<<"\n";return 1;}
++  steady++;
++ }
++ // Continuous changing RGB verifies alignment, not only constant plateaus.
++ for(unsigned mode=0;mode<4;mode++){
++  bool scan=mode&1,mask=mode&2;
++  config(d,7,8,0,scan,mask,4,7,8);
++  std::deque<RGB> queue;
++  for(int n=0;n<10040;n++){
++   RGB p={next()%256,next()%256,next()%256};input(d,p);tick(d);
++   queue.push_back(oracle(p,7,8,0,scan,mask,4,7,8));
++   if(queue.size()>8){auto expected=queue.front();queue.pop_front();
++    if(n>32 && d.DE_o){if(read(d)!=expected){std::cerr<<"stream mismatch mode="<<mode<<" n="<<n<<"\n";return 1;}stream++;}
++   }
++  }
++ }
++ unsigned color_stream=0;
++ for(unsigned cfg=0;cfg<16;cfg++){
++  config(d,7,8,0,true,true,4,7,8);d.misc_config|=cfg<<25;
++  std::deque<RGB> queue;
++  for(unsigned n=0;n<2048;n++){
++   RGB p={next()%256,next()%256,next()%256};input(d,p);tick(d);
++   for(auto& c:p)c=color_oracle(c,cfg);
++   queue.push_back(oracle(p,7,8,0,true,true,4,7,8));
++   if(queue.size()>8){auto expected=queue.front();queue.pop_front();
++    if(n>32&&d.DE_o){if(read(d)!=expected)throw std::runtime_error("integrated color/mask/scanline alignment");color_stream++;}
++   }
++  }
++ }
++ // Compose the history-dependent FIR with the actual pipeline, cropping,
++ // mask arithmetic and both scanline methods. Expected history advances on
++ // delayed source samples using public output coordinates/DE.
++ unsigned fir_stream=0,row_starts=0,border_pixels=0;
++ for(unsigned cfg=0;cfg<64;cfg++)for(unsigned crop=0;crop<2;crop++){
++  unsigned method=crop,soft=cfg>>4;
++  config(d,7,8,method,true,true,4,7,8);d.misc_config|=cfg<<25;
++  d.xy_out_config=crop ? (24u | (6u<<12) | (1u<<23)) : (4095u | (2047u<<12));
++  d.xy_out_config2=crop ? 4 : 0;
++  RGB prev={0,0,0},older=prev;unsigned count=0;
++  std::deque<RGB> queue;
++  for(unsigned n=0;n<4096;n++){
++   RGB p={next()%256,next()%256,next()%256};input(d,p);tick(d);queue.push_back(p);
++   if(queue.size()<=8)continue;
++   p=queue.front();queue.pop_front();
++   bool border=crop&&(d.xpos_o<4||d.xpos_o>=28||d.ypos_o<1||d.ypos_o>=7);
++   bool visible=d.DE_o&&!border;
++   RGB converted,filtered;
++   for(unsigned c=0;c<3;c++){
++    unsigned v=color_oracle(p[c],cfg);converted[c]=v;
++    filtered[c]=(count==0||soft==0)?v:soft==1?(3*v+prev[c]+2)/4:
++       (soft==2||count==1)?(v+prev[c]+1)/2:(v+2*prev[c]+older[c]+2)/4;
++   }
++   auto expected=border?RGB{0,0,0}:oracle(filtered,7,8,method,true,true,4,7,8);
++   if(n>128&&d.DE_o){
++    if(read(d)!=expected){std::cerr<<"FIR pipeline mismatch cfg="<<cfg<<" crop="<<crop
++     <<" x="<<d.xpos_o<<" y="<<d.ypos_o<<" n="<<n
++     <<" count="<<count<<" actual="<<d.R_o+0<<","<<d.G_o+0<<","<<d.B_o+0
++     <<" expected="<<expected[0]<<","<<expected[1]<<","<<expected[2]<<"\n";return 1;}
++    fir_stream++;if(visible&&count==0)row_starts++;if(border)border_pixels++;
++   }
++   if(!visible){count=0;prev={0,0,0};older=prev;}
++   else{count=std::min(2u,count+1);older=prev;prev=converted;}
++  }
++ }
++ if(!row_starts||!border_pixels||fir_stream<100000)throw std::runtime_error("missing FIR integration coverage");
++ std::cout<<"PASS integrated FIR: "<<fir_stream<<" pixels, "<<row_starts
++  <<" row/crop starts, "<<border_pixels<<" borders; 64 settings and two crop/method modes\n";
++ std::cout<<"PASS integrated color: "<<color_stream<<" streaming pixels, 16 gamma/level combinations before masks and scanlines\n";
++ std::cout<<"PASS production scanconverter: "<<steady<<" steady cases, "<<stream
++ <<" streaming pixels; external RGB -> output latency 8 clocks\n";
++ std::cout<<"SCOPE: modeled LPM, external source; capture/linebuffer/HDMI/board excluded\n";
++}

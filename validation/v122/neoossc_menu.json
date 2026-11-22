@@ -1,0 +1,37 @@
+{
+  "cpu_sha256": "7410842410162dd20b5b7c4c63773c5e5b8f0953ee7a6bbdadec5095c3500684",
+  "cpu_bytes": 69672,
+  "guest_lcd_states": [
+    "OSSC fw. 1.22n1",
+    "AV1_RGBS 264-p",
+    "Source RGBS >",
+    "AV1 Peritel",
+    "AV1 Peritel",
+    "Source RGBS >",
+    "Cadre / zoom >",
+    "Rendu CRT >",
+    "Rendus rapides >",
+    "<Clean pixels>",
+    "<Arcade lines>",
+    "<RGB grille>"
+  ],
+  "frontend_lines": 264,
+  "root_osd_rows": [
+    "NEO GEO RGBS      AV1 SYNCHRO",
+    "Source RGBS >     ",
+    "Cadre / zoom >    ",
+    "Rendu CRT >       ",
+    "Couleur >         ",
+    "Synchro RGBS >    ",
+    "Profils Neo Geo>  "
+  ],
+  "source_menu_verified": true,
+  "video_line_buffer_writes": 16053840,
+  "preview_frames": 133,
+  "preset_applied_cycle": 62100000,
+  "guest_enabled_mask_and_wrote_tile": true,
+  "simulator_exit": 0,
+  "fault": null,
+  "pass": true,
+  "board_validated": false
+}
