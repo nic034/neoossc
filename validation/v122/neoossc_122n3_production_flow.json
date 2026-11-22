@@ -1,0 +1,10 @@
+{
+  "stock-122": "compatible",
+  "stock-from-112": "unqualified",
+  "refuse-other-pcb": "blocked",
+  "refuse-cpu-only-sd": "blocked",
+  "refuse-lab-in-release-mode": "rejected",
+  "allow-explicit-cpu-lab": "pass",
+  "complete-unrecognized-update-boots-cpu": "pass",
+  "reject-missing-fpga-marker": "rejected"
+}

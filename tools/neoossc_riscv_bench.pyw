@@ -2841,8 +2841,8 @@ def ossc122_reset_target(app):
     return FW122_FLASH_BASE + FW122_APP_OFFSET + target
 
 
-def inspect_ossc122_cpu_image(blob):
-    """Load the pinned official image or a CPU-only NeoOSSC simulation image."""
+def inspect_ossc122_cpu_image(blob, *, allow_custom_update=False):
+    """Load official OSSC 1.22, a CPU lab fixture or an opted-in SD update image."""
     if blob.startswith(FW122_SIM_MAGIC):
         # Private simulator container: magic, SHA-256, then the linked XIP app.
         header_size = len(FW122_SIM_MAGIC) + 32
@@ -2867,7 +2867,24 @@ def inspect_ossc122_cpu_image(blob):
     else:
         info = inspect_ossc_bin(blob)
         if info['sha256'] != FW122_BIN_SHA256:
-            raise FirmwareError('BIN différent de la publication officielle 1.22-aud')
+            if allow_custom_update and info['version'] == '1.12':
+                raise FirmwareError('Le firmware 1.12 est accepté par Contrôle SD. Le banc CPU actuel exécute la série 1.22.')
+            if not allow_custom_update or info['version'] != '1.22':
+                raise FirmwareError('BIN différent de la publication officielle 1.22-aud')
+            payload = blob[512:]
+            if not FW122_APP_OFFSET + 0x84 <= len(payload) <= FW122_APP_LIMIT or len(payload) % 4:
+                raise FirmwareError('Image 1.22 incomplète, mal alignée ou hors du slot primaire')
+            chip_payload = payload.translate(_REVERSE_BYTE_BITS)
+            if chip_payload[0x20:0x24] != b'\x56\xef\xef\xef' or len(set(payload[:FW122_APP_OFFSET])) < 3:
+                raise FirmwareError('Empreinte FPGA OSSC absente')
+            app = chip_payload[FW122_APP_OFFSET:]
+            reset_target = ossc122_reset_target(app)
+            info.update(format='OSSC 1.22 SD updater; FPGA plus CPU flash image',
+                        custom_update=True, authenticity_verified=False,
+                        cpu_image_extracted=True, rv32e_image_extracted=True,
+                        app_bytes=len(app), app_sha256=hashlib.sha256(app).hexdigest(),
+                        entry=FW122_RESET_VECTOR, reset_target=reset_target)
+            return chip_payload.ljust(FW122_FLASH_SIZE, b'\xff'), info
         info['format'] = 'OSSC 1.22 SD updater; FPGA plus CPU flash image'
         # The matching stock JIC contains exactly this payload, followed
         # by erased flash across all remaining sectors including profiles.
@@ -2928,7 +2945,7 @@ class Ossc122Bus(Ossc112Bus):
         if not self.boot_screen_seen and self.lcd.write_count >= 30:
             lines = self.lcd.lines()
             if self.boot_lcd is None:
-                self.boot_screen_seen = (bool(re.fullmatch(r'OSSC fw\. 1\.22(?:n[0-9]+)?', lines[0].strip()))
+                self.boot_screen_seen = (bool(re.fullmatch(r'OSSC fw\. 1\.22[A-Za-z0-9-]{0,8}', lines[0].strip()))
                                          and bool(lines[1].strip()))
             else:
                 self.boot_screen_seen = lines == self.boot_lcd
@@ -3065,7 +3082,7 @@ class Ossc122CPU(RiscvPulpinoCPU):
     def __init__(self, flash, metadata, *, timer_scale=1):
         if type(timer_scale) is not int or not 1 <= timer_scale <= 64:
             raise RiscvFault('Invalid OSSC 1.22 virtual timer scale')
-        boot_lcd = None if metadata.get('simulation_only') else FW122_STOCK_LCD
+        boot_lcd = None if metadata.get('simulation_only') or metadata.get('custom_update') else FW122_STOCK_LCD
         super().__init__(Ossc122Bus(flash, timer_scale, app_length=metadata['app_bytes'], boot_lcd=boot_lcd))
         self.pc = FW122_RESET_VECTOR
         self.image_info = metadata
@@ -3097,10 +3114,10 @@ class Ossc122CPU(RiscvPulpinoCPU):
         return result
 
 
-def load_ossc122_cpu(filename, *, timer_scale=1):
+def load_ossc122_cpu(filename, *, timer_scale=1, allow_custom_update=False):
     path = Path(filename)
     with path.open('rb') as file:
-        flash, metadata = inspect_ossc122_cpu_image(file.read(MAX_FW_BYTES + 1))
+        flash, metadata = inspect_ossc122_cpu_image(file.read(MAX_FW_BYTES + 1), allow_custom_update=allow_custom_update)
     return Ossc122CPU(flash, metadata, timer_scale=timer_scale)
 
 

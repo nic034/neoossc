@@ -1,11 +1,11 @@
 # NeoOSSC
 
-NeoOSSC réunit un émulateur de l’OSSC Classic, un banc de test et un firmware expérimental pour la Neo Geo AES/MVS en RGBS. Le port firmware repose sur OSSC Classic v1.22.
+NeoOSSC cible exclusivement les **OSSC Classic PCB 1.8.x**. La référence matérielle du projet est le Bitfunx PCB 1.8 livré en **1.12-aud**. Le moteur CPU de l’émulateur couvre la branche OSSC 1.22.
 
 ## Démarrer l’émulateur
 
 1. Téléchargez [NeoOSSC_Windows11.pyw](NeoOSSC_Windows11.pyw) et ouvrez-le avec Python 3.11 ou plus récent et Tkinter. Le moteur rapide utilise CPython x64 sous Windows ou Linux.
-2. Pour tester NeoOSSC, téléchargez [NeoOSSC_1.22n3_simulation.bin](firmware/neoossc-v1.22/NeoOSSC_1.22n3_simulation.bin) et sélectionnez-le avec **Choisir la ROM**. Le lanceur sélectionne le moteur rapide. Sans sélection, il télécharge et vérifie le firmware officiel 1.22-aud au premier démarrage.
+2. Dans **Choisir la ROM**, sélectionnez le BIN de mise à jour complet, avec son bitstream FPGA et son programme CPU. Un BIN custom 1.22 utilise automatiquement le moteur rapide. Sans sélection, l’émulateur charge la référence officielle 1.22-aud de son banc.
 3. Cliquez sur **OFF** pour allumer la carte simulée. Appuyez sur **M** pour ouvrir le menu. Utilisez les flèches, **Entrée** et **Échap** pour naviguer.
 
 Les boutons **?** expliquent les commandes au survol ou quand ils reçoivent le focus au clavier. La LED verte clignote pendant les échanges. Les indicateurs à droite montrent l’état et l’activité des composants. Le LCD rétroéclairé et l’OSD affichent les messages du firmware.
@@ -20,7 +20,7 @@ En mode rapide, **Signal RGBS** choisit un aplat bleu ou vert aux timings Neo Ge
 ## Vérification du firmware
 
 - **Vérifier ROM** vérifie l’intégrité, le point d’entrée, le démarrage et le menu du firmware dans l’émulateur.
-- **Contrôle SD** vérifie le conteneur, les CRC, les bornes de la flash, l’empreinte FPGA, le saut de démarrage CPU et la procédure correspondant à la carte et à la version installée. Le rapport `installation.json` indique les contrôles réussis et les conditions bloquantes.
+- **Contrôle SD** vérifie le conteneur, les CRC, les bornes de la flash, l’empreinte FPGA, le saut de démarrage CPU et la procédure correspondant à la carte et à la version installée. Le rapport `installation.json` indique les contrôles réussis et les conditions bloquantes. Le lancement du programme CPU du BIN fournit un verdict de simulation distinct de la qualification du bitstream et de l’installation physique.
 
 ```sh
 python NeoOSSC_Windows11.pyw --verifier-rom fichier.bin
@@ -29,13 +29,15 @@ python NeoOSSC_Windows11.pyw --verifier-installation fichier.bin --pcb classic-1
 
 Sur le Bitfunx Classic PCB 1.8 livré en 1.12, la procédure existante utilise une image microSD brute au bloc 0. La procédure avec un dossier `fw` concerne les firmwares installés à partir de 1.20. La migration du Bitfunx et une récupération sans JTAG restent à qualifier sur la carte. Le contrôle du fichier ne comporte aucune écriture sur le matériel. [Dossier de qualification Bitfunx 1.8 / 1.12](docs/BITFUNX_18_FW112_VALIDATION.md).
 
-## Firmware NeoOSSC 1.22n3
+## Travaux NeoOSSC 1.22n3
 
 AV1 Péritel est sélectionnée au démarrage sur une configuration neuve. Le firmware utilise la mire interne pendant l’acquisition et affiche un OSD vert au verrouillage, avec un pictogramme TV et le numéro d’entrée. Les menus sont en anglais. **CRT rendering** permet de choisir le rendu et de comparer le masque en A/B. **RGBS settings** propose les réglages AES/CD et MVS.
 
-Le BIN publié est l’image CPU `NEOSIM1` du simulateur. La version avec FPGA destinée à une mise à jour sur carte reste à compiler et qualifier. [Fonctions, mesures Vpp et procédure de contrôle](firmware/neoossc-v1.22/README.md).
+Les fonctions custom ont été testées sur le banc CPU et en co-simulation RTL. La publication d’une version flashable dépend de la compilation du bitstream Cyclone IV et d’une validation complète sur PCB 1.8.x, dont la mise à jour depuis 1.12 et la récupération. Les fichiers CPU de développement sont rangés dans les tests.
 
 ![Détection RGBS avec l’OSD vert sur AV1 et AV3](docs/NeoOSSC_OSD_retro_AV1_AV3.png)
+
+La référence officielle 1.12-aud reste utilisable dans **Contrôle SD**. Son démarrage complet reste hors du banc CPU 1.22. [Série 1.xx sur Infocult](http://www.infocult.com/m/ossc/fw/v1-series/).
 
 ## Banc de régression
 

@@ -38,7 +38,8 @@ class FirmwareMachine:
         self.model = firmware_model()
         self.timer_scale = self.model["FW122_GUI_TIMER_SCALE"]
         if cpu_image is None:
-            cpu_image = self.model["load_ossc122_cpu"](firmware, timer_scale=self.timer_scale)
+            cpu_image = self.model["load_ossc122_cpu"](firmware, timer_scale=self.timer_scale,
+                                                        allow_custom_update=True)
         self.bus = cpu_image.bus
         self.pc_reg = UC_RISCV_REG_PC
         self.cpu = Uc(UC_ARCH_RISCV, UC_MODE_RISCV32)
