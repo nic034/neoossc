@@ -20,11 +20,13 @@ SOURCE_COMMITS = {
 
 
 def read_fileset(upstream):
+    creation_flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     for path, expected_commit in SOURCE_COMMITS.items():
         folder = upstream / path
-        commit = subprocess.check_output(["git", "-C", str(folder), "rev-parse", "HEAD"], text=True).strip()
+        commit = subprocess.check_output(["git", "-C", str(folder), "rev-parse", "HEAD"],
+                                         text=True, creationflags=creation_flags).strip()
         diff = subprocess.run(["git", "-C", str(folder), "diff", "--no-ext-diff", "--quiet", "HEAD", "--"],
-                              check=False)
+                              check=False, creationflags=creation_flags)
         if commit != expected_commit or diff.returncode:
             raise ValueError(f"Unexpected Ibex source state at {folder}")
     qsys = upstream / "ip/ibex_qsys"

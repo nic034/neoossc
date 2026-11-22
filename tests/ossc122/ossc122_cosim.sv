@@ -3,7 +3,7 @@ module ossc122_cosim (
     input clk27, reset_n, pclk_cap, pclk_out,
     input [23:0] tvp_rgb,
     input tvp_hs, tvp_vs,
-    input preview_enable,
+    input preview_enable, tmds_armed,
     output instr_read, ext_read, ext_write,
     output [31:0] instr_addr, data_addr, data_wdata,
     output [3:0] data_be,
@@ -177,13 +177,14 @@ module ossc122_cosim (
     assign preview_rgb = osd_enable_d ? osd_rgb_d : out_rgb;
     assign preview_osd = osd_enable_d;
 
-    // A protocol reference for active 8-bit RGB symbols, in parallel with
-    // the board-pin probe. It does not implement the IT6613 PHY or packets.
+    // The reference encoder starts cleanly during blanking before the captured
+    // line. Other pixels need no active symbols for the protocol comparison.
+    wire encode_pixel = tmds_armed && sc_de;
     for (genvar lane = 0; lane < 3; lane = lane + 1) begin : tmds_video
         tmds_channel #(.CN(lane)) encoder (
-            .clk_pixel(pclk_out), .video_data(sc_rgb[lane*8 +: 8]),
+            .clk_pixel(pclk_out), .video_data(encode_pixel ? sc_rgb[lane*8 +: 8] : 8'd0),
             .data_island_data(4'd0), .control_data(lane == 0 ? {sc_vs, sc_hs} : 2'd0),
-            .mode(sc_de ? 3'd1 : 3'd0), .tmds(tmds_ref[lane*10 +: 10])
+            .mode(encode_pixel ? 3'd1 : 3'd0), .tmds(tmds_ref[lane*10 +: 10])
         );
     end
 endmodule

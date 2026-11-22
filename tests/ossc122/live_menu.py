@@ -5,6 +5,65 @@ from queue import Empty, SimpleQueue
 from threading import Event, Thread
 from time import monotonic
 
+SPINNER = "-\\|/"
+LED_PULSE = 0.32
+LED_ON_TIME = 0.15
+LED_IDLE_TIME = 0.24
+
+
+def help_marker(parent, description):
+    import tkinter as tk
+    from tkinter import ttk
+
+    marker = ttk.Label(parent, text="?", takefocus=True, padding=(4, 1), cursor="hand2")
+    marker.pack(side="left")
+    pending = bubble = None
+
+    def show():
+        nonlocal pending, bubble
+        pending = None
+        if bubble is not None:
+            return
+        bubble = tk.Toplevel(marker)
+        bubble.withdraw()
+        bubble.overrideredirect(True)
+        bubble.attributes("-topmost", True)
+        tk.Label(bubble, text=description, justify="left", wraplength=270, padx=10, pady=7,
+                 bg="#20332b", fg="#f0f6ed", relief="solid", borderwidth=1).pack()
+        bubble.update_idletasks()
+        left = marker.winfo_rootx()
+        top = marker.winfo_rooty() + marker.winfo_height() + 6
+        max_x, max_y = marker.winfo_screenwidth(), marker.winfo_screenheight()
+        left = max(0, min(left, max_x - bubble.winfo_reqwidth() - 6))
+        if top + bubble.winfo_reqheight() > max_y:
+            top = max(0, marker.winfo_rooty() - bubble.winfo_reqheight() - 6)
+        bubble.geometry(f"+{left}+{top}")
+        bubble.deiconify()
+
+    def schedule(_):
+        nonlocal pending
+        if pending is None and bubble is None:
+            pending = marker.after(300, show)
+
+    def hide(_):
+        nonlocal pending, bubble
+        if pending is not None:
+            marker.after_cancel(pending)
+            pending = None
+        if bubble is not None:
+            bubble.destroy()
+            bubble = None
+
+    def escape(event):
+        hide(event)
+        return "break"
+
+    for event in ("<Enter>", "<FocusIn>"):
+        marker.bind(event, schedule)
+    for event in ("<Leave>", "<FocusOut>", "<Destroy>"):
+        marker.bind(event, hide)
+    marker.bind("<Escape>", escape)
+
 
 class LiveControls:
     def __init__(self, notify, *, pace=True):
@@ -15,6 +74,13 @@ class LiveControls:
         self.last_display = None
         self.first_time = self.last_update = monotonic()
         self.frames = self.overlay_frames = 0
+        self.last_exchange = float("-inf")
+
+    def exchange(self):
+        now = monotonic()
+        if now - self.last_exchange >= 0.08:
+            self.last_exchange = now
+            self.notify("exchange", now)
 
     def frame(self, ppm, width, height, overlay_pixels):
         header = f"P6\n{width} {height}\n255\n".encode("ascii")
@@ -58,6 +124,7 @@ class LiveControls:
             except Empty:
                 return 0
             log.write(f"REMOTE {cycle} 0x{key:04x}\n")
+            self.exchange()
             return key
         return 0
 
@@ -65,7 +132,7 @@ class LiveControls:
 class SessionPanel:
     def __init__(self, window, make_runner):
         import tkinter as tk
-        from tkinter import ttk
+        from tkinter import font, ttk
 
         self.tk = tk
         self.window = window
@@ -75,35 +142,64 @@ class SessionPanel:
         self.closing = False
         self.result = 0
         self.preview_image = None
+        self.preview_source = None
+        self.preview_scale = None
+        self.fast_preview = False
         self.lcd = tk.StringVar(value="                \n                ")
         self.rate = tk.StringVar(value="Vitesse  —")
         self.status = tk.StringVar(value="Éteint")
+        self.spinner = tk.StringVar()
+        self.activity = False
+        self.refresh_ms = 30
+        self.exchange_first = self.exchange_until = 0.0
+        self.led_lit = False
+        self.active_components = ()
         panel = ttk.Frame(window, padding=(12, 6, 12, 12))
         panel.pack(fill="both", expand=True)
         panel.columnconfigure(0, weight=1)
         panel.rowconfigure(1, weight=1)
         toolbar = ttk.Frame(panel)
         toolbar.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 8))
-        self.power = tk.Button(toolbar, text="OFF", width=7, relief="flat", bg="#98363D",
+        power_group = ttk.Frame(toolbar)
+        power_group.pack(side="left")
+        self.power = tk.Button(power_group, text="OFF", width=7, relief="flat", bg="#98363D",
                                fg="white", command=self.toggle)
         self.power.pack(side="left")
+        help_marker(power_group, "Allume ou arrête l’OSSC simulé avec le moteur et le firmware sélectionnés.")
+        surface = ttk.Style(window).lookup("TFrame", "background") or window.cget("background")
+        self.led = tk.Canvas(toolbar, width=17, height=17, bg=surface, highlightthickness=0)
+        self.led.pack(side="left", padx=(10, 4))
+        self.led.create_oval(1, 1, 16, 16, fill="#26392d", outline="#16291d")
+        self.led_face = self.led.create_oval(3, 3, 14, 14, fill="#415b48", outline="")
+        self.led_reflection = self.led.create_oval(5, 4, 9, 7, fill="#607567", outline="")
+        ttk.Label(toolbar, text="Activité OSSC").pack(side="left")
         ttk.Label(toolbar, textvariable=self.rate).pack(side="left", padx=14)
-        ttk.Label(toolbar, textvariable=self.status).pack(side="left")
-        self.screen = tk.Label(panel, bg="#11151B", fg="#D9DEE5", text="Sortie vidéo")
+        ttk.Label(toolbar, textvariable=self.spinner, width=2, font="TkFixedFont").pack(side="left", anchor="n")
+        ttk.Label(toolbar, textvariable=self.status, justify="left").pack(side="left", fill="x", expand=True)
+        self.screen = tk.Canvas(panel, width=1, height=1, bg="#11151B", highlightthickness=0)
         self.screen.grid(row=1, column=0, sticky="nsew", padx=(0, 12))
+        self.picture = self.screen.create_image(0, 0)
+        self.placeholder = self.screen.create_text(0, 0, fill="#D9DEE5", text="Sortie vidéo")
+        self.screen.bind("<Configure>", lambda event: self.fit_preview(event.width, event.height))
         side = ttk.Frame(panel)
         side.grid(row=1, column=1, sticky="new")
         ttk.Label(side, text="Afficheur LCD").pack(anchor="w")
-        tk.Label(side, textvariable=self.lcd, width=16, height=2, anchor="nw", justify="left",
-                 bg="#B3CE69", fg="#1D280F", font=("TkFixedFont", 17), padx=9, pady=6).pack(anchor="w", pady=(3, 12))
+        self.lcd_font = font.nametofont("TkFixedFont", root=window).copy()
+        self.lcd_font.configure(size=24, weight="bold")
+        self.build_lcd(side)
         self.osd = tk.Listbox(side, font="TkFixedFont", width=23, height=10)
         self.osd.pack(fill="x")
         remote = ttk.Frame(panel)
         remote.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
-        mappings = (("AV1", "1", 0x3E29), ("Menu", "m", 0x3E4D), ("↑", "Up", 0x3E2D),
-                    ("↓", "Down", 0x3ECD), ("←", "Left", 0x3EAD), ("→", "Right", 0x3E6D),
-                    ("OK", "Return", 0x3E1D), ("Retour", "Escape", 0x3EED))
-        for label, key, code in mappings:
+        mappings = (("AV1", "1", 0x3E29, "Sélectionne l’entrée RGBS AV1. Raccourci 1."),
+                    ("Menu", "m", 0x3E4D, "Ouvre ou ferme le menu du firmware. Raccourci M."),
+                    ("↑", "Up", 0x3E2D, "Sélectionne la ligne précédente. Flèche haut."),
+                    ("↓", "Down", 0x3ECD, "Sélectionne la ligne suivante. Flèche bas."),
+                    ("←", "Left", 0x3EAD, "Diminue la valeur ou choisit l’option précédente. Flèche gauche."),
+                    ("→", "Right", 0x3E6D, "Augmente la valeur ou choisit l’option suivante. Flèche droite."),
+                    ("OK", "Return", 0x3E1D, "Valide le choix ou ouvre le sous-menu. Touche Entrée."),
+                    ("Retour", "Escape", 0x3EED, "Revient au niveau précédent. Touche Échap."))
+        for label, key, code, info in mappings:
             def send(event=None, code=code):
                 if event is not None and isinstance(event.widget, (tk.Entry, ttk.Entry)):
                     return None
@@ -111,22 +207,106 @@ class SessionPanel:
                     self.controls.remote.put(code)
                 return "break"
 
-            ttk.Button(remote, text=label, width=max(3, len(label)), command=send).pack(side="left", padx=(0, 3))
+            group = ttk.Frame(remote)
+            group.pack(side="left", padx=(0, 3))
+            ttk.Button(group, text=label, width=max(3, len(label)), command=send).pack(side="left")
+            help_marker(group, info)
             window.bind(f"<KeyPress-{key}>", send)
         window.protocol("WM_DELETE_WINDOW", self.close)
         window.after(30, self.update)
 
+    def build_lcd(self, parent):
+        width = self.lcd_font.measure("M" * 16) + 40
+        height = 2 * self.lcd_font.metrics("linespace") + 32
+        self.lcd_panel = self.tk.Canvas(parent, width=width, height=height,
+                                        bg="#27342c", highlightthickness=0)
+        self.lcd_panel.pack(fill="x", pady=(4, 10))
+        self.lcd_panel.bind("<Configure>", lambda event: self.draw_lcd(event.width, event.height))
+        self.lcd.trace_add("write", lambda *_: self.lcd_panel.itemconfigure("characters", text=self.lcd.get()))
+        self.lcd_glow = False
+
+    def draw_lcd(self, width, height):
+        canvas = self.lcd_panel
+        canvas.delete("all")
+        if width < 24 or height < 24:
+            return
+        canvas.create_rectangle(2, 2, width-2, height-2, fill="#131f17", outline="#657669")
+        canvas.create_rectangle(6, 6, width-6, height-6, fill="#343d2a", outline="#53613a")
+        colors = (("#8fb143", "#a7c957", "#c1df77", "#d1e988", "#d5ed8e",
+                   "#d1e988", "#c1df77", "#a7c957", "#8fb143") if self.lcd_glow else
+                  ("#596d39", "#657b43", "#6f8649", "#748b4e", "#768e50",
+                   "#748b4e", "#6f8649", "#657b43", "#596d39"))
+        for band, color in enumerate(colors):
+            top = 9 + band * (height-18) // len(colors)
+            bottom = 9 + (band+1) * (height-18) // len(colors)
+            canvas.create_rectangle(9, top, width-9, bottom, fill=color, outline="")
+        canvas.create_text(20, 15, anchor="nw", text=self.lcd.get(), font=self.lcd_font,
+                           fill="#1b2b11", tags="characters")
+
+    def set_lcd_glow(self, enabled):
+        if enabled != self.lcd_glow:
+            self.lcd_glow = enabled
+            self.draw_lcd(self.lcd_panel.winfo_width(), self.lcd_panel.winfo_height())
+
+    def fit_preview(self, width, height):
+        self.screen.coords(self.picture, width // 2, height // 2)
+        self.screen.coords(self.placeholder, width // 2, height // 2)
+        source = self.preview_source
+        if source is None or min(width, height) <= 1:
+            return
+        available_w, available_h = max(1, width - 20), max(1, height - 20)
+        if not self.fast_preview:
+            available_w, available_h = min(720, available_w), min(480, available_h)
+        w, h = source.width(), source.height()
+        divisor = max(1, (w + available_w - 1) // available_w, (h + available_h - 1) // available_h)
+        zoom = 1
+        if self.fast_preview:
+            if w * 2 <= available_w and h * 2 <= available_h:
+                zoom = 2
+            elif w * 3 <= available_w * 2 and h * 3 <= available_h * 2:
+                zoom, divisor = 3, 2
+        if (zoom, divisor) == self.preview_scale:
+            return
+        self.preview_scale = zoom, divisor
+        self.preview_image = source.zoom(zoom, zoom) if zoom > 1 else source
+        if divisor > 1:
+            self.preview_image = self.preview_image.subsample(divisor, divisor)
+        self.screen.itemconfigure(self.picture, image=self.preview_image)
+        self.screen.itemconfigure(self.placeholder, state="hidden")
+
+    def update_led(self):
+        now = monotonic()
+        lit = (self.controls is not None and not self.controls.stop.is_set()
+               and now < self.exchange_until and (now - self.exchange_first) % LED_PULSE < LED_ON_TIME)
+        if lit != self.led_lit:
+            self.led_lit = lit
+            self.led.itemconfigure(self.led_face, fill="#4df17a" if lit else "#415b48")
+            self.led.itemconfigure(self.led_reflection, fill="#d5ffbc" if lit else "#607567")
+
+    def set_status(self, text, *, active=False):
+        self.activity = active
+        self.status.set(text)
+        self.update_spinner()
+
+    def update_spinner(self):
+        symbol = SPINNER[int(monotonic() * 8) % len(SPINNER)] if self.activity else ""
+        if symbol != self.spinner.get():
+            self.spinner.set(symbol)
+
     def toggle(self):
         if self.controls is not None:
             self.controls.stop.set()
-            self.status.set("Arrêt…")
+            self.active_components = ()
+            self.update_led()
+            self.set_status("Arrêt demandé…", active=True)
             self.power.configure(state="disabled")
             return
         runner = self.make_runner()
         if runner is None:
             return
         self.power.configure(text="ON", bg="#267551")
-        self.status.set("Compilation du RTL…")
+        self.set_lcd_glow(True)
+        self.set_status("Préparation de l’émulateur…", active=True)
         self.controls = LiveControls(lambda name, value: self.events.put((name, value)))
         Thread(target=self.work, args=(runner, self.controls), daemon=True).start()
 
@@ -157,31 +337,47 @@ class SessionPanel:
                 self.osd.delete(0, tk.END)
                 if rows:
                     self.osd.insert(tk.END, *rows)
-                if self.controls is not None and not self.controls.stop.is_set():
-                    self.status.set("Firmware en cours")
+                if (self.controls is not None and not self.controls.stop.is_set()
+                        and any(line.strip() for line in lines) and self.activity):
+                    self.set_status("Firmware en cours")
             elif name == "rate":
                 self.rate.set(f"Vitesse  {value:.1%}")
+            elif name == "exchange" and self.controls is not None and not self.controls.stop.is_set():
+                if value >= self.exchange_until:
+                    self.exchange_first = value
+                self.exchange_until = value + LED_IDLE_TIME
+            elif name == "components-active" and self.controls is not None and not self.controls.stop.is_set():
+                self.active_components = value
+            elif name == "progress":
+                if self.controls is not None and not self.controls.stop.is_set():
+                    self.set_status(value, active=True)
             elif name == "frame":
                 latest_frame = value
             elif name in ("exit", "error"):
                 self.result = value if name == "exit" else 2
                 self.controls = None
+                self.active_components = ()
+                self.exchange_until = 0.0
+                self.update_led()
+                self.set_lcd_glow(False)
                 self.power.configure(text="OFF", bg="#98363D", state="normal")
                 self.rate.set("Vitesse  —")
-                self.status.set("Éteint" if name == "exit" else value)
+                self.set_status(("Éteint" if value == 0 else "Échec de la simulation") if name == "exit" else value)
                 self.lcd.set("                \n                ")
                 self.osd.delete(0, tk.END)
-                self.screen.configure(image="", text="Sortie vidéo")
-                self.preview_image = latest_frame = None
+                self.screen.itemconfigure(self.picture, image="")
+                self.screen.itemconfigure(self.placeholder, state="normal")
+                self.preview_source = self.preview_image = self.preview_scale = latest_frame = None
                 if self.closing:
                     self.window.destroy()
                     return
         if latest_frame is not None:
-            image = tk.PhotoImage(data=latest_frame, format="PPM")
-            scale = max(1, (image.width() + 719) // 720, (image.height() + 479) // 480)
-            self.preview_image = image.subsample(scale) if scale > 1 else image
-            self.screen.configure(image=self.preview_image, text="")
-        self.window.after(30, self.update)
+            self.preview_source = tk.PhotoImage(data=latest_frame, format="PPM")
+            self.preview_scale = None
+            self.fit_preview(self.screen.winfo_width(), self.screen.winfo_height())
+        self.update_spinner()
+        self.update_led()
+        self.window.after(self.refresh_ms, self.update)
 
 
 def launch(run, *args):
