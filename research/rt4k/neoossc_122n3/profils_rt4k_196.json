@@ -1,0 +1,623 @@
+{
+  "sd_sha256": "c47b53a486b46fda7e8d017f50aab020b0790a0d748185bb0e779a5c383208b8",
+  "profiles": {
+    "profile/SNK Neo Geo AES/FirebrandX RGBS Bypass/Neo Geo 304 09x.rt4": {
+      "sha256": "4c4f2938986416ae1beea45184802a1c5d825c38bdc8e22ad0a0d27984677ebd",
+      "crc16": "966b",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 304,
+        "input_height": 224,
+        "scaled_width": 2736,
+        "scaled_height": 2016
+      }
+    },
+    "profile/SNK Neo Geo AES/FirebrandX RGBS Bypass/Neo Geo 304 10x.rt4": {
+      "sha256": "ecb15392b2d6f0c3ac00057b5995457db34530f5f081e1f063a11f71c9417413",
+      "crc16": "b649",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 304,
+        "input_height": 224,
+        "scaled_width": 3040,
+        "scaled_height": 2240
+      }
+    },
+    "profile/SNK Neo Geo AES/FirebrandX RGBS Bypass/Neo Geo 320 09x.rt4": {
+      "sha256": "2ec39dc3caea5ec70fec89f97d7776e1f7fdea6a9166ea6a0d859ea8e35886b9",
+      "crc16": "f0bf",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 320,
+        "input_height": 224,
+        "scaled_width": 2880,
+        "scaled_height": 2016
+      }
+    },
+    "profile/SNK Neo Geo AES/FirebrandX RGBS Bypass/Neo Geo 320 10x.rt4": {
+      "sha256": "33600c310de6729759d04293a81d5c97ef71d964da1351c2e990af236ec42f47",
+      "crc16": "4ebb",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 320,
+        "input_height": 224,
+        "scaled_width": 3200,
+        "scaled_height": 2240
+      }
+    },
+    "profile/SNK Neo Geo AES/FirebrandX RGBS Bypass/Neo Geo Zoom.rt4": {
+      "sha256": "74a23fdfbb66d412af0e4a1312112e770644cc3fdb2cf503047ecb92a53d2109",
+      "crc16": "b191",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 320,
+        "input_height": 224,
+        "scaled_width": 6400,
+        "scaled_height": 4480
+      }
+    },
+    "profile/SNK Neo Geo MVS/FirebrandX Open MVS RGBS/Neo Geo MVS 304 09x.rt4": {
+      "sha256": "401b0e2d9f86faf530283fd37304006f17d3a0da8900b5b9d8dd4e9f0f80403f",
+      "crc16": "a4de",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 304,
+        "input_height": 224,
+        "scaled_width": 2736,
+        "scaled_height": 2016
+      }
+    },
+    "profile/SNK Neo Geo MVS/FirebrandX Open MVS RGBS/Neo Geo MVS 304 10x.rt4": {
+      "sha256": "1b434003f8c12a67ac3acfe786fd63df607e7c338901f5f30da28c0c1113d782",
+      "crc16": "d794",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 304,
+        "input_height": 224,
+        "scaled_width": 3040,
+        "scaled_height": 2240
+      }
+    },
+    "profile/SNK Neo Geo MVS/FirebrandX Open MVS RGBS/Neo Geo MVS 304 Fill.rt4": {
+      "sha256": "82dccd878bef019393d23f9098ebf9d230adaf338004b758b3afd2410de05907",
+      "crc16": "b1bf",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 304,
+        "input_height": 224,
+        "scaled_width": 2932,
+        "scaled_height": 2160
+      }
+    },
+    "profile/SNK Neo Geo MVS/FirebrandX Open MVS RGBS/Neo Geo MVS 320 09x.rt4": {
+      "sha256": "5de236b23cd0787f824b1e959433a8779a6f933da968d0f1d38661b02cee8a87",
+      "crc16": "6bcd",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 320,
+        "input_height": 224,
+        "scaled_width": 2880,
+        "scaled_height": 2016
+      }
+    },
+    "profile/SNK Neo Geo MVS/FirebrandX Open MVS RGBS/Neo Geo MVS 320 10x.rt4": {
+      "sha256": "d306f7f3cc64ed18fe939f05141cb9f7b1970303e1bfc18b99745940f6ec38d3",
+      "crc16": "2239",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 320,
+        "input_height": 224,
+        "scaled_width": 3200,
+        "scaled_height": 2240
+      }
+    },
+    "profile/SNK Neo Geo MVS/FirebrandX Open MVS RGBS/Neo Geo MVS 320 Fill.rt4": {
+      "sha256": "d8a6d576fe183fd1dfb81672d1afb837f3f79f959de3536d26f0bfa09caccd99",
+      "crc16": "ff47",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 320,
+        "input_height": 224,
+        "scaled_width": 3086,
+        "scaled_height": 2160
+      }
+    },
+    "profile/SNK Neo Geo MVS/FirebrandX Open MVS RGBS/Neo Geo MVS Zoom.rt4": {
+      "sha256": "849a5622bee2ee47eb4ef7bf1ec82f4950a19305a27fa150b047cccc8ec42656",
+      "crc16": "a95c",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 320,
+        "input_height": 224,
+        "scaled_width": 6400,
+        "scaled_height": 4480
+      }
+    },
+    "profile/SNK Neo Geo MVS/Prof_gLX O-MVS HDRV-Low/Neo Geo MVS 304 4k Fill - Prof_gLX.rt4": {
+      "sha256": "d2282986e0b14430503359ef84d450bffd97cd96388c74242ccd874c101c0143",
+      "crc16": "253a",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 304,
+        "input_height": 224,
+        "scaled_width": 2931,
+        "scaled_height": 2160
+      }
+    },
+    "profile/SNK Neo Geo MVS/Prof_gLX O-MVS HDRV-Low/Neo Geo MVS 304 4k Integer 9X - Prof_gLX.rt4": {
+      "sha256": "37128fdd5038098ddf014c7ea1599491b707da73afecd9b3721d036f961ba450",
+      "crc16": "f395",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 304,
+        "input_height": 224,
+        "scaled_width": 2736,
+        "scaled_height": 2016
+      }
+    },
+    "profile/SNK Neo Geo MVS/Prof_gLX O-MVS HDRV-Low/Neo Geo MVS 320 4k Fill - Prof_gLX.rt4": {
+      "sha256": "131926800b78f07c30ef36278409cb3ce416b6eee1684c1f3902607c85cf522d",
+      "crc16": "fb75",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 320,
+        "input_height": 224,
+        "scaled_width": 3085,
+        "scaled_height": 2160
+      }
+    },
+    "profile/SNK Neo Geo MVS/Prof_gLX O-MVS HDRV-Low/Neo Geo MVS 320 4k Integer 9X - Prof_gLX.rt4": {
+      "sha256": "9da94bf4257ee7650bb34a5d7977ae718d5d9793fbf20c1928a6250f5f4deb05",
+      "crc16": "eabf",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 320,
+        "input_height": 224,
+        "scaled_width": 2880,
+        "scaled_height": 2016
+      }
+    },
+    "profile/SNK Neo Geo MVS/Prof_gLX O-MVS HDRV-Low/Neo Geo MVS Zoom.rt4": {
+      "sha256": "ff0eae35a1df5df764e628cb6ba7e4a5807cea29ecf7612983d1b8103f06a3d3",
+      "crc16": "6a66",
+      "mask_enabled": false,
+      "mask_strength_raw": 0,
+      "mask_path": "",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 317,
+        "input_height": 224,
+        "scaled_width": 6229,
+        "scaled_height": 4401
+      }
+    }
+  },
+  "crt_mask_examples": {
+    "profile/_CRT Emulation/Basic HDR CRT/Consumer Slot Mask.rt4": {
+      "sha256": "ee3d1e05c569a5d8ca8e48c1a6cb02501f556e0b6dd01817297d82d6736a3860",
+      "crc16": "2103",
+      "mask_enabled": true,
+      "mask_strength_raw": 0,
+      "mask_path": "RGB Masks/Slot Mask Coarse RGB.bmp",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 1440,
+        "input_height": 240,
+        "scaled_width": 2945,
+        "scaled_height": 2160
+      }
+    },
+    "profile/_CRT Emulation/Basic HDR CRT/Consumer Trinitron.rt4": {
+      "sha256": "62fc0b63b50cb674bb8b64f2bf3283f2b61ef04f8a629f6712bd9f42cb52775c",
+      "crc16": "1c12",
+      "mask_enabled": true,
+      "mask_strength_raw": 0,
+      "mask_path": "RGB Masks/A Grille Coarse RGB.bmp",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 1440,
+        "input_height": 240,
+        "scaled_width": 2945,
+        "scaled_height": 2160
+      }
+    },
+    "profile/_CRT Emulation/Basic HDR CRT/Hi-Res Dot Mask.rt4": {
+      "sha256": "ca81297d804cbcdcf8f5c81819b8a76fe5e1d14bce49a898a0df1044c42075ff",
+      "crc16": "24e6",
+      "mask_enabled": true,
+      "mask_strength_raw": 0,
+      "mask_path": "RGB Masks/Triad Coarse RGB.bmp",
+      "manual_crop_240p": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
+        "bottom": 0
+      },
+      "scaler_geometry": {
+        "input_width": 1440,
+        "input_height": 240,
+        "scaled_width": 2945,
+        "scaled_height": 2160
+      }
+    }
+  },
+  "width_pair_diff_offsets": {
+    "profile/SNK Neo Geo AES/FirebrandX RGBS Bypass/Neo Geo {width} 09x.rt4": [
+      "0x0d28",
+      "0x0d30",
+      "0x0d31",
+      "0x0d40",
+      "0x1c94",
+      "0x1c95",
+      "0x1cd4",
+      "0x1e14",
+      "0x1e15",
+      "0x5870",
+      "0x587c",
+      "0x587d",
+      "0x5890",
+      "0x5891",
+      "0x5892",
+      "0x5894",
+      "0x5895",
+      "0x5896",
+      "0x5898",
+      "0x5899",
+      "0x589a",
+      "0x58a4",
+      "0x58a8",
+      "0x58ac",
+      "0x58bc",
+      "0x58bd",
+      "0x58be",
+      "0x58c0",
+      "0x58c1",
+      "0x58c2",
+      "0x58c4",
+      "0x58c5",
+      "0x58c6"
+    ],
+    "profile/SNK Neo Geo AES/FirebrandX RGBS Bypass/Neo Geo {width} 10x.rt4": [
+      "0x0d28",
+      "0x0d30",
+      "0x0d31",
+      "0x0d40",
+      "0x1c94",
+      "0x1c95",
+      "0x1cd4",
+      "0x1e14",
+      "0x1e15",
+      "0x5870",
+      "0x587c",
+      "0x587d",
+      "0x5890",
+      "0x5891",
+      "0x5892",
+      "0x5894",
+      "0x5895",
+      "0x5896",
+      "0x5898",
+      "0x5899",
+      "0x589a",
+      "0x58a4",
+      "0x58a8",
+      "0x58ac",
+      "0x58bc",
+      "0x58bd",
+      "0x58be",
+      "0x58c0",
+      "0x58c1",
+      "0x58c2",
+      "0x58c4",
+      "0x58c5",
+      "0x58c6"
+    ],
+    "profile/SNK Neo Geo MVS/FirebrandX Open MVS RGBS/Neo Geo MVS {width} 09x.rt4": [
+      "0x0d28",
+      "0x0d30",
+      "0x0d31",
+      "0x0d40",
+      "0x0d41",
+      "0x0d42",
+      "0x1c96",
+      "0x1c97",
+      "0x1cd6",
+      "0x1e16",
+      "0x1e17",
+      "0x5870",
+      "0x5871",
+      "0x5872",
+      "0x587c",
+      "0x587d",
+      "0x587e",
+      "0x5890",
+      "0x5891",
+      "0x5894",
+      "0x5895",
+      "0x5896",
+      "0x5898",
+      "0x5899",
+      "0x589a",
+      "0x589b",
+      "0x589c",
+      "0x589d",
+      "0x58a4",
+      "0x58a8",
+      "0x58ac",
+      "0x58bc",
+      "0x58bd",
+      "0x58be",
+      "0x58c0",
+      "0x58c1",
+      "0x58c2",
+      "0x58c4",
+      "0x58c5",
+      "0x58c6"
+    ],
+    "profile/SNK Neo Geo MVS/FirebrandX Open MVS RGBS/Neo Geo MVS {width} 10x.rt4": [
+      "0x0d28",
+      "0x0d30",
+      "0x0d31",
+      "0x0d40",
+      "0x1c96",
+      "0x1c97",
+      "0x1cd6",
+      "0x1e16",
+      "0x1e17",
+      "0x5870",
+      "0x587c",
+      "0x5890",
+      "0x5891",
+      "0x5894",
+      "0x5895",
+      "0x5898",
+      "0x5899",
+      "0x589a",
+      "0x589c",
+      "0x589d",
+      "0x58a4",
+      "0x58a8",
+      "0x58ac",
+      "0x58bc",
+      "0x58bd",
+      "0x58be",
+      "0x58c0",
+      "0x58c1",
+      "0x58c4",
+      "0x58c5",
+      "0x58c6"
+    ],
+    "profile/SNK Neo Geo MVS/FirebrandX Open MVS RGBS/Neo Geo MVS {width} Fill.rt4": [
+      "0x0d28",
+      "0x0d30",
+      "0x0d31",
+      "0x0d38",
+      "0x0d39",
+      "0x0d40",
+      "0x1c96",
+      "0x1c97",
+      "0x1cd6",
+      "0x1e16",
+      "0x1e17",
+      "0x5870",
+      "0x587c",
+      "0x5890",
+      "0x5891",
+      "0x5894",
+      "0x5895",
+      "0x5898",
+      "0x5899",
+      "0x589a",
+      "0x589c",
+      "0x589d",
+      "0x58a4",
+      "0x58a8",
+      "0x58ac",
+      "0x58bc",
+      "0x58bd",
+      "0x58c0",
+      "0x58c1",
+      "0x58c2",
+      "0x58c4",
+      "0x58c5",
+      "0x58c6"
+    ],
+    "profile/SNK Neo Geo MVS/Prof_gLX O-MVS HDRV-Low/Neo Geo MVS {width} 4k Fill - Prof_gLX.rt4": [
+      "0x03a8",
+      "0x04a8",
+      "0x08a6",
+      "0x0d28",
+      "0x0d30",
+      "0x0d31",
+      "0x12fc",
+      "0x13fc",
+      "0x5870",
+      "0x5890",
+      "0x5891",
+      "0x5892",
+      "0x5894",
+      "0x5895",
+      "0x5896",
+      "0x5898",
+      "0x5899",
+      "0x589a",
+      "0x58bc",
+      "0x58bd",
+      "0x58be",
+      "0x58c0",
+      "0x58c1",
+      "0x58c2"
+    ],
+    "profile/SNK Neo Geo MVS/Prof_gLX O-MVS HDRV-Low/Neo Geo MVS {width} 4k Integer 9X - Prof_gLX.rt4": [
+      "0x03a8",
+      "0x04a8",
+      "0x0d28",
+      "0x0d30",
+      "0x0d31",
+      "0x0d40",
+      "0x12fc",
+      "0x13fc",
+      "0x5870",
+      "0x587c",
+      "0x5890",
+      "0x5891",
+      "0x5892",
+      "0x5894",
+      "0x5895",
+      "0x5896",
+      "0x5898",
+      "0x5899",
+      "0x589a",
+      "0x589b",
+      "0x58bc",
+      "0x58bd",
+      "0x58be",
+      "0x58c0",
+      "0x58c1",
+      "0x58c2"
+    ]
+  }
+}

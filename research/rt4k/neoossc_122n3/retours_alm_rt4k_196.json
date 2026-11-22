@@ -1,0 +1,370 @@
+{
+  "ce": {
+    "rbf_sha256": "6cbfc2814343f9b8fbc7ba3b0a308dff37b366313f54f081c4af076c52b8925a",
+    "bt_sha256": "bc9580c9b123013537fded3f5f36ad55969d69ad275e8998529097cce673cf3f",
+    "configurations": {
+      "LAB.051.023.4": {
+        "B_FEEDBACK_SEL": [
+          "1",
+          601451
+        ],
+        "BCLK_SEL": [
+          "CLK1",
+          601453
+        ],
+        "BMODE": [
+          "F_1",
+          601462
+        ],
+        "BPKREG1": [
+          "1",
+          601477
+        ],
+        "BSCLR_DIS": [
+          "1",
+          601487
+        ],
+        "LUT_MASK": [
+          "ffff00fffffffe01",
+          601500
+        ],
+        "T_FEEDBACK_SEL": [
+          "1",
+          601505
+        ],
+        "TCLK_SEL": [
+          "CLK1",
+          601508
+        ],
+        "TMODE": [
+          "F_0",
+          601518
+        ],
+        "TPKREG1": [
+          "1",
+          601534
+        ],
+        "TSCLR_DIS": [
+          "1",
+          601544
+        ]
+      },
+      "LAB.051.023.5": {
+        "B_FEEDBACK_SEL": [
+          "1",
+          601452
+        ],
+        "BCLK_SEL": [
+          "CLK1",
+          601454
+        ],
+        "BMODE": [
+          "F_1",
+          601463
+        ],
+        "BPKREG1": [
+          "1",
+          601478
+        ],
+        "BSCLR_DIS": [
+          "1",
+          601488
+        ],
+        "LUT_MASK": [
+          "fffffa05fffff00f",
+          601501
+        ],
+        "T_FEEDBACK_SEL": [
+          "1",
+          601506
+        ],
+        "TCLK_SEL": [
+          "CLK1",
+          601509
+        ],
+        "TMODE": [
+          "F_0",
+          601519
+        ],
+        "TPKREG1": [
+          "1",
+          601535
+        ],
+        "TSCLR_DIS": [
+          "1",
+          601545
+        ]
+      },
+      "LAB.061.018.7": {
+        "B_FEEDBACK_SEL": [
+          "1",
+          638074
+        ],
+        "BCLK_SEL": [
+          "CLK1",
+          638076
+        ],
+        "BMODE": [
+          "F_1",
+          638083
+        ],
+        "BPKREG1": [
+          "1",
+          638100
+        ],
+        "BSCLR_DIS": [
+          "1",
+          638110
+        ],
+        "LUT_MASK": [
+          "fff0fef1fffffc03",
+          638123
+        ],
+        "T_FEEDBACK_SEL": [
+          "1",
+          638126
+        ],
+        "TCLK_SEL": [
+          "CLK1",
+          638129
+        ],
+        "TMODE": [
+          "F_0",
+          638141
+        ],
+        "TPKREG1": [
+          "1",
+          638159
+        ],
+        "TSCLR_DIS": [
+          "1",
+          638169
+        ]
+      }
+    },
+    "input_routes": {
+      "LAB.051.023.4": {
+        "A": {
+          "raw_origin": "LAB.051.023.5:FFB1L",
+          "bt_line": 6408,
+          "resolved_register": "LAB.051.023.5:FFB1L",
+          "native_route_line": 2111,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        },
+        "B": {
+          "raw_origin": "LAB.051.023.5:FFT1L",
+          "bt_line": 17434,
+          "resolved_register": "LAB.051.023.5:FFT1L",
+          "native_route_line": 5794,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        },
+        "C": {
+          "raw_origin": "LAB.051.023.4:FFB1L",
+          "bt_line": 231762,
+          "resolved_register": "LAB.051.023.4:FFB1L",
+          "native_route_line": 77458,
+          "local_register_feedback": true,
+          "same_cell_feedback": true
+        },
+        "F1": {
+          "raw_origin": "TD.051.023.0036",
+          "bt_line": 280816,
+          "resolved_register": "LAB.051.023.3:FFT0",
+          "native_route_line": 94000,
+          "local_register_feedback": false,
+          "same_cell_feedback": false
+        },
+        "F0": {
+          "raw_origin": "LAB.051.023.3:FFT1L",
+          "bt_line": 351204,
+          "resolved_register": "LAB.051.023.3:FFT1L",
+          "native_route_line": 117594,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        }
+      },
+      "LAB.051.023.5": {
+        "D": {
+          "raw_origin": "LAB.051.023.5:FFT1L",
+          "bt_line": 49550,
+          "resolved_register": "LAB.051.023.5:FFT1L",
+          "native_route_line": 16413,
+          "local_register_feedback": true,
+          "same_cell_feedback": true
+        },
+        "F1": {
+          "raw_origin": "LAB.051.023.3:FFT1L",
+          "bt_line": 141954,
+          "resolved_register": "LAB.051.023.3:FFT1L",
+          "native_route_line": 47337,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        },
+        "C": {
+          "raw_origin": "LAB.051.023.4:FFB1L",
+          "bt_line": 208914,
+          "resolved_register": "LAB.051.023.4:FFB1L",
+          "native_route_line": 69713,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        },
+        "F0": {
+          "raw_origin": "LAB.051.023.3:FFT1L",
+          "bt_line": 268069,
+          "resolved_register": "LAB.051.023.3:FFT1L",
+          "native_route_line": 89730,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        },
+        "A": {
+          "raw_origin": "LAB.051.023.4:FFB1L",
+          "bt_line": 326584,
+          "resolved_register": "LAB.051.023.4:FFB1L",
+          "native_route_line": 109334,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        }
+      },
+      "LAB.061.018.7": {
+        "F0": {
+          "raw_origin": "LAB.061.018.3:FFT1L",
+          "bt_line": 91875,
+          "resolved_register": "LAB.061.018.3:FFT1L",
+          "native_route_line": 30615,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        },
+        "D": {
+          "raw_origin": "TD.061.018.0036",
+          "bt_line": 168160,
+          "resolved_register": "LAB.061.018.3:FFT0",
+          "native_route_line": 56057,
+          "local_register_feedback": false,
+          "same_cell_feedback": false
+        },
+        "F1": {
+          "raw_origin": "TD.061.018.0021",
+          "bt_line": 177107,
+          "resolved_register": "LAB.061.018.7:FFT1",
+          "native_route_line": 59056,
+          "local_register_feedback": false,
+          "same_cell_feedback": true
+        },
+        "B": {
+          "raw_origin": "LAB.061.018.2:FFT1L",
+          "bt_line": 183855,
+          "resolved_register": "LAB.061.018.2:FFT1L",
+          "native_route_line": 61295,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        },
+        "A": {
+          "raw_origin": "LAB.061.018.5:FFB1L",
+          "bt_line": 351510,
+          "resolved_register": "LAB.061.018.5:FFB1L",
+          "native_route_line": 117702,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        },
+        "C": {
+          "raw_origin": "LAB.061.018.5:FFB1L",
+          "bt_line": 356063,
+          "resolved_register": "LAB.061.018.5:FFB1L",
+          "native_route_line": 119204,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        }
+      }
+    },
+    "input_edges": 16,
+    "local_feedback_edges": 13,
+    "self_feedback_edges": 3,
+    "scope": "Active physical routes and configured LUT masks. No application role assigned."
+  },
+  "pro": {
+    "rbf_sha256": "438ef1a15f6d7a24ceaec466a835317a50b7d97cc45302332e42919996a8ba8d",
+    "bt_sha256": "b1c13e09c3c824b4100e6ed9cd990986f2ebfad733f02245c3569b3e31134e09",
+    "configurations": {
+      "LAB.050.021.5": {
+        "B_FEEDBACK_SEL": [
+          "1",
+          940021
+        ],
+        "BCLK_SEL": [
+          "CLK1",
+          940023
+        ],
+        "BMODE": [
+          "F_1",
+          940031
+        ],
+        "BPKREG1": [
+          "1",
+          940047
+        ],
+        "BSCLR_DIS": [
+          "1",
+          940057
+        ],
+        "LUT_MASK": [
+          "ffff00fffffff00f",
+          940070
+        ],
+        "T_FEEDBACK_SEL": [
+          "1",
+          940074
+        ],
+        "TCLK_SEL": [
+          "CLK1",
+          940077
+        ],
+        "TMODE": [
+          "F_0",
+          940088
+        ],
+        "TPKREG1": [
+          "1",
+          940104
+        ],
+        "TSCLR_DIS": [
+          "1",
+          940113
+        ]
+      }
+    },
+    "input_routes": {
+      "LAB.050.021.5": {
+        "F1": {
+          "raw_origin": "LAB.050.021.1:FFB1L",
+          "bt_line": 87245,
+          "resolved_register": "LAB.050.021.1:FFB1L",
+          "native_route_line": 30755,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        },
+        "F0": {
+          "raw_origin": "LAB.050.021.1:FFB1L",
+          "bt_line": 201231,
+          "resolved_register": "LAB.050.021.1:FFB1L",
+          "native_route_line": 70503,
+          "local_register_feedback": true,
+          "same_cell_feedback": false
+        },
+        "C": {
+          "raw_origin": "LAB.050.021.5:FFB1L",
+          "bt_line": 461084,
+          "resolved_register": "LAB.050.021.5:FFB1L",
+          "native_route_line": 162173,
+          "local_register_feedback": true,
+          "same_cell_feedback": true
+        }
+      }
+    },
+    "input_edges": 3,
+    "local_feedback_edges": 3,
+    "self_feedback_edges": 1,
+    "scope": "Active physical routes and configured LUT masks. No application role assigned."
+  }
+}

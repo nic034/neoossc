@@ -228,6 +228,9 @@ int main(int argc, char** argv) {
         uint32_t first_fetch = 0;
         TimestampTimer timer;
         uint32_t remote = 0;
+        uint32_t requested_color = 0, signal_color = 0;
+        auto injection = raster;
+        const auto* source_pixels = &raster;
         uint64_t remote_end = 0, remote_next = 0, live_poll_at = 0;
         bool release_sampled = true;
         using SteadyClock = std::chrono::steady_clock;
@@ -244,7 +247,7 @@ int main(int argc, char** argv) {
                 std::cout << "LIVE " << cycle << ' '
                           << (!remote && release_sampled && cycle >= remote_next) << std::endl;
                 int code;
-                if (!(std::cin >> code)) throw std::runtime_error("Live controls disconnected");
+                if (!(std::cin >> code >> requested_color)) throw std::runtime_error("Live controls disconnected");
                 if (code < 0) break;
                 if (code) {
                     remote = 0x01000000 | uint32_t(code);
@@ -267,7 +270,7 @@ int main(int argc, char** argv) {
                     cap.period = (aes_pixel_period * aes_width + samples / 2) / samples;
                     for (unsigned i = 0; i < samples; ++i) source_x[i] = i * aes_width / samples;
                 }
-                const auto pixel = raster[y * aes_width + source_x[x]];
+                const auto pixel = (*source_pixels)[y * aes_width + source_x[x]];
                 dut.tvp_rgb = pixel & 0xffffff;
                 dut.tvp_hs = (pixel >> 25) & 1;
                 dut.tvp_vs = pixel >> 26;
@@ -281,7 +284,23 @@ int main(int argc, char** argv) {
                     trace.edge(1, dut.tvp_vs, t);
                     trace.tvp_line(dut, t, x, y, samples);
                 }
-                if (++x == samples) { x = 0; y = (y + 1) % aes_height; }
+                if (++x == samples) {
+                    x = 0;
+                    if (++y == aes_height) {
+                        y = 0;
+                        if (requested_color != signal_color) {
+                            signal_color = requested_color;
+                            source_pixels = signal_color ? &injection : &raster;
+                            if (signal_color) {
+                                for (unsigned line = 24; line < 248; ++line)
+                                    for (unsigned col = 56; col < 376; ++col) {
+                                        auto& point = injection[line * aes_width + col];
+                                        point = (point & 0xff000000) | signal_color;
+                                    }
+                            }
+                        }
+                    }
+                }
             }
 
             // Sample Avalon requests just before their accepting clock edge.

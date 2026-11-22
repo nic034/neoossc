@@ -106,3 +106,11 @@ Les préréglages Neo Geo existants restent ceux du moteur OSSC.
 `SOURCE_MANIFEST.json` reste le manifeste historique du lot 001.
 `LOT002_MANIFEST.json` décrit les fichiers ajoutés/modifiés par le présent lot,
 relativement au commit de reprise ; il ne se hache pas lui-même.
+
+## Résultats supplémentaires avec NeoOSSC 1.22n3
+
+Les profils AES/MVS de l’image SD RetroTINK-4K 1.9.6 confirment sept paires 304 × 224 et 320 × 224. Le décodage des modèles CE et Pro a identifié 19 liaisons à proximité des huit registres du lot 023. Le rôle de ces registres dans le traitement vidéo reste à établir.
+
+Sur le frontend OSSC, une impulsion H manquante ou ajoutée pendant la zone active a donné respectivement 263 et 265 lignes, alors que le verrouillage numérique restait présent. Les préréglages AES/CD et MVS de NeoOSSC règlent l’acquisition du TVP7002. La récupération de cadence Wide Tolerance exige encore une validation au niveau FPGA et sur une source analogique.
+
+[Profils et liaisons décodés](research/rt4k/neoossc_122n3/) · [Firmware NeoOSSC et portée de la validation](firmware/neoossc-v1.22/README.md).
