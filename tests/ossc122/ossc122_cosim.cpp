@@ -78,8 +78,9 @@ struct Traces {
     bool capture_tvp = false, captured_tvp = false;
 
     Traces(const std::string& folder)
-        : edges(folder + "/edges.csv"), transactions(folder + "/video_avalon.csv"),
-          symbols(folder + "/tmds_reference_line.csv"), tvp(folder + "/tvp_reference_line.csv") {
+        : edges(folder + "/edges.csv", std::ios::binary), transactions(folder + "/video_avalon.csv", std::ios::binary),
+          symbols(folder + "/tmds_reference_line.csv", std::ios::binary),
+          tvp(folder + "/tvp_reference_line.csv", std::ios::binary) {
         if (!edges || !transactions || !symbols || !tvp) throw std::runtime_error("Unable to open trace files");
         edges << "time_ps,signal,level\n";
         transactions << "time_ps,cpu_cycle,operation,address,byte_enable,value\n";
@@ -137,6 +138,41 @@ struct Traces {
     }
 };
 
+struct Preview {
+    std::string path;
+    std::vector<char> pixels;
+    unsigned width = 0, height = 0, captured = 0, osd_pixels = 0;
+    bool previous_vs = true;
+
+    void sample(const Vossc122_cosim& dut) {
+        if (previous_vs && !dut.parallel_vs) {
+            if (captured && captured == width * height) {
+                std::ofstream frame(path, std::ios::binary);
+                frame << "P6\n" << width << ' ' << height << "\n255\n";
+                frame.write(pixels.data(), pixels.size());
+                frame.close();
+                if (!frame) throw std::runtime_error("Unable to write video preview");
+                std::cout << "FRAME " << width << ' ' << height << ' ' << osd_pixels << std::endl;
+                unsigned reply;
+                if (!(std::cin >> reply) || reply) throw std::runtime_error("Video preview disconnected");
+            }
+            width = (dut.hv_out >> 12) & 4095;
+            height = (dut.hv_out2 >> 20) & 2047;
+            captured = osd_pixels = 0;
+            pixels.assign(width * height * 3, 0);
+        }
+        previous_vs = dut.parallel_vs;
+        if (dut.parallel_de && dut.out_x < width && dut.out_y < height) {
+            const unsigned offset = 3 * (dut.out_y * width + dut.out_x);
+            pixels[offset] = char(dut.preview_rgb >> 16);
+            pixels[offset + 1] = char(dut.preview_rgb >> 8);
+            pixels[offset + 2] = char(dut.preview_rgb);
+            ++captured;
+            osd_pixels += dut.preview_osd;
+        }
+    }
+};
+
 uint32_t host_access(const Vossc122_cosim& dut, uint64_t cycle, unsigned& divider) {
     std::cout << "MMIO " << cycle << ' ' << dut.data_addr << ' ' << unsigned(dut.data_be)
               << ' ' << (dut.ext_write ? 'W' : 'R') << ' ' << dut.data_wdata << std::endl;
@@ -146,12 +182,14 @@ uint32_t host_access(const Vossc122_cosim& dut, uint64_t cycle, unsigned& divide
 }
 
 int main(int argc, char** argv) {
-    if (argc != 7) return 2;
+    if (argc != 8) return 2;
     try {
+        Verilated::commandArgs(argc, argv);
         const uint64_t cycle_budget = std::stoull(argv[3]);
         const std::string mode = argv[4];
         const bool no_sync = mode == "no-sync", auto_av1 = mode != "pattern";
-        const bool live = std::string(argv[6]) == "live";
+        const std::string execution = argv[6];
+        const bool live = execution != "batch", pace = execution == "live";
         std::ifstream source(argv[5], std::ios::binary);
         const std::vector<uint8_t> raster{std::istreambuf_iterator<char>(source), {}};
         if (raster.size() != 4 * aes_width * aes_height) throw std::runtime_error("Invalid RGBS raster");
@@ -159,12 +197,14 @@ int main(int argc, char** argv) {
         Memory memory{{std::istreambuf_iterator<char>(image), {}}};
         if (memory.flash.size() != flash_size) throw std::runtime_error("Invalid flash size");
         Traces trace(argv[2]);
+        Preview preview{std::string(argv[2]) + "/preview.ppm"};
         Vossc122_cosim dut;
         dut.clk27 = dut.pclk_cap = dut.pclk_out = dut.reset_n = 0;
         dut.instr_valid = dut.ext_rvalid = dut.ext_wvalid = 0;
         dut.instr_rdata = dut.ext_rdata = 0;
         dut.tvp_hs = dut.tvp_vs = 1;
         dut.tvp_rgb = 0;
+        dut.preview_enable = live;
         dut.eval();
         Clock cpu{cpu_period, 0}, cap{aes_pixel_period, 850}, out{cpu_period, 1450};
         uint64_t cycle = 0;
@@ -183,7 +223,8 @@ int main(int argc, char** argv) {
                     remote_end = 0;
                     release_sampled = false;
                 }
-                std::this_thread::sleep_until(wall_start + std::chrono::nanoseconds(cycle * cpu_period / 1000));
+                if (pace)
+                    std::this_thread::sleep_until(wall_start + std::chrono::nanoseconds(cycle * cpu_period / 1000));
                 std::cout << "LIVE " << cycle << ' '
                           << (!remote && release_sampled && cycle >= remote_next) << std::endl;
                 int code;
@@ -223,8 +264,12 @@ int main(int argc, char** argv) {
             bool fetch = false, read = false, write = false;
             uint32_t instruction = 0, data = 0;
             if (cpu_edge && !cpu.high) {
-                if (cycle == 8) dut.reset_n = 1;
-                dut.eval();
+                // The preceding CPU falling edge already settled the bus.
+                // Reset release is the one input change before a CPU rise.
+                if (cycle == 8) {
+                    dut.reset_n = 1;
+                    dut.eval();
+                }
                 if (dut.reset_n) {
                     fetch = dut.instr_read;
                     read = dut.ext_read;
@@ -295,6 +340,7 @@ int main(int argc, char** argv) {
                 dut.ext_rdata = data;
             }
             if (out_edge && out.high) {
+                if (live) preview.sample(dut);
                 if (!live) {
                     trace.edge(2, dut.parallel_hs, t);
                     trace.edge(3, dut.parallel_vs, t);

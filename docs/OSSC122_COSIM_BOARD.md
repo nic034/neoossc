@@ -95,9 +95,12 @@ Péritel. [Entrée AV1 de l'OSSC](https://junkerhq.net/xrgb/index.php/OSSC#AV1_(
 python3 tests/ossc122/run_cosim.py "$OSSC122_SOURCE" "$OSSC122_BIN" /tmp/ossc122-live --live
 ```
 
-La fenêtre Tk affiche les deux lignes LCD et le texte OSD écrits par
-l'Ibex dans la co-simulation. Les boutons AV1, Menu, flèches, OK et
-Retour transmettent les codes de la télécommande au port PIO du firmware.
+La fenêtre Tk affiche les deux lignes de 16 caractères écrites par
+l'Ibex sur le LCD, la vitesse mesurée et les pixels actifs produits par
+le RTL. Le générateur OSD du tag v1.22 et sa ROM de caractères sont
+raccordés à l'aperçu vidéo. Les mesures TMDS de la recette restent
+prises avant l'OSD. Les boutons AV1, Menu, flèches, OK et Retour
+transmettent les codes de la télécommande au port PIO du firmware.
 Les appuis restent en file pendant le changement de mode vidéo. Le banc
 attend que le firmware ait relu le port au relâchement avant le suivant.
 Les touches **1**, **M**, **flèches**, **Entrée** et **Échap** suivent
@@ -110,7 +113,46 @@ effective sur le poste hôte. Le mode batch AV1 de référence atteint
 environ 0,033× sur le poste d'essai. Le test de la fenêtre a observé
 successivement AV1, `Video in opt.`, `Sync opt.`, `Analog sync LPF`
 et le retour à `Sync opt.` sur le LCD et l'OSD. Le parcours a pris
-50,1 s pour 1,535 s simulée (0,031×). La cadence réelle reste à atteindre.
+50,1 s pour 1,535 s simulée (0,031×) avant l'ajout de l'aperçu.
+La cadence réelle reste à atteindre.
+
+## Lanceur Windows
+
+Le fichier [neoossc_windows.pyw](../tools/neoossc_windows.pyw) se lance
+par double-clic avec Python 3.11 ou plus récent et Tk. Installer la
+chaîne de compilation dans MSYS2 UCRT64.
+
+```sh
+pacman -S --needed git make perl mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-verilator
+git -c core.autocrlf=false clone --branch v1.22 --recurse-submodules https://github.com/marqs85/ossc.git ossc-v122
+```
+
+Renseigner le dossier des sources et choisir l'image officielle BIN ou
+JIC avec **Choisir la ROM**. Le bouton **OFF** allume l'émulation et
+devient **ON**. Un nouvel appui arrête le moteur et efface les vues.
+Les journaux et la dernière trame PPM résident sous
+`%LOCALAPPDATA%\NeoOSSC\sessions`.
+[Paquet Verilator UCRT64](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-verilator).
+
+## Banc de recette
+
+```sh
+python tests/ossc122/qualify_cosim.py /chemin/ossc-v122 /chemin/firmwares /chemin/recette --simulation-only
+```
+
+Le dossier des firmwares contient `ossc_1.22-aud.bin` et
+`ossc_1.22-aud.jic`. La recette compare les empreintes des quatre
+traces par scénario, rejoue le menu et vérifie la vidéo AV1 et
+l'incrustation OSD. Elle mesure le débit interactif sans plafonnement.
+Le fichier `acceptance.json` donne le verdict et les causes d'échec.
+Le code de sortie `1` indique un échec fonctionnel. Le code `2`
+indique que la recette complète reste à valider. Avec
+`--simulation-only`, le code `0` confirme les essais fonctionnels
+de la simulation. Le verdict complet exige aussi Windows, une
+vitesse d'au moins 1× et une capture matérielle compatible fournie
+avec `--board-capture`, `--tmds` et `--tvp`.
+La recette couvre AV1 RGBS progressif, le menu et les sorties simulées.
+L'audio HDMI et la persistance des profils sur flash restent ouverts.
 
 ## Mesures sur carte attendues
 
@@ -161,4 +203,6 @@ Le comparateur donne les erreurs moyennes et maximales par canal.
 Les comparaisons RGB et TMDS exigent le `source_raster_sha256`
 du raster de mire choisi, indiqué dans le rapport de co-simulation.
 
-[Résultats détaillés de la simulation et du menu](../validation/v122/cosim_av1.json).
+[Résultats de référence pour AV1](../validation/v122/cosim_av1.json).
+
+[Verdict et mesures du banc de recette](../validation/v122/acceptance_av1.json).

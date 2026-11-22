@@ -35,7 +35,13 @@
       "source_mire_sha256": "0e8a3f0d69f269f1abb7acb999fd6985b61ed8d2e6d7e5a0195ae55320664cbb",
       "fw_detected_vtotal": 263,
       "tvp_dataclk_period_ps": 37037,
-      "nominal_tmds_clock_period_ps": 37177
+      "nominal_tmds_clock_period_ps": 37177,
+      "trace_sha256": {
+        "edges.csv": "4327fa398b94c56f91965ab883f9b7ab6523de294e6474a97fe19ca13da685d0",
+        "video_avalon.csv": "b438d6790a222cd96c7c748fe2a1047a0c1a5629b44a257f8d4cdfd83cf35c8a",
+        "tvp_reference_line.csv": "07b1019fd135c67da653a9f7581fe46f7181f29224f37f1edbd9f614f6f0446c",
+        "tmds_reference_line.csv": "e341e5ba0c1c40e5dd84a6868db7f1aa7d7b71a735e05c5c98b245ce3fa49288"
+      }
     },
     "phase1": {
       "lcd": [
@@ -64,7 +70,13 @@
       "source_mire_sha256": "e193d38bb3ab5dc01196db9d3e866385f7151a3c893719c2a96487f13bf83a2e",
       "fw_detected_vtotal": 264,
       "tvp_dataclk_period_ps": 37037,
-      "nominal_tmds_clock_period_ps": 37036
+      "nominal_tmds_clock_period_ps": 37036,
+      "trace_sha256": {
+        "edges.csv": "b138afc097064210e5bf032a000a9329a936cfa61d72c18f16a8f56b9afc4954",
+        "video_avalon.csv": "e50da6ad1eac66e7b2740c29bde2f6540c57c4788e5ae56aed1fff2f2673cccd",
+        "tvp_reference_line.csv": "07b1019fd135c67da653a9f7581fe46f7181f29224f37f1edbd9f614f6f0446c",
+        "tmds_reference_line.csv": "d62c39ba1ea219d16c360ffab91e340c030c168c18c4673816123143b8530778"
+      }
     },
     "no-sync": {
       "lcd": [
@@ -75,7 +87,13 @@
       "writes_scanconverter": 15,
       "line_buffer_writes": 0,
       "tmds_words_per_lane": 0,
-      "verified_eight_color_bars": false
+      "verified_eight_color_bars": false,
+      "trace_sha256": {
+        "edges.csv": "cd99bc2d7ac23240b2db8ef85c33756025d273ce5ba176def8235272bb2404eb",
+        "video_avalon.csv": "41707aaa0a18cdc9eb6cda329ddfa270d64f13b6365b6f0bebcbf2ba9f592ee6",
+        "tvp_reference_line.csv": "9a5d0076a4d74892838323833bbbcd123a37a9dae89a7946dd321bb57fa50e81",
+        "tmds_reference_line.csv": "32070377fecce813ca3e41df229b8f0ac97d3e6337d1c39063a3f9aae47e4d84"
+      }
     }
   },
   "live_menu": {
