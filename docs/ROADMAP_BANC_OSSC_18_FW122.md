@@ -23,6 +23,11 @@ du moteur rapide permettent d’examiner les réglages de l’OSD et l’aperçu
 des scanlines. La validation des effets CRT au niveau FPGA passe par la
 co-simulation RTL dédiée.
 
+Le banc `tools/neoossc_qa.py` rejoue les menus du stock et du custom et mesure
+la cadence sans limite. Le contrôle du firmware vérifie le conteneur, l’intégrité,
+le point de démarrage, l’affichage LCD et la commande Menu dans le moteur rapide.
+[Procédures de contrôle et de mesure](../README.md#bancs-de-performance-et-de-recherche-de-bugs).
+
 Le banc monofichier se lance avec Python et Tkinter. Il charge le `.bin`
 ou le `.jic` officiel, vérifie les CRC et les SHA-256, puis démarre le
 CPU à `0x02050080`. Les deux conteneurs donnent la même image de flash

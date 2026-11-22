@@ -120,3 +120,13 @@ python3 tests/neogeo_crt/run_elf_cosim.py "$OSSC_STOCK" "$NEOOSSC_BENCH" "$OSSC_
 
 Le banc enregistre `crt_guest.json`, les écritures Avalon et une trame
 `neo-geo-home.ppm` contenant l'OSD réellement produit par le RTL vidéo.
+
+Pour une nouvelle compilation compatible, le lanceur accepte le conteneur
+`NEOSIM1`. Il contient, dans l’ordre, les 8 octets `NEOSIM1\0`,
+les 32 octets de l’empreinte SHA-256 et les octets de
+`software/sys_controller/mem_init/flash.bin`. Ce dernier correspond au
+programme RISC-V lié à `0x02050000`. Conservez le vecteur de démarrage à
+`0x02050080` et l’affichage initial `OSSC fw. 1.22nX` pour que le test
+puisse reconnaître le démarrage. Lancez ensuite
+`python NeoOSSC_Windows11.pyw --verifier-rom nouveau_firmware.bin` pour vérifier
+l’intégrité, l’exécution et la réponse de la commande Menu.

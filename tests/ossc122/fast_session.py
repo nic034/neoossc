@@ -7,12 +7,15 @@ from pathlib import Path
 import runpy
 from time import perf_counter, sleep
 
-from live_menu import LiveControls
+from live_menu import DEMO_PATTERN, LiveControls
 
 CLOCK_HZ = 27_000_000
 FPS = 60
 CPU_SLICE = 100
 KEY_HOLD_FRAMES = 6
+DEMO_INTRO_FRAMES = 2 * FPS
+DEMO_PHASES = 24
+DEMO_HEADER = b"P6\n320 224\n255\n"
 
 
 @lru_cache(maxsize=1)
@@ -28,15 +31,18 @@ def is_simulation_firmware(path):
 
 
 class FirmwareMachine:
-    def __init__(self, firmware):
-        from unicorn import UC_ARCH_RISCV, UC_HOOK_CODE, UC_MODE_RISCV32, UC_PROT_ALL, UC_PROT_EXEC, UC_PROT_READ, Uc
+    def __init__(self, firmware, *, cpu_image=None):
+        from unicorn import UC_ARCH_RISCV, UC_HOOK_CODE, UC_MODE_RISCV32, UC_PROT_ALL, UC_PROT_EXEC, UC_PROT_READ, Uc, UcError
         from unicorn.riscv_const import UC_RISCV_REG_PC
 
         self.model = firmware_model()
         self.timer_scale = self.model["FW122_GUI_TIMER_SCALE"]
-        self.bus = self.model["load_ossc122_cpu"](firmware, timer_scale=self.timer_scale).bus
+        if cpu_image is None:
+            cpu_image = self.model["load_ossc122_cpu"](firmware, timer_scale=self.timer_scale)
+        self.bus = cpu_image.bus
         self.pc_reg = UC_RISCV_REG_PC
         self.cpu = Uc(UC_ARCH_RISCV, UC_MODE_RISCV32)
+        self.uc_error = UcError
         self.fault = None
         self.instructions = 0
         self.remote_sampled = False
@@ -99,9 +105,14 @@ class FirmwareMachine:
         budget = frame * CLOCK_HZ // (FPS * self.timer_scale)
         while self.instructions < budget:
             count = min(CPU_SLICE, budget - self.instructions)
-            self.cpu.emu_start(self.cpu.reg_read(self.pc_reg), 0, count=count)
+            try:
+                self.cpu.emu_start(self.cpu.reg_read(self.pc_reg), 0, count=count)
+            except self.uc_error as exc:
+                pc = self.cpu.reg_read(self.pc_reg)
+                raise self.model["RiscvFault"](f"CPU 0x{pc:08x} : {exc}") from exc
             if self.fault is not None:
-                raise self.fault
+                pc = self.cpu.reg_read(self.pc_reg)
+                raise self.model["RiscvFault"](f"CPU 0x{pc:08x} : {self.fault}") from self.fault
             self.instructions += count
             self.bus.clock_guest(count)
 
@@ -110,22 +121,34 @@ class VideoPreview:
     def __init__(self, machine):
         self.machine = machine
         self.config_key = self.osd_key = None
+        self.pattern = None
+        self.pattern_start = 0
         self.rasters = {}
         self.images = {}
 
-    def render(self, frame, pattern=0):
+    def render(self, frame, pattern=0, processed=True):
         model, bus = self.machine.model, self.machine.bus
         config, _ = model["guest_visual_settings"]({"pattern": pattern}, bus)
-        # The two phases of the existing moving motif repeat every 36 frames.
-        # Keep both rasters for the current scanline configuration.
-        phase = (frame // 18) % 2
+        if not processed:
+            config["sl_mode"] = 0
+        if pattern != self.pattern:
+            self.pattern = pattern
+            self.pattern_start = frame
+        if pattern == DEMO_PATTERN:
+            elapsed = frame - self.pattern_start - DEMO_INTRO_FRAMES
+            phase = -1 if elapsed < 0 else elapsed // 4 % DEMO_PHASES
+        else:
+            phase = (frame // 18) % 2
         config_key = (pattern, config.get("sl_mode"), config.get("sl_str"))
         if config_key != self.config_key:
             self.rasters.clear()
             self.images.clear()
             self.config_key = config_key
         if phase not in self.rasters:
-            self.rasters[phase] = model["frame_ppm"](phase * 18, config, True)
+            if pattern == DEMO_PATTERN:
+                self.rasters[phase] = demo_frame(phase, config, model["OSSC_CHAR_ROM"])
+            else:
+                self.rasters[phase] = model["frame_ppm"](phase * 18, config, True)
         active = bus.has_guest_osd()
         osd_key = (bus.osd_config, bus.osd_lmask, bus.osd_rmask, bus.osd_colors, bytes(bus.osd_chars)) if active else ()
         if osd_key != self.osd_key:
@@ -136,8 +159,65 @@ class VideoPreview:
         return self.images[phase], active
 
 
-def run_fast(firmware, controls, directory, *, frames=None):
-    machine = FirmwareMachine(firmware)
+def demo_frame(phase, config, font):
+    """Original animated RGBS test card with a short intro."""
+    width, height = 320, 224
+    stride = width * 3
+    pixels = bytearray(b"\x11\x18\x31" * (width * height))
+
+    def rectangle(x, y, w, h, color):
+        row = bytes(color) * w
+        for y_pos in range(y, y + h):
+            start = y_pos * stride + x * 3
+            pixels[start:start + len(row)] = row
+
+    def text(x, y, label, scale, color):
+        for i, code in enumerate(label.encode("ascii")):
+            x0 = x + i * 8 * scale
+            for row in range(8):
+                bits = font[code * 8 + 7 - row]
+                for col in range(8):
+                    if bits & (128 >> col):
+                        rectangle(x0 + col * scale, y + row * scale, scale, scale, color)
+
+    cyan, gold, purple = (91, 231, 221), (255, 206, 116), (164, 147, 246)
+    palette = ((246, 105, 124), gold, (150, 233, 129), cyan, (110, 158, 255), purple)
+    rectangle(6, 6, 308, 2, cyan)
+    rectangle(6, 216, 308, 2, cyan)
+    if phase < 0:
+        text(76, 91, "NEOOSSC", 3, gold)
+        text(128, 130, "DEMO CRT", 1, cyan)
+        for i, color in enumerate(palette):
+            rectangle(64 + 32 * i, 160, 30, 12, color)
+    else:
+        text(11, 12, "NEOOSSC / DEMO CRT", 1, cyan)
+        for i, color in enumerate(palette):
+            rectangle(20 + i * 47, 98, 44, 18, color)
+            gray = 36 + i * 39
+            rectangle(20 + i * 47, 120, 44, 11, (gray, gray, gray))
+        rectangle(20, 138, 279, 50, (30, 44, 76))
+        for y in range(140, 188, 8):
+            for x in range(20 + ((y - 140) // 8 % 2) * 8, 292, 16):
+                rectangle(x, y, 8, 8, (43, 63, 102))
+        step = phase if phase <= DEMO_PHASES // 2 else DEMO_PHASES - phase
+        x = 26 + step * 19
+        rectangle(x, 149, 36, 28, purple)
+        rectangle(x + 2, 151, 32, 24, (21, 29, 60))
+        rectangle(x + 7, 156, 22, 14, cyan)
+        for line in range(200, 206, 2):
+            rectangle(20, line, 279, 1, gold)
+
+    if config.get("sl_mode"):
+        multiplier = 255 - (60 + min(15, config.get("sl_str", 0)) * 11)
+        table = bytes(value * multiplier // 255 for value in range(256))
+        for start in range(stride, len(pixels), 2 * stride):
+            end = start + stride
+            pixels[start:end] = pixels[start:end].translate(table)
+    return DEMO_HEADER + pixels
+
+
+def run_fast(firmware, controls, directory, *, frames=None, cpu_image=None):
+    machine = FirmwareMachine(firmware, cpu_image=cpu_image)
     bus = machine.bus
     preview = VideoPreview(machine)
     frame = late_frames = 0
@@ -161,7 +241,7 @@ def run_fast(firmware, controls, directory, *, frames=None):
             if machine.mmio_pending:
                 controls.exchange()
                 machine.mmio_pending = False
-            image, active = preview.render(frame, controls.preview_pattern)
+            image, active = preview.render(frame, controls.preview_pattern, controls.preview_processed)
             remaining = started + frame / FPS - perf_counter()
             late_frames += remaining < 0
             max_lag = max(max_lag, -remaining)
@@ -210,3 +290,18 @@ class FastMenuCheck(LiveControls):
             self.visited.append(title)
             if key is not None:
                 self.remote.put(key)
+
+
+class FirmwareBootCheck(LiveControls):
+    def __init__(self):
+        super().__init__(lambda *_: None, pace=False)
+        self.boot_lcd = None
+        self.menu_lcd = None
+
+    def poll(self, bus, cycle, remote_ready, log):
+        if self.boot_lcd is None and bus.boot_screen_seen:
+            self.boot_lcd = bus.lcd.lines()
+            self.remote.put(0x3E4D)
+        if self.menu_lcd is None and bus.osd_config & 4 and bus.has_guest_osd():
+            self.menu_lcd = bus.lcd.lines()
+        return super().poll(bus, cycle, remote_ready, log)

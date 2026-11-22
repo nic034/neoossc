@@ -10,7 +10,7 @@ NeoOSSC réunit un émulateur de l’OSSC Classic, un banc de test et un firmwar
 
 Les boutons **?** expliquent les commandes au survol ou quand ils reçoivent le focus au clavier. La LED verte clignote pendant les échanges. Les indicateurs à droite montrent l’état et l’activité des composants. Le LCD rétroéclairé et l’OSD affichent les messages du firmware.
 
-En mode rapide, les réglages sous l’image permettent de passer en cours de session des barres RVB au damier, au dégradé ou à la grille. Le zoom automatique s’adapte à la fenêtre jusqu’à 2×. Les réglages 1× et 1,5× abaissent ce plafond.
+En mode rapide, les réglages sous l’image permettent de choisir les barres RVB, le damier, le dégradé, la grille ou **Démo CRT**. Cette dernière enchaîne une courte intro et une mire animée. **Aperçu → Brut / Traité** montre les scanlines réglées par le firmware avec le même menu OSD. Le zoom automatique s’adapte à la fenêtre jusqu’à 2×. Les réglages 1× et 1,5× abaissent ce plafond.
 
 | Moteur | Usage | Préparation |
 | --- | --- | --- |
@@ -20,6 +20,29 @@ En mode rapide, les réglages sous l’image permettent de passer en cours de se
 **Banc de test** exécute la recette du moteur sélectionné avec les images officielles. En ligne de commande, utilisez `python NeoOSSC_Windows11.pyw --test-rapide bin`, `--test-rapide jic` ou `--test` pour le RTL. La validation de l’interface et de la cadence sur Windows 11 natif reste ouverte.
 
 Pour mesurer la marge de calcul du moteur rapide, exécutez `python NeoOSSC_Windows11.pyw --test-rapide bin --duree 15 --sans-limite`. Sous Linux, la médiane de trois essais de 900 images simulées est passée de 152 à 271 images par seconde avec les mêmes journaux LCD, OSD et télécommande. La session interactive conserve sa cadence cible de 60 images simulées par seconde.
+
+## Vérifier un firmware
+
+**Choisir la ROM** contrôle le format de l’image et son intégrité. Le bouton **Vérifier ROM** effectue ensuite, quand l’émulateur est arrêté, un essai du démarrage, du LCD et de la commande Menu en moteur rapide. En ligne de commande, utilisez `python NeoOSSC_Windows11.pyw --verifier-rom fichier.bin`.
+
+Le rapport `diagnostic.json` indique l’étape bloquante, son motif et, lorsqu’il est disponible, le dernier état du LCD. Le conteneur NeoOSSC `NEOSIM1` exige un programme compatible Ibex OSSC 1.22, une empreinte SHA-256 cohérente et un saut de démarrage RISC-V vers une adresse du programme. Une erreur d’exécution indique l’adresse de l’instruction en cause lorsqu’elle est fournie par le moteur. La vérification couvre le simulateur et les cinq premières secondes simulées.
+
+## Bancs de performance et de recherche de bugs
+
+Depuis un clone du dépôt, utilisez les commandes suivantes. Indiquez `--assets` avec le dossier des BIN et JIC 1.22-aud pour utiliser les fichiers officiels déjà téléchargés.
+
+```sh
+python tools/neoossc_qa.py performance --output validation-local/performance
+python tools/neoossc_qa.py bugs --output validation-local/bugs
+```
+
+- **Performance** mesure le moteur sans limite de cadence sur le firmware officiel et le custom, avec et sans la Démo CRT. Le rapport JSON contient le débit médian, le 95e percentile du temps entre deux images simulées et les empreintes des binaires et des journaux. `--launcher` permet d’appliquer le même banc à une version précédente du lanceur sur la même machine.
+- **Recherche de bugs** compare les journaux des BIN et JIC officiels, rejette des images altérées, parcourt les menus du firmware custom jusqu’à « RGB grille », puis vérifie l’OSD, la Démo CRT et les diagnostics d’un mauvais vecteur ou d’une instruction invalide. Les tests unitaires et le banc CPU complètent la recette.
+
+Sur Linux, quatre essais alternés de 540 images avec la Démo CRT ont ramené
+le 95e percentile du temps entre images de 6,95 ms à 5,28 ms. La composition
+de l’OSD est passée de 3,96 ms à 0,49 ms par image dans le test isolé, avec
+512 images comparées à l’identique. [Résultats du banc et du test RTL custom](validation/v122/neoossc_qa.json).
 
 ## Firmware NeoOSSC 1.22n1
 
