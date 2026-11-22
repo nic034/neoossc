@@ -13,8 +13,8 @@ Le [lanceur Python](../NeoOSSC_Windows11.pyw) télécharge le BIN officiel autom
 
 Pour une carte livrée en 1.12, consultez les [instructions de mise à jour OSSC](https://junkerhq.net/xrgb/index.php/OSSC#Firmware_update) et le [dossier Bitfunx 1.8 / firmware 1.12](../docs/BITFUNX_18_FW112_VALIDATION.md). La méthode FAT32/exFAT avec un dossier `fw` s’applique lorsque le firmware installé est déjà en 1.20 ou plus récent. La [référence officielle 1.12-aud](http://www.infocult.com/m/ossc/fw/v1-series/ossc_1.12-aud.bin) reste disponible auprès de l’amont.
 
-## NeoOSSC 1.22n1 expérimental
+## NeoOSSC 1.22n3 expérimental
 
-Téléchargez [NeoOSSC_1.22n1_simulation.bin](neoossc-v1.22/NeoOSSC_1.22n1_simulation.bin), puis chargez-le dans le lanceur avec **Choisir la ROM**. Cette image RISC-V est réservée à la simulation en mode rapide.
+Téléchargez [NeoOSSC_1.22n3_simulation.bin](neoossc-v1.22/NeoOSSC_1.22n3_simulation.bin), puis chargez-le dans le lanceur avec **Choisir la ROM**. Cette image RISC-V est réservée à la simulation en mode rapide.
 
 Le [port Neo Geo et son mini banc](neoossc-v1.22/README.md) reposent sur les [sources OSSC v1.22](https://github.com/marqs85/ossc/tree/v1.22). La qualification sur Bitfunx PCB 1.8 reste ouverte, y compris le passage depuis 1.12 et la récupération.

@@ -1693,23 +1693,43 @@ def _osd_glyph_row(bits, scale, highlight):
     foreground = bytes((255, 225, 70) if highlight else (255, 255, 255)) * scale
     return b''.join(foreground if bits & (128 >> x) else background for x in range(8))
 
-# Re-render solely the guest OSD data at pixel resolution on top of the HOST
-# test pattern. This is OSD glyph composition, NOT the full scanconverter.
-def composite_guest_osd(ppm, bus):
+@_ossc_lru_cache(maxsize=2048)
+def _osd_green_runs(bits, scale, visible):
+    return tuple((x * scale * 3, b'\0\xff\0' * min(scale, visible - x * scale))
+                 for x in range(8) if bits & (128 >> x) and x * scale < visible)
+
+@_ossc_lru_cache(maxsize=1)
+def _retro_badge():
+    asset = Path(__file__).resolve().parents[1] / 'tests/ossc122/retro_badge.hex'
+    return tuple(int(line, 16) for line in asset.read_text(encoding='ascii').splitlines())
+
+
+def composite_guest_osd(ppm, bus, width=320, height=224):
     if not isinstance(bus, Ossc112Bus) or not bus.has_guest_osd():
         return ppm
-    prefix = b'P6\n320 224\n255\n'
+    prefix = f'P6\n{width} {height}\n255\n'.encode()
     if not ppm.startswith(prefix):
         raise RiscvFault('Wrong Neo Geo framebuffer format')
     pixels = bytearray(ppm[len(prefix):])
-    if len(pixels) != 320*224*3:
+    if len(pixels) != width * height * 3:
         raise RiscvFault('Wrong Neo Geo framebuffer size')
     cfg = bus.osd_config
+    retro_status = bool(cfg & (1 << 21)) and not cfg & 4
     xsize, ysize = 1 << ((cfg >> 11)&3), 1 << ((cfg >> 13)&3)
     ox, oy = ((cfg >> 5)&7)*8*xsize, ((cfg >> 8)&7)*8*ysize
+    retro_input = (cfg >> 22) & 3
+    if retro_status and retro_input:
+        start_row = 16 if retro_input == 3 else 0
+        for dy, bits in enumerate(_retro_badge()[start_row:start_row + 16], 8):
+            spans = [(ox + x*xsize, min(xsize, width - ox - x*xsize))
+                     for x in range(32) if bits & (1 << (31 - x)) and ox + x*xsize < width]
+            for y in range(oy + dy*ysize, min(oy + (dy+1)*ysize, height)):
+                for x, size in spans:
+                    start = 3 * (y*width + x)
+                    pixels[start:start + 3*size] = b'\0\xff\0' * size
     for row in range(30):
         y0 = row * 8 * ysize + oy
-        if y0 >= 224:
+        if y0 >= height:
             break
         highlight = bool((bus.osd_colors >> row) & 1)
         for sec, mask in ((0,bus.osd_lmask),(1,bus.osd_rmask)):
@@ -1719,16 +1739,18 @@ def composite_guest_osd(ppm, bus):
                 index = row*32 + sec*16 + column
                 ch = bus.osd_chars[index]
                 x0 = (column + (18 if sec else 0)) * 8 * xsize + ox
-                if x0 >= 320:
+                if x0 >= width:
                     break
-                row_bytes = 3 * min(320 - x0, 8 * xsize)
+                visible = min(width - x0, 8 * xsize)
                 for cy in range(8):
                     bits = OSSC_CHAR_ROM[ch*8+(7-cy)]
-                    glyph = _osd_glyph_row(bits, xsize, highlight)[:row_bytes]
+                    runs = (_osd_green_runs(bits, xsize, visible) if retro_status else
+                            ((0, _osd_glyph_row(bits, xsize, highlight)[:3 * visible]),))
                     top = y0 + cy * ysize
-                    for y in range(top, min(top + ysize, 224)):
-                        start = 3 * (y * 320 + x0)
-                        pixels[start:start + row_bytes] = glyph
+                    for y in range(top, min(top + ysize, height)):
+                        start = 3 * (y * width + x0)
+                        for offset, glyph in runs:
+                            pixels[start + offset:start + offset + len(glyph)] = glyph
     return prefix + pixels
 
 
@@ -2803,6 +2825,22 @@ GUEST_FIRMWARE_KINDS = ('elf', 'cpuhex', 'demo', 'm9k_partial', 'stock122')
 _REVERSE_BYTE_BITS = bytes(int(f'{byte:08b}'[::-1], 2) for byte in range(256))
 
 
+def ossc122_reset_target(app):
+    if len(app) < 0x84:
+        raise FirmwareError('Programme RISC-V absent à 0x50000')
+    reset = int.from_bytes(app[0x80:0x84], 'little')
+    if reset & 0xfff != 0x06f:
+        raise FirmwareError('Vecteur de démarrage 0x02050080 invalide : saut RISC-V JAL x0 attendu')
+    offset = (((reset >> 31) & 1) << 20 | ((reset >> 12) & 0xff) << 12
+              | ((reset >> 20) & 1) << 11 | ((reset >> 21) & 0x3ff) << 1)
+    if offset & (1 << 20):
+        offset -= 1 << 21
+    target = 0x80 + offset
+    if not 0x84 <= target <= len(app) - 2:
+        raise FirmwareError('Le vecteur de démarrage pointe hors du programme RISC-V')
+    return FW122_FLASH_BASE + FW122_APP_OFFSET + target
+
+
 def inspect_ossc122_cpu_image(blob):
     """Load the pinned official image or a CPU-only NeoOSSC simulation image."""
     if blob.startswith(FW122_SIM_MAGIC):
@@ -2814,22 +2852,13 @@ def inspect_ossc122_cpu_image(blob):
         digest = hashlib.sha256(app)
         if blob[len(FW122_SIM_MAGIC):header_size] != digest.digest():
             raise FirmwareError('Image NeoOSSC pour simulation altérée')
-        reset = int.from_bytes(app[0x80:0x84], 'little')
-        if reset & 0xfff != 0x06f:
-            raise FirmwareError('Vecteur de démarrage 0x02050080 invalide : saut RISC-V JAL x0 attendu')
-        offset = (((reset >> 31) & 1) << 20 | ((reset >> 12) & 0xff) << 12
-                  | ((reset >> 20) & 1) << 11 | ((reset >> 21) & 0x3ff) << 1)
-        if offset & (1 << 20):
-            offset -= 1 << 21
-        target = 0x80 + offset
-        if not 0x84 <= target <= len(app) - 2:
-            raise FirmwareError('Le vecteur de démarrage pointe hors du programme RISC-V')
+        target = ossc122_reset_target(app)
         flash = bytes(b'\xff' * FW122_APP_OFFSET + app).ljust(FW122_FLASH_SIZE, b'\xff')
         return flash, dict(format='NeoOSSC CPU simulation', version='1.22 compatible',
                            sha256=hashlib.sha256(blob).hexdigest(), app_sha256=digest.hexdigest(),
                            app_bytes=len(app), simulation_only=True, authenticity_verified=False,
                            cpu_image_extracted=True, entry=FW122_RESET_VECTOR,
-                           reset_target=FW122_FLASH_BASE + FW122_APP_OFFSET + target)
+                           reset_target=target)
     if blob.startswith(b'JIC\0'):
         if hashlib.sha256(blob).hexdigest() != FW122_JIC_SHA256:
             raise FirmwareError('JIC différent de la publication officielle 1.22-aud')

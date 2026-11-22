@@ -19,15 +19,15 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CACHE = ROOT / ".neoossc-bench-cache"
 STOCK = ("ossc_1.22-aud.bin", "ossc_1.22-aud.jic")
-CUSTOM = ROOT / "firmware/neoossc-v1.22/NeoOSSC_1.22n1_simulation.bin"
-CUSTOM_HOME = ("NEO GEO RGBS", "Source RGBS >", "Cadre / zoom >", "Rendu CRT >", "Couleur >",
-               "Synchro RGBS >", "Profils Neo Geo>")
+CUSTOM = ROOT / "firmware/neoossc-v1.22/NeoOSSC_1.22n3_simulation.bin"
+CUSTOM_HOME = ("NEO GEO RGBS", "RGBS source >", "Framing / zoom >", "CRT rendering >", "Color >",
+               "RGBS settings >", "Neo Geo presets>")
 CUSTOM_STEPS = (
-    ("OSSC fw. 1.22n1", None, 0x3E29), ("AV1_RGBS 264-p", None, 0x3E4D),
-    ("Source RGBS >", "Neo Geo 1/6", 0x3E1D), ("AV1 Peritel", "", 0x3E1D),
-    ("AV1 Peritel", "Done", 0x3EED), ("Source RGBS >", "Neo Geo 1/6", 0x3ECD),
-    ("Cadre / zoom >", "Neo Geo 2/6", 0x3ECD), ("Rendu CRT >", "Neo Geo 3/6", 0x3E1D),
-    ("Rendus rapides >", "", 0x3E1D), ("<Clean pixels>", "", 0x3ECD),
+    ("OSSC fw. 1.22n3", None, None), ("AV1_RGBS 264-p", None, 0x3E4D),
+    ("RGBS source >", "Neo Geo 1/6", 0x3E1D), ("AV1 SCART", "", 0x3E1D),
+    ("AV1 SCART", "Done", 0x3EED), ("RGBS source >", "Neo Geo 1/6", 0x3ECD),
+    ("Framing / zoom >", "Neo Geo 2/6", 0x3ECD), ("CRT rendering >", "Neo Geo 3/6", 0x3E1D),
+    ("Quick looks >", "", 0x3E1D), ("<Clean pixels>", "", 0x3ECD),
     ("<Arcade lines>", "", 0x3ECD), ("<RGB grille>", "", 0x3E1D),
 )
 
@@ -57,20 +57,15 @@ def load_launcher(args):
     return launcher, runtime, assets
 
 
-def run_case(label, firmware, directory, frames, *, pace, custom=False, demo=False):
+def run_case(label, firmware, directory, frames, *, pace, custom=False, green=False):
     from fast_session import FastMenuCheck, run_fast
 
-    pattern = 0
-    if demo:
-        from live_menu import DEMO_PATTERN
-
-        pattern = DEMO_PATTERN
 
     class Probe(FastMenuCheck):
         def __init__(self):
             super().__init__()
             self.pace = pace
-            self.preview_pattern = pattern
+            self.signal_color = int(green)
             self.bus = None
             self.home_seen = False
             self.finished = False
@@ -92,7 +87,8 @@ def run_case(label, firmware, directory, frames, *, pace, custom=False, demo=Fal
             title, detail, key = CUSTOM_STEPS[len(self.visited)]
             if lcd[0].strip().startswith(title) and (detail is None or lcd[1].strip() == detail):
                 self.visited.append(title)
-                self.remote.put(key)
+                if key is not None:
+                    self.remote.put(key)
 
         def poll(self, bus, cycle, remote_ready, log):
             self.bus = bus
@@ -120,8 +116,6 @@ def run_case(label, firmware, directory, frames, *, pace, custom=False, demo=Fal
                 f"{label}: le firmware n’a pas activé ni écrit le masque RVB")
     else:
         require(len(probe.visited) == len(probe.steps), f"{label}: navigation stock incomplète: {probe.visited}")
-    if demo:
-        require(len(probe.previews) >= 12, f"{label}: mire animée figée")
     return {
         "case": label, "firmware_sha256": sha256(firmware.read_bytes()),
         "frames": report["frames"], "fps": report["frames_per_second"],
@@ -143,31 +137,29 @@ def check_rejection(firmware, inspect, error_type):
     raise RuntimeError(f"{firmware.name}: image altérée acceptée")
 
 
-def check_demo(model):
-    from fast_session import DEMO_INTRO_FRAMES, DEMO_PATTERN, VideoPreview
+def check_injection(model):
+    from fast_session import PREVIEW_HEIGHT, PREVIEW_WIDTH, VideoPreview
 
     bus = model["Ossc122Bus"](b"", 32)
     preview = VideoPreview(SimpleNamespace(model=model, bus=bus))
-    intro, _ = preview.render(1, DEMO_PATTERN)
-    frame = 1 + DEMO_INTRO_FRAMES
-    animation, _ = preview.render(frame, DEMO_PATTERN)
-    require(len({intro, animation, preview.render(frame + 4, DEMO_PATTERN)[0]}) == 3,
-            "Démo CRT: l’intro ou l’animation est figée")
-    bus.write(0x22030, 4, 0x07777777)
-    processed, _ = preview.render(frame, DEMO_PATTERN)
-    raw, _ = preview.render(frame, DEMO_PATTERN, processed=False)
-    require(raw == animation and processed != raw, "Démo CRT: comparaison brut/traité incorrecte")
+    blue, _ = preview.render(0)
+    green, _ = preview.render(1)
+    require(blue != green, "L’injection ne change pas la couleur du signal")
+    bus.scan_regs[12] = 0x01000007
+    processed, _ = preview.render(1)
+    raw, _ = preview.render(1, processed=False)
+    require(raw == green and processed != raw, "Comparaison brut/traité incorrecte")
     bus.osd_chars[0] = ord("A")
     bus.osd_lmask = bus.osd_writes = bus.osd_colors = 1
     bus.osd_config = 5 | (3 << 5) | (3 << 8)
-    raw_osd, active = preview.render(frame, DEMO_PATTERN, processed=False)
-    processed_osd, _ = preview.render(frame, DEMO_PATTERN)
-    # Same guest OSD at (24,24), regardless of scanline preview mode.
-    require(active and raw_osd != raw, "Démo CRT: texte OSD absent")
+    raw_osd, active = preview.render(1, processed=False)
+    processed_osd, _ = preview.render(1)
+    require(active and raw_osd != raw, "Texte OSD absent")
+    header = f"P6\n{PREVIEW_WIDTH} {PREVIEW_HEIGHT}\n255\n".encode()
     for y in range(24, 32):
-        start = len(b"P6\n320 224\n255\n") + 3 * (y * 320 + 24)
-        end = start + 24
-        require(raw_osd[start:end] == processed_osd[start:end], "Démo CRT: OSD affecté par le mode brut/traité")
+        start = len(header) + 3 * (y * PREVIEW_WIDTH + 24)
+        require(raw_osd[start:start + 24] == processed_osd[start:start + 24],
+                "L’OSD change entre brut et traité")
 
 
 def check_firmware_diagnosis(args, launcher, model):
@@ -179,6 +171,7 @@ def check_firmware_diagnosis(args, launcher, model):
     verify = launcher["verify_firmware"]
     healthy, _ = verify(args, args.custom, lambda *_: None)
     require(healthy["status"] == "pass", f"Diagnostic custom: {healthy}")
+    require(healthy["sd_installation"]["status"] == "blocked", "Le BIN de simulation doit être refusé pour la SD")
     unsupported_mmio = bytes.fromhex("b7 62 02 00 03 a3 02 00")  # lw from unmapped Avalon 0x26000
     variants = (
         ("vecteur-invalide", 0x80, b"\0" * 4, "format-integrity", "Vecteur"),
@@ -205,13 +198,13 @@ def regression(args, launcher, runtime, assets):
     model = firmware_model()
     for firmware in (assets / STOCK[0], assets / STOCK[1], args.custom):
         check_rejection(firmware, model["inspect_ossc122_cpu_image"], model["FirmwareError"])
-    check_demo(model)
+    check_injection(model)
     diagnostics = check_firmware_diagnosis(args, launcher, model)
     cases = (("stock-bin", assets / STOCK[0], False, False),
              ("stock-jic", assets / STOCK[1], False, False),
-             ("custom-demo", args.custom, True, True))
-    trials = [run_case(label, firmware, args.output / label, 10 * FPS, pace=True, custom=custom, demo=demo)
-              for label, firmware, custom, demo in cases]
+             ("custom-green", args.custom, True, True))
+    trials = [run_case(label, firmware, args.output / label, 10 * FPS, pace=True, custom=custom, green=green)
+              for label, firmware, custom, green in cases]
     require(trials[0]["session_sha256"] == trials[1]["session_sha256"],
             "Les deux images officielles donnent des journaux de session différents")
     # Unit tests and CPU model self-tests use the extracted launcher sources.
@@ -227,17 +220,15 @@ def regression(args, launcher, runtime, assets):
 
 def performance(args, assets):
     from fast_session import FPS, firmware_model
-    from live_menu import TEST_PATTERNS
 
     scenarios = [("stock", assets / STOCK[0], False, False), ("custom", args.custom, True, False)]
-    if "Démo CRT" in TEST_PATTERNS:
-        scenarios.append(("custom-demo", args.custom, True, True))
+    scenarios.append(("custom-green", args.custom, True, True))
     frames = FPS * args.seconds
     groups = {label: [] for label, *_ in scenarios}
     for index in range(1, args.repetitions + 1):
-        for label, firmware, custom, demo in scenarios:
+        for label, firmware, custom, green in scenarios:
             groups[label].append(run_case(label, firmware, args.output / f"{label}-{index}",
-                                          frames, pace=False, custom=custom, demo=demo))
+                                          frames, pace=False, custom=custom, green=green))
 
     model = firmware_model()
     bus = model["Ossc122Bus"](b"", 32)

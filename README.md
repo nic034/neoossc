@@ -5,54 +5,46 @@ NeoOSSC réunit un émulateur de l’OSSC Classic, un banc de test et un firmwar
 ## Démarrer l’émulateur
 
 1. Téléchargez [NeoOSSC_Windows11.pyw](NeoOSSC_Windows11.pyw) et ouvrez-le avec Python 3.11 ou plus récent et Tkinter. Le moteur rapide utilise CPython x64 sous Windows ou Linux.
-2. Pour tester NeoOSSC, téléchargez [NeoOSSC_1.22n1_simulation.bin](firmware/neoossc-v1.22/NeoOSSC_1.22n1_simulation.bin) et sélectionnez-le avec **Choisir la ROM**. Le lanceur sélectionne le moteur rapide. Sans sélection, il télécharge et vérifie le firmware officiel 1.22-aud au premier démarrage.
+2. Pour tester NeoOSSC, téléchargez [NeoOSSC_1.22n3_simulation.bin](firmware/neoossc-v1.22/NeoOSSC_1.22n3_simulation.bin) et sélectionnez-le avec **Choisir la ROM**. Le lanceur sélectionne le moteur rapide. Sans sélection, il télécharge et vérifie le firmware officiel 1.22-aud au premier démarrage.
 3. Cliquez sur **OFF** pour allumer la carte simulée. Appuyez sur **M** pour ouvrir le menu. Utilisez les flèches, **Entrée** et **Échap** pour naviguer.
 
 Les boutons **?** expliquent les commandes au survol ou quand ils reçoivent le focus au clavier. La LED verte clignote pendant les échanges. Les indicateurs à droite montrent l’état et l’activité des composants. Le LCD rétroéclairé et l’OSD affichent les messages du firmware.
 
-En mode rapide, les réglages sous l’image permettent de choisir les barres RVB, le damier, le dégradé, la grille ou **Démo CRT**. Cette dernière enchaîne une courte intro et une mire animée. **Aperçu → Brut / Traité** montre les scanlines réglées par le firmware avec le même menu OSD. Le zoom automatique s’adapte à la fenêtre jusqu’à 2×. Les réglages 1× et 1,5× abaissent ce plafond.
+En mode rapide, **Signal RGBS** choisit un aplat bleu ou vert aux timings Neo Geo. L’aperçu brut ou traité permet de comparer le rendu CRT avec le même OSD. Le zoom automatique s’adapte à la fenêtre jusqu’à 2×.
 
 | Moteur | Usage | Préparation |
 | --- | --- | --- |
-| **Rapide · mire logicielle** | Démarrage, menus et réglages du firmware avec une mire redimensionnable jusqu’à 2×. Environ 60 images simulées par seconde mesurées sous Linux. | Le lanceur installe Unicorn. |
-| **Précis · co-simulation RTL** | Vérification des cycles de l’Ibex, de la chaîne vidéo et des traces avec le firmware officiel. | Verilator et un compilateur C++ construisent le moteur au premier lancement. Les lancements suivants réutilisent le binaire en cache. |
+| **Rapide · signal RGBS** | Lance le BIN custom et permet de tester ses menus et réglages. Environ 60 images simulées par seconde au banc Linux. | Le lanceur installe Unicorn. |
+| **Précis · co-simulation RTL** | Vérifie l’Ibex et la chaîne vidéo du firmware officiel. | Verilator et un compilateur C++ au premier lancement. |
 
-**Banc de test** exécute la recette du moteur sélectionné avec les images officielles. En ligne de commande, utilisez `python NeoOSSC_Windows11.pyw --test-rapide bin`, `--test-rapide jic` ou `--test` pour le RTL. La validation de l’interface et de la cadence sur Windows 11 natif reste ouverte.
+## Vérification du firmware
 
-Pour mesurer la marge de calcul du moteur rapide, exécutez `python NeoOSSC_Windows11.pyw --test-rapide bin --duree 15 --sans-limite`. Sous Linux, la médiane de trois essais de 900 images simulées est passée de 152 à 271 images par seconde avec les mêmes journaux LCD, OSD et télécommande. La session interactive conserve sa cadence cible de 60 images simulées par seconde.
+- **Vérifier ROM** vérifie l’intégrité, le point d’entrée, le démarrage et le menu du firmware dans l’émulateur.
+- **Contrôle SD** vérifie le conteneur, les CRC, les bornes de la flash, l’empreinte FPGA, le saut de démarrage CPU et la procédure correspondant à la carte et à la version installée. Le rapport `installation.json` indique les contrôles réussis et les conditions bloquantes.
 
-## Vérifier un firmware
+```sh
+python NeoOSSC_Windows11.pyw --verifier-rom fichier.bin
+python NeoOSSC_Windows11.pyw --verifier-installation fichier.bin --pcb classic-1.8 --firmware-installe 1.12
+```
 
-**Choisir la ROM** contrôle le format de l’image et son intégrité. Le bouton **Vérifier ROM** effectue ensuite, quand l’émulateur est arrêté, un essai du démarrage, du LCD et de la commande Menu en moteur rapide. En ligne de commande, utilisez `python NeoOSSC_Windows11.pyw --verifier-rom fichier.bin`.
+Sur le Bitfunx Classic PCB 1.8 livré en 1.12, la procédure existante utilise une image microSD brute au bloc 0. La procédure avec un dossier `fw` concerne les firmwares installés à partir de 1.20. La migration du Bitfunx et une récupération sans JTAG restent à qualifier sur la carte. Le contrôle du fichier ne comporte aucune écriture sur le matériel. [Dossier de qualification Bitfunx 1.8 / 1.12](docs/BITFUNX_18_FW112_VALIDATION.md).
 
-Le rapport `diagnostic.json` indique l’étape bloquante, son motif et, lorsqu’il est disponible, le dernier état du LCD. Le conteneur NeoOSSC `NEOSIM1` exige un programme compatible Ibex OSSC 1.22, une empreinte SHA-256 cohérente et un saut de démarrage RISC-V vers une adresse du programme. Une erreur d’exécution indique l’adresse de l’instruction en cause lorsqu’elle est fournie par le moteur. La vérification couvre le simulateur et les cinq premières secondes simulées.
+## Firmware NeoOSSC 1.22n3
 
-## Bancs de performance et de recherche de bugs
+AV1 Péritel est sélectionnée au démarrage sur une configuration neuve. Le firmware utilise la mire interne pendant l’acquisition et affiche un OSD vert au verrouillage, avec un pictogramme TV et le numéro d’entrée. Les menus sont en anglais. **CRT rendering** permet de choisir le rendu et de comparer le masque en A/B. **RGBS settings** propose les réglages AES/CD et MVS.
 
-Depuis un clone du dépôt, utilisez les commandes suivantes. Indiquez `--assets` avec le dossier des BIN et JIC 1.22-aud pour utiliser les fichiers officiels déjà téléchargés.
+Le BIN publié est l’image CPU `NEOSIM1` du simulateur. La version avec FPGA destinée à une mise à jour sur carte reste à compiler et qualifier. [Fonctions, mesures Vpp et procédure de contrôle](firmware/neoossc-v1.22/README.md).
+
+![Détection RGBS avec l’OSD vert sur AV1 et AV3](docs/NeoOSSC_OSD_retro_AV1_AV3.png)
+
+## Banc de régression
 
 ```sh
 python tools/neoossc_qa.py performance --output validation-local/performance
 python tools/neoossc_qa.py bugs --output validation-local/bugs
 ```
 
-- **Performance** mesure le moteur sans limite de cadence sur le firmware officiel et le custom, avec et sans la Démo CRT. Le rapport JSON contient le débit médian, le 95e percentile du temps entre deux images simulées et les empreintes des binaires et des journaux. `--launcher` permet d’appliquer le même banc à une version précédente du lanceur sur la même machine.
-- **Recherche de bugs** compare les journaux des BIN et JIC officiels, rejette des images altérées, parcourt les menus du firmware custom jusqu’à « RGB grille », puis vérifie l’OSD, la Démo CRT et les diagnostics d’un mauvais vecteur ou d’une instruction invalide. Les tests unitaires et le banc CPU complètent la recette.
-
-Sur Linux, quatre essais alternés de 540 images avec la Démo CRT ont ramené
-le 95e percentile du temps entre images de 6,95 ms à 5,28 ms. La composition
-de l’OSD est passée de 3,96 ms à 0,49 ms par image dans le test isolé, avec
-512 images comparées à l’identique. [Résultats du banc et du test RTL custom](validation/v122/neoossc_qa.json).
-
-## Firmware NeoOSSC 1.22n1
-
-Le firmware ajoute un accueil Neo Geo pour gérer les entrées AV1 Péritel et AV3 RGBS, le cadrage 320/304 px, les multiplicateurs 2× à 6×, les scanlines et les masques CRT, le gamma et les niveaux, la synchro et les profils. Il intègre les préréglages **Clean pixels**, **Arcade lines** et **RGB grille**. [Détail des fonctions et du banc](firmware/neoossc-v1.22/README.md).
-
-Le programme a démarré en mode rapide sous Linux à environ 60 images simulées par seconde. Le banc dédié a également validé le menu, l’AV1 à 264 lignes et l’écriture du masque « RGB grille » dans la co-simulation RTL. Le BIN livré contient le programme RISC-V et est **réservé à la simulation**.
-
-![Accueil Neo Geo du firmware simulé sur la mire RGBS](docs/NeoOSSC_Menu_NeoGeo.png)
-
-La mise à jour du Bitfunx PCB 1.8 livré en 1.12 demeure **non qualifiée**. [Compatibilité depuis 1.12](docs/OSSC18_FW112_COMPATIBILITY.md).
+Le banc couvre les menus, les couleurs d’injection, la cadence, le démarrage, l’effet CRT et les erreurs de chargement. Indiquez `--assets` avec le dossier des BIN et JIC officiels si les fichiers sont déjà disponibles. Les mesures physiques et la validation de Windows natif restent ouvertes.
 
 ## Documentation
 

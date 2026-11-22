@@ -9,8 +9,7 @@ SPINNER = "-\\|/"
 LED_PULSE = 0.32
 LED_ON_TIME = 0.15
 LED_IDLE_TIME = 0.24
-TEST_PATTERNS = ("Barres RVB", "Damier", "Dégradé", "Grille", "Démo CRT")
-DEMO_PATTERN = TEST_PATTERNS.index("Démo CRT")
+SIGNAL_OPTIONS = ("Bleu", "Vert")
 VIDEO_TREATMENTS = ("Traité", "Brut")
 PREVIEW_ZOOMS = {"Auto": 4, "1×": 2, "1,5×": 3}
 
@@ -79,7 +78,7 @@ class LiveControls:
         self.first_time = self.last_update = monotonic()
         self.frames = self.overlay_frames = 0
         self.last_exchange = float("-inf")
-        self.preview_pattern = 0
+        self.signal_color = None
         self.preview_processed = True
 
     def exchange(self):
@@ -151,7 +150,7 @@ class SessionPanel:
         self.preview_source = None
         self.preview_scale = None
         self.fast_preview = False
-        self.preview_pattern = 0
+        self.signal_color = 0
         self.preview_processed = True
         self.preview_zoom = 4
         self.lcd = tk.StringVar(value="                \n                ")
@@ -194,12 +193,12 @@ class SessionPanel:
         self.screen.bind("<Configure>", lambda event: self.fit_preview(event.width, event.height))
         options = ttk.Frame(video)
         options.pack(fill="x", pady=(6, 0))
-        ttk.Label(options, text="Mire").pack(side="left", padx=(0, 5))
-        self.pattern_picker = ttk.Combobox(options, values=TEST_PATTERNS, width=12, state="disabled")
-        self.pattern_picker.current(0)
-        self.pattern_picker.pack(side="left")
-        self.pattern_picker.bind("<<ComboboxSelected>>", self.set_test_pattern)
-        help_marker(options, "Choisit la mire logicielle du moteur rapide. Le changement prend effet pendant la session.")
+        ttk.Label(options, text="Signal RGBS").pack(side="left", padx=(0, 5))
+        self.signal_picker = ttk.Combobox(options, values=SIGNAL_OPTIONS, width=7, state="readonly")
+        self.signal_picker.current(0)
+        self.signal_picker.pack(side="left")
+        self.signal_picker.bind("<<ComboboxSelected>>", self.set_signal)
+        help_marker(options, "Injecte un aplat bleu ou vert avec un signal RGBS Neo Geo 240p simulé.")
         ttk.Label(options, text="Zoom").pack(side="left", padx=(10, 5))
         self.zoom_picker = ttk.Combobox(options, values=tuple(PREVIEW_ZOOMS), width=6, state="disabled")
         self.zoom_picker.current(0)
@@ -211,7 +210,7 @@ class SessionPanel:
         self.treatment_picker.current(0)
         self.treatment_picker.pack(side="left")
         self.treatment_picker.bind("<<ComboboxSelected>>", self.set_treatment)
-        help_marker(options, "Compare la mire brute avec les scanlines réglées par le firmware. "
+        help_marker(options, "Compare le signal brut avec le rendu CRT réglé par le firmware. "
                              "Le menu du firmware reste visible dans les deux modes.")
         side = ttk.Frame(panel)
         side.grid(row=1, column=1, sticky="new")
@@ -249,13 +248,13 @@ class SessionPanel:
 
     def set_preview_mode(self, fast):
         self.fast_preview = fast
-        for picker in (self.pattern_picker, self.zoom_picker, self.treatment_picker):
+        for picker in (self.zoom_picker, self.treatment_picker):
             picker.configure(state="readonly" if fast else "disabled")
 
-    def set_test_pattern(self, _event):
-        self.preview_pattern = self.pattern_picker.current()
+    def set_signal(self, _event):
+        self.signal_color = self.signal_picker.current()
         if self.controls is not None:
-            self.controls.preview_pattern = self.preview_pattern
+            self.controls.signal_color = self.signal_color
 
     def set_treatment(self, _event):
         self.preview_processed = self.treatment_picker.current() == 0
@@ -359,7 +358,7 @@ class SessionPanel:
         self.set_lcd_glow(True)
         self.set_status("Préparation de l’émulateur…", active=True)
         self.controls = LiveControls(lambda name, value: self.events.put((name, value)))
-        self.controls.preview_pattern = self.preview_pattern
+        self.controls.signal_color = self.signal_color
         self.controls.preview_processed = self.preview_processed
         Thread(target=self.work, args=(runner, self.controls), daemon=True).start()
 

@@ -1,0 +1,307 @@
+{
+  "firmware_sha256": "d5f896a7a57a9ccf45661437fac8f4a01525df89be5553b00de6b52884ecfffd",
+  "emulator_sha256": "ef110c8d94dd16a58578c8c311d4bace70dbbbdae4a53d17cd79bd6d4b06e69e",
+  "firmware_restarts_av1_without_remote": true,
+  "diagnostic": {
+    "status": "pass",
+    "stage": "guest-boot-menu",
+    "message": "Image conforme au simulateur. Démarrage et menu confirmés.",
+    "filename": "NeoOSSC_1.22n3_simulation.bin",
+    "sd_installation": {
+      "status": "blocked",
+      "filename": "NeoOSSC_1.22n3_simulation.bin",
+      "pcb": "classic-1.8",
+      "installed": "1.12",
+      "written_to_device": false,
+      "message": "BIN de simulation CPU. Mise à jour SD impossible avec ce fichier."
+    },
+    "image": {
+      "format": "NeoOSSC CPU simulation",
+      "version": "1.22 compatible",
+      "sha256": "d5f896a7a57a9ccf45661437fac8f4a01525df89be5553b00de6b52884ecfffd",
+      "app_sha256": "c8e9753c041cc45c5e6ebd46fef6f8d88abd2811dab846ecd7b7cd4c25bfcd7a",
+      "app_bytes": 74320,
+      "simulation_only": true,
+      "authenticity_verified": false,
+      "cpu_image_extracted": true,
+      "entry": 33882240,
+      "reset_target": 33882256
+    },
+    "lcd_demarrage": [
+      " OSSC fw. 1.22n3",
+      "2014-2026  marqs"
+    ],
+    "lcd_menu": [
+      "RGBS s          ",
+      "                "
+    ],
+    "lcd_final": [
+      "RGBS source >   ",
+      "Neo Geo 1/6     "
+    ]
+  },
+  "menu": {
+    "pass": true,
+    "remote_steps": 38,
+    "green_status": true,
+    "analog_hsync_input": "simulated timing, voltage unavailable",
+    "functional_speed_ratio": 4.679889667998224,
+    "registers": {
+      "AV1_RGBS 264-p/": [
+        [
+          65,
+          3,
+          3
+        ],
+        196616,
+        0
+      ],
+      "<MVS>/Done": [
+        [
+          54,
+          1,
+          2
+        ],
+        196616,
+        0
+      ],
+      "<OSSC standard>/Done": [
+        [
+          6,
+          1,
+          0
+        ],
+        196616,
+        0
+      ],
+      "<AES / CD>/Done": [
+        [
+          65,
+          3,
+          3
+        ],
+        196616,
+        0
+      ],
+      "<Clean pixels>/Done": [
+        [
+          65,
+          3,
+          3
+        ],
+        196616,
+        0
+      ],
+      "<Arcade lines>/Done": [
+        [
+          65,
+          3,
+          3
+        ],
+        196616,
+        1
+      ],
+      "<RGB grille>/Done": [
+        [
+          65,
+          3,
+          3
+        ],
+        163848,
+        1
+      ],
+      "No mask/Done": [
+        [
+          65,
+          3,
+          3
+        ],
+        196616,
+        1
+      ],
+      "RGB grille/Done": [
+        [
+          65,
+          3,
+          3
+        ],
+        163848,
+        1
+      ],
+      "Slot mask/Done": [
+        [
+          65,
+          3,
+          3
+        ],
+        3309576,
+        1
+      ],
+      "Shadow mask/Done": [
+        [
+          65,
+          3,
+          3
+        ],
+        3506184,
+        1
+      ],
+      "<Mask A/B>/Mask bypassed": [
+        [
+          65,
+          3,
+          3
+        ],
+        3473416,
+        1
+      ],
+      "<Mask A/B>/Mask active": [
+        [
+          65,
+          3,
+          3
+        ],
+        3506184,
+        1
+      ]
+    }
+  },
+  "profiles": {
+    "pass": true,
+    "firmware_sha256": "d5f896a7a57a9ccf45661437fac8f4a01525df89be5553b00de6b52884ecfffd",
+    "engine": "fast",
+    "lcd_path": [
+      "OSSC fw. 1.22n3",
+      "AV1_RGBS 264-p",
+      "RGBS source >",
+      "Neo Geo presets>",
+      "240p displays >",
+      "<LCD 320>",
+      "<LCD 320>",
+      "<CRT RGB 304>",
+      "<CRT RGB 304>",
+      "<CRT slot 320>",
+      "<CRT slot 320>",
+      "<CRT dots 320>",
+      "<CRT dots 320>",
+      "240p displays >",
+      "Neo Geo presets>",
+      "RGBS settings >",
+      "Color >",
+      "CRT rendering >",
+      "Quick looks >",
+      "<Mask A/B>",
+      "<Mask A/B>",
+      "<Mask A/B>"
+    ],
+    "verified_profiles": [
+      {
+        "profile": "<LCD 320>",
+        "horizontal_total": 384,
+        "input_width": 320,
+        "input_height": 224,
+        "crop_left": 0,
+        "visible_width": 320,
+        "vertical_output": 448,
+        "mask_enabled": false,
+        "mask_tile": null
+      },
+      {
+        "profile": "<CRT RGB 304>",
+        "horizontal_total": 384,
+        "input_width": 320,
+        "input_height": 224,
+        "crop_left": 8,
+        "visible_width": 304,
+        "vertical_output": 448,
+        "mask_enabled": true,
+        "mask_tile": [
+          3,
+          1
+        ]
+      },
+      {
+        "profile": "<CRT slot 320>",
+        "horizontal_total": 384,
+        "input_width": 320,
+        "input_height": 224,
+        "crop_left": 0,
+        "visible_width": 320,
+        "vertical_output": 448,
+        "mask_enabled": true,
+        "mask_tile": [
+          3,
+          4
+        ]
+      },
+      {
+        "profile": "<CRT dots 320>",
+        "horizontal_total": 384,
+        "input_width": 320,
+        "input_height": 224,
+        "crop_left": 0,
+        "visible_width": 320,
+        "vertical_output": 448,
+        "mask_enabled": true,
+        "mask_tile": [
+          6,
+          4
+        ]
+      }
+    ],
+    "mask_ab": {
+      "register_toggle": true,
+      "timing_registers_unchanged": true
+    },
+    "simulated_fps": 59.9986215966679
+  },
+  "rtl_profiles_before_default_av1_and_sd_menu": {
+    "pass": true,
+    "firmware_sha256": "73e2b400b4dfc648507cf98472fc3431e03de3e7c1e586b573805102be323354",
+    "engine": "rtl",
+    "lcd_path": [
+      "OSSC fw. 1.22n3",
+      "AV1_RGBS 264-p",
+      "RGBS source >",
+      "Neo Geo presets>",
+      "240p displays >",
+      "<LCD 320>",
+      "<LCD 320>",
+      "<CRT RGB 304>",
+      "<CRT RGB 304>",
+      "240p displays >",
+      "Neo Geo presets>",
+      "RGBS settings >",
+      "Color >",
+      "CRT rendering >",
+      "Quick looks >",
+      "<Mask A/B>",
+      "<Mask A/B>",
+      "<Mask A/B>"
+    ],
+    "verified_profiles": [
+      {
+        "profile": "<CRT RGB 304>",
+        "horizontal_total": 384,
+        "input_width": 320,
+        "input_height": 224,
+        "crop_left": 8,
+        "visible_width": 304,
+        "vertical_output": 448,
+        "mask_enabled": true,
+        "mask_tile": [
+          3,
+          1
+        ]
+      }
+    ],
+    "mask_ab": {
+      "register_toggle": true,
+      "timing_registers_unchanged": true,
+      "mask_ram_rewrites": 0
+    }
+  },
+  "card_and_rgb_meter": "PASS card 345600 pixels at 720x480; ADC swings, clipping, blanking and CDC snapshot",
+  "hardware_qualification": "NOT_RUN",
+  "windows_native_qualification": "NOT_RUN"
+}

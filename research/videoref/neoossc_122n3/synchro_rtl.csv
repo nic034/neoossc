@@ -1,0 +1,7 @@
+stimulus,frames_sampled,interlaced_frames,unlocked_frames,lines:frames
+clean,12,0,0,264:12
+vsync_phase_90px,12,0,0,264:12
+missing_hsync_vblank,12,0,0,264:12
+missing_hsync_active,12,0,0,263:12
+late_hsync_glitch_active,12,0,0,265:12
+late_hsync_glitch_vblank,12,0,0,264:12

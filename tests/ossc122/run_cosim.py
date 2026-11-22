@@ -19,6 +19,7 @@ from time import monotonic
 from run_ibex_boot_probe import ROOT, read_fileset
 from compare_board import decode_active_word, read_reference_line
 from scart_mire import BARS, HEIGHT, PIXEL_PS, WIDTH, source_raster
+from scart_mire import INJECTION_RGB
 
 HERE = Path(__file__).resolve().parent
 SUBPROCESS_FLAGS = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
@@ -133,7 +134,8 @@ def simulate(executable, flash_file, raster_file, bus, directory, cycles, mode, 
                 elif marker == "LIVE" and live is not None:
                     cycle, remote_ready = map(int, args)
                     command = live.poll(bus, cycle, remote_ready, log)
-                    process.stdin.write(f"{command}\n")
+                    color = INJECTION_RGB[live.signal_color] if live.signal_color is not None else 0
+                    process.stdin.write(f"{command} {color}\n")
                     process.stdin.flush()
                 elif marker == "FRAME" and live is not None:
                     width, height, overlay_pixels = map(int, args)

@@ -3,19 +3,19 @@
 import ctypes
 from functools import lru_cache
 import json
+from math import lcm
 from pathlib import Path
 import runpy
 from time import perf_counter, sleep
 
-from live_menu import DEMO_PATTERN, LiveControls
+from live_menu import LiveControls
+from scart_mire import HS_WIDTH, INJECTION_RGB, PIXEL_PS
 
 CLOCK_HZ = 27_000_000
 FPS = 60
 CPU_SLICE = 100
 KEY_HOLD_FRAMES = 6
-DEMO_INTRO_FRAMES = 2 * FPS
-DEMO_PHASES = 24
-DEMO_HEADER = b"P6\n320 224\n255\n"
+PREVIEW_WIDTH, PREVIEW_HEIGHT = 640, 448
 
 
 @lru_cache(maxsize=1)
@@ -70,6 +70,7 @@ class FirmwareMachine:
         self.cpu.reg_write(self.pc_reg, self.model["FW122_RESET_VECTOR"])
 
         self.bus.inject_synthetic_aes()
+        self.bus.scan_status[1] |= round(HS_WIDTH * PIXEL_PS * CLOCK_HZ / 10**12) << 20
         tvp = self.bus.chips["TVP7002"].registers
         tvp[0, 0x14] = 0x02  # Post-ADC SOG2 status for the AV1 synthetic source.
         tvp[0, 0x3f] = 0
@@ -121,99 +122,61 @@ class VideoPreview:
     def __init__(self, machine):
         self.machine = machine
         self.config_key = self.osd_key = None
-        self.pattern = None
-        self.pattern_start = 0
-        self.rasters = {}
-        self.images = {}
+        self.raster = self.image = None
 
-    def render(self, frame, pattern=0, processed=True):
+    def render(self, signal_color, processed=True):
         model, bus = self.machine.model, self.machine.bus
-        config, _ = model["guest_visual_settings"]({"pattern": pattern}, bus)
-        if not processed:
-            config["sl_mode"] = 0
-        if pattern != self.pattern:
-            self.pattern = pattern
-            self.pattern_start = frame
-        if pattern == DEMO_PATTERN:
-            elapsed = frame - self.pattern_start - DEMO_INTRO_FRAMES
-            phase = -1 if elapsed < 0 else elapsed // 4 % DEMO_PHASES
-        else:
-            phase = (frame // 18) % 2
-        config_key = (pattern, config.get("sl_mode"), config.get("sl_str"))
-        if config_key != self.config_key:
-            self.rasters.clear()
-            self.images.clear()
-            self.config_key = config_key
-        if phase not in self.rasters:
-            if pattern == DEMO_PATTERN:
-                self.rasters[phase] = demo_frame(phase, config, model["OSSC_CHAR_ROM"])
-            else:
-                self.rasters[phase] = model["frame_ppm"](phase * 18, config, True)
+        misc, sl, columns, sl3 = bus.scan_regs[11:15] if processed else (0, 0, 0, 0)
+        mask_width = ((misc >> 16) & 15) + 1 if misc & 0x8000 else 0
+        mask_height = ((misc >> 20) & 15) + 1 if mask_width else 0
+        mask = tuple(tuple(bus.shadow_mask_ram[y * 16:y * 16 + mask_width]) for y in range(mask_height))
+        key = (signal_color, misc, sl, columns, sl3, mask)
         active = bus.has_guest_osd()
-        osd_key = (bus.osd_config, bus.osd_lmask, bus.osd_rmask, bus.osd_colors, bytes(bus.osd_chars)) if active else ()
-        if osd_key != self.osd_key:
-            self.images.clear()
+        osd_key = (bus.osd_config, bus.osd_lmask, bus.osd_rmask, bus.osd_colors,
+                   bytes(bus.osd_chars)) if active else ()
+        if key != self.config_key:
+            rgb = tuple(INJECTION_RGB[signal_color if signal_color is not None else 0].to_bytes(3, "big"))
+            self.raster = rgb_preview(rgb, mask, sl, columns, sl3)
+            self.config_key = key
+            self.image = None
+        if self.image is None or osd_key != self.osd_key:
+            self.image = model["composite_guest_osd"](self.raster, bus, PREVIEW_WIDTH, PREVIEW_HEIGHT)
             self.osd_key = osd_key
-        if phase not in self.images:
-            self.images[phase] = model["composite_guest_osd"](self.rasters[phase], bus)
-        return self.images[phase], active
+        return self.image, active
 
 
-def demo_frame(phase, config, font):
-    """Original animated RGBS test card with a short intro."""
-    width, height = 320, 224
-    stride = width * 3
-    pixels = bytearray(b"\x11\x18\x31" * (width * height))
-
-    def rectangle(x, y, w, h, color):
-        row = bytes(color) * w
-        for y_pos in range(y, y + h):
-            start = y_pos * stride + x * 3
-            pixels[start:start + len(row)] = row
-
-    def text(x, y, label, scale, color):
-        for i, code in enumerate(label.encode("ascii")):
-            x0 = x + i * 8 * scale
-            for row in range(8):
-                bits = font[code * 8 + 7 - row]
-                for col in range(8):
-                    if bits & (128 >> col):
-                        rectangle(x0 + col * scale, y + row * scale, scale, scale, color)
-
-    cyan, gold, purple = (91, 231, 221), (255, 206, 116), (164, 147, 246)
-    palette = ((246, 105, 124), gold, (150, 233, 129), cyan, (110, 158, 255), purple)
-    rectangle(6, 6, 308, 2, cyan)
-    rectangle(6, 216, 308, 2, cyan)
-    if phase < 0:
-        text(76, 91, "NEOOSSC", 3, gold)
-        text(128, 130, "DEMO CRT", 1, cyan)
-        for i, color in enumerate(palette):
-            rectangle(64 + 32 * i, 160, 30, 12, color)
-    else:
-        text(11, 12, "NEOOSSC / DEMO CRT", 1, cyan)
-        for i, color in enumerate(palette):
-            rectangle(20 + i * 47, 98, 44, 18, color)
-            gray = 36 + i * 39
-            rectangle(20 + i * 47, 120, 44, 11, (gray, gray, gray))
-        rectangle(20, 138, 279, 50, (30, 44, 76))
-        for y in range(140, 188, 8):
-            for x in range(20 + ((y - 140) // 8 % 2) * 8, 292, 16):
-                rectangle(x, y, 8, 8, (43, 63, 102))
-        step = phase if phase <= DEMO_PHASES // 2 else DEMO_PHASES - phase
-        x = 26 + step * 19
-        rectangle(x, 149, 36, 28, purple)
-        rectangle(x + 2, 151, 32, 24, (21, 29, 60))
-        rectangle(x + 7, 156, 22, 14, cyan)
-        for line in range(200, 206, 2):
-            rectangle(20, line, 279, 1, gold)
-
-    if config.get("sl_mode"):
-        multiplier = 255 - (60 + min(15, config.get("sl_str", 0)) * 11)
-        table = bytes(value * multiplier // 255 for value in range(256))
-        for start in range(stride, len(pixels), 2 * stride):
-            end = start + stride
-            pixels[start:end] = pixels[start:end].translate(table)
-    return DEMO_HEADER + pixels
+def rgb_preview(rgb, mask, sl, columns, sl3):
+    """Preview the firmware's mask tile and scanline placement on an RGBS fill."""
+    width, height = PREVIEW_WIDTH, PREVIEW_HEIGHT
+    mask_h, mask_w = (len(mask), len(mask[0])) if mask else (1, 1)
+    line_flags, col_flags = (sl >> 24) & 63, (sl3 >> 8) & 1023
+    line_period = ((sl3 >> 18) & 7) + 1 if line_flags else 1
+    col_period = ((sl3 >> 21) & 15) + 1 if col_flags else 1
+    column_strengths = columns | (sl3 & 255) << 32
+    chunk_w, chunk_h = lcm(mask_w, col_period), lcm(mask_h, line_period)
+    rows = []
+    for y in range(chunk_h):
+        cell = bytearray()
+        for x in range(chunk_w):
+            pixel = rgb
+            if mask:
+                word = mask[y % mask_h][x % mask_w]
+                pixel = tuple(min(255, value * (16 + ((word >> 4) & 15) if word & (0x400 >> c)
+                                                else word & 15) // 16)
+                              for c, value in enumerate(rgb))
+            row_index, col_index = y % line_period, x % col_period
+            if line_flags & (1 << row_index):
+                strength = (sl >> (4 * row_index)) & 15
+            elif col_flags & (1 << col_index):
+                strength = (column_strengths >> (4 * col_index)) & 15
+            else:
+                strength = None
+            if strength is not None:
+                pixel = (tuple(max(0, value - (16 * strength + 15)) for value in pixel) if sl & (1 << 30)
+                         else tuple(value * (15 - strength) // 16 for value in pixel))
+            cell.extend(pixel)
+        rows.append((bytes(cell) * ((width + chunk_w - 1) // chunk_w))[:width * 3])
+    return f"P6\n{width} {height}\n255\n".encode() + b"".join(rows[y % chunk_h] for y in range(height))
 
 
 def run_fast(firmware, controls, directory, *, frames=None, cpu_image=None):
@@ -241,7 +204,7 @@ def run_fast(firmware, controls, directory, *, frames=None, cpu_image=None):
             if machine.mmio_pending:
                 controls.exchange()
                 machine.mmio_pending = False
-            image, active = preview.render(frame, controls.preview_pattern, controls.preview_processed)
+            image, active = preview.render(controls.signal_color, controls.preview_processed)
             remaining = started + frame / FPS - perf_counter()
             late_frames += remaining < 0
             max_lag = max(max_lag, -remaining)
@@ -258,7 +221,7 @@ def run_fast(firmware, controls, directory, *, frames=None, cpu_image=None):
             if command > 0:
                 bus.remote_pending.append(command)
             if image is not last_image:
-                controls.frame(image, 320, 224, active)
+                controls.frame(image, PREVIEW_WIDTH, PREVIEW_HEIGHT, active)
                 last_image = image
 
     elapsed = perf_counter() - started
