@@ -1,0 +1,4 @@
+interface:
+  display_name: "Compiler le firmware NeoOSSC"
+  short_description: "Compiler et contrôler le firmware matériel NeoOSSC"
+  default_prompt: "Utilise $neoossc-build-firmware pour compiler le firmware de mon OSSC Classic 1.8."
