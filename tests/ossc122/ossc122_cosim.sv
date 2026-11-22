@@ -3,6 +3,7 @@ module ossc122_cosim (
     input clk27, reset_n, pclk_cap, pclk_out,
     input [23:0] tvp_rgb,
     input tvp_hs, tvp_vs,
+    input preview_enable,
     output instr_read, ext_read, ext_write,
     output [31:0] instr_addr, data_addr, data_wdata,
     output [3:0] data_be,
@@ -12,6 +13,8 @@ module ossc122_cosim (
     output [31:0] sc_rdata, sys_ctrl,
     output [31:0] fe_status, fe_status2, hv_in, hv_out, hv_out2, hv_out3,
     output [23:0] parallel_rgb,
+    output [23:0] preview_rgb,
+    output preview_osd,
     output parallel_hs, parallel_vs, parallel_de,
     output [11:0] out_x,
     output [10:0] out_y,
@@ -153,6 +156,26 @@ module ossc122_cosim (
     end
     assign {parallel_rgb, parallel_hs, parallel_vs, parallel_de, out_x, out_y} =
            {out_rgb, out_hs, out_vs, out_de, x, y};
+
+    wire osd_enable;
+    wire [2:0] osd_color;
+    reg [23:0] osd_rgb_d;
+    reg osd_enable_d;
+    osd_generator_top osd (
+        .clk_i(clk27 & preview_enable), .rst_i(!reset_n),
+        .avalon_s_writedata(data_wdata), .avalon_s_readdata(),
+        .avalon_s_address(data_addr[9:2]), .avalon_s_byteenable(data_be),
+        .avalon_s_write(cpu_write), .avalon_s_read(cpu_read),
+        .avalon_s_chipselect(data_addr[31:10] == 22'h90), .avalon_s_waitrequest_n(),
+        .vclk(pclk_out & preview_enable), .xpos(sc_x), .ypos(sc_y),
+        .osd_enable(osd_enable), .osd_color(osd_color)
+    );
+    always @(posedge pclk_out) begin
+        osd_enable_d <= preview_enable & osd_enable;
+        osd_rgb_d <= {{8{osd_color[2]}}, {8{osd_color[1]}}, {8{osd_color[0]}}};
+    end
+    assign preview_rgb = osd_enable_d ? osd_rgb_d : out_rgb;
+    assign preview_osd = osd_enable_d;
 
     // A protocol reference for active 8-bit RGB symbols, in parallel with
     // the board-pin probe. It does not implement the IT6613 PHY or packets.

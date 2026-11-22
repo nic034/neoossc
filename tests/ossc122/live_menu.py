@@ -7,12 +7,23 @@ from time import monotonic
 
 
 class LiveControls:
-    def __init__(self, notify):
+    def __init__(self, notify, *, pace=True):
         self.notify = notify
+        self.pace = pace
         self.remote = SimpleQueue()
         self.stop = Event()
         self.last_display = None
         self.first_time = self.last_update = monotonic()
+        self.frames = self.overlay_frames = 0
+
+    def frame(self, ppm, width, height, overlay_pixels):
+        header = f"P6\n{width} {height}\n255\n".encode("ascii")
+        if (not ppm.startswith(header) or len(ppm) != len(header) + 3 * width * height
+                or not 0 <= overlay_pixels <= width * height):
+            raise ValueError("Invalid raster from the OSSC video model")
+        self.frames += 1
+        self.overlay_frames += bool(overlay_pixels)
+        self.notify("frame", ppm)
 
     def poll(self, bus, cycle, remote_ready, log):
         if not cycle:
@@ -51,81 +62,134 @@ class LiveControls:
         return 0
 
 
-def launch(run, *args):
-    import tkinter as tk
-    from tkinter import ttk
+class SessionPanel:
+    def __init__(self, window, make_runner):
+        import tkinter as tk
+        from tkinter import ttk
 
-    window = tk.Tk()
-    window.title("NeoOSSC · Firmware 1.22-aud")
-    panel = ttk.Frame(window, padding=16)
-    panel.grid(sticky="nsew")
-    window.columnconfigure(0, weight=1)
-    window.rowconfigure(0, weight=1)
-    panel.columnconfigure(0, weight=1)
-    panel.rowconfigure(2, weight=1)
-    lcd = tk.StringVar(value="Compilation du RTL…")
-    rate = tk.StringVar()
-    ttk.Label(panel, textvariable=lcd, font=("TkFixedFont", 14)).grid(row=0, column=0, sticky="w")
-    ttk.Label(panel, textvariable=rate).grid(row=1, column=0, sticky="w", pady=(0, 8))
-    osd = tk.Listbox(panel, font="TkFixedFont", width=36, height=12)
-    osd.grid(row=2, column=0, sticky="nsew")
-    buttons = ttk.Frame(panel)
-    buttons.grid(row=3, column=0, sticky="w", pady=(10, 0))
-    events = SimpleQueue()
-    controls = LiveControls(lambda name, value: events.put((name, value)))
-    mappings = (("AV1", "1", 0x3E29), ("Menu", "m", 0x3E4D), ("↑", "Up", 0x3E2D),
-                ("↓", "Down", 0x3ECD), ("←", "Left", 0x3EAD), ("→", "Right", 0x3E6D),
-                ("OK", "Return", 0x3E1D), ("Retour", "Escape", 0x3EED))
-    for column, (label, key, code) in enumerate(mappings):
-        def send(event=None, code=code):
-            controls.remote.put(code)
-            return "break"
+        self.tk = tk
+        self.window = window
+        self.make_runner = make_runner
+        self.controls = None
+        self.events = SimpleQueue()
+        self.closing = False
+        self.result = 0
+        self.preview_image = None
+        self.lcd = tk.StringVar(value="                \n                ")
+        self.rate = tk.StringVar(value="Vitesse  —")
+        self.status = tk.StringVar(value="Éteint")
+        panel = ttk.Frame(window, padding=(12, 6, 12, 12))
+        panel.pack(fill="both", expand=True)
+        panel.columnconfigure(0, weight=1)
+        panel.rowconfigure(1, weight=1)
+        toolbar = ttk.Frame(panel)
+        toolbar.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 8))
+        self.power = tk.Button(toolbar, text="OFF", width=7, relief="flat", bg="#98363D",
+                               fg="white", command=self.toggle)
+        self.power.pack(side="left")
+        ttk.Label(toolbar, textvariable=self.rate).pack(side="left", padx=14)
+        ttk.Label(toolbar, textvariable=self.status).pack(side="left")
+        self.screen = tk.Label(panel, bg="#11151B", fg="#D9DEE5", text="Sortie vidéo")
+        self.screen.grid(row=1, column=0, sticky="nsew", padx=(0, 12))
+        side = ttk.Frame(panel)
+        side.grid(row=1, column=1, sticky="new")
+        ttk.Label(side, text="Afficheur LCD").pack(anchor="w")
+        tk.Label(side, textvariable=self.lcd, width=16, height=2, anchor="nw", justify="left",
+                 bg="#B3CE69", fg="#1D280F", font=("TkFixedFont", 17), padx=9, pady=6).pack(anchor="w", pady=(3, 12))
+        self.osd = tk.Listbox(side, font="TkFixedFont", width=23, height=10)
+        self.osd.pack(fill="x")
+        remote = ttk.Frame(panel)
+        remote.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        mappings = (("AV1", "1", 0x3E29), ("Menu", "m", 0x3E4D), ("↑", "Up", 0x3E2D),
+                    ("↓", "Down", 0x3ECD), ("←", "Left", 0x3EAD), ("→", "Right", 0x3E6D),
+                    ("OK", "Return", 0x3E1D), ("Retour", "Escape", 0x3EED))
+        for label, key, code in mappings:
+            def send(event=None, code=code):
+                if event is not None and isinstance(event.widget, (tk.Entry, ttk.Entry)):
+                    return None
+                if self.controls is not None and not self.controls.stop.is_set():
+                    self.controls.remote.put(code)
+                return "break"
 
-        ttk.Button(buttons, text=label, width=max(3, len(label)), command=send).grid(row=0, column=column)
-        window.bind(f"<KeyPress-{key}>", send)
+            ttk.Button(remote, text=label, width=max(3, len(label)), command=send).pack(side="left", padx=(0, 3))
+            window.bind(f"<KeyPress-{key}>", send)
+        window.protocol("WM_DELETE_WINDOW", self.close)
+        window.after(30, self.update)
 
-    def work():
+    def toggle(self):
+        if self.controls is not None:
+            self.controls.stop.set()
+            self.status.set("Arrêt…")
+            self.power.configure(state="disabled")
+            return
+        runner = self.make_runner()
+        if runner is None:
+            return
+        self.power.configure(text="ON", bg="#267551")
+        self.status.set("Compilation du RTL…")
+        self.controls = LiveControls(lambda name, value: self.events.put((name, value)))
+        Thread(target=self.work, args=(runner, self.controls), daemon=True).start()
+
+    def work(self, runner, controls):
         try:
-            events.put(("exit", run(*args, live=controls)))
+            self.events.put(("exit", runner(controls)))
         except Exception as exc:
-            events.put(("error", str(exc)))
+            self.events.put(("error", str(exc)))
 
-    ended = False
-    result = 2
-
-    def close():
-        controls.stop.set()
-        if ended:
-            window.destroy()
+    def close(self):
+        if self.controls is None:
+            self.window.destroy()
         else:
-            rate.set("Arrêt de la simulation…")
+            self.closing = True
+            self.toggle()
 
-    def update():
-        nonlocal ended, result
+    def update(self):
+        tk = self.tk
+        latest_frame = None
         while True:
             try:
-                name, value = events.get_nowait()
+                name, value = self.events.get_nowait()
             except Empty:
                 break
             if name == "display":
                 lines, rows = value
-                lcd.set("\n".join(lines))
-                osd.delete(0, tk.END)
+                self.lcd.set("\n".join(lines))
+                self.osd.delete(0, tk.END)
                 if rows:
-                    osd.insert(tk.END, *rows)
-            elif name == "rate" and not controls.stop.is_set():
-                rate.set(f"Vitesse de simulation  {value:.2f}×")
-            elif name == "exit" or name == "error":
-                ended = True
-                result = value if name == "exit" else 2
-                if controls.stop.is_set():
-                    window.destroy()
+                    self.osd.insert(tk.END, *rows)
+                if self.controls is not None and not self.controls.stop.is_set():
+                    self.status.set("Firmware en cours")
+            elif name == "rate":
+                self.rate.set(f"Vitesse  {value:.1%}")
+            elif name == "frame":
+                latest_frame = value
+            elif name in ("exit", "error"):
+                self.result = value if name == "exit" else 2
+                self.controls = None
+                self.power.configure(text="OFF", bg="#98363D", state="normal")
+                self.rate.set("Vitesse  —")
+                self.status.set("Éteint" if name == "exit" else value)
+                self.lcd.set("                \n                ")
+                self.osd.delete(0, tk.END)
+                self.screen.configure(image="", text="Sortie vidéo")
+                self.preview_image = latest_frame = None
+                if self.closing:
+                    self.window.destroy()
                     return
-                rate.set("Simulation terminée" if name == "exit" else value)
-        window.after(40, update)
+        if latest_frame is not None:
+            image = tk.PhotoImage(data=latest_frame, format="PPM")
+            scale = max(1, (image.width() + 719) // 720, (image.height() + 479) // 480)
+            self.preview_image = image.subsample(scale) if scale > 1 else image
+            self.screen.configure(image=self.preview_image, text="")
+        self.window.after(30, self.update)
 
-    window.protocol("WM_DELETE_WINDOW", close)
-    Thread(target=work, daemon=True).start()
-    window.after(40, update)
+
+def launch(run, *args):
+    import tkinter as tk
+
+    window = tk.Tk()
+    window.title("NeoOSSC · Firmware 1.22-aud")
+    panel = SessionPanel(window, lambda: lambda controls: run(*args, live=controls))
+    panel.toggle()
     window.mainloop()
-    return result
+    return panel.result

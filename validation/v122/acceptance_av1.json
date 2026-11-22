@@ -1,0 +1,99 @@
+{
+  "firmware": "OSSC Classic 1.22-aud",
+  "host_platform": "linux",
+  "cases": {
+    "asset_and_comparator_tests": {
+      "pass": true
+    },
+    "phase0": {
+      "pass": true,
+      "container": "BIN",
+      "lcd": [
+        "AV1_RGBS 263-p  ",
+        "15.67kHz 59.59Hz"
+      ],
+      "identical_traces": {
+        "edges.csv": true,
+        "video_avalon.csv": true,
+        "tvp_reference_line.csv": true,
+        "tmds_reference_line.csv": true
+      },
+      "speed": 0.02979167066061651
+    },
+    "phase1": {
+      "pass": true,
+      "container": "JIC",
+      "lcd": [
+        "AV1_RGBS 264-p  ",
+        "15.73kHz 59.59Hz"
+      ],
+      "identical_traces": {
+        "edges.csv": true,
+        "video_avalon.csv": true,
+        "tvp_reference_line.csv": true,
+        "tmds_reference_line.csv": true
+      },
+      "speed": 0.029275173669432806
+    },
+    "no-sync": {
+      "pass": true,
+      "container": "BIN",
+      "lcd": [
+        "AV1_RGBS        ",
+        "    NO SYNC     "
+      ],
+      "identical_traces": {
+        "edges.csv": true,
+        "video_avalon.csv": true,
+        "tvp_reference_line.csv": true,
+        "tmds_reference_line.csv": true
+      },
+      "speed": 0.03070081869678781
+    },
+    "menu_lcd_and_video": {
+      "pass": true,
+      "lcd_and_osd": [
+        "OSSC fw. 1.22",
+        "AV1_RGBS 264-p",
+        "Video in opt.",
+        "Sync opt.",
+        "Analog sync LPF",
+        "Sync opt."
+      ],
+      "video_color_bars": true,
+      "video_overlay": true,
+      "preview_frames": 76,
+      "frames_sha256": {
+        "av1.ppm": "deee74c47f25888b88c47ac7adf614d1e27df2a87d4aef8d42cb479548eb2d73",
+        "menu.ppm": "80ae61e8bfc9e264d387aa87f0e2b284cbf35692dabf821d9f0d0f162f76b0b9"
+      }
+    }
+  },
+  "hardware": {
+    "status": "NOT_RUN"
+  },
+  "realtime": {
+    "pass": false,
+    "measured": 0.02953546858125675,
+    "target": 1
+  },
+  "simulation_pass": true,
+  "full_acceptance": false,
+  "launcher_smoke": {
+    "pass": true,
+    "host": "Linux/Tk with Xvfb",
+    "native_windows_tested": false,
+    "checks": [
+      "JIC selection",
+      "power on",
+      "guest LCD",
+      "AV1 video preview",
+      "guest menu",
+      "speed display",
+      "power off and display reset"
+    ],
+    "simulated_seconds_per_wall_second": 0.0313145141613508,
+    "preview_frames": 56,
+    "preview_frames_with_osd": 44
+  }
+}

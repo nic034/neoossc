@@ -27,8 +27,11 @@ sous Verilator. Le firmware démarre, sélectionne AV1 et configure le
 scanconverter depuis les registres Avalon. Le banc génère une mire
 RGBS à huit couleurs et enregistre la réaction à deux phases de VS
 et au retrait du signal. Le mode `--live` raccorde le LCD, l'OSD et
-la télécommande du firmware. La cadence à 1× et la comparaison sur
-carte restent à valider. [Co-simulation et format des captures](docs/OSSC122_COSIM_BOARD.md).
+la télécommande du firmware. Le [lanceur Windows](tools/neoossc_windows.pyw)
+ajoute la sélection du firmware, la commande ON/OFF et l'aperçu vidéo.
+Le banc de recette vérifie le parcours firmware et mesure la cadence.
+La cadence à 1× et la comparaison sur carte restent à valider.
+[Co-simulation, lanceur et banc de recette](docs/OSSC122_COSIM_BOARD.md).
 
 ## 21 novembre 2026 — diagnostic des premiers écarts RTL (suite v0.50)
 

@@ -23,6 +23,8 @@ sys.path.insert(0, str(HERE.parent / "video_integrated_rtl"))
 from run_stock122 import prepare_rtl_inputs, verified_rtl
 
 SC_BLOB = "fdaa776dc60b63ecbf6037f15627334dc7ff7866"
+OSD_BLOB = "6058777bf664c41593c0741d2be2cea48a27a299"
+FONT_BLOB = "1dda32417f486969f8a89bdd266104df76d6377d"
 RESULT_FIELDS = ("reset_fetch", "cpu_cycles", "video_register_writes", "frontend_status_reads",
                  "line_buffer_writes", "active_parallel_pixels", "parallel_rgb_hash",
                  "frontend_status", "frontend_status2", "hv_in", "hv_out", "hv_out2",
@@ -31,12 +33,38 @@ RESULT_FIELDS = ("reset_fetch", "cpu_cycles", "video_register_writes", "frontend
                  "wall_elapsed_us")
 
 
-def checked_sc_config(upstream):
-    path = upstream / "ip/sc_config/sc_config_top.sv"
+def verilator_command():
+    msys2 = os.environ.get("NEOOSSC_MSYS2_ROOT")
+    if os.name == "nt" and msys2:
+        root = Path(msys2)
+        perl = root / "usr/bin/perl.exe"
+        verilator = root / "ucrt64/bin/verilator"
+        if not perl.is_file() or not verilator.is_file():
+            raise FileNotFoundError(f"Perl or UCRT64 Verilator is missing under {root}")
+        return [str(perl), verilator.as_posix()]
+    configured = os.environ.get("VERILATOR", "verilator")
+    return [configured] if Path(configured).is_file() else shlex.split(configured)
+
+
+def verified_blob(path, expected):
     data = path.read_bytes()
-    if hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest() != SC_BLOB:
-        raise ValueError("Unexpected stock scanconverter register interface")
-    return path
+    if hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest() != expected:
+        raise ValueError(f"Unexpected stock source {path.name}")
+    return data
+
+
+def prepare_font(source, destination):
+    records = verified_blob(source, FONT_BLOB).splitlines()
+    glyphs = []
+    for address, line in enumerate(records[:-1]):
+        data = bytes.fromhex(line[1:].decode("ascii"))
+        if (line[:1] != b":" or len(data) != 13 or data[0] != 8 or data[3] != 0
+                or int.from_bytes(data[1:3], "big") != address or sum(data) % 256):
+            raise ValueError("Invalid word-addressed OSSC OSD font")
+        glyphs.append(data[4:-1].hex())
+    if len(glyphs) != 256 or records[-1].upper() != b":00000001FF":
+        raise ValueError("Unexpected OSSC OSD font length")
+    destination.write_text("\n".join(glyphs) + "\n", encoding="ascii")
 
 
 def peripheral_access(bus, cycle, address, byte_enable, operation, value):
@@ -87,8 +115,10 @@ def simulate(executable, flash_file, raster_file, bus, directory, cycles, mode, 
     result = None
     fault = None
     with (directory / "simulation.log").open("w", encoding="utf-8") as log:
+        execution = "batch" if live is None else "live" if live.pace else "unpaced"
+        font = executable.parents[1] / "osd_font.mem"
         process = subprocess.Popen([str(executable), str(flash_file), str(directory), str(cycles), mode,
-                                    str(raster_file), "live" if live else "batch"],
+                                    str(raster_file), execution, f"+neoossc_osd_font={font.as_posix()}"],
                                    text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log)
         try:
             for line in process.stdout:
@@ -100,6 +130,11 @@ def simulate(executable, flash_file, raster_file, bus, directory, cycles, mode, 
                     cycle, remote_ready = map(int, args)
                     command = live.poll(bus, cycle, remote_ready, log)
                     process.stdin.write(f"{command}\n")
+                    process.stdin.flush()
+                elif marker == "FRAME" and live is not None:
+                    width, height, overlay_pixels = map(int, args)
+                    live.frame((directory / "preview.ppm").read_bytes(), width, height, overlay_pixels)
+                    process.stdin.write("0\n")
                     process.stdin.flush()
                 elif marker == "MMIO":
                     cycle, address, mask = map(int, args[:3])
@@ -124,35 +159,53 @@ def simulate(executable, flash_file, raster_file, bus, directory, cycles, mode, 
     return result, status, fault, dict(sorted(transactions.items()))
 
 
-def run(upstream, firmware, directory, cycles, mode, vs_offset, live=None):
+def build_model(upstream, build, log):
     rtl = verified_rtl(upstream)
     qsys, cpu_inputs = read_fileset(upstream)
-    config = checked_sc_config(upstream)
-    directory.mkdir(parents=True, exist_ok=False)
+    config = upstream / "ip/sc_config/sc_config_top.sv"
+    osd_source = upstream / "ip/osd_generator/osd_generator_top.sv"
+    osd = build / osd_source.name
+    verified_blob(config, SC_BLOB)
+    osd_code = verified_blob(osd_source, OSD_BLOB)
+    declaration = b"output [31:0] avalon_s_readdata,"
+    if osd_code.count(declaration) != 1:
+        raise ValueError("Unexpected OSSC OSD Avalon declaration")
+    # Quartus accepts an implicit wire assigned in always @(*). Verilator needs a variable.
+    osd.write_bytes(osd_code.replace(declaration, b"output reg [31:0] avalon_s_readdata,"))
+    prepare_font(osd_source.parent / "bin/char_rom.hex", build / "osd_font.mem")
+    command = verilator_command()
+    command.extend(["--cc", "--exe", "--build", "-O3", "+define+GENERIC_RAM",
+                    "--language", "1800-2017", "+1800-2017ext+v",
+                    "--top-module", "ossc122_cosim", "--Mdir", (build / "obj").as_posix(),
+                    "-j", "2", "-Wno-fatal", "-CFLAGS", "-O3",
+                    "-I" + (qsys / "rtl_extra").as_posix(), "-I" + rtl.as_posix(),
+                    *(Path(path).as_posix() for path in cpu_inputs),
+                    *(Path(path).as_posix() for path in prepare_rtl_inputs(rtl, build)), config.as_posix(),
+                    osd.as_posix(), (HERE / "osd_memory.sv").as_posix(),
+                    (HERE.parent / "video_rtl/lpm_mult_model.sv").as_posix(),
+                    (HERE.parent / "video_integrated_rtl/altsyncram_linebuf_behavior.sv").as_posix(),
+                    (HERE / "hdl_util_hdmi/tmds_channel.sv").as_posix(), (HERE / "ossc122_cosim.sv").as_posix(),
+                    (HERE / "ossc122_cosim.cpp").as_posix()])
+    with log.open("w", encoding="utf-8") as compile_log:
+        compile_log.write((subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command)) + "\n")
+        compile_log.flush()
+        subprocess.run(command, check=True, stdout=compile_log, stderr=subprocess.STDOUT, timeout=240)
+    binary = build / "obj" / ("Vossc122_cosim.exe" if os.name == "nt" else "Vossc122_cosim")
+    if not binary.is_file():
+        raise FileNotFoundError(f"Verilator build produced no simulator at {binary}")
+    return binary
+
+
+def run_scenario(executable, firmware, directory, cycles, mode, vs_offset, live=None):
     bench = runpy.run_path(str(ROOT / "tools/neoossc_riscv_bench.pyw"))
     cpu = bench["load_ossc122_cpu"](firmware)
     raster, _ = source_raster(vs_offset)
-    with tempfile.TemporaryDirectory(prefix="neoossc-cosim-122-") as temp:
-        build = Path(temp)
-        flash = build / "factory_flash.bin"
+    with tempfile.TemporaryDirectory(prefix="neoossc-input-122-") as temp:
+        flash = Path(temp) / "factory_flash.bin"
         flash.write_bytes(cpu.bus.flash)
-        raster_file = build / "source_rgbs.bin"
+        raster_file = Path(temp) / "source_rgbs.bin"
         raster_file.write_bytes(raster)
-        command = [*shlex.split(os.environ.get("VERILATOR", "verilator")), "--cc", "--exe", "--build",
-                   "+define+GENERIC_RAM", "--language", "1800-2017", "+1800-2017ext+v",
-                   "--top-module", "ossc122_cosim", "--Mdir", str(build / "obj"), "-j", "2", "-Wno-fatal",
-                   "-CFLAGS", "-O3",
-                   "-I" + str(qsys / "rtl_extra"), "-I" + str(rtl), *cpu_inputs,
-                   *prepare_rtl_inputs(rtl, build), str(config),
-                   str(HERE.parent / "video_rtl/lpm_mult_model.sv"),
-                   str(HERE.parent / "video_integrated_rtl/altsyncram_linebuf_behavior.sv"),
-                   str(HERE / "hdl_util_hdmi/tmds_channel.sv"),
-                   str(HERE / "ossc122_cosim.sv"), str(HERE / "ossc122_cosim.cpp")]
-        with (directory / "build.log").open("w", encoding="utf-8") as compile_log:
-            compile_log.write(shlex.join(command) + "\n")
-            compile_log.flush()
-            subprocess.run(command, check=True, stdout=compile_log, stderr=subprocess.STDOUT, timeout=240)
-        result, status, fault, transactions = simulate(build / "obj/Vossc122_cosim", flash, raster_file,
+        result, status, fault, transactions = simulate(executable, flash, raster_file,
                                                        cpu.bus, directory, cycles, mode, live)
     totals = result or {}
     booted = cpu.bus.boot_screen_seen
@@ -188,12 +241,23 @@ def run(upstream, firmware, directory, cycles, mode, vs_offset, live=None):
         "tmds_reference_rgb_runs": [[f"#{color:06X}", width] for color, width in runs],
         "tmds_reference_eight_color_bars_in_order": ordered_bars,
         "interactive": live is not None, "simulated_seconds_per_wall_second": ratio,
+        "preview_frames": live.frames if live is not None else 0,
+        "preview_frames_with_osd": live.overlay_frames if live is not None else 0,
         "model_scope": "RTL Ibex + video; digital TVP pins; nominal clocks; parallel output before OSD/IT6613",
         "board_validated": False, "pass": passed,
     }
     (directory / "cosim.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({k: v for k, v in report.items() if k != "peripheral_transactions"}, indent=2), flush=True)
-    return 0 if passed else 2
+    return report
+
+
+def run(upstream, firmware, directory, cycles, mode, vs_offset, live=None):
+    directory.mkdir(parents=True, exist_ok=False)
+    with tempfile.TemporaryDirectory(prefix="neoossc-cosim-122-") as temp:
+        executable = build_model(upstream, Path(temp), directory / "build.log")
+        report = run_scenario(executable, firmware, directory, cycles, mode, vs_offset, live)
+    if sys.stdout is not None:
+        print(json.dumps({k: v for k, v in report.items() if k != "peripheral_transactions"}, indent=2), flush=True)
+    return 0 if report["pass"] else 2
 
 
 if __name__ == "__main__":
