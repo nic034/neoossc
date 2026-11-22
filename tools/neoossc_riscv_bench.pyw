@@ -1680,11 +1680,18 @@ class Ossc112Bus(RiscvBus):
 
 
 import base64 as _ossc_base64
+from functools import lru_cache as _ossc_lru_cache
 _OSSC_CHAR_ROM_BASE64 = (
     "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"
 )
 OSSC_CHAR_ROM = _ossc_base64.b64decode(_OSSC_CHAR_ROM_BASE64)
 assert len(OSSC_CHAR_ROM) == 2048, 'OSSC 8x8 ROM wrong length'
+
+@_ossc_lru_cache(maxsize=2048)
+def _osd_glyph_row(bits, scale, highlight):
+    background = bytes((10, 25, 118)) * scale
+    foreground = bytes((255, 225, 70) if highlight else (255, 255, 255)) * scale
+    return b''.join(foreground if bits & (128 >> x) else background for x in range(8))
 
 # Re-render solely the guest OSD data at pixel resolution on top of the HOST
 # test pattern. This is OSD glyph composition, NOT the full scanconverter.
@@ -1701,28 +1708,27 @@ def composite_guest_osd(ppm, bus):
     xsize, ysize = 1 << ((cfg >> 11)&3), 1 << ((cfg >> 13)&3)
     ox, oy = ((cfg >> 5)&7)*8*xsize, ((cfg >> 8)&7)*8*ysize
     for row in range(30):
+        y0 = row * 8 * ysize + oy
+        if y0 >= 224:
+            break
+        highlight = bool((bus.osd_colors >> row) & 1)
         for sec, mask in ((0,bus.osd_lmask),(1,bus.osd_rmask)):
             if not (mask >> row) & 1:
                 continue
             for column in range(16):
                 index = row*32 + sec*16 + column
                 ch = bus.osd_chars[index]
-                x0 = (column + (18 if sec else 0))*8*xsize + ox
-                y0 = row*8*ysize + oy
-                fore = (255,225,70) if (bus.osd_colors >> row)&1 else (255,255,255)
+                x0 = (column + (18 if sec else 0)) * 8 * xsize + ox
+                if x0 >= 320:
+                    break
+                row_bytes = 3 * min(320 - x0, 8 * xsize)
                 for cy in range(8):
                     bits = OSSC_CHAR_ROM[ch*8+(7-cy)]
-                    for cx in range(8):
-                        on = (bits >> (7-cx)) & 1
-                        rgb = fore if on else (10,25,118)  # OSSC OSD blue background
-                        for ky in range(ysize):
-                            yy = y0+cy*ysize+ky
-                            if yy < 0 or yy >= 224: continue
-                            for kx in range(xsize):
-                                xx = x0+cx*xsize+kx
-                                if xx < 0 or xx >= 320: continue
-                                pos = 3*(yy*320+xx)
-                                pixels[pos:pos+3] = bytes(rgb)
+                    glyph = _osd_glyph_row(bits, xsize, highlight)[:row_bytes]
+                    top = y0 + cy * ysize
+                    for y in range(top, min(top + ysize, 224)):
+                        start = 3 * (y * 320 + x0)
+                        pixels[start:start + row_bytes] = glyph
     return prefix + pixels
 
 
@@ -2789,7 +2795,6 @@ FW122_APP_LENGTH = 74360
 FW122_APP_LIMIT = 0x80000
 FW122_SIM_MAGIC = b'NEOSIM1\0'
 FW122_STOCK_LCD = (' OSSC fw. 1.22  ', '2014-2026  marqs')
-FW122_CRT_LCD = (' OSSC fw. 1.22n1', '2014-2026  marqs')
 FW122_FLASH_BASE = 0x02000000
 FW122_RESET_VECTOR = FW122_FLASH_BASE + FW122_APP_OFFSET + 0x80
 FW122_RAM_SIZE = 0x4000
@@ -2809,11 +2814,22 @@ def inspect_ossc122_cpu_image(blob):
         digest = hashlib.sha256(app)
         if blob[len(FW122_SIM_MAGIC):header_size] != digest.digest():
             raise FirmwareError('Image NeoOSSC pour simulation altérée')
+        reset = int.from_bytes(app[0x80:0x84], 'little')
+        if reset & 0xfff != 0x06f:
+            raise FirmwareError('Vecteur de démarrage 0x02050080 invalide : saut RISC-V JAL x0 attendu')
+        offset = (((reset >> 31) & 1) << 20 | ((reset >> 12) & 0xff) << 12
+                  | ((reset >> 20) & 1) << 11 | ((reset >> 21) & 0x3ff) << 1)
+        if offset & (1 << 20):
+            offset -= 1 << 21
+        target = 0x80 + offset
+        if not 0x84 <= target <= len(app) - 2:
+            raise FirmwareError('Le vecteur de démarrage pointe hors du programme RISC-V')
         flash = bytes(b'\xff' * FW122_APP_OFFSET + app).ljust(FW122_FLASH_SIZE, b'\xff')
-        return flash, dict(format='NeoOSSC CPU simulation', version='1.22n1',
+        return flash, dict(format='NeoOSSC CPU simulation', version='1.22 compatible',
                            sha256=hashlib.sha256(blob).hexdigest(), app_sha256=digest.hexdigest(),
                            app_bytes=len(app), simulation_only=True, authenticity_verified=False,
-                           cpu_image_extracted=True, entry=FW122_RESET_VECTOR)
+                           cpu_image_extracted=True, entry=FW122_RESET_VECTOR,
+                           reset_target=FW122_FLASH_BASE + FW122_APP_OFFSET + target)
     if blob.startswith(b'JIC\0'):
         if hashlib.sha256(blob).hexdigest() != FW122_JIC_SHA256:
             raise FirmwareError('JIC différent de la publication officielle 1.22-aud')
@@ -2881,7 +2897,12 @@ class Ossc122Bus(Ossc112Bus):
     def _clock_lcd_spi(self, value, command):
         super()._clock_lcd_spi(value, command)
         if not self.boot_screen_seen and self.lcd.write_count >= 30:
-            self.boot_screen_seen = self.lcd.lines() == self.boot_lcd
+            lines = self.lcd.lines()
+            if self.boot_lcd is None:
+                self.boot_screen_seen = (bool(re.fullmatch(r'OSSC fw\. 1\.22(?:n[0-9]+)?', lines[0].strip()))
+                                         and bool(lines[1].strip()))
+            else:
+                self.boot_screen_seen = lines == self.boot_lcd
 
     def clock_guest(self, instruction_count=1):
         self.timer.step(instruction_count * self.timer_scale)
@@ -3015,7 +3036,7 @@ class Ossc122CPU(RiscvPulpinoCPU):
     def __init__(self, flash, metadata, *, timer_scale=1):
         if type(timer_scale) is not int or not 1 <= timer_scale <= 64:
             raise RiscvFault('Invalid OSSC 1.22 virtual timer scale')
-        boot_lcd = FW122_CRT_LCD if metadata.get('simulation_only') else FW122_STOCK_LCD
+        boot_lcd = None if metadata.get('simulation_only') else FW122_STOCK_LCD
         super().__init__(Ossc122Bus(flash, timer_scale, app_length=metadata['app_bytes'], boot_lcd=boot_lcd))
         self.pc = FW122_RESET_VECTOR
         self.image_info = metadata

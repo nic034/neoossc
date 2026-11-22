@@ -9,7 +9,9 @@ SPINNER = "-\\|/"
 LED_PULSE = 0.32
 LED_ON_TIME = 0.15
 LED_IDLE_TIME = 0.24
-TEST_PATTERNS = ("Barres RVB", "Damier", "Dégradé", "Grille")
+TEST_PATTERNS = ("Barres RVB", "Damier", "Dégradé", "Grille", "Démo CRT")
+DEMO_PATTERN = TEST_PATTERNS.index("Démo CRT")
+VIDEO_TREATMENTS = ("Traité", "Brut")
 PREVIEW_ZOOMS = {"Auto": 4, "1×": 2, "1,5×": 3}
 
 
@@ -78,6 +80,7 @@ class LiveControls:
         self.frames = self.overlay_frames = 0
         self.last_exchange = float("-inf")
         self.preview_pattern = 0
+        self.preview_processed = True
 
     def exchange(self):
         now = monotonic()
@@ -149,6 +152,7 @@ class SessionPanel:
         self.preview_scale = None
         self.fast_preview = False
         self.preview_pattern = 0
+        self.preview_processed = True
         self.preview_zoom = 4
         self.lcd = tk.StringVar(value="                \n                ")
         self.rate = tk.StringVar(value="Vitesse  —")
@@ -202,6 +206,13 @@ class SessionPanel:
         self.zoom_picker.pack(side="left")
         self.zoom_picker.bind("<<ComboboxSelected>>", self.set_video_zoom)
         help_marker(options, "Limite l’agrandissement en mode rapide. L’image se réduit si la fenêtre manque de place.")
+        ttk.Label(options, text="Aperçu").pack(side="left", padx=(10, 5))
+        self.treatment_picker = ttk.Combobox(options, values=VIDEO_TREATMENTS, width=8, state="disabled")
+        self.treatment_picker.current(0)
+        self.treatment_picker.pack(side="left")
+        self.treatment_picker.bind("<<ComboboxSelected>>", self.set_treatment)
+        help_marker(options, "Compare la mire brute avec les scanlines réglées par le firmware. "
+                             "Le menu du firmware reste visible dans les deux modes.")
         side = ttk.Frame(panel)
         side.grid(row=1, column=1, sticky="new")
         ttk.Label(side, text="Afficheur LCD").pack(anchor="w")
@@ -214,10 +225,10 @@ class SessionPanel:
         remote.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
         mappings = (("AV1", "1", 0x3E29, "Sélectionne l’entrée RGBS AV1. Raccourci 1."),
                     ("Menu", "m", 0x3E4D, "Ouvre ou ferme le menu du firmware. Raccourci M."),
-                    ("↑", "Up", 0x3E2D, "Sélectionne la ligne précédente. Flèche haut."),
-                    ("↓", "Down", 0x3ECD, "Sélectionne la ligne suivante. Flèche bas."),
-                    ("←", "Left", 0x3EAD, "Diminue la valeur ou choisit l’option précédente. Flèche gauche."),
-                    ("→", "Right", 0x3E6D, "Augmente la valeur ou choisit l’option suivante. Flèche droite."),
+                    ("Haut", "Up", 0x3E2D, "Sélectionne la ligne précédente. Flèche haut."),
+                    ("Bas", "Down", 0x3ECD, "Sélectionne la ligne suivante. Flèche bas."),
+                    ("Gauche", "Left", 0x3EAD, "Diminue la valeur ou choisit l’option précédente. Flèche gauche."),
+                    ("Droite", "Right", 0x3E6D, "Augmente la valeur ou choisit l’option suivante. Flèche droite."),
                     ("OK", "Return", 0x3E1D, "Valide le choix ou ouvre le sous-menu. Touche Entrée."),
                     ("Retour", "Escape", 0x3EED, "Revient au niveau précédent. Touche Échap."))
         for label, key, code, info in mappings:
@@ -238,13 +249,18 @@ class SessionPanel:
 
     def set_preview_mode(self, fast):
         self.fast_preview = fast
-        for picker in (self.pattern_picker, self.zoom_picker):
+        for picker in (self.pattern_picker, self.zoom_picker, self.treatment_picker):
             picker.configure(state="readonly" if fast else "disabled")
 
     def set_test_pattern(self, _event):
         self.preview_pattern = self.pattern_picker.current()
         if self.controls is not None:
             self.controls.preview_pattern = self.preview_pattern
+
+    def set_treatment(self, _event):
+        self.preview_processed = self.treatment_picker.current() == 0
+        if self.controls is not None:
+            self.controls.preview_processed = self.preview_processed
 
     def set_video_zoom(self, _event):
         self.preview_zoom = PREVIEW_ZOOMS[self.zoom_picker.get()]
@@ -344,6 +360,7 @@ class SessionPanel:
         self.set_status("Préparation de l’émulateur…", active=True)
         self.controls = LiveControls(lambda name, value: self.events.put((name, value)))
         self.controls.preview_pattern = self.preview_pattern
+        self.controls.preview_processed = self.preview_processed
         Thread(target=self.work, args=(runner, self.controls), daemon=True).start()
 
     def work(self, runner, controls):
