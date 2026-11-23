@@ -8,7 +8,6 @@ import json
 import os
 from pathlib import Path
 import re
-import runpy
 import shlex
 import shutil
 import signal
@@ -29,6 +28,8 @@ CPU_OFFSET = 0x50000
 CPU_BASE = 0x02000000 + CPU_OFFSET
 PRIMARY_LIMIT = 0x80000
 HEADER_BYTES = 512
+RBF_SIGNATURE = b"\x6a\xf7\xf7\xf7"
+REVERSE_BITS = bytes(int(f"{value:08b}"[::-1], 2) for value in range(256))
 PICOLIBC = Path("/usr/lib/picolibc/riscv64-unknown-elf")
 RISCV = "riscv64-unknown-elf-"
 
@@ -240,6 +241,23 @@ def read_cpu(elf_path, cpu_path):
     return cpu_path.read_bytes(), entry
 
 
+def reset_target(cpu):
+    # Ibex enters an XIP boot stub at 0x80. Decode its signed JAL x0 offset.
+    instruction = int.from_bytes(cpu[0x80:0x84], "little")
+    if instruction & 0xFFF != 0x06F:
+        raise BuildError("Vecteur RISC-V invalide · JAL x0 attendu à 0x02050080.")
+    offset = (((instruction >> 12) & 0xFF) << 12
+              | ((instruction >> 20) & 1) << 11
+              | ((instruction >> 21) & 0x3FF) << 1
+              | (instruction >> 31) << 20)
+    if offset & (1 << 20):
+        offset -= 1 << 21
+    target = 0x80 + offset
+    if not 0x84 <= target <= len(cpu) - 2:
+        raise BuildError("Le vecteur de démarrage RISC-V pointe hors du logiciel.")
+    return CPU_BASE + target
+
+
 def verify_container(path, rbf, cpu, suffix):
     required_file(path)
     if path.stat().st_size != HEADER_BYTES + CPU_OFFSET + len(cpu):
@@ -251,14 +269,11 @@ def verify_container(path, rbf, cpu, suffix):
     payload = blob[HEADER_BYTES:]
     if payload[:len(rbf)] != rbf or payload[len(rbf):CPU_OFFSET] != b"\xff" * (CPU_OFFSET - len(rbf)):
         raise BuildError("Le RBF ou le remplissage FPGA diffère après assemblage.")
-    model = runpy.run_path(str(ROOT / "tools/neoossc_riscv_bench.pyw"))
-    try:
-        _, parsed = model["inspect_ossc122_cpu_image"](blob, allow_custom_update=True)
-    except (model["FirmwareError"], model["RiscvFault"]) as exc:
-        raise BuildError(f"Contrôle FPGA/RISC-V · {exc}") from exc
-    if parsed["app_sha256"] != sha256(cpu).hexdigest():
+    if rbf[0x20:0x24] != RBF_SIGNATURE or len(set(rbf)) < 3:
+        raise BuildError("Empreinte FPGA OSSC absente du bitstream.")
+    if payload[CPU_OFFSET:].translate(REVERSE_BITS) != cpu:
         raise BuildError("Le programme RISC-V placé dans le BIN diffère de la compilation.")
-    return dict(inspection, sha256=parsed["sha256"], reset_target=parsed["reset_target"])
+    return dict(inspection, sha256=sha256(blob).hexdigest(), reset_target=reset_target(cpu))
 
 
 def build(args, run):
