@@ -42,7 +42,8 @@ elif name == "make":
     assert "--specs=picolibc.specs" not in makefile
     assert "picolibc.specs" in makefile
     cpu = bytearray(0x90)
-    struct.pack_into("<I", cpu, 0x80, 0x0080006f)
+    if scenario != "invalid-reset":
+        struct.pack_into("<I", cpu, 0x80, 0x0080006f)
     Path("mem_init/flash.bin").write_bytes(cpu)
     elf = bytearray(52)
     elf[:6] = b"\x7fELF\x01\x01"
@@ -170,7 +171,7 @@ class FirmwareBuildTests(unittest.TestCase):
 
     def test_hardware_failures_prevent_candidate(self):
         for case, message in (("fitter-error", "Can't place all RAM"), ("negative-timing", "-0.200 ns"),
-                              ("invalid-rbf", "Empreinte FPGA OSSC")):
+                              ("invalid-rbf", "Empreinte FPGA OSSC"), ("invalid-reset", "JAL x0")):
             with self.subTest(case=case):
                 result, directory, report = self.run_build(case)
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)

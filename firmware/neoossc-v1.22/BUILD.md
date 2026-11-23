@@ -44,7 +44,7 @@ Pour partir d’un checkout OSSC 1.22 et d’un diff privé, ajouter `--patch /c
 
 Chaque exécution crée un dossier indépendant avec `build.json` et `logs/`. Le pourcentage suit les étapes achevées. Le caractère tournant et le temps écoulé indiquent une commande encore active. Le rapport enregistre les empreintes de la source copiée, du CPU, du bitstream et de l’image SD, ainsi que les pires marges TimeQuest observées. Le banc s’arrête à la première erreur. Un défaut de placement-routage, une marge de timing négative, un CRC invalide ou un écart après assemblage empêchent la création du `*_candidat.bin`.
 
-Avec `--verify-boot`, le lanceur NeoOSSC vérifie aussi le démarrage, le LCD et le menu du BIN complet. Il peut récupérer Unicorn au premier lancement. Pour réutiliser un cache existant, passer `--emulator-cache /chemin/du/cache`. Sans cette option de démarrage, le rapport indique `emulated_boot: not_run`.
+Avec `--verify-boot`, le lanceur NeoOSSC vérifie aussi le démarrage, le LCD et le menu du BIN complet. Ce test utilise Tkinter (`python3-tk` sur Debian) et peut récupérer Unicorn au premier lancement. Pour réutiliser un cache existant, passer `--emulator-cache /chemin/du/cache`. Sans cette option de démarrage, le rapport indique `emulated_boot: not_run`.
 
 Le BIN candidat est destiné au banc. Une livraison matérielle demande une mise à jour depuis la 1.12 de la carte, un démarrage après coupure, la vérification des profils et une récupération validée. Le rapport conserve `flash_release_allowed: false` tant que ces preuves relèvent de la qualification sur carte. Depuis la 1.12, le support lu par l’updater est une image microSD brute au bloc 0. [Qualification Bitfunx 1.8](../../docs/BITFUNX_18_FW112_VALIDATION.md).
 
@@ -54,4 +54,4 @@ Le BIN candidat est destiné au banc. Une livraison matérielle demande une mise
 python3 tests/update_image/test_image.py
 ```
 
-La suite utilise le véritable assembleur de conteneur et des sorties FPGA/CPU synthétiques. Elle vérifie l’isolation et l’application du diff, l’empaquetage et le refus d’un candidat en cas d’échec du fitter, de timing négatif ou d’empreinte FPGA absente. Le build Cyclone IV complet utilise la commande de compilation ci-dessus.
+La suite utilise le véritable assembleur de conteneur et des sorties FPGA/CPU synthétiques. Elle vérifie l’isolation et l’application du diff, l’empaquetage et le refus d’un candidat en cas d’échec du fitter, de timing négatif, d’empreinte FPGA absente ou de vecteur RISC-V invalide. Le build Cyclone IV complet utilise la commande de compilation ci-dessus.
