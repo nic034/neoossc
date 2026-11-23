@@ -39,6 +39,10 @@ Les fonctions custom ont été testées sur le banc CPU et en co-simulation RTL.
 
 La référence officielle 1.12-aud reste utilisable dans **Contrôle SD**. Son démarrage complet reste hors du banc CPU 1.22. [Série 1.xx sur Infocult](http://www.infocult.com/m/ossc/fw/v1-series/).
 
+## Compiler le firmware custom
+
+Le banc assemble le CPU RISC-V et le bitstream FPGA pour l’OSSC Classic PCB 1.8.x à partir des sources custom locales. Il affiche l’avancement, vérifie le timing et le conteneur SD, et conserve les journaux de chaque build. [Installer Quartus et lancer le banc](firmware/neoossc-v1.22/BUILD.md).
+
 ## Banc de régression
 
 ```sh

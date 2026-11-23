@@ -67,5 +67,8 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(result['trailing_word_padding_bytes'],4-remainder)
             self.assertLessEqual(result['programmed_end_exclusive'],result['erase_end_exclusive'])
             self.assertFalse(result['flash_release_allowed'])
-if __name__=='__main__':unittest.main(verbosity=2)
+if __name__ == '__main__':
+    from test_build_custom_firmware import FirmwareBuildTests
+
+    unittest.main(verbosity=2)
 
