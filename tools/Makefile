@@ -1,4 +1,4 @@
-.PHONY: generate_hex update_mif generate_firmware assemble_ossc
+.PHONY: generate_hex update_mif generate_firmware assemble_ossc neoossc-firmware
 
 all: generate_firmware
 
@@ -19,5 +19,10 @@ bin2hex: bin2hex.c
 
 create_fw_img: create_fw_img.c
 	gcc create_fw_img.c -o create_fw_img
+
+PYTHON ?= python3
+
+neoossc-firmware:
+	cd .. && $(PYTHON) tools/build_custom_firmware.py $(NEOOSSC_BUILD_ARGS)
 
 # vim: set noet ts=2 sw=2 sts=2
