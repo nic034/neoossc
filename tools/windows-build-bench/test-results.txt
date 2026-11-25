@@ -1,8 +1,10 @@
 test_cancel_before_install (test_bench.BenchTests.test_cancel_before_install) ... ok
 test_check_stops_before_build (test_bench.BenchTests.test_check_stops_before_build) ... ok
 test_copy_reports (test_bench.BenchTests.test_copy_reports) ... ok
+test_copy_reports_failure_is_not_masked (test_bench.BenchTests.test_copy_reports_failure_is_not_masked) ... ok
 test_failed_stage (test_bench.BenchTests.test_failed_stage) ... ok
 test_invalid_candidate (test_bench.BenchTests.test_invalid_candidate) ... ok
+test_report_export_uses_no_metadata_operations (test_bench.BenchTests.test_report_export_uses_no_metadata_operations) ... ok
 test_setup_stops_before_build (test_bench.BenchTests.test_setup_stops_before_build) ... ok
 test_bundle_cross_owner (test_bench.GitHubImportTests.test_bundle_cross_owner) ... ok
 test_bundle_non_ancestor (test_bench.GitHubImportTests.test_bundle_non_ancestor) ... ok
@@ -24,6 +26,6 @@ test_submodule_status (test_bench.GitHubImportTests.test_submodule_status) ... o
 test_target_identity (test_bench.GitHubImportTests.test_target_identity) ... ok
 
 ----------------------------------------------------------------------
-Ran 24 tests in 0.672s
+Ran 26 tests in 0.612s
 
 OK

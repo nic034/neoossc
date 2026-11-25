@@ -1,8 +1,8 @@
 # NeoOSSC Build Bench — Windows 11 x64
 
-**Version 1.1.6 — 25 novembre 2026.** Cible matérielle OSSC Classic PCB 1.8, Cyclone IV E EP4CE15E22C8. Référence de départ Bitfunx 1.12-aud. Aucun flash automatique.
+**Version 1.1.8 — 25 novembre 2026.** Cible matérielle OSSC Classic PCB 1.8, Cyclone IV E EP4CE15E22C8. Référence de départ Bitfunx 1.12-aud. Aucun flash automatique.
 
-## Mise à jour depuis v1.1.0 à v1.1.4
+## Mise à jour depuis v1.1.0 à v1.1.6
 
 Fermer le banc puis remplacer `NeoOSSC_Bench.pyw` dans son dossier d’origine. Ne pas déplacer ni réinstaller `wsl/` ; conserver `neoossc/`, `downloads/`, `reports/`, `logs/` et les autres données. Relancer « Compiler automatiquement ».
 
@@ -11,6 +11,8 @@ Correction de l’erreur Git 128 `detected dubious ownership` : Git Windows cré
 Correction v1.1.2 : les sous-modules imbriqués publics `marqs85/ibex` et `marqs85/riscv-dbg` utilisent des URL SSH dans `.gitmodules`. Le banc les résout en HTTPS via des options Git `-c` limitées à `marqs85`, transmises aux sous-processus récursifs. Les fichiers suivis et les révisions ne changent pas. Les demandes de mot de passe terminal sont désactivées pour cette étape et un délai de faible débit HTTP est activé. Arrêter le build bloqué puis relancer avec ce script ; les outils et la distribution WSL sont conservés.
 
 Depuis v1.1.6, deux choix uniquement : le dernier firmware custom de main et ng03 historique. Les anciens champs privés n3 sont ignorés, sans suppression de fichiers locaux.
+
+Correction v1.1.8 : le journal WSL réel montre que `cp -R --no-preserve` peut encore échouer sur les permissions DrvFS. Export par lecture/écriture des octets uniquement (y compris les sous-dossiers et les BIN), sans `cp`, `chmod`, `chown` ni conservation des dates. Toute erreur de copie reste bloquante. Test local avec commandes de métadonnées interdites ; validation Windows/WSL réelle à refaire. Le correctif firmware `HDMI_TX.h` est distinct et doit être intégré aux sources GitHub avant de relancer la cible automatique.
 
 ## Sources GitHub : mise à jour automatique et référence fixe
 

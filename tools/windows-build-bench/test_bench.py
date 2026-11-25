@@ -47,8 +47,42 @@ class BenchTests(unittest.TestCase):
             src=Path(td)/'src'; dst=Path(td)/'dst'; dst.mkdir()
             build=src/'builds/build-1'; rpt=build/'sources/output_files'; rpt.mkdir(parents=True)
             (rpt/'ossc.sta.rpt').write_text('negative slack'); (build/'build.json').write_text('{"status":"failed"}')
+            logs=build/'logs'; logs.mkdir(); (logs/'03-cpu.log').write_text('compiler error')
+            os.utime(logs/'03-cpu.log',(1000000000,1000000000))
             subprocess.run(['bash','-c',m.COLLECT,'collect',str(src),str(dst)],check=True)
             self.assertEqual((dst/'build-1/timing/ossc.sta.rpt').read_text(),'negative slack')
+            copied=dst/'build-1/logs/03-cpu.log'
+            self.assertEqual(copied.read_text(),'compiler error')
+            self.assertNotEqual(copied.stat().st_mtime,1000000000)
+    def test_report_export_uses_no_metadata_operations(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td); src=root/'src'; dst=root/'dst'; dst.mkdir()
+            logs=src/'builds/build-1/logs'; logs.mkdir(parents=True)
+            (logs/'nested').mkdir(); (logs/'nested/detail.log').write_bytes(b'\x00\xff')
+            (logs/'.hidden').write_text('hidden')
+            (logs/'03-cpu.log').write_text('new log')
+            out=dst/'build-1/logs'; out.mkdir(parents=True)
+            old=out/'03-cpu.log'; old.write_text('old log'); old.chmod(0o640)
+            (src/'preflight.json').write_text('{}')
+            binpath=src/'builds/build-1/NeoOSSC_1.22n3r_PCB18_candidat.bin'
+            binpath.write_bytes(bytes(range(256)))
+            tools=root/'tools'; tools.mkdir()
+            for name in ('cp','chmod','chown','touch','install'):
+                tool=tools/name; tool.write_text('#!/bin/sh\nexit 98\n'); tool.chmod(0o755)
+            env=dict(os.environ,PATH=str(tools)+os.pathsep+os.environ['PATH'])
+            subprocess.run(['bash','-c',m.COLLECT,'collect',str(src),str(dst)],check=True,env=env)
+            self.assertEqual(old.read_text(),'new log')
+            self.assertEqual(old.stat().st_mode & 0o777,0o640)
+            self.assertEqual((out/'nested/detail.log').read_bytes(),b'\x00\xff')
+            self.assertEqual((out/'.hidden').read_text(),'hidden')
+            self.assertEqual((dst/'build-1'/binpath.name).read_bytes(),binpath.read_bytes())
+            self.assertEqual((dst/'preflight.json').read_text(),'{}')
+    def test_copy_reports_failure_is_not_masked(self):
+        with tempfile.TemporaryDirectory() as td:
+            src=Path(td)/'src'; src.mkdir(); (src/'preflight.json').write_text('{}')
+            dst=Path(td)/'not-a-directory'; dst.write_text('blocked')
+            result=subprocess.run(['bash','-c',m.COLLECT,'collect',str(src),str(dst)],capture_output=True)
+            self.assertNotEqual(result.returncode,0)
     def test_invalid_candidate(self):
         self.assertFalse(m.candidate_ok({})); self.assertFalse(m.candidate_ok(None))
         good={'status':'candidate','firmware':'1.22n3r','device':'EP4CE15E22C8','emulated_boot':'passed','flash_release_allowed':False,'hardware_qualified':False,'worst_slack_ns':{'setup':0,'hold':0}}

@@ -43,11 +43,11 @@ La référence officielle 1.12-aud reste utilisable dans **Contrôle SD**. Son d
 
 Le banc assemble le CPU RISC-V et le bitstream FPGA pour l’OSSC Classic PCB 1.8.x à partir des sources custom locales. Il affiche l’avancement, vérifie le timing et le conteneur SD, et conserve les journaux de chaque build. [Installer Quartus et lancer le banc](firmware/neoossc-v1.22/BUILD.md).
 
-### Banc graphique Windows 11 (v1.1.6)
+### Banc graphique Windows 11 (v1.1.8)
 
 [NeoOSSC Build Bench](tools/windows-build-bench/README.md) pilote un environnement Debian 13 / WSL2 persistant : import GitHub, sous-modules, installation Quartus Lite 24.1 et Cyclone IV, précontrôle, compilation CPU/FPGA, TimeQuest et export des candidats. Le transfert Git Bundle évite l’erreur `dubious ownership` sans désactiver les protections de Git. [Application Python](tools/windows-build-bench/NeoOSSC_Bench.pyw) · [Manifeste](tools/windows-build-bench/github-source-manifest.json) · [Tests](tools/windows-build-bench/test_bench.py).
 
-Le kit propose deux cibles uniquement : dernier firmware custom de `main` (actuellement 1.22n3r), résolu en ligne à chaque import/build avec contrôle du commit, des blobs et des sous-modules, et 1.22ng03 au commit fixe `4497d5d`. Aucun repli silencieux sur un cache ancien si GitHub est inaccessible. La cible n3 historique est retirée du banc ; sa fixture reste conservée. Les 24 tests locaux du kit passent ; les tests firmware n3r, la compilation Quartus réelle et la qualification matérielle restent à effectuer. Aucun flash automatique. Voir [les limites de la reconstruction n3r](firmware/neoossc-v1.22/RECONSTRUCTION_N3.md).
+Le kit propose deux cibles uniquement : dernier firmware custom de `main` (actuellement 1.22n3r), résolu en ligne à chaque import/build avec contrôle du commit, des blobs et des sous-modules, et 1.22ng03 au commit fixe `4497d5d`. Aucun repli silencieux sur un cache ancien si GitHub est inaccessible. La cible n3 historique est retirée du banc ; sa fixture reste conservée. Les 26 tests locaux du kit passent ; les tests firmware n3r, la compilation Quartus réelle et la qualification matérielle restent à effectuer. Aucun flash automatique. Voir [les limites de la reconstruction n3r](firmware/neoossc-v1.22/RECONSTRUCTION_N3.md).
 
 ## Banc de régression
 
