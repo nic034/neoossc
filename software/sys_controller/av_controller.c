@@ -34,6 +34,7 @@
 #include "menu.h"
 #include "avconfig.h"
 #include "neogeo_video.h"
+#include "neogeo_menu.h"
 #include "firmware.h"
 #include "userdata.h"
 #include "it6613.h"
