@@ -51,7 +51,7 @@ class BenchTests(unittest.TestCase):
             self.assertEqual((dst/'build-1/timing/ossc.sta.rpt').read_text(),'negative slack')
     def test_invalid_candidate(self):
         self.assertFalse(m.candidate_ok({})); self.assertFalse(m.candidate_ok(None))
-        good={'status':'candidate','firmware':'1.22n3','device':'EP4CE15E22C8','emulated_boot':'passed','flash_release_allowed':False,'hardware_qualified':False,'worst_slack_ns':{'setup':0,'hold':0}}
+        good={'status':'candidate','firmware':'1.22n3r','device':'EP4CE15E22C8','emulated_boot':'passed','flash_release_allowed':False,'hardware_qualified':False,'worst_slack_ns':{'setup':0,'hold':0}}
         self.assertTrue(m.candidate_ok(good))
         for slack in [-1,float('nan'),float('inf'),True]:self.assertFalse(m.candidate_ok(dict(good,worst_slack_ns={'setup':slack,'hold':0})))
 
@@ -59,29 +59,30 @@ class GitHubImportTests(unittest.TestCase):
     def test_startup_always_uses_published_target(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
-            config=m.startup_settings(root,{'target':m.LOCAL_TARGET,'patch':'old.patch','jobs':'3'})
+            old=root/'sources-n3'; old.mkdir(); (old/'keep.txt').write_text('keep')
+            config=m.startup_settings(root,{'target':'Sources privées — 1.22n3','source':str(old),'patch':'old.patch','jobs':'3'})
             self.assertEqual(config['target'],m.GITHUB_TARGET)
             self.assertEqual(config['jobs'],'3')
-            self.assertEqual(config['patch'],'old.patch')
-            effective=m.effective_config(config,'build')
-            self.assertEqual(effective['patch'],'')
-            self.assertEqual(config['patch'],'old.patch')
-    def test_explicit_private_target_requires_source(self):
+            self.assertNotIn('source',config); self.assertNotIn('patch',config)
+            m.dirs(root); self.assertTrue((old/'keep.txt').exists())
+            self.assertEqual(m.effective_config(config,'build'),config)
+    def test_retired_target_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td); config=m.startup_settings(root,{})
-            config['target']=m.LOCAL_TARGET
-            for mode in ('build','check'):
-                with self.assertRaisesRegex(ValueError,'Sources 1.22n3 absentes'):
+            config['target']='Sources privées — 1.22n3'
+            for mode in ('build','check','import','setup'):
+                with self.assertRaisesRegex(ValueError,'Cible de compilation inconnue'):
                     m.effective_config(config,mode)
-            self.assertEqual(m.effective_config(config,'import')['target'],m.LOCAL_TARGET)
-            patch=root/'exact.patch'; patch.write_text('fixture')
-            config['patch']=str(patch)
-            self.assertEqual(m.effective_config(config,'build')['target'],m.LOCAL_TARGET)
+            with self.assertRaises(ValueError):
+                m.Bench(root,lambda *x:None,threading.Event(),config)
+    def test_legacy_paths_removed(self):
+        for target in (m.GITHUB_TARGET,m.NG03_TARGET):
+            cfg=m.effective_config({'target':target,'source':'old','patch':'old.patch'},'build')
+            self.assertEqual(cfg,{'target':target})
 
     def test_target_identity(self):
-        self.assertEqual(m.target_suffix(m.GITHUB_TARGET),'n3r')
+        self.assertIsNone(m.target_suffix(m.GITHUB_TARGET))
         self.assertEqual(m.target_suffix(m.NG03_TARGET),'ng03')
-        self.assertEqual(m.target_suffix(m.LOCAL_TARGET),'n3')
         header='#define FW_VER_MAJOR 1\n#define FW_VER_MINOR 22\n#define FW_SUFFIX "ng03j"\n#define FW_SUFFIX "ng03"\n'
         self.assertEqual(m.check_source_header(header,'ng03'),['ng03j','ng03'])
         for suffix in ('n3','n1'):
@@ -90,13 +91,17 @@ class GitHubImportTests(unittest.TestCase):
         self.assertTrue(m.candidate_ok(good,'ng03')); self.assertFalse(m.candidate_ok(good,'n3'))
     def test_manifest_and_selection(self):
         manifest=json.loads(path.with_name('github-source-manifest.json').read_text())
-        self.assertEqual(manifest['default'],'n3r')
-        for target, suffix, sha, blobs in ((m.GITHUB_TARGET,'n3r',m.N3R_COMMIT,m.N3R_BLOBS),(m.NG03_TARGET,'ng03',m.GITHUB_COMMIT,m.GITHUB_BLOBS),(m.LOCAL_TARGET,'ng03',m.GITHUB_COMMIT,m.GITHUB_BLOBS)):
-            with tempfile.TemporaryDirectory() as td:
-                b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'target':target})
-                self.assertEqual((b.github_suffix,b.github_commit,b.github_blobs),(suffix,sha,blobs))
-                self.assertEqual(manifest['targets'][suffix]['commit'],sha)
-                self.assertEqual(manifest['targets'][suffix]['blobs'],blobs)
+        self.assertEqual(manifest['default'],'latest_main')
+        self.assertEqual(set(manifest['targets']),{'latest_main','ng03'})
+        with tempfile.TemporaryDirectory() as td:
+            b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'target':m.GITHUB_TARGET})
+            self.assertTrue(b.latest)
+            with self.assertRaises(m.Blocked): _=b.github_commit
+            self.assertEqual(manifest['targets']['latest_main']['required_paths'], sorted(m.N3R_BLOBS))
+            self.assertEqual(manifest['targets']['latest_main']['baseline_commit'],m.N3R_COMMIT)
+            b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'target':m.NG03_TARGET})
+            self.assertEqual((b.github_suffix,b.github_commit),('ng03',m.GITHUB_COMMIT))
+            self.assertEqual(manifest['targets']['ng03']['blobs'],m.GITHUB_BLOBS)
         self.assertEqual(manifest['submodules'],m.GITHUB_SUBMODULES)
         self.assertFalse(manifest['flash_release_allowed'])
         self.assertNotEqual(m.N3R_BLOBS['software/sys_controller/inc/firmware.h'],m.GITHUB_BLOBS['software/sys_controller/inc/firmware.h'])
@@ -104,11 +109,14 @@ class GitHubImportTests(unittest.TestCase):
     def test_n3r_verification_and_cross_version_rejection(self):
         with tempfile.TemporaryDirectory() as td:
             b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'target':m.GITHUB_TARGET})
+            b.resolved_commit=m.N3R_COMMIT
             sub='\n'.join(' '+sha+' '+name for name,sha in m.GITHUB_SUBMODULES.items())
             header='#define FW_VER_MAJOR 1\n#define FW_VER_MINOR 22\n#define FW_SUFFIX "n3r"\n'
             def wsl(*args,**kw):
                 if args[0]=='cat': return 0,header
-                if 'rev-parse' in args: return 0,m.N3R_COMMIT
+                if 'rev-parse' in args:
+                    if args[-1].startswith('HEAD:'): return 0,m.N3R_BLOBS[args[-1][5:]]
+                    return 0,m.N3R_COMMIT
                 if 'status' in args: return 0,sub if 'submodule' in args else ''
                 if 'hash-object' in args: return 0,m.N3R_BLOBS[args[-1]]
                 raise AssertionError(args)
@@ -123,6 +131,7 @@ class GitHubImportTests(unittest.TestCase):
     def test_import_default_n3r(self):
         with tempfile.TemporaryDirectory() as td:
             b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'target':m.GITHUB_TARGET})
+            b.suffix='n3r'  # result of a successful mocked import
             with patch.object(b,'install_wsl'),patch.object(b,'packages'),patch.object(b,'import_github'),patch.object(b,'install_quartus') as quartus:
                 b.execute('import'); quartus.assert_not_called()
             self.assertEqual(b.state['imported_firmware'],'1.22n3r')
@@ -134,7 +143,7 @@ class GitHubImportTests(unittest.TestCase):
             with self.assertRaises(m.Blocked): m.validate_submodules(bad,m.GITHUB_SUBMODULES)
     def test_import_only(self):
         with tempfile.TemporaryDirectory() as td:
-            b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'target':m.LOCAL_TARGET})
+            b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'target':m.NG03_TARGET})
             with patch.object(b,'install_wsl'),patch.object(b,'packages'),patch.object(b,'install_quartus') as quartus,patch.object(b,'import_github') as imp,patch.object(b,'sources') as source:
                 b.execute('import'); imp.assert_called_once(); quartus.assert_not_called(); source.assert_not_called()
             self.assertEqual(b.state['status'],'sources_imported'); self.assertEqual(b.state['imported_firmware'],'1.22ng03')
@@ -193,6 +202,60 @@ class GitHubImportTests(unittest.TestCase):
             self.assertEqual(run(['git','-C',temporary,'cat-file','-t',sha])[1],'commit')
             self.assertEqual(git('rev-parse','HEAD'),head);self.assertEqual(git('branch','--show-current'),'main')
             self.assertFalse(list((root/'downloads').glob('*.bundle')))
+    def test_latest_suffix_detection(self):
+        def hdr(suffixes,minor=22):
+            return '#define FW_VER_MAJOR 1\n#define FW_VER_MINOR '+str(minor)+'\n'+''.join('#define FW_SUFFIX "'+x+'"\n' for x in suffixes)
+        for suffix in ('n3r','n4','n5beta'):
+            self.assertEqual(m.latest_suffix(hdr([suffix+'j',suffix])),suffix)
+        for header in (hdr(['n3']),hdr(['ng03']),hdr(['n1']),hdr(['n4','n5']),hdr(['n4j']),hdr(['n4'],23),hdr(['n4','n5j'])):
+            with self.assertRaises(m.Blocked): m.latest_suffix(header)
+        self.assertEqual(m.parse_main_ref('info\n'+'1'*40+'\trefs/heads/main\n'),'1'*40)
+        for out in ('','0'*40+'\trefs/heads/main','1'*40+'\trefs/heads/other','1'*40+'\trefs/heads/main\n'+'2'*40+'\trefs/heads/main'):
+            with self.assertRaises(m.Blocked): m.parse_main_ref(out)
+    def test_latest_requires_remote_before_cache(self):
+        with tempfile.TemporaryDirectory() as td:
+            b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'target':m.GITHUB_TARGET})
+            with patch.object(b,'windows_git',return_value='git'),patch.object(b,'cmd',side_effect=m.Blocked('authentication failed')),patch.object(b,'exists') as exists:
+                with self.assertRaises(m.Blocked): b.import_github()
+                exists.assert_not_called()
+            with patch.object(b,'windows_git',return_value='git'),patch.object(b,'cmd',return_value=(0,'a'*40+'\trefs/heads/main')),patch.object(b,'exists',return_value=True),patch.object(b,'verify_github_source') as verify:
+                b.import_github(); self.assertTrue(b.state['remote_verified']); self.assertEqual(b.github_commit,'a'*40)
+                verify.assert_called_once_with(m.LINUX+'/sources/'+'a'*40)
+    def test_latest_revision_changes_real_git(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td); repo=root/'origin'; repo.mkdir(); kit=root/'kit'; kit.mkdir()
+            env=dict(os.environ,GIT_AUTHOR_NAME='Test',GIT_AUTHOR_EMAIL='test@example.invalid',GIT_COMMITTER_NAME='Test',GIT_COMMITTER_EMAIL='test@example.invalid')
+            def cmd(args,**kw):
+                r=subprocess.run(list(map(str,args)),env=env,capture_output=True,text=True)
+                if r.returncode and kw.get('check',True): raise m.Blocked(r.stderr)
+                return r.returncode,r.stdout.strip()
+            def git(*args): return cmd(['git','-C',repo,*args])[1]
+            git('init','-b','main'); git('commit','--allow-empty','-m','n3r'); old=git('rev-parse','HEAD')
+            b=m.Bench(kit,lambda *x:None,threading.Event(),{})
+            with patch.multiple(m,REPO=str(repo)),patch.object(b,'cmd',side_effect=cmd),patch.object(b,'windows_git',return_value='git'):
+                b.resolve_latest(); self.assertEqual(b.github_commit,old)
+                git('commit','--allow-empty','-m','n4'); new=git('rev-parse','HEAD')
+                b.resolve_latest(); self.assertEqual(b.github_commit,new); self.assertNotEqual(old,new)
+    def test_latest_verifies_dynamic_blobs(self):
+        with tempfile.TemporaryDirectory() as td:
+            b=m.Bench(Path(td),lambda *x:None,threading.Event(),{})
+            b.resolved_commit='a'*40
+            sub='\n'.join(' '+sha+' '+name for name,sha in m.GITHUB_SUBMODULES.items())
+            header='#define FW_VER_MAJOR 1\n#define FW_VER_MINOR 22\n#define FW_SUFFIX "n4j"\n#define FW_SUFFIX "n4"\n'
+            def wsl(*args,**kw):
+                if args[0]=='cat': return 0,header
+                if 'rev-parse' in args: return (0,'b'*40) if args[-1].startswith('HEAD:') else (0,'a'*40)
+                if 'status' in args: return 0,sub if 'submodule' in args else ''
+                if 'hash-object' in args: return 0,'b'*40
+                raise AssertionError(args)
+            with patch.object(b,'wsl',side_effect=wsl): b.verify_github_source('/fixture')
+            self.assertEqual(b.suffix,'n4'); self.assertEqual(b.state['target_firmware'],'1.22n4'); self.assertEqual(set(b.state['github_blobs'].values()),{'b'*40})
+            def tampered(*args,**kw):
+                if 'hash-object' in args: return 0,'c'*40
+                return wsl(*args,**kw)
+            with patch.object(b,'wsl',side_effect=tampered):
+                with self.assertRaises(m.Blocked): b.verify_github_source('/fixture')
+
     def test_public_submodule_rewrite(self):
         with tempfile.TemporaryDirectory() as td:
             b=m.Bench(Path(td),lambda *x:None,threading.Event(),{})
