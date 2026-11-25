@@ -146,6 +146,7 @@ set_interface_property sc_if SVD_ADDRESS_GROUP ""
 add_interface_port sc_if fe_status_i fe_status_i Input 32
 add_interface_port sc_if fe_status2_i fe_status2_i Input 32
 add_interface_port sc_if lt_status_i lt_status_i Input 32
+add_interface_port sc_if rgb_meter_i rgb_meter_i Input 32
 add_interface_port sc_if hv_in_config_o hv_in_config_o Output 32
 add_interface_port sc_if hv_in_config2_o hv_in_config2_o Output 32
 add_interface_port sc_if hv_in_config3_o hv_in_config3_o Output 32

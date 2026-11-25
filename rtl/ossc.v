@@ -180,6 +180,7 @@ wire [7:0] TVP_R_post, TVP_G_post, TVP_B_post;
 wire TVP_HSYNC_post, TVP_VSYNC_post, TVP_DE_post, TVP_FID_post, TVP_datavalid_post;
 wire TVP_fe_interlace, TVP_fe_frame_change, TVP_sof_scaler, TVP_sync_active;
 wire [19:0] TVP_fe_pcnt_field;
+wire [31:0] TVP_rgb_meter;
 wire [7:0] TVP_hsync_width;
 wire [10:0] TVP_fe_vtotal, TVP_fe_xpos, TVP_fe_ypos;
 tvp7002_frontend u_tvp_frontend ( 
@@ -220,7 +221,8 @@ tvp7002_frontend u_tvp_frontend (
     .hsync_width(TVP_hsync_width),
     .sync_active(TVP_sync_active),
     .lumacode_addr(lumacode_addr),
-    .lumacode_rden(lumacode_rden)
+    .lumacode_rden(lumacode_rden),
+    .rgb_meter_o(TVP_rgb_meter)
 );
 
 // Insert synchronizers to async inputs (synchronize to CPU clock)
@@ -388,9 +390,10 @@ sys sys_inst(
     .i2c_opencores_1_export_spi_miso_pad_i  (SD_DAT[0]),
     .pio_0_sys_ctrl_out_export              (sys_ctrl),
     .pio_1_controls_in_export               (controls),
-    .sc_config_0_sc_if_fe_status_i          ({19'h0, TVP_sync_active, TVP_fe_interlace, TVP_fe_vtotal}),
+    .sc_config_0_sc_if_fe_status_i          ({1'b1, 18'h0, TVP_sync_active, TVP_fe_interlace, TVP_fe_vtotal}),
     .sc_config_0_sc_if_fe_status2_i         ({4'h0, TVP_hsync_width, TVP_fe_pcnt_field}),
     .sc_config_0_sc_if_lt_status_i          ({lt_finished, 3'h0, lt_stb_result, lt_lat_result}),
+    .sc_config_0_sc_if_rgb_meter_i          (TVP_rgb_meter),
     .sc_config_0_sc_if_hv_in_config_o       (hv_in_config),
     .sc_config_0_sc_if_hv_in_config2_o      (hv_in_config2),
     .sc_config_0_sc_if_hv_in_config3_o      (hv_in_config3),

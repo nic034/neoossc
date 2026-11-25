@@ -173,6 +173,7 @@ typedef struct {
     sl_config_reg sl_config;
     sl_config2_reg sl_config2;
     sl_config3_reg sl_config3;
+    uint32_t rgb_meter; /* read-only word 0x0f, feature bit in fe_status[31] */
     shmask_array shmask_data_array __attribute__ ((aligned (1024)));
     lc_pal_ram lumacode_pal_ram __attribute__ ((aligned (2048)));
 } sc_regs;
