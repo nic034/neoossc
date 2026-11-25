@@ -17,7 +17,7 @@ import time
 import uuid
 import webbrowser
 
-VERSION = '1.1.6'
+VERSION = '1.1.8'
 ROOT = Path(__file__).resolve().parent
 DISTRO = 'NeoOSSC-Bench'
 LINUX = '/home/neoossc/bench'
@@ -515,7 +515,7 @@ class Bench:
         # A WSL cancellation terminates the distro; leave all Linux data in VHDX in that case.
         if not self.in_wsl or self.cancel.is_set(): return
         dest=self.linux_path(self.report)
-        self.wsl('bash','-c',COLLECT,'collect',self.work,dest,check=False)
+        self.wsl('bash','-c',COLLECT,'collect',self.work,dest)
     def execute(self,mode):
         try:
             self.stage(1,'WSL2 : environnement persistant'); self.install_wsl()
@@ -545,7 +545,7 @@ class Bench:
             if not candidate.is_file() or digest(candidate,'sha256')!=report.get('sd',{}).get('sha256'):
                 raise Blocked('Candidat absent ou empreinte différente.')
             dest=self.root/'candidates'/self.run_id
-            dest.mkdir(); shutil.copy2(candidate,dest/name); shutil.copy2(reports[0],dest/'build.json')
+            dest.mkdir(); shutil.copyfile(candidate,dest/name); shutil.copyfile(reports[0],dest/'build.json')
             self.state.update(status='candidate',candidate=str(dest/name),worst_slack_ns=report['worst_slack_ns'])
         except (Exception,KeyboardInterrupt) as e:
             self.state.update(status='cancelled' if isinstance(e,Cancelled) else 'blocked',error=str(e)); self.log('ARRÊT : '+str(e))
@@ -554,18 +554,36 @@ class Bench:
             except Exception as e: self.log('Export des rapports incomplet : '+str(e))
             self.save(); self.emit('done',self.state)
 
-COLLECT = r'''set -u
+COLLECT = r'''set -eu
 src=$1; dst=$2
-[ -f "$src/preflight.json" ] && cp -- "$src/preflight.json" "$dst/"
+# DrvFS can reject chmod/utime even with cp --no-preserve. Open and write
+# bytes only; do not copy Unix permissions, timestamps or ownership.
+copy_bytes() { cat -- "$1" > "$2"; }
+copy_logs() {
+  local source=$1 dest=$2 f
+  mkdir -p -- "$dest"
+  for f in "$source"/* "$source"/.[!.]* "$source"/..?*; do
+    if [ -L "$f" ]; then
+      echo "Unexpected symlink in reports: $f" >&2; return 1
+    elif [ -d "$f" ]; then
+      copy_logs "$f" "$dest/${f##*/}"
+    elif [ -f "$f" ]; then
+      copy_bytes "$f" "$dest/${f##*/}"
+    fi
+  done
+}
+if [ -f "$src/preflight.json" ]; then copy_bytes "$src/preflight.json" "$dst/preflight.json"; fi
 for b in "$src"/builds/build-*; do
   [ -d "$b" ] || continue
-  d="$dst/${b##*/}"; mkdir -p "$d/timing"
-  [ ! -f "$b/build.json" ] || cp -- "$b/build.json" "$d/"
-  [ ! -d "$b/logs" ] || cp -a "$b/logs" "$d/"
+  d="$dst/${b##*/}"; mkdir -p -- "$d/timing"
+  if [ -f "$b/build.json" ]; then copy_bytes "$b/build.json" "$d/build.json"; fi
+  if [ -d "$b/logs" ]; then copy_logs "$b/logs" "$d/logs"; fi
   for f in "$b"/sources/output_files/*.rpt "$b"/sources/output_files/*.summary "$b"/sources/output_files/*.smsg; do
-    [ ! -f "$f" ] || cp -- "$f" "$d/timing/"
+    if [ -f "$f" ]; then copy_bytes "$f" "$d/timing/${f##*/}"; fi
   done
-  for f in "$b"/*_candidat.bin; do [ ! -f "$f" ] || cp -- "$f" "$d/"; done
+  for f in "$b"/*_candidat.bin; do
+    if [ -f "$f" ]; then copy_bytes "$f" "$d/${f##*/}"; fi
+  done
 done
 exit 0
 '''
