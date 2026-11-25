@@ -1,8 +1,8 @@
 # NeoOSSC Build Bench — Windows 11 x64
 
-**Version 1.1.3 — 25 novembre 2026.** Cible matérielle OSSC Classic PCB 1.8, Cyclone IV E EP4CE15E22C8. Référence de départ Bitfunx 1.12-aud. Aucun flash automatique.
+**Version 1.1.4 — 25 novembre 2026.** Cible matérielle OSSC Classic PCB 1.8, Cyclone IV E EP4CE15E22C8. Référence de départ Bitfunx 1.12-aud. Aucun flash automatique.
 
-## Mise à jour depuis v1.1.0 / v1.1.1
+## Mise à jour depuis v1.1.0 à v1.1.3
 
 Fermer le banc puis remplacer `NeoOSSC_Bench.pyw` dans son dossier d’origine. Ne pas déplacer ni réinstaller `wsl/` ; conserver `neoossc/`, `downloads/`, `reports/`, `logs/` et les autres données. Relancer « Compiler automatiquement ».
 
@@ -10,16 +10,17 @@ Correction de l’erreur Git 128 `detected dubious ownership` : Git Windows cré
 
 Correction v1.1.2 : les sous-modules imbriqués publics `marqs85/ibex` et `marqs85/riscv-dbg` utilisent des URL SSH dans `.gitmodules`. Le banc les résout en HTTPS via des options Git `-c` limitées à `marqs85`, transmises aux sous-processus récursifs. Les fichiers suivis et les révisions ne changent pas. Les demandes de mot de passe terminal sont désactivées pour cette étape et un délai de faible débit HTTP est activé. Arrêter le build bloqué puis relancer avec ce script ; les outils et la distribution WSL sont conservés.
 
-Correction v1.1.3 : à chaque lancement, la cible GitHub 1.22ng03 est sélectionnée, même si les anciens paramètres mémorisent n3. Les champs privés sont conservés mais le patch n3 est ignoré en mode GitHub. Le choix manuel n3 reste possible et exige un projet ou un patch local existant avant le précontrôle ou le build. Aucun basculement silencieux après sélection explicite de n3.
+Correction historique v1.1.3 : à chaque lancement, la cible GitHub 1.22ng03 est sélectionnée, même si les anciens paramètres mémorisent n3. Les champs privés sont conservés mais le patch n3 est ignoré en mode GitHub. Le choix manuel n3 reste possible et exige un projet ou un patch local existant avant le précontrôle ou le build. Aucun basculement silencieux après sélection explicite de n3.
 
-## Sources GitHub : distinction importante
+## Sources GitHub : trois cibles distinctes
 
-Le dépôt privé [nic034/neoossc](https://github.com/nic034/neoossc) est verrouillé sur le commit `4497d5d57caebcef0f679607a3f7fd16b26b4040` de `main`, inventorié le 24 novembre 2026. Il contient un projet Quartus, les sources CPU/RTL et l'outil de compilation. Son fichier `software/sys_controller/inc/firmware.h` annonce **1.22ng03** (anglais) et `ng03j` (japonais), et non 1.22n3. Le patch `firmware/neoossc-v1.22/neoossc-crt-v1.22.patch` concerne **n1** ; la fixture `tests/fixtures/neoossc_122n3_cpu_lab.bin` est une image CPU de simulation et non un projet n3 complet ni un firmware flashable.
+La v1.1.4 sélectionne **1.22n3r** par défaut et récupère le commit `cdbc8a51a11d393c5cb8384639bc121ec5119a6b` de main. Le firmware reconstruit est distinct du n3 historique. Les sources de référence ng03 restent disponibles au commit `4497d5d57caebcef0f679607a3f7fd16b26b4040`. Aucune modification du firmware ou substitution silencieuse de cible.
 
-L'interface propose deux cibles explicites :
+- **GitHub main — 1.22n3r** (par défaut) : récupération et contrôle de 29 blobs critiques, dont les sources RGB ADC, CDC et menus. Candidat attendu : `NeoOSSC_1.22n3r_PCB18_candidat.bin`.
+- **GitHub référence — 1.22ng03** : récupération du commit historique vérifié, candidat `NeoOSSC_1.22ng03_PCB18_candidat.bin`.
+- **Sources privées — 1.22n3** : projet ou patch original obligatoire ; outils de compilation ng03 conservés. La fixture CPU de simulation n3 et le patch n1 ne sont jamais utilisés comme sources n3.
 
-- **GitHub main — 1.22ng03** (par défaut) : import automatique du commit vérifié et de ses sous-modules récursifs. Aucun patch à sélectionner. Le BIN, si les validations réussissent, s'appelle `NeoOSSC_1.22ng03_PCB18_candidat.bin`.
-- **Sources privées — 1.22n3** : les outils de compilation proviennent du même commit GitHub, mais le firmware doit être fourni via un checkout custom complet ou un patch n3 exact applicable à la base amont `e800f095dee6954a38f652b0bd08e6915eab100a`. Le banc contrôle le suffixe réel sans modifier `firmware.h`. Il ne substitue jamais le patch n1 ou la fixture CPU à n3.
+Les deux versions GitHub utilisent un cache WSL distinct par commit et les mêmes révisions vérifiées des trois sous-modules. Le cache Git Windows, les outils et la distribution persistante restent réutilisés. Le bouton Importer GitHub importe la cible sélectionnée (ng03 pour les outils du mode privé n3).
 
 Le manifeste `github-source-manifest.json` répertorie les identifiants Git des fichiers critiques et les révisions des sous-modules. Le code embarque ces mêmes valeurs. La copie Linux est détachée sur le commit exact, les octets des fichiers essentiels sont comparés à leurs identifiants de blobs et l'état Git / des sous-modules est contrôlé. Un cache modifié provoque un blocage explicite, sans réinitialisation destructive. Le dépôt privé n'est pas inclus dans cette archive : le téléchargement complet se fait depuis le PC autorisé. Les objets Git sont conservés dans `neoossc/` quand Git Windows est utilisé ; le checkout Linux complet est conservé dans le VHDX local `wsl/`. Les builds utilisent une copie isolée.
 
@@ -45,7 +46,7 @@ Le manifeste `github-source-manifest.json` répertorie les identifiants Git des 
 
 ## Qualification et limites
 
-Tests locaux : 16 tests réussis, dont un vrai clonage Git de dépôts de test avec sous-modules imbriqués utilisant des URL SSH réécrites vers des dépôts locaux, et le contrôle de la réécriture HTTPS réelle par Git, réutilisation du cache, détection d'une modification du cache, et rejet d'un changement de suffixe. La connexion au dépôt GitHub privé a permis d'inventorier le contenu et les identifiants via l'API ; elle n'a pas fourni un clone de travail dans la session locale (DNS/réseau direct indisponible). Le test de clonage local n'est donc pas un test du compte GitHub sur le PC Windows.
+Tests locaux : 19 tests réussis, dont un vrai clonage Git de dépôts de test avec sous-modules imbriqués utilisant des URL SSH réécrites vers des dépôts locaux, et le contrôle de la réécriture HTTPS réelle par Git, réutilisation du cache, détection d'une modification du cache, et rejet d'un changement de suffixe. La connexion au dépôt GitHub privé a permis d'inventorier le contenu et les identifiants via l'API ; elle n'a pas fourni un clone de travail dans la session locale (DNS/réseau direct indisponible). Le test de clonage local n'est donc pas un test du compte GitHub sur le PC Windows.
 
 Ni l'installation complète sous Windows ni la compilation FPGA réelle n'ont été exécutées dans l'environnement de développement de ce kit. Le candidat BIN n'est jamais présenté comme un firmware de production. Le contrôle des chemins non contraints et des exceptions SDC, la migration physique depuis 1.12-aud, les profils, le démarrage après coupure et la récupération restent à qualifier. Aucun upload, push ou flash automatique.
 
@@ -54,6 +55,9 @@ Ni l'installation complète sous Windows ni la compilation FPGA réelle n'ont é
 `py -3 NeoOSSC_Bench.pyw --self-test` (multiplateforme). `python -m unittest -v test_bench` sous Linux avec Git et Bash ; les tests WSL utilisent des simulations de commandes, et le test de clonage local utilise de vrais dépôts de test. Voir `test-results.txt`.
 
 ## Références
+
+- https://github.com/nic034/neoossc/tree/cdbc8a51a11d393c5cb8384639bc121ec5119a6b
+- https://github.com/nic034/neoossc/blob/main/firmware/neoossc-v1.22/RECONSTRUCTION_N3.md
 
 - https://github.com/nic034/neoossc/tree/4497d5d57caebcef0f679607a3f7fd16b26b4040
 - https://github.com/nic034/neoossc/blob/4497d5d57caebcef0f679607a3f7fd16b26b4040/software/sys_controller/inc/firmware.h

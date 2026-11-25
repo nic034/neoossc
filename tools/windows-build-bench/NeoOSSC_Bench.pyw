@@ -17,7 +17,7 @@ import time
 import uuid
 import webbrowser
 
-VERSION = '1.1.3'
+VERSION = '1.1.4'
 ROOT = Path(__file__).resolve().parent
 DISTRO = 'NeoOSSC-Bench'
 LINUX = '/home/neoossc/bench'
@@ -25,7 +25,8 @@ QUARTUS = LINUX + '/tools/24.1std'
 REPO = 'https://github.com/nic034/neoossc.git'
 # Verified from GitHub main on 2026-11-24. This is NOT the n3 fixture.
 GITHUB_COMMIT = '4497d5d57caebcef0f679607a3f7fd16b26b4040'
-GITHUB_TARGET = 'GitHub main — 1.22ng03'
+GITHUB_TARGET = 'GitHub main — 1.22n3r'
+NG03_TARGET = 'GitHub référence — 1.22ng03'
 LOCAL_TARGET = 'Sources privées — 1.22n3'
 GITHUB_BLOBS = {
     '.gitmodules': 'a6d9c8431da44dadc16156c27c1bf33fd4b083d2',
@@ -49,13 +50,48 @@ GITHUB_SUBMODULES = {
     'ip/ibex_qsys/riscv-dbg': '1f38f6a6163cca08953f26711fb547b1961a7439',
 }
 
+N3R_COMMIT = 'cdbc8a51a11d393c5cb8384639bc121ec5119a6b'
+N3R_BLOBS = {
+    '.gitmodules': 'a6d9c8431da44dadc16156c27c1bf33fd4b083d2',
+    'NeoOSSC_Windows11.pyw': '2d67b5d147171af651c26e47cd3a90eb8de6f4b0',
+    'ip/sc_config/inc/sc_config_regs.h': '08837088e3c01f0ced30f2e4c4663094b9ec0d49',
+    'ip/sc_config/sc_config_hw.tcl': '0b69a6583340c0d5cb72272a3f1187f82c77e35c',
+    'ip/sc_config/sc_config_top.sv': '6d539da41f5bbce64899749db6ce3065c2256737',
+    'ossc.qpf': '5dfcec857ad2d4368cc63662c81e8933b8a627ec',
+    'ossc.qsf': '27478709ab2cabc044709ebefa74090d3aa8124c',
+    'ossc.sdc': '099501daa47a056f98f817b65c459fe34efc021b',
+    'rtl/neogeo_pixel.v': '9a5176a27c7fe25d77d8b2d210ce9ccdb0052a72',
+    'rtl/ossc.v': '5dbd1c838c0eecfd7234ffc5acf57f41574edd31',
+    'rtl/tvp7002_frontend.v': '7a8896549837329f962f9835478be7fc2b7a9ba2',
+    'rtl/videogen.v': '2b525cc3696f093e73023bf6be8cc97e33cfb89f',
+    'scripts/qsys.patch': '7f98a01b7e236aac42d1b94d53f2957eb9bbadda',
+    'software/sys_controller/Makefile': '9a5d4e2c3fcb9ef76e5cc76722a7c438e6ee8f7f',
+    'software/sys_controller/av_controller.c': '6c760937a6b38ed56dcdd3dcf1b5a501aaef55fd',
+    'software/sys_controller/inc/av_controller.h': '3cd070d10ecfcb44e51e457dc008b8299bc3ddda',
+    'software/sys_controller/inc/firmware.h': 'ee80ca77df17cc11e9c78a857bdc99397f8618f3',
+    'software/sys_controller/inc/neogeo_menu.h': 'b7cea9aec0e2c6067a5a56ffaa31a9540fad1ff6',
+    'software/sys_controller/inc/neogeo_presets.h': '56ac40ca94cbb9b0226f3555d57197e18895a3b8',
+    'software/sys_controller/inc/neogeo_video.h': '265663b6b1149358a91a0ff379d396278b2bbbd8',
+    'software/sys_controller/src/avconfig.c': 'b4343414887d7502b4689ccee7b4b2d037a0a5f0',
+    'software/sys_controller/src/menu.c': 'b516aca867a7d46938ed27c0bf466842835d251e',
+    'software/sys_controller/src/neogeo_presets.c': '612e3bd8fb47a295857d5f442b5366c4ae112ccb',
+    'software/sys_controller/src/neogeo_video.c': '544e155826ef064bc5b24cd0b542b0423c90dbac',
+    'software/sys_controller_bsp/Makefile': 'f848e4bc57002e94650450e916ae6a3320fd50ac',
+    'sys.qsys': '63252c7e001e2a0a20a5811564aaa0a3fc5e120d',
+    'tools/build_custom_firmware.py': '14c42313b5009a9a8924941b6e0e016b8c840ab2',
+    'tools/check_update_image.py': 'f95b0d8e48ce535b367a8c26bdc13e2f72fe0fc6',
+    'tools/create_fw_img.c': '9caaecd14dfa6f2a1f5f5f1dea709373e64ab8d0',
+}
+GITHUB_SUFFIXES = ('n3r', 'ng03')
+
 def target_suffix(target):
-    if target == GITHUB_TARGET: return 'ng03'
+    if target == GITHUB_TARGET: return 'n3r'
+    if target == NG03_TARGET: return 'ng03'
     if target == LOCAL_TARGET: return 'n3'
     raise ValueError('Cible de compilation inconnue.')
 
 def startup_settings(root, saved):
-    # The GitHub target is the only self-contained source currently published.
+    # The newest reconstructed GitHub target is the explicit startup default.
     # A private target must be explicitly selected each session.
     saved = saved if isinstance(saved, dict) else {}
     defaults = {'repo':str(root/'neoossc'), 'source':str(root/'sources-n3'),
@@ -67,14 +103,14 @@ def startup_settings(root, saved):
 def effective_config(config, mode):
     result = dict(config)
     suffix = target_suffix(result['target'])
-    if suffix == 'ng03':
+    if suffix in GITHUB_SUFFIXES:
         # A previously saved n3 patch is not an input to the GitHub build.
         result['patch'] = ''
     elif mode in ('build','check'):
         source = Path(result['source']).expanduser()
         patch = Path(result['patch']).expanduser() if result.get('patch') else None
         if not (source/'ossc.qpf').is_file() and not (patch and patch.is_file()):
-            raise ValueError('Sources 1.22n3 absentes. Sélectionnez GitHub main — 1.22ng03, ou indiquez les sources n3 exactes. Aucun changement de cible automatique.')
+            raise ValueError('Sources 1.22n3 absentes. Sélectionnez GitHub main — 1.22n3r, ou indiquez les sources n3 exactes. Aucun changement de cible automatique.')
     return result
 
 
@@ -185,7 +221,7 @@ class Bench:
         self.work = LINUX + '/runs/' + self.run_id
         self.in_wsl = False
         self.suffix = target_suffix(config.get('target',GITHUB_TARGET))
-        self.state = {'run':self.run_id,'status':'running','hardware_qualified':False,'flash_release_allowed':False,'stages':{},'target_firmware':'1.22'+self.suffix}
+        self.state = {'run':self.run_id,'status':'running','hardware_qualified':False,'flash_release_allowed':False,'stages':{},'target_firmware':'1.22'+self.suffix, 'reconstructed_firmware':self.suffix=='n3r'}
         self.save()
     def save(self): atomic_json(self.report/'host.json',self.state)
     def log(self, s):
@@ -340,34 +376,44 @@ class Bench:
                       '--accept-package-agreements','--accept-source-agreements'],check=False)
             git=locate()
         return git
+    @property
+    def github_suffix(self):
+        # Private historical n3 uses the unchanged ng03 build tools, not n3r sources.
+        return 'n3r' if self.suffix == 'n3r' else 'ng03'
+    @property
+    def github_commit(self):
+        return N3R_COMMIT if self.github_suffix == 'n3r' else GITHUB_COMMIT
+    @property
+    def github_blobs(self):
+        return N3R_BLOBS if self.github_suffix == 'n3r' else GITHUB_BLOBS
     def verify_github_source(self, folder):
         _,commit=self.wsl('git','-C',folder,'rev-parse','HEAD',capture=True)
-        if commit.strip()!=GITHUB_COMMIT: raise Blocked('Commit GitHub différent du commit vérifié.')
+        if commit.strip()!=self.github_commit: raise Blocked('Commit GitHub différent du commit vérifié.')
         _,dirty=self.wsl('git','-C',folder,'status','--porcelain','--untracked-files=all',capture=True)
         if dirty.strip(): raise Blocked('Cache GitHub modifié : conserver les changements et sélectionner un autre dossier de banc.')
         _,sub=self.wsl('git','-C',folder,'submodule','status','--recursive',capture=True)
         submodules=validate_submodules(sub,GITHUB_SUBMODULES)
         # hash-object without filters checks the actual worktree bytes, not just HEAD.
-        for path,expected in GITHUB_BLOBS.items():
+        for path,expected in self.github_blobs.items():
             _,actual=self.wsl('git','-C',folder,'hash-object','--no-filters','--',path,capture=True)
             if actual.strip()!=expected: raise Blocked('Fichier GitHub différent : '+path)
         _,header=self.wsl('cat',folder+'/software/sys_controller/inc/firmware.h',capture=True)
-        check_source_header(header,'ng03')
-        self.state.update(bench_commit=GITHUB_COMMIT,source_commit=GITHUB_COMMIT if self.suffix=='ng03' else None,
-                          github_blobs=GITHUB_BLOBS,github_submodules=submodules)
+        check_source_header(header,self.github_suffix)
+        self.state.update(bench_commit=self.github_commit,source_commit=self.github_commit if self.suffix in GITHUB_SUFFIXES else None,
+                          github_blobs=self.github_blobs,github_submodules=submodules)
         self.save()
     def transfer_windows_repo(self, git, repo, temporary):
         # Windows owns the source checkout. Transfer only objects through a bundle;
         # never run Linux upload-pack against a Windows-owned .git directory.
-        rc,_=self.cmd([git,'-C',repo,'cat-file','-e',GITHUB_COMMIT+'^{commit}'],check=False)
+        rc,_=self.cmd([git,'-C',repo,'cat-file','-e',self.github_commit+'^{commit}'],check=False)
         if rc:
-            self.cmd([git,'-C',repo,'fetch','--no-tags',REPO,GITHUB_COMMIT])
-        rc,_=self.cmd([git,'-C',repo,'merge-base','--is-ancestor',GITHUB_COMMIT,'HEAD'],check=False)
+            self.cmd([git,'-C',repo,'fetch','--no-tags',REPO,self.github_commit])
+        rc,_=self.cmd([git,'-C',repo,'merge-base','--is-ancestor',self.github_commit,'HEAD'],check=False)
         ref='HEAD'
         if rc:
             # A pinned commit can exist only in FETCH_HEAD, or on another branch.
             # Export it via FETCH_HEAD without changing branches or creating refs.
-            self.cmd([git,'-C',repo,'fetch','--no-tags',REPO,GITHUB_COMMIT])
+            self.cmd([git,'-C',repo,'fetch','--no-tags',REPO,self.github_commit])
             ref='FETCH_HEAD'
         bundle=self.root/'downloads'/('neoossc-transfer-'+self.run_id+'.bundle')
         self.log('Transfert Git Windows → WSL par bundle ; aucun réglage safe.directory modifié.')
@@ -377,7 +423,7 @@ class Bench:
                 raise Blocked('Archive Git Bundle absente ou vide.')
             self.wsl('git','init','--',temporary)
             self.wsl('git','-C',temporary,'bundle','unbundle',self.linux_path(bundle))
-            self.wsl('git','-C',temporary,'cat-file','-e',GITHUB_COMMIT+'^{commit}')
+            self.wsl('git','-C',temporary,'cat-file','-e',self.github_commit+'^{commit}')
             self.wsl('git','-C',temporary,'remote','add','origin',REPO)
         finally:
             bundle.unlink(missing_ok=True)
@@ -393,10 +439,10 @@ class Bench:
                  '-c','http.lowSpeedLimit=1','-c','http.lowSpeedTime=90',
                  'submodule','update','--init','--recursive','--progress')
     def import_github(self):
-        cache=LINUX+'/sources/'+GITHUB_COMMIT
+        cache=LINUX+'/sources/'+self.github_commit
         if self.exists(cache):
             self.verify_github_source(cache)
-            self.log('Source GitHub vérifiée déjà en cache : '+GITHUB_COMMIT)
+            self.log('Source GitHub vérifiée déjà en cache : '+self.github_commit)
             return cache
         repo=Path(self.config['repo']).expanduser().resolve()
         temporary=self.work+'/github-checkout'
@@ -417,21 +463,21 @@ class Bench:
             else:
                 # Works with credentials already configured in the dedicated Linux environment.
                 self.wsl('env','GIT_TERMINAL_PROMPT=0','git','clone','--no-checkout','--',REPO,temporary)
-                self.wsl('git','-C',temporary,'fetch','--no-tags',REPO,GITHUB_COMMIT)
+                self.wsl('git','-C',temporary,'fetch','--no-tags',REPO,self.github_commit)
         else: raise Blocked('Le dossier neoossc contient des fichiers mais pas de dépôt Git. Choisir un dossier vide ou un vrai checkout.')
-        self.wsl('git','-C',temporary,'-c','core.autocrlf=false','checkout','--detach',GITHUB_COMMIT)
+        self.wsl('git','-C',temporary,'-c','core.autocrlf=false','checkout','--detach',self.github_commit)
         self.update_submodules(temporary)
         self.verify_github_source(temporary)
         self.wsl('mv','--',temporary,cache)
         return cache
     def sources(self):
         patch=Path(self.config['patch']).expanduser().resolve() if self.config.get('patch') else None
-        if self.suffix=='ng03' and patch:
+        if self.suffix in GITHUB_SUFFIXES and patch:
             raise Blocked('Le mode GitHub utilise les sources exactes du commit. Désélectionner le patch privé.')
         self.repo=self.import_github()
-        if self.suffix=='ng03':
+        if self.suffix in GITHUB_SUFFIXES:
             self.src=self.repo
-            self.log('Sources de compilation : GitHub 1.22ng03 (distinctes de 1.22n3).')
+            self.log(f'Sources de compilation : GitHub 1.22{self.suffix} ({self.github_commit}), distinctes de n3 historique.')
             return
         src=Path(self.config['source']).expanduser().resolve()
         self.src=self.work+'/sources-n3'
@@ -445,7 +491,7 @@ class Bench:
             self.wsl('git','-C',self.src,'apply','--check',self.linux_path(patch))
             self.wsl('git','-C',self.src,'apply',self.linux_path(patch))
             self.state['patch_sha256']=digest(patch,'sha256'); self.save()
-        else: raise Blocked('Sources privées 1.22n3 absentes : le dépôt GitHub contient ng03 et un patch n1 historique, pas le projet n3 complet.')
+        else: raise Blocked('Sources privées 1.22n3 absentes : le dépôt GitHub contient n3r reconstruit, ng03 et un patch n1 historique, pas le projet n3 original complet.')
         if self.exists(self.src+'/.git'):
             self.update_submodules(self.src)
             _,status=self.wsl('git','-C',self.src,'submodule','status','--recursive',capture=True)
@@ -472,7 +518,7 @@ class Bench:
                 self.stage(3,'Récupération et vérification des sources exactes')
                 if mode=='import':
                     self.import_github()
-                    self.state.update(status='sources_imported',imported_firmware='1.22ng03'); return
+                    self.state.update(status='sources_imported',imported_firmware='1.22'+self.github_suffix); return
                 self.sources()
             self.stage(4,'Quartus 24.1 / Cyclone IV'); self.install_quartus()
             if mode=='setup': self.state['status']='tools_installed'; return
@@ -549,11 +595,11 @@ def gui():
     values={key:tk.StringVar(value=value) for key,value in startup_settings(ROOT,saved).items()}
     settings=ttk.LabelFrame(frame,text='Sources et paramètres',padding=10); settings.pack(fill='x'); settings.columnconfigure(1,weight=1)
     entries=[]
-    if values['target'].get() not in (GITHUB_TARGET,LOCAL_TARGET): values['target'].set(GITHUB_TARGET)
+    if values['target'].get() not in (GITHUB_TARGET,NG03_TARGET,LOCAL_TARGET): values['target'].set(GITHUB_TARGET)
     ttk.Label(settings,text='Firmware à compiler').grid(row=5,column=0,sticky='w',pady=(8,0))
-    target_box=ttk.Combobox(settings,textvariable=values['target'],values=(GITHUB_TARGET,LOCAL_TARGET),state='readonly')
+    target_box=ttk.Combobox(settings,textvariable=values['target'],values=(GITHUB_TARGET,NG03_TARGET,LOCAL_TARGET),state='readonly')
     target_box.grid(row=5,column=1,sticky='ew',pady=(8,0)); entries.append(target_box)
-    ttk.Label(settings,text='GitHub : ng03 uniquement',foreground='#96590a').grid(row=5,column=2,padx=5)
+    ttk.Label(settings,text='n3r : non qualifié',foreground='#96590a').grid(row=5,column=2,padx=5)
     for i,(key,label) in enumerate([('repo','Dépôt NeoOSSC'),('source','Sources custom n3'),('patch','Patch n3 (alternative)')]):
         ttk.Label(settings,text=label).grid(row=i,column=0,sticky='w',padx=(0,10),pady=3)
         ent=ttk.Entry(settings,textvariable=values[key]); ent.grid(row=i,column=1,sticky='ew',pady=3); entries.append(ent)

@@ -8,14 +8,17 @@ test_bundle_cross_owner (test_bench.GitHubImportTests.test_bundle_cross_owner) .
 test_bundle_non_ancestor (test_bench.GitHubImportTests.test_bundle_non_ancestor) ... ok
 test_explicit_private_target_requires_source (test_bench.GitHubImportTests.test_explicit_private_target_requires_source) ... ok
 test_github_no_patch_substitution (test_bench.GitHubImportTests.test_github_no_patch_substitution) ... ok
+test_import_default_n3r (test_bench.GitHubImportTests.test_import_default_n3r) ... ok
 test_import_only (test_bench.GitHubImportTests.test_import_only) ... ok
 test_local_git_integration (test_bench.GitHubImportTests.test_local_git_integration) ... ok
+test_manifest_and_selection (test_bench.GitHubImportTests.test_manifest_and_selection) ... ok
+test_n3r_verification_and_cross_version_rejection (test_bench.GitHubImportTests.test_n3r_verification_and_cross_version_rejection) ... ok
 test_public_submodule_rewrite (test_bench.GitHubImportTests.test_public_submodule_rewrite) ... ok
 test_startup_always_uses_published_target (test_bench.GitHubImportTests.test_startup_always_uses_published_target) ... ok
 test_submodule_status (test_bench.GitHubImportTests.test_submodule_status) ... ok
 test_target_identity (test_bench.GitHubImportTests.test_target_identity) ... ok
 
 ----------------------------------------------------------------------
-Ran 16 tests in 0.594s
+Ran 19 tests in 0.619s
 
 OK
