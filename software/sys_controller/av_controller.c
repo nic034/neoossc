@@ -74,9 +74,10 @@ alt_u8 update_cur_vm;
 
 // Default settings
 const settings_t ts_default = {
+    .def_input = AV1_RGBs,
     .osd_enable = 1,
     .osd_status_timeout = 1,
-    .osd_highlight_color = 4,
+    .osd_highlight_color = 0,
     .auto_av2_ypbpr = 1,
 };
 
@@ -139,6 +140,7 @@ c_shmask_t c_shmask;
 const shmask_data_arr* shmask_data_arr_list[] = {NULL, &shmask_agrille, &shmask_tv, &shmask_pvm, &shmask_pvm_2530, &shmask_xc_3315c, &shmask_c_1084, &shmask_jvc, &shmask_vga, &c_shmask.arr, &shmask_ng_rgb, &shmask_ng_slot, &shmask_ng_shadow};
 int shmask_loaded_array = 0;
 int shmask_loaded_str = -1;
+static uint8_t neogeo_mask_bypass;
 #define SHMASKS_SIZE  (sizeof(shmask_data_arr_list) / sizeof((shmask_data_arr_list)[0]))
 
 c_lc_palette_set_t c_lc_palette_set;
@@ -148,6 +150,7 @@ int loaded_lc_palette = -1;
 void ui_disp_menu(alt_u8 osd_mode)
 {
     uint8_t menu_page;
+    osd->osd_config.highlight_color = 2+ts.osd_highlight_color;
 
     if ((osd_mode == 1) || (ts.osd_enable == 2)) {
         strncpy((char*)osd->osd_array.data[0][0], menu_row1, OSD_CHAR_COLS);
@@ -169,10 +172,23 @@ void ui_disp_status(alt_u8 refresh_osd_timer) {
         if (refresh_osd_timer)
             osd->osd_config.status_refresh = 1;
 
-        strncpy((char*)osd->osd_array.data[0][0], row1, OSD_CHAR_COLS);
-        strncpy((char*)osd->osd_array.data[1][0], row2, OSD_CHAR_COLS);
-        osd->osd_row_color.mask = 0;
-        osd->osd_sec_enable[0].mask = 3;
+        if (cm.sync_active && (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs)) {
+            osd->osd_config.highlight_color = 2; /* green, not a voltage reading */
+            strncpy((char*)osd->osd_array.data[0][0],
+                    cm.avinput == AV1_RGBs ? "TV AV1 RGBS" : "TV AV3 RGBS", OSD_CHAR_COLS);
+            strncpy((char*)osd->osd_array.data[1][0], row1, OSD_CHAR_COLS);
+            strncpy((char*)osd->osd_array.data[2][0], row2, OSD_CHAR_COLS);
+            sniprintf((char*)osd->osd_array.data[3][0], OSD_CHAR_COLS,
+                      "H width %u clk", (unsigned)cm.hsync_width);
+            osd->osd_row_color.mask = 15;
+            osd->osd_sec_enable[0].mask = 15;
+        } else {
+            osd->osd_config.highlight_color = 2+ts.osd_highlight_color;
+            strncpy((char*)osd->osd_array.data[0][0], row1, OSD_CHAR_COLS);
+            strncpy((char*)osd->osd_array.data[1][0], row2, OSD_CHAR_COLS);
+            osd->osd_row_color.mask = 0;
+            osd->osd_sec_enable[0].mask = 3;
+        }
         osd->osd_sec_enable[1].mask = 0;
 
         lcd_write((char*)&row1, (char*)&row2);
@@ -483,6 +499,7 @@ void update_sc_config()
     mode_data_t *vm_in = &vmode_in;
     mode_data_t *vm_out = &vmode_out;
     avconfig_t *avconfig = &cm.cc;
+    const unsigned shmask_mode = avconfig->shmask_mode < SHMASKS_SIZE ? avconfig->shmask_mode : 0;
 
     hv_config_reg hv_in_config = {.data=0x00000000};
     hv_config2_reg hv_in_config2 = {.data=0x00000000};
@@ -497,8 +514,9 @@ void update_sc_config()
     sl_config2_reg sl_config2 = {.data=0x00000000};
     sl_config3_reg sl_config3 = {.data=0x00000000};
 
-    if (avconfig->shmask_mode && ((avconfig->shmask_mode != shmask_loaded_array) || (avconfig->shmask_str != shmask_loaded_str))) {
-        shmask_data_arr_ptr = (shmask_data_arr*)shmask_data_arr_list[avconfig->shmask_mode];
+    if (shmask_mode && ((shmask_mode != shmask_loaded_array) || (avconfig->shmask_str != shmask_loaded_str))) {
+        neogeo_mask_bypass = 0;
+        shmask_data_arr_ptr = (shmask_data_arr*)shmask_data_arr_list[shmask_mode];
 
         for (p=0; p<=shmask_data_arr_ptr->iv_y; p++) {
             for (t=0; t<=shmask_data_arr_ptr->iv_x; t++)
@@ -507,10 +525,11 @@ void update_sc_config()
                                                                                                                  (15-(((avconfig->shmask_str+1)*(15-(shmask_data_arr_ptr->v[p][t]&0x00f))) / 16));
         }
 
-        shmask_loaded_array = avconfig->shmask_mode;
+        shmask_loaded_array = shmask_mode;
         shmask_loaded_str = avconfig->shmask_str;
     } else {
-        shmask_data_arr_ptr = shmask_loaded_array ? (shmask_data_arr*)shmask_data_arr_list[shmask_loaded_array] : (shmask_data_arr*)shmask_data_arr_list[1];
+        if (!shmask_mode) neogeo_mask_bypass = 0;
+        shmask_data_arr_ptr = (shmask_data_arr*)shmask_data_arr_list[shmask_mode ? shmask_mode : 1];
     }
 
     if (avconfig->lumacode_mode && ((avconfig->lumacode_pal*100)+avconfig->lumacode_mode != loaded_lc_palette)) {
@@ -556,7 +575,7 @@ void update_sc_config()
     misc_config.mask_br = avconfig->mask_br;
     misc_config.mask_color = avconfig->mask_color;
     misc_config.reverse_lpf = avconfig->reverse_lpf;
-    misc_config.shmask_enable = (avconfig->shmask_mode != 0);
+    misc_config.shmask_enable = (shmask_mode != 0 && !neogeo_mask_bypass);
     misc_config.shmask_iv_x = shmask_data_arr_ptr->iv_x;
     misc_config.shmask_iv_y = shmask_data_arr_ptr->iv_y;
     misc_config.lumacode_mode = lc_cfg_arr[avconfig->lumacode_mode].mode;
@@ -631,6 +650,30 @@ void update_sc_config()
     sc->sl_config = sl_config;
     sc->sl_config2 = sl_config2;
     sc->sl_config3 = sl_config3;
+}
+
+/* A/B changes only the mask-enable bit in the existing MMIO word.
+ * No timing register or mask RAM write, no persisted profile change. */
+int neogeo_toggle_mask_ab(void)
+{
+    misc_config_reg config;
+    if (!cm.sync_active || !cm.progressive ||
+        (cm.avinput != AV1_RGBs && cm.avinput != AV3_RGBs) ||
+        !tc.shmask_mode || tc.shmask_mode >= SHMASKS_SIZE ||
+        tc.shmask_mode != cm.cc.shmask_mode ||
+        tc.shmask_mode != shmask_loaded_array ||
+        tc.shmask_str != shmask_loaded_str)
+        return -1;
+    config = sc->misc_config;
+    neogeo_mask_bypass = !neogeo_mask_bypass;
+    config.shmask_enable = !neogeo_mask_bypass;
+    sc->misc_config = config;
+    return neogeo_mask_bypass;
+}
+
+void neogeo_reset_mask_ab(void)
+{
+    neogeo_mask_bypass = 0;
 }
 
 // Configure TVP7002 and scan converter logic based on the video mode
@@ -909,6 +952,8 @@ int init_hw()
     read_userdata(INIT_CONFIG_SLOT, 0);
     profile_sel = input_profiles[AV_TESTPAT]; // Global profile
     read_userdata(profile_sel, 0);
+    tvp_set_linelen_tol(tc.linelen_tol);
+    tvp_set_hpllcoast(tc.pre_coast, tc.post_coast);
 
     update_settings(1);
 
@@ -1067,7 +1112,7 @@ int main(int argc, char **argv, char **envp)
 
     if (init_stat >= 0) {
         printf("### DIY VIDEO DIGITIZER / SCANCONVERTER INIT OK ###\n\n");
-        sniprintf(row1, LCD_ROW_LEN+1, " OSSC fw. %u.%.2u" FW_SUFFIX, FW_VER_MAJOR, FW_VER_MINOR);
+        sniprintf(row1, LCD_ROW_LEN+1, "OSSC fw. %u.%.2u" FW_SUFFIX, FW_VER_MAJOR, FW_VER_MINOR);
 #ifndef DEBUG
         strncpy(row2, "2014-2026  marqs", LCD_ROW_LEN+1);
 #else
@@ -1208,6 +1253,7 @@ int main(int argc, char **argv, char **envp)
 
             printf("### SWITCH MODE TO %s ###\n", avinput_str[target_input]);
 
+            neogeo_reset_mask_ab();
             cm.avinput = target_input;
             cm.sync_active = 0;
             last_input = target_input;

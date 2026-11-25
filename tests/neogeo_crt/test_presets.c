@@ -38,7 +38,7 @@ static void check_values(const avconfig_t *c, int p)
     static const unsigned char mode[] = {0, 1, 1};
     static const unsigned char strength[] = {7, 7, 5};
     static const unsigned char hybrid[] = {0, 8, 8};
-    static const unsigned char mask[] = {0, 0, 1};
+    static const unsigned char mask[] = {0, 0, 10};
     assert(c->sl_mode == mode[p]);
     assert(c->sl_str == strength[p]);
     assert(c->sl_hybr_str == hybrid[p]);
@@ -108,5 +108,23 @@ int main(void)
         check_unowned(&before, &tc);
     }
     puts("PASS: all 3 production menu actions call the intended presets");
+    /* Sync presets must change exactly three bytes, and reject invalid IDs. */
+    const unsigned char triples[3][3] = {{6,1,0},{65,3,3},{54,1,2}};
+    for (unsigned seed=0; seed<256; ++seed) {
+        memset(&before, seed, sizeof(before));
+        for (p=0; p<3; ++p) {
+            result=before; twice=before;
+            twice.linelen_tol=triples[p][0];
+            twice.pre_coast=triples[p][1];
+            twice.post_coast=triples[p][2];
+            assert(neogeo_sync_apply(&result,(neogeo_sync_preset_t)p)==0);
+            assert(!memcmp(&result,&twice,sizeof(result)));
+        }
+        result=before;
+        assert(neogeo_sync_apply(&result,NEOGEO_SYNC_COUNT)<0);
+        assert(!memcmp(&result,&before,sizeof(result)));
+    }
+    assert(neogeo_sync_apply(NULL,NEOGEO_SYNC_AES_CD)<0);
+    puts("PASS: reconstructed sync presets preserve other bytes");
     return 0;
 }

@@ -149,6 +149,8 @@ void print_vm_stats();
 int latency_test();
 
 void update_sc_config();
+int neogeo_toggle_mask_ab(void);
+void neogeo_reset_mask_ab(void);
 
 void invalidate_loaded_arrays();
 void update_settings(int init_setup);

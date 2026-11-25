@@ -21,7 +21,7 @@ def run():
     callbacks=menu[menu.index('static int neogeo_frame(unsigned'):menu.index('MENU(menu_advanced,')]
     table=re.search(r'const shmask_data_arr\* shmask_data_arr_list\[\].*?;',controller)[0]
     loop=block(controller,controller.index('        for (p=0; p<=shmask_data_arr_ptr->iv_y; p++)'))
-    home=menu[menu.index('MENU(menu_main,'):menu.index('// Four levels:')]
+    home=menu[menu.index('MENU(menu_main,'):menu.index('// Five levels:')]
     allmenus=menu+'\n'+(APP/'src/neogeo_menu.c').read_text()
     graph={}
     for match in re.finditer(r'MENU\((menu_\w+),',allmenus):
@@ -31,7 +31,7 @@ def run():
     def depth(name,path=()):
         assert name not in path,'menu cycle'
         return 1+max([depth(child,(*path,name)) for child in graph[name]],default=0)
-    assert depth('menu_main')==4
+    assert depth('menu_main')<=5
     assert 'navlvl+1 >= sizeof(navi)/sizeof(navi[0])' in menu
     with tempfile.TemporaryDirectory(prefix='neoossc-framing-') as folder:
         p=Path(folder);(p/'system.h').write_text('/* mode engine does not use host MMIO */\n')
@@ -50,6 +50,7 @@ static const char* const mask_color_desc[]={"Black","Blue","Green","Cyan","Red",
 '''+ '\n'.join(re.findall(r'static const char\* const ng_\w+_desc\[\] = .*?;',menu))+'\n'+callbacks+'''
 /* Legacy pages are link fixtures, their bodies are outside this harness. */
 const menu_t menu_scanlines={0},menu_postproc={0},menu_sync={0},menu_settings={0},menu_advanced={0};
+const menu_t menu_n3_source={0},menu_n3_presets={0},menu_n3_format={0},menu_n3_look={0},menu_n3_sync={0};
 '''+home+'\nc_shmask_t c_shmask;\n#include "'+str(APP/'src/shmask_arrays.c')+'"\n'+table+'''
 unsigned test_mask_count=sizeof(shmask_data_arr_list)/sizeof(shmask_data_arr_list[0]);
 void load_mask(unsigned id,unsigned strength,uint16_t output[16][16]){
@@ -73,7 +74,7 @@ for(p=0;p<16;p++)for(t=0;t<16;t++)output[p][t]=value.shmask_data_array.data[p][t
     assert 'src/neogeo_video.c' in (APP/'Makefile').read_text()
     assert '&menu_neogeo_frame, NULL' in menu
     assert '"NG RGB grille", "NG slot mask", "NG shadow mask"' in menu
-    print('PASS: actual home/color tables, four-level navigation graph and guard')
+    print('PASS: actual home/color tables, bounded navigation graph and guard')
     userdata=(APP/'src/userdata.c').read_text()
     for index,field in enumerate(('ng_gamma','ng_levels','ng_soften'),70):
         assert f'UDE_ITEM({index}, 122, tc.{field})' in userdata

@@ -27,6 +27,16 @@ int main(int argc,char**argv) {
   m=before;assert(neogeo_frame_apply(&m,305)<0);assert(!memcmp(&m,&before,sizeof(m)));applications++;
  }
  assert(neogeo_frame_apply(NULL,304)<0);
+ for(unsigned width=304;width<=320;width+=16) {
+  mode_data_t m={0};m.group=GROUP_240P;m.flags=MODE_L2_320_COL;m.timings.h_active=320;
+  assert(neogeo_display_apply(&m,width)==0);
+  assert(m.timings.h_total==384&&m.timings.v_total==264&&m.timings.v_active==224);
+  assert(m.mask.h==(320-width)/2&&m.timings.h_active==320);
+  mode_data_t before=m;assert(neogeo_display_apply(&m,305)<0);
+  assert(!memcmp(&m,&before,sizeof(m)));
+  m.group=GROUP_288P;before=m;assert(neogeo_display_apply(&m,width)<0);
+  assert(!memcmp(&m,&before,sizeof(m)));
+ }
  assert(neogeo_effect_config(NULL,1)==0);
  for(unsigned seed=0;seed<256;seed++){
   avconfig_t c={0};c.ng_gamma=seed;c.ng_levels=seed^1;c.ng_soften=seed^2;
@@ -79,7 +89,7 @@ int main(int argc,char**argv) {
   }
  }
  for(unsigned i=0;i<menu_neogeo_frame.num_items;i++)assert(strlen(menu_neogeo_frame.items[i].name)<=16);
- assert(menu_main.num_items==8);assert(menu_neogeo_color.num_items==3);
+ assert(menu_main.num_items==6);assert(menu_neogeo_color.num_items==3);
  for(unsigned i=0;i<menu_main.num_items;i++)assert(strlen(menu_main.items[i].name)<=16);
  for(unsigned i=0;i<menu_neogeo_color.num_items;i++){
   const menuitem_t* item=&menu_neogeo_color.items[i];

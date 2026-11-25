@@ -39,8 +39,8 @@ def run():
 
     # Guard the integration contracts, not just the standalone preset helper.
     menu = (APP / "src/menu.c").read_text()
-    main_menu = menu.split("MENU(menu_main,", 1)[1].split("// Max 3 levels", 1)[0]
-    assert main_menu.count("&menu_neogeo_crt") == 1
+    main_menu = menu.split("MENU(menu_n3_look,", 1)[1].split("// Five levels", 1)[0]
+    assert main_menu.count("&menu_neogeo_crt") == 1 and "&menu_n3_look" in main_menu
     assert '#include "neogeo_menu.h"' in menu
     makefile = (APP / "Makefile").read_text()
     for source in ("neogeo_presets", "neogeo_menu"):

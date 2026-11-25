@@ -18,4 +18,12 @@ typedef enum {
  */
 int neogeo_crt_apply(avconfig_t *config, neogeo_crt_preset_t preset);
 
+/* Reconstructed RGBS profiles: reference tolerance/coast triplets from
+ * validation/v122/neoossc_122n3.json. No analog amplitude calibration. */
+typedef enum {
+    NEOGEO_SYNC_STANDARD = 0, NEOGEO_SYNC_AES_CD, NEOGEO_SYNC_MVS,
+    NEOGEO_SYNC_COUNT
+} neogeo_sync_preset_t;
+int neogeo_sync_apply(avconfig_t *config, neogeo_sync_preset_t preset);
+
 #endif
