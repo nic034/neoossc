@@ -1,6 +1,8 @@
 #ifndef _HDMITX_H_
 #define _HDMITX_H_
 
+#include <stdbool.h>
+
 #ifdef EXTERN_HDCPROM
 #pragma message("Defined EXTERN_HDCPROM")
 #endif // EXTERN_HDCPROM
