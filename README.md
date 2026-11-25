@@ -43,11 +43,11 @@ La référence officielle 1.12-aud reste utilisable dans **Contrôle SD**. Son d
 
 Le banc assemble le CPU RISC-V et le bitstream FPGA pour l’OSSC Classic PCB 1.8.x à partir des sources custom locales. Il affiche l’avancement, vérifie le timing et le conteneur SD, et conserve les journaux de chaque build. [Installer Quartus et lancer le banc](firmware/neoossc-v1.22/BUILD.md).
 
-### Banc graphique Windows 11 (v1.1.1)
+### Banc graphique Windows 11 (v1.1.3)
 
 [NeoOSSC Build Bench](tools/windows-build-bench/README.md) pilote un environnement Debian 13 / WSL2 persistant : import GitHub, sous-modules, installation Quartus Lite 24.1 et Cyclone IV, précontrôle, compilation CPU/FPGA, TimeQuest et export des candidats. Le transfert Git Bundle évite l’erreur `dubious ownership` sans désactiver les protections de Git. [Application Python](tools/windows-build-bench/NeoOSSC_Bench.pyw) · [Manifeste](tools/windows-build-bench/github-source-manifest.json) · [Tests](tools/windows-build-bench/test_bench.py).
 
-Le kit épingle les sources au commit `4497d5d` (1.22ng03) ; la cible 1.22n3 exige ses sources custom exactes. Les 13 tests locaux du kit passent ; la compilation Quartus réelle et la qualification matérielle restent à effectuer. Aucun flash automatique.
+Le kit épingle les sources au commit `4497d5d` (1.22ng03), sélectionné à chaque ouverture. Les sous-modules publics marqs85 passent par HTTPS sans modifier la configuration globale de Git. La cible 1.22n3 exige une sélection explicite et ses sources custom exactes. Les 16 tests locaux du kit passent ; la compilation Quartus réelle et la qualification matérielle restent à effectuer. Aucun flash automatique.
 
 ## Banc de régression
 

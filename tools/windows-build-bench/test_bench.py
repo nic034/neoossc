@@ -56,6 +56,28 @@ class BenchTests(unittest.TestCase):
         for slack in [-1,float('nan'),float('inf'),True]:self.assertFalse(m.candidate_ok(dict(good,worst_slack_ns={'setup':slack,'hold':0})))
 
 class GitHubImportTests(unittest.TestCase):
+    def test_startup_always_uses_published_target(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            config=m.startup_settings(root,{'target':m.LOCAL_TARGET,'patch':'old.patch','jobs':'3'})
+            self.assertEqual(config['target'],m.GITHUB_TARGET)
+            self.assertEqual(config['jobs'],'3')
+            self.assertEqual(config['patch'],'old.patch')
+            effective=m.effective_config(config,'build')
+            self.assertEqual(effective['patch'],'')
+            self.assertEqual(config['patch'],'old.patch')
+    def test_explicit_private_target_requires_source(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td); config=m.startup_settings(root,{})
+            config['target']=m.LOCAL_TARGET
+            for mode in ('build','check'):
+                with self.assertRaisesRegex(ValueError,'Sources 1.22n3 absentes'):
+                    m.effective_config(config,mode)
+            self.assertEqual(m.effective_config(config,'import')['target'],m.LOCAL_TARGET)
+            patch=root/'exact.patch'; patch.write_text('fixture')
+            config['patch']=str(patch)
+            self.assertEqual(m.effective_config(config,'build')['target'],m.LOCAL_TARGET)
+
     def test_target_identity(self):
         self.assertEqual(m.target_suffix(m.GITHUB_TARGET),'ng03')
         self.assertEqual(m.target_suffix(m.LOCAL_TARGET),'n3')
@@ -131,6 +153,21 @@ class GitHubImportTests(unittest.TestCase):
             self.assertEqual(run(['git','-C',temporary,'cat-file','-t',sha])[1],'commit')
             self.assertEqual(git('rev-parse','HEAD'),head);self.assertEqual(git('branch','--show-current'),'main')
             self.assertFalse(list((root/'downloads').glob('*.bundle')))
+    def test_public_submodule_rewrite(self):
+        with tempfile.TemporaryDirectory() as td:
+            b=m.Bench(Path(td),lambda *x:None,threading.Event(),{})
+            with patch.object(b,'wsl') as wsl:
+                b.update_submodules(td)
+            args=list(wsl.call_args.args)
+            self.assertIn('GIT_TERMINAL_PROMPT=0',args)
+            self.assertIn('GIT_SSH_COMMAND=ssh -o BatchMode=yes -o ConnectTimeout=15',args)
+            self.assertNotIn('--global',args)
+            git_args=args[args.index('git'):args.index('submodule')]
+            for url,expected in [('git@github.com:marqs85/ibex.git','https://github.com/marqs85/ibex.git'),
+                                 ('ssh://git@github.com/marqs85/riscv-dbg.git','https://github.com/marqs85/riscv-dbg.git'),
+                                 ('git@github.com:other/private.git','git@github.com:other/private.git')]:
+                result=subprocess.run(git_args+['ls-remote','--get-url',url],check=True,capture_output=True,text=True)
+                self.assertEqual(result.stdout.strip(),expected)
     def test_local_git_integration(self):
         # Real git clone and recursive submodule checkout using an isolated local fixture.
         with tempfile.TemporaryDirectory() as td:
@@ -143,7 +180,7 @@ class GitHubImportTests(unittest.TestCase):
                 git(p,'add','--all'); git(p,'commit','-m','fixture'); return git(p,'rev-parse','HEAD')
             ibex=init('ibex'); (ibex/'rtl').mkdir(); (ibex/'rtl/ibex_top.sv').write_text('module ibex_top; endmodule\n'); sha1=commit(ibex)
             dbg=init('dbg'); (dbg/'src').mkdir(); (dbg/'src/dm_top.sv').write_text('module dm_top; endmodule\n'); sha2=commit(dbg)
-            qsys=init('qsys'); git(qsys,'submodule','add',ibex,'ibex'); git(qsys,'submodule','add',dbg,'riscv-dbg'); sha0=commit(qsys)
+            qsys=init('qsys'); git(qsys,'submodule','add',ibex,'ibex'); git(qsys,'submodule','add',dbg,'riscv-dbg'); git(qsys,'config','-f','.gitmodules','submodule.ibex.url','git@github.com:marqs85/ibex'); git(qsys,'config','-f','.gitmodules','submodule.riscv-dbg.url','ssh://git@github.com/marqs85/dbg'); sha0=commit(qsys)
             origin=init('origin'); header=origin/'software/sys_controller/inc/firmware.h'; header.parent.mkdir(parents=True); header.write_text('#define FW_VER_MAJOR 1\n#define FW_VER_MINOR 22\n#define FW_SUFFIX "ng03"\n'); (origin/'ossc.qpf').write_text('project\n'); git(origin,'submodule','add',qsys,'ip/ibex_qsys'); ref=commit(origin)
             blobs={str(p.relative_to(origin)):m.git_blob_id(p.read_bytes()) for p in (header,origin/'ossc.qpf')}
             subs={'ip/ibex_qsys':sha0,'ip/ibex_qsys/ibex':sha1,'ip/ibex_qsys/riscv-dbg':sha2}
@@ -155,9 +192,11 @@ class GitHubImportTests(unittest.TestCase):
                 return r.returncode,r.stdout.rstrip('\r\n') if kw.get('capture',False) else ''
             def wsl(*argv,**kw):
                 return command(argv,**kw)
-            with patch.multiple(m,LINUX=str(linux),REPO=str(origin),GITHUB_COMMIT=ref,GITHUB_BLOBS=blobs,GITHUB_SUBMODULES=subs),patch.object(b,'windows_git',return_value='git'),patch.object(b,'cmd',side_effect=command),patch.object(b,'wsl',side_effect=wsl),patch.object(b,'linux_path',side_effect=str):
+            with patch.multiple(m,LINUX=str(linux),REPO=str(origin),GITHUB_COMMIT=ref,GITHUB_BLOBS=blobs,GITHUB_SUBMODULES=subs,PUBLIC_SUBMODULE_BASE=base.as_uri()+'/'),patch.object(b,'windows_git',return_value='git'),patch.object(b,'cmd',side_effect=command),patch.object(b,'wsl',side_effect=wsl),patch.object(b,'linux_path',side_effect=str):
                 b.sources(); cache=Path(b.src); self.assertEqual(cache,linux/'sources'/ref)
-                self.assertTrue((cache/'ip/ibex_qsys/ibex/rtl/ibex_top.sv').is_file()); self.assertEqual(b.state['source_commit'],ref)
+                self.assertTrue((cache/'ip/ibex_qsys/ibex/rtl/ibex_top.sv').is_file()); self.assertTrue((cache/'ip/ibex_qsys/riscv-dbg/src/dm_top.sv').is_file()); self.assertEqual(b.state['source_commit'],ref)
+                self.assertIn('git@github.com:marqs85/ibex',(cache/'ip/ibex_qsys/.gitmodules').read_text())
+                self.assertEqual(git(cache,'status','--porcelain'),'')
                 self.assertEqual(b.import_github(),str(cache))
                 (cache/'ossc.qpf').write_text('changed\n')
                 with self.assertRaises(m.Blocked): b.import_github()
