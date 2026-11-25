@@ -1,0 +1,11 @@
+/downloads/
+/sources-n3/
+/neoossc/
+/wsl/
+/reports/
+/logs/
+/candidates/
+/tools/
+/bench-settings.json
+/bench.lock
+/__pycache__/
