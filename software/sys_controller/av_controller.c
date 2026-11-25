@@ -141,6 +141,8 @@ const shmask_data_arr* shmask_data_arr_list[] = {NULL, &shmask_agrille, &shmask_
 int shmask_loaded_array = 0;
 int shmask_loaded_str = -1;
 static uint8_t neogeo_mask_bypass;
+/* SC config is write-only in RTL; never read misc_config back from MMIO. */
+static misc_config_reg neogeo_misc_shadow;
 #define SHMASKS_SIZE  (sizeof(shmask_data_arr_list) / sizeof((shmask_data_arr_list)[0]))
 
 c_lc_palette_set_t c_lc_palette_set;
@@ -386,7 +388,7 @@ status_t get_status(tvp_sync_input_t syncinput)
     pcnt_field = (unsigned long)sc->fe_status2.pcnt_field;
     hsync_width = (unsigned long)sc->fe_status2.hsync_width;
 
-    clkcnt = pcnt_field/(totlines>>!progressive);
+    clkcnt = (totlines >> !progressive) ? pcnt_field/(totlines>>!progressive) : 0;
     valid_mode = (pcnt_field > 0) && check_linecnt(progressive, totlines);
 
     // Check sync activity
@@ -646,6 +648,7 @@ void update_sc_config()
     sc->hv_out_config3 = hv_out_config3;
     sc->xy_out_config = xy_out_config;
     sc->xy_out_config2 = xy_out_config2;
+    neogeo_misc_shadow = misc_config;
     sc->misc_config = misc_config;
     sc->sl_config = sl_config;
     sc->sl_config2 = sl_config2;
@@ -664,15 +667,21 @@ int neogeo_toggle_mask_ab(void)
         tc.shmask_mode != shmask_loaded_array ||
         tc.shmask_str != shmask_loaded_str)
         return -1;
-    config = sc->misc_config;
+    config = neogeo_misc_shadow;
     neogeo_mask_bypass = !neogeo_mask_bypass;
     config.shmask_enable = !neogeo_mask_bypass;
+    neogeo_misc_shadow = config;
     sc->misc_config = config;
     return neogeo_mask_bypass;
 }
 
 void neogeo_reset_mask_ab(void)
 {
+    if (neogeo_mask_bypass && cm.sync_active && cm.cc.shmask_mode &&
+        cm.cc.shmask_mode == shmask_loaded_array) {
+        neogeo_misc_shadow.shmask_enable = 1;
+        sc->misc_config = neogeo_misc_shadow;
+    }
     neogeo_mask_bypass = 0;
 }
 
@@ -1181,6 +1190,12 @@ int main(int argc, char **argv, char **envp)
 
         if (menu_active)
             display_menu(0);
+
+        avinput_t requested_input = neogeo_take_input_request();
+        if (requested_input != AV_LAST) {
+            target_input = requested_input;
+            man_input_change = 1;
+        }
 
         // Only auto load profile when input is manually changed or when sync is active after automatic switch.
         if ((target_input != cm.avinput && man_input_change) || (auto_input_changed && cm.sync_active))  {
