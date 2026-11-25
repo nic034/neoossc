@@ -6,19 +6,24 @@ test_invalid_candidate (test_bench.BenchTests.test_invalid_candidate) ... ok
 test_setup_stops_before_build (test_bench.BenchTests.test_setup_stops_before_build) ... ok
 test_bundle_cross_owner (test_bench.GitHubImportTests.test_bundle_cross_owner) ... ok
 test_bundle_non_ancestor (test_bench.GitHubImportTests.test_bundle_non_ancestor) ... ok
-test_explicit_private_target_requires_source (test_bench.GitHubImportTests.test_explicit_private_target_requires_source) ... ok
 test_github_no_patch_substitution (test_bench.GitHubImportTests.test_github_no_patch_substitution) ... ok
 test_import_default_n3r (test_bench.GitHubImportTests.test_import_default_n3r) ... ok
 test_import_only (test_bench.GitHubImportTests.test_import_only) ... ok
+test_latest_requires_remote_before_cache (test_bench.GitHubImportTests.test_latest_requires_remote_before_cache) ... ok
+test_latest_revision_changes_real_git (test_bench.GitHubImportTests.test_latest_revision_changes_real_git) ... ok
+test_latest_suffix_detection (test_bench.GitHubImportTests.test_latest_suffix_detection) ... ok
+test_latest_verifies_dynamic_blobs (test_bench.GitHubImportTests.test_latest_verifies_dynamic_blobs) ... ok
+test_legacy_paths_removed (test_bench.GitHubImportTests.test_legacy_paths_removed) ... ok
 test_local_git_integration (test_bench.GitHubImportTests.test_local_git_integration) ... ok
 test_manifest_and_selection (test_bench.GitHubImportTests.test_manifest_and_selection) ... ok
 test_n3r_verification_and_cross_version_rejection (test_bench.GitHubImportTests.test_n3r_verification_and_cross_version_rejection) ... ok
 test_public_submodule_rewrite (test_bench.GitHubImportTests.test_public_submodule_rewrite) ... ok
+test_retired_target_rejected (test_bench.GitHubImportTests.test_retired_target_rejected) ... ok
 test_startup_always_uses_published_target (test_bench.GitHubImportTests.test_startup_always_uses_published_target) ... ok
 test_submodule_status (test_bench.GitHubImportTests.test_submodule_status) ... ok
 test_target_identity (test_bench.GitHubImportTests.test_target_identity) ... ok
 
 ----------------------------------------------------------------------
-Ran 19 tests in 0.619s
+Ran 24 tests in 0.672s
 
 OK

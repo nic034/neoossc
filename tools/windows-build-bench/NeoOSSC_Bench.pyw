@@ -17,7 +17,7 @@ import time
 import uuid
 import webbrowser
 
-VERSION = '1.1.4'
+VERSION = '1.1.6'
 ROOT = Path(__file__).resolve().parent
 DISTRO = 'NeoOSSC-Bench'
 LINUX = '/home/neoossc/bench'
@@ -25,9 +25,8 @@ QUARTUS = LINUX + '/tools/24.1std'
 REPO = 'https://github.com/nic034/neoossc.git'
 # Verified from GitHub main on 2026-11-24. This is NOT the n3 fixture.
 GITHUB_COMMIT = '4497d5d57caebcef0f679607a3f7fd16b26b4040'
-GITHUB_TARGET = 'GitHub main — 1.22n3r'
+GITHUB_TARGET = 'GitHub main — dernier firmware custom'
 NG03_TARGET = 'GitHub référence — 1.22ng03'
-LOCAL_TARGET = 'Sources privées — 1.22n3'
 GITHUB_BLOBS = {
     '.gitmodules': 'a6d9c8431da44dadc16156c27c1bf33fd4b083d2',
     'NeoOSSC_Windows11.pyw': '2d67b5d147171af651c26e47cd3a90eb8de6f4b0',
@@ -82,35 +81,27 @@ N3R_BLOBS = {
     'tools/check_update_image.py': 'f95b0d8e48ce535b367a8c26bdc13e2f72fe0fc6',
     'tools/create_fw_img.c': '9caaecd14dfa6f2a1f5f5f1dea709373e64ab8d0',
 }
-GITHUB_SUFFIXES = ('n3r', 'ng03')
+def supported_suffix(suffix):
+    return isinstance(suffix,str) and bool(re.fullmatch(r'n[A-Za-z0-9_-]{1,6}',suffix)) and suffix not in ('n1','n3') and not suffix.endswith('j')
 
 def target_suffix(target):
-    if target == GITHUB_TARGET: return 'n3r'
+    if target == GITHUB_TARGET: return None  # resolved from authenticated main each run
     if target == NG03_TARGET: return 'ng03'
-    if target == LOCAL_TARGET: return 'n3'
     raise ValueError('Cible de compilation inconnue.')
 
 def startup_settings(root, saved):
-    # The newest reconstructed GitHub target is the explicit startup default.
-    # A private target must be explicitly selected each session.
+    # Legacy private-source paths are ignored; never delete user files.
     saved = saved if isinstance(saved, dict) else {}
-    defaults = {'repo':str(root/'neoossc'), 'source':str(root/'sources-n3'),
-                'patch':'', 'jobs':str(min(8,os.cpu_count() or 1))}
+    defaults = {'repo':str(root/'neoossc'), 'jobs':str(min(8,os.cpu_count() or 1))}
     return {**{key:saved.get(key,default) for key,default in defaults.items()},
             'target':GITHUB_TARGET}
 
 
 def effective_config(config, mode):
     result = dict(config)
-    suffix = target_suffix(result['target'])
-    if suffix in GITHUB_SUFFIXES:
-        # A previously saved n3 patch is not an input to the GitHub build.
-        result['patch'] = ''
-    elif mode in ('build','check'):
-        source = Path(result['source']).expanduser()
-        patch = Path(result['patch']).expanduser() if result.get('patch') else None
-        if not (source/'ossc.qpf').is_file() and not (patch and patch.is_file()):
-            raise ValueError('Sources 1.22n3 absentes. Sélectionnez GitHub main — 1.22n3r, ou indiquez les sources n3 exactes. Aucun changement de cible automatique.')
+    target_suffix(result['target'])
+    result.pop('source', None)
+    result.pop('patch', None)
     return result
 
 
@@ -123,6 +114,21 @@ def check_source_header(header, suffix):
     if versions != [['1'],['22']] or suffix not in suffixes:
         raise Blocked(f'Version source incorrecte : {suffixes}. Attendu 1.22{suffix}. Aucun renommage.')
     return suffixes
+
+def latest_suffix(header):
+    versions = [re.findall(rf'(?m)^\s*#\s*define\s+FW_VER_{key}\s+(\d+)\b',header) for key in ('MAJOR','MINOR')]
+    declared = re.findall(r'(?m)^\s*#\s*define\s+FW_SUFFIX\s+"([^"\n]+)"',header)
+    english = [x for x in declared if not x.endswith('j')]
+    if (versions != [['1'],['22']] or len(english)!=1 or not supported_suffix(english[0])
+            or english[0]=='ng03' or any(x not in (english[0],english[0]+'j') for x in declared)):
+        raise Blocked(f'Firmware main non compatible avec ce banc : {versions}, {declared}. Aucune substitution par ng03.')
+    return english[0]
+
+def parse_main_ref(output):
+    refs = re.findall(r'(?m)^([0-9a-f]{40})[\t ]+refs/heads/main\s*$',output)
+    if len(refs)!=1 or refs[0]=='0'*40:
+        raise Blocked('Référence main GitHub absente ou ambiguë.')
+    return refs[0]
 
 def validate_submodules(output, expected=None):
     found = {}
@@ -139,8 +145,6 @@ def validate_submodules(output, expected=None):
     return found
 
 PUBLIC_SUBMODULE_BASE = 'https://github.com/marqs85/'
-UPSTREAM = 'https://github.com/marqs85/ossc.git'
-BASE = 'e800f095dee6954a38f652b0bd08e6915eab100a'
 ALTERA = 'https://www.altera.com/downloads/fpga-development-tools/quartus-prime-lite-edition-design-software-version-24-1-linux'
 LICENSE = 'https://www.altera.com/downloads/fpga-development-tools/terms-and-conditions'
 MEDIA = {
@@ -150,7 +154,7 @@ MEDIA = {
 }
 BOOTSTRAP = next(iter(MEDIA))
 OFFLINE = tuple(MEDIA)[1:]
-FOLDERS = ('downloads', 'sources-n3', 'neoossc', 'wsl', 'reports', 'logs', 'candidates', 'tools')
+FOLDERS = ('downloads', 'neoossc', 'wsl', 'reports', 'logs', 'candidates', 'tools')
 PACKAGES = ('build-essential','git','patch','python3','python3-tk','python3-venv','python3-pip',
             'ca-certificates','gcc-riscv64-unknown-elf','binutils-riscv64-unknown-elf',
             'picolibc-riscv64-unknown-elf','libx11-6','libxext6','libxrender1','libxtst6',
@@ -201,8 +205,8 @@ def atomic_json(path, data):
     temp.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     temp.replace(path)
 
-def candidate_ok(report, suffix='n3'):
-    if not isinstance(report, dict): return False
+def candidate_ok(report, suffix='n3r'):
+    if not supported_suffix(suffix) or not isinstance(report, dict): return False
     slack = report.get('worst_slack_ns', {})
     return (report.get('status') == 'candidate' and report.get('firmware') == '1.22'+suffix
             and report.get('device') == 'EP4CE15E22C8' and report.get('emulated_boot') == 'passed'
@@ -221,7 +225,9 @@ class Bench:
         self.work = LINUX + '/runs/' + self.run_id
         self.in_wsl = False
         self.suffix = target_suffix(config.get('target',GITHUB_TARGET))
-        self.state = {'run':self.run_id,'status':'running','hardware_qualified':False,'flash_release_allowed':False,'stages':{},'target_firmware':'1.22'+self.suffix, 'reconstructed_firmware':self.suffix=='n3r'}
+        self.latest = self.suffix is None
+        self.resolved_commit = None
+        self.state = {'run':self.run_id,'status':'running','hardware_qualified':False,'flash_release_allowed':False,'stages':{},'target_firmware':None if self.latest else '1.22'+self.suffix, 'source_policy':'latest_main' if self.latest else 'pinned_ng03'}
         self.save()
     def save(self): atomic_json(self.report/'host.json',self.state)
     def log(self, s):
@@ -378,30 +384,51 @@ class Bench:
         return git
     @property
     def github_suffix(self):
-        # Private historical n3 uses the unchanged ng03 build tools, not n3r sources.
-        return 'n3r' if self.suffix == 'n3r' else 'ng03'
+        return self.suffix
     @property
     def github_commit(self):
-        return N3R_COMMIT if self.github_suffix == 'n3r' else GITHUB_COMMIT
-    @property
-    def github_blobs(self):
-        return N3R_BLOBS if self.github_suffix == 'n3r' else GITHUB_BLOBS
+        if not self.latest: return GITHUB_COMMIT
+        if not self.resolved_commit: raise Blocked('Le commit distant main doit être résolu avant import.')
+        return self.resolved_commit
+    def resolve_latest(self):
+        self.log('Vérification en ligne de main sur le dépôt GitHub privé (pas de fallback cache).')
+        git=self.windows_git()
+        if git:
+            _,out=self.cmd([git,'ls-remote','--exit-code','--refs',REPO,'refs/heads/main'],capture=True)
+        else:
+            _,out=self.wsl('env','GIT_TERMINAL_PROMPT=0','git','ls-remote','--exit-code','--refs',REPO,'refs/heads/main',capture=True)
+        self.resolved_commit=parse_main_ref(out)
+        self.state.update(remote_main_commit=self.resolved_commit, remote_verified=True)
+        self.save()
+        self.log('Dernier commit main distant : '+self.resolved_commit)
     def verify_github_source(self, folder):
         _,commit=self.wsl('git','-C',folder,'rev-parse','HEAD',capture=True)
         if commit.strip()!=self.github_commit: raise Blocked('Commit GitHub différent du commit vérifié.')
-        _,dirty=self.wsl('git','-C',folder,'status','--porcelain','--untracked-files=all',capture=True)
+        _,dirty=self.wsl('git','-C',folder,'status','--porcelain','--untracked-files=all','--ignore-submodules=none',capture=True)
         if dirty.strip(): raise Blocked('Cache GitHub modifié : conserver les changements et sélectionner un autre dossier de banc.')
         _,sub=self.wsl('git','-C',folder,'submodule','status','--recursive',capture=True)
-        submodules=validate_submodules(sub,GITHUB_SUBMODULES)
-        # hash-object without filters checks the actual worktree bytes, not just HEAD.
-        for path,expected in self.github_blobs.items():
+        submodules=validate_submodules(sub,None if self.latest else GITHUB_SUBMODULES)
+        if not set(GITHUB_SUBMODULES)<=submodules.keys(): raise Blocked('Sous-modules nécessaires manquants.')
+        _,header=self.wsl('cat',folder+'/software/sys_controller/inc/firmware.h',capture=True)
+        suffix=latest_suffix(header) if self.latest else self.github_suffix
+        check_source_header(header,suffix)
+        blobs={}
+        for path in (N3R_BLOBS if self.latest else GITHUB_BLOBS):
+            if self.latest:
+                _,expected=self.wsl('git','-C',folder,'rev-parse','--verify','HEAD:'+path,capture=True)
+                expected=expected.strip()
+                if not re.fullmatch(r'[0-9a-f]{40}',expected): raise Blocked('Blob Git invalide : '+path)
+            else: expected=GITHUB_BLOBS[path]
             _,actual=self.wsl('git','-C',folder,'hash-object','--no-filters','--',path,capture=True)
             if actual.strip()!=expected: raise Blocked('Fichier GitHub différent : '+path)
-        _,header=self.wsl('cat',folder+'/software/sys_controller/inc/firmware.h',capture=True)
-        check_source_header(header,self.github_suffix)
-        self.state.update(bench_commit=self.github_commit,source_commit=self.github_commit if self.suffix in GITHUB_SUFFIXES else None,
-                          github_blobs=self.github_blobs,github_submodules=submodules)
+            blobs[path]=expected
+        self.suffix=suffix
+        self.state.update(bench_commit=self.github_commit,source_commit=self.github_commit,
+                          target_firmware='1.22'+suffix,reconstructed_firmware=suffix=='n3r',
+                          github_blobs=blobs,github_submodules=submodules)
         self.save()
+        self.log('Firmware détecté dans les sources : 1.22'+suffix)
+        self.emit('firmware','1.22'+suffix+' — '+self.github_commit[:12])
     def transfer_windows_repo(self, git, repo, temporary):
         # Windows owns the source checkout. Transfer only objects through a bundle;
         # never run Linux upload-pack against a Windows-owned .git directory.
@@ -439,6 +466,7 @@ class Bench:
                  '-c','http.lowSpeedLimit=1','-c','http.lowSpeedTime=90',
                  'submodule','update','--init','--recursive','--progress')
     def import_github(self):
+        if self.latest: self.resolve_latest()
         cache=LINUX+'/sources/'+self.github_commit
         if self.exists(cache):
             self.verify_github_source(cache)
@@ -471,33 +499,11 @@ class Bench:
         self.wsl('mv','--',temporary,cache)
         return cache
     def sources(self):
-        patch=Path(self.config['patch']).expanduser().resolve() if self.config.get('patch') else None
-        if self.suffix in GITHUB_SUFFIXES and patch:
-            raise Blocked('Le mode GitHub utilise les sources exactes du commit. Désélectionner le patch privé.')
+        if self.config.get('patch'):
+            raise Blocked('Les sources GitHub sont vérifiées. Les patches privés ne sont plus acceptés.')
         self.repo=self.import_github()
-        if self.suffix in GITHUB_SUFFIXES:
-            self.src=self.repo
-            self.log(f'Sources de compilation : GitHub 1.22{self.suffix} ({self.github_commit}), distinctes de n3 historique.')
-            return
-        src=Path(self.config['source']).expanduser().resolve()
-        self.src=self.work+'/sources-n3'
-        if (src/'ossc.qpf').is_file():
-            if patch: raise Blocked('Choisissez les sources n3 OU le patch privé, pas les deux.')
-            self.wsl('cp','-a',self.linux_path(src),self.src)
-        elif patch and patch.is_file():
-            self.wsl('git','clone','--no-checkout',UPSTREAM,self.src)
-            self.wsl('git','-C',self.src,'checkout','--detach',BASE)
-            self.update_submodules(self.src)
-            self.wsl('git','-C',self.src,'apply','--check',self.linux_path(patch))
-            self.wsl('git','-C',self.src,'apply',self.linux_path(patch))
-            self.state['patch_sha256']=digest(patch,'sha256'); self.save()
-        else: raise Blocked('Sources privées 1.22n3 absentes : le dépôt GitHub contient n3r reconstruit, ng03 et un patch n1 historique, pas le projet n3 original complet.')
-        if self.exists(self.src+'/.git'):
-            self.update_submodules(self.src)
-            _,status=self.wsl('git','-C',self.src,'submodule','status','--recursive',capture=True)
-            validate_submodules(status)
-        _,header=self.wsl('cat',self.src+'/software/sys_controller/inc/firmware.h',capture=True)
-        check_source_header(header,'n3')
+        self.src=self.repo
+        self.log(f'Sources de compilation : GitHub 1.22{self.suffix} ({self.github_commit}).')
     def preflight(self):
         p=self.root/'tools/preflight_firmware.py'
         p.write_text(PREFLIGHT,encoding='utf-8')
@@ -564,7 +570,7 @@ done
 exit 0
 '''
 
-PREFLIGHT = '#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-3.0-or-later\n"""Read-only preflight for the NeoOSSC 1.22 custom build (Linux/WSL2)."""\nimport argparse\nimport json\nimport os\nimport platform\nimport re\nimport shutil\nimport subprocess\nimport tempfile\nfrom pathlib import Path\n\n\ndef preflight(source, quartus_root, picolibc, suffix=\'n3\'):\n    checks = []\n    def add(name, ok, detail):\n        checks.append(dict(check=name, passed=bool(ok), detail=str(detail)))\n    def locate(name, path=None):\n        found = shutil.which(str(path) if path else name)\n        add(name, found, found or f\'Missing: {path or name}\')\n        return found\n    def execute(name, command, cwd=None):\n        try:\n            r = subprocess.run(command, cwd=cwd, capture_output=True, text=True,\n                               errors=\'replace\', timeout=60, env=dict(os.environ, LC_ALL=\'C\'))\n            return r.returncode, (r.stdout + r.stderr).strip()\n        except (OSError, subprocess.TimeoutExpired) as e:\n            return 1, str(e)\n    add(\'platform\', platform.system() == \'Linux\' and platform.machine() in (\'x86_64\',\'AMD64\'), platform.platform())\n    for rel in (\'ossc.qpf\',\'ossc.qsf\',\'sys.qsys\',\'scripts/qsys.patch\',\n                \'software/sys_controller/inc/firmware.h\',\'software/sys_controller/Makefile\',\n                \'software/sys_controller_bsp/Makefile\',\'tools/create_fw_img.c\',\n                \'ip/ibex_qsys/ibex/rtl/ibex_top.sv\',\'ip/ibex_qsys/riscv-dbg/src/dm_top.sv\'):\n        p = source / rel\n        try:\n            ok = p.is_file() and p.stat().st_size > 0\n        except OSError:\n            ok = False\n        add(\'source:\' + rel, ok, p)\n    def read(rel):\n        try:\n            return (source / rel).read_text(encoding=\'utf-8\',errors=\'replace\')\n        except OSError:\n            return \'\'\n    qsf = read(\'ossc.qsf\')\n    header = read(\'software/sys_controller/inc/firmware.h\')\n    add(\'FPGA target\', re.search(r\'(?m)^\\s*set_global_assignment\\s+-name\\s+DEVICE\\s+"?EP4CE15E22C8"?\\s*$\', qsf), \'EP4CE15E22C8\')\n    versions = [re.findall(rf\'(?m)^\\s*#\\s*define\\s+FW_VER_{key}\\s+(\\d+)\\b\',header) for key in (\'MAJOR\',\'MINOR\')]\n    suffixes = re.findall(r\'(?m)^\\s*#\\s*define\\s+FW_SUFFIX\\s+"([^"\\n]+)"\',header)\n    add(\'firmware version/suffix declaration\', versions == [[\'1\'],[\'22\']] and suffix in suffixes, f\'{versions}; suffixes={suffixes}; expected 1.22{suffix}\')\n    for tool in (\'git\',\'make\',\'gcc\',\'patch\',\'riscv64-unknown-elf-gcc-ar\',\'riscv64-unknown-elf-objcopy\'):\n        locate(tool)\n    quartus = locate(\'quartus_sh\', quartus_root/\'quartus/bin/quartus_sh\' if quartus_root else None)\n    qdir = quartus_root/\'quartus\' if quartus_root else Path(quartus).resolve().parents[1] if quartus else None\n    qsys_path = qdir/\'sopc_builder/bin/qsys-generate\' if qdir else None\n    locate(\'qsys-generate\', qsys_path if quartus_root or (qsys_path and qsys_path.is_file()) else None)\n    if quartus:\n        code, out = execute(\'quartus version\', [quartus,\'--version\'])\n        add(\'Quartus 24.1std.0\', code == 0 and re.search(r\'(?m)^Version\\s+24\\.1std\\.0\\b\',out),out)\n    cc = locate(\'riscv64-unknown-elf-gcc\')\n    specs = picolibc/\'picolibc.specs\'\n    add(\'picolibc specs\', specs.is_file(), specs)\n    add(\'picolibc headers\', (picolibc/\'include\').is_dir(), picolibc/\'include\')\n    if cc:\n        with tempfile.TemporaryDirectory(prefix=\'neoossc-preflight-\') as temp:\n            temp = Path(temp)\n            (temp/\'test.c\').write_text(\'int probe(int x) { return x+1; }\\n\')\n            code,out = execute(\'RV32EMC compile\', [cc,\'-march=rv32emc\',\'-mabi=ilp32e\',\'-ffreestanding\',\'-c\',str(temp/\'test.c\'),\'-o\',str(temp/\'test.o\')])\n            add(\'RV32EMC/ILP32E compile\',code == 0 and (temp/\'test.o\').is_file(),out or \'Compiler probe\')\n            if specs.is_file() and (picolibc/\'include\').is_dir():\n                # A no-startup link probes the library multilib without assuming OSSC\'s linker script.\n                local = temp/\'picolibc.specs\'\n                local.write_text(specs.read_text().replace(\'/usr/lib/picolibc/riscv64-unknown-elf\',str(picolibc.resolve())))\n                (temp/\'libtest.c\').write_text(\'#include <string.h>\\nchar dst[16];\\nvoid probe(const char *s) { memcpy(dst,s,16); }\\n\')\n                code,out = execute(\'Picolibc link\', [cc,\'-march=rv32emc\',\'-mabi=ilp32e\',f\'--specs={local}\',f\'-I{picolibc / "include"}\',\'-fno-builtin\',\'-nostartfiles\',\'-Wl,-e,probe\',str(temp/\'libtest.c\'),\'-o\',str(temp/\'libtest.elf\')])\n                add(\'Picolibc RV32E link\',code == 0 and (temp/\'libtest.elf\').is_file(),out or \'Library link probe\')\n    return {\'status\':\'ready_for_build_attempt\' if all(c[\'passed\'] for c in checks) else \'blocked\',\n            \'hardware_qualified\':False,\'flash_release_allowed\':False,\n            \'limitations\':[\'Source suffix declaration is not proof of custom source identity.\', \'Cyclone IV support and timing are verified only during real FPGA compilation.\'], \'checks\':checks}\n\n\ndef main():\n    p=argparse.ArgumentParser(description=__doc__)\n    p.add_argument(\'--sources\',required=True,type=Path)\n    p.add_argument(\'--quartus-root\',type=Path)\n    p.add_argument(\'--picolibc\',type=Path,default=Path(\'/usr/lib/picolibc/riscv64-unknown-elf\'))\n    p.add_argument(\'--suffix\',default=\'n3\')\n    p.add_argument(\'--json\',type=Path)\n    a=p.parse_args()\n    report=preflight(a.sources.resolve(),a.quartus_root.resolve() if a.quartus_root else None,a.picolibc.resolve(),a.suffix)\n    for c in report[\'checks\']:\n        print(f"{\'OK\' if c[\'passed\'] else \'BLOCKED\'} {c[\'check\']}: {c[\'detail\']}")\n    print(report[\'status\'])\n    if a.json:\n        a.json.write_text(json.dumps(report,indent=2,ensure_ascii=False)+\'\\n\',encoding=\'utf-8\')\n    return 0 if report[\'status\']==\'ready_for_build_attempt\' else 1\n\nif __name__==\'__main__\':\n    raise SystemExit(main())\n'
+PREFLIGHT = '#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-3.0-or-later\n"""Read-only preflight for the NeoOSSC 1.22 custom build (Linux/WSL2)."""\nimport argparse\nimport json\nimport os\nimport platform\nimport re\nimport shutil\nimport subprocess\nimport tempfile\nfrom pathlib import Path\n\n\ndef preflight(source, quartus_root, picolibc, suffix=\'n3r\'):\n    checks = []\n    def add(name, ok, detail):\n        checks.append(dict(check=name, passed=bool(ok), detail=str(detail)))\n    def locate(name, path=None):\n        found = shutil.which(str(path) if path else name)\n        add(name, found, found or f\'Missing: {path or name}\')\n        return found\n    def execute(name, command, cwd=None):\n        try:\n            r = subprocess.run(command, cwd=cwd, capture_output=True, text=True,\n                               errors=\'replace\', timeout=60, env=dict(os.environ, LC_ALL=\'C\'))\n            return r.returncode, (r.stdout + r.stderr).strip()\n        except (OSError, subprocess.TimeoutExpired) as e:\n            return 1, str(e)\n    add(\'platform\', platform.system() == \'Linux\' and platform.machine() in (\'x86_64\',\'AMD64\'), platform.platform())\n    for rel in (\'ossc.qpf\',\'ossc.qsf\',\'sys.qsys\',\'scripts/qsys.patch\',\n                \'software/sys_controller/inc/firmware.h\',\'software/sys_controller/Makefile\',\n                \'software/sys_controller_bsp/Makefile\',\'tools/create_fw_img.c\',\n                \'ip/ibex_qsys/ibex/rtl/ibex_top.sv\',\'ip/ibex_qsys/riscv-dbg/src/dm_top.sv\'):\n        p = source / rel\n        try:\n            ok = p.is_file() and p.stat().st_size > 0\n        except OSError:\n            ok = False\n        add(\'source:\' + rel, ok, p)\n    def read(rel):\n        try:\n            return (source / rel).read_text(encoding=\'utf-8\',errors=\'replace\')\n        except OSError:\n            return \'\'\n    qsf = read(\'ossc.qsf\')\n    header = read(\'software/sys_controller/inc/firmware.h\')\n    add(\'FPGA target\', re.search(r\'(?m)^\\s*set_global_assignment\\s+-name\\s+DEVICE\\s+"?EP4CE15E22C8"?\\s*$\', qsf), \'EP4CE15E22C8\')\n    versions = [re.findall(rf\'(?m)^\\s*#\\s*define\\s+FW_VER_{key}\\s+(\\d+)\\b\',header) for key in (\'MAJOR\',\'MINOR\')]\n    suffixes = re.findall(r\'(?m)^\\s*#\\s*define\\s+FW_SUFFIX\\s+"([^"\\n]+)"\',header)\n    add(\'firmware version/suffix declaration\', versions == [[\'1\'],[\'22\']] and suffix in suffixes, f\'{versions}; suffixes={suffixes}; expected 1.22{suffix}\')\n    for tool in (\'git\',\'make\',\'gcc\',\'patch\',\'riscv64-unknown-elf-gcc-ar\',\'riscv64-unknown-elf-objcopy\'):\n        locate(tool)\n    quartus = locate(\'quartus_sh\', quartus_root/\'quartus/bin/quartus_sh\' if quartus_root else None)\n    qdir = quartus_root/\'quartus\' if quartus_root else Path(quartus).resolve().parents[1] if quartus else None\n    qsys_path = qdir/\'sopc_builder/bin/qsys-generate\' if qdir else None\n    locate(\'qsys-generate\', qsys_path if quartus_root or (qsys_path and qsys_path.is_file()) else None)\n    if quartus:\n        code, out = execute(\'quartus version\', [quartus,\'--version\'])\n        add(\'Quartus 24.1std.0\', code == 0 and re.search(r\'(?m)^Version\\s+24\\.1std\\.0\\b\',out),out)\n    cc = locate(\'riscv64-unknown-elf-gcc\')\n    specs = picolibc/\'picolibc.specs\'\n    add(\'picolibc specs\', specs.is_file(), specs)\n    add(\'picolibc headers\', (picolibc/\'include\').is_dir(), picolibc/\'include\')\n    if cc:\n        with tempfile.TemporaryDirectory(prefix=\'neoossc-preflight-\') as temp:\n            temp = Path(temp)\n            (temp/\'test.c\').write_text(\'int probe(int x) { return x+1; }\\n\')\n            code,out = execute(\'RV32EMC compile\', [cc,\'-march=rv32emc\',\'-mabi=ilp32e\',\'-ffreestanding\',\'-c\',str(temp/\'test.c\'),\'-o\',str(temp/\'test.o\')])\n            add(\'RV32EMC/ILP32E compile\',code == 0 and (temp/\'test.o\').is_file(),out or \'Compiler probe\')\n            if specs.is_file() and (picolibc/\'include\').is_dir():\n                # A no-startup link probes the library multilib without assuming OSSC\'s linker script.\n                local = temp/\'picolibc.specs\'\n                local.write_text(specs.read_text().replace(\'/usr/lib/picolibc/riscv64-unknown-elf\',str(picolibc.resolve())))\n                (temp/\'libtest.c\').write_text(\'#include <string.h>\\nchar dst[16];\\nvoid probe(const char *s) { memcpy(dst,s,16); }\\n\')\n                code,out = execute(\'Picolibc link\', [cc,\'-march=rv32emc\',\'-mabi=ilp32e\',f\'--specs={local}\',f\'-I{picolibc / "include"}\',\'-fno-builtin\',\'-nostartfiles\',\'-Wl,-e,probe\',str(temp/\'libtest.c\'),\'-o\',str(temp/\'libtest.elf\')])\n                add(\'Picolibc RV32E link\',code == 0 and (temp/\'libtest.elf\').is_file(),out or \'Library link probe\')\n    return {\'status\':\'ready_for_build_attempt\' if all(c[\'passed\'] for c in checks) else \'blocked\',\n            \'hardware_qualified\':False,\'flash_release_allowed\':False,\n            \'limitations\':[\'Source suffix declaration is not proof of custom source identity.\', \'Cyclone IV support and timing are verified only during real FPGA compilation.\'], \'checks\':checks}\n\n\ndef main():\n    p=argparse.ArgumentParser(description=__doc__)\n    p.add_argument(\'--sources\',required=True,type=Path)\n    p.add_argument(\'--quartus-root\',type=Path)\n    p.add_argument(\'--picolibc\',type=Path,default=Path(\'/usr/lib/picolibc/riscv64-unknown-elf\'))\n    p.add_argument(\'--suffix\',default=\'n3r\',choices=(\'n3r\',\'ng03\'))\n    p.add_argument(\'--json\',type=Path)\n    a=p.parse_args()\n    report=preflight(a.sources.resolve(),a.quartus_root.resolve() if a.quartus_root else None,a.picolibc.resolve(),a.suffix)\n    for c in report[\'checks\']:\n        print(f"{\'OK\' if c[\'passed\'] else \'BLOCKED\'} {c[\'check\']}: {c[\'detail\']}")\n    print(report[\'status\'])\n    if a.json:\n        a.json.write_text(json.dumps(report,indent=2,ensure_ascii=False)+\'\\n\',encoding=\'utf-8\')\n    return 0 if report[\'status\']==\'ready_for_build_attempt\' else 1\n\nif __name__==\'__main__\':\n    raise SystemExit(main())\n'
 
 def gui():
     import tkinter as tk
@@ -595,22 +601,23 @@ def gui():
     values={key:tk.StringVar(value=value) for key,value in startup_settings(ROOT,saved).items()}
     settings=ttk.LabelFrame(frame,text='Sources et paramètres',padding=10); settings.pack(fill='x'); settings.columnconfigure(1,weight=1)
     entries=[]
-    if values['target'].get() not in (GITHUB_TARGET,NG03_TARGET,LOCAL_TARGET): values['target'].set(GITHUB_TARGET)
-    ttk.Label(settings,text='Firmware à compiler').grid(row=5,column=0,sticky='w',pady=(8,0))
-    target_box=ttk.Combobox(settings,textvariable=values['target'],values=(GITHUB_TARGET,NG03_TARGET,LOCAL_TARGET),state='readonly')
-    target_box.grid(row=5,column=1,sticky='ew',pady=(8,0)); entries.append(target_box)
-    ttk.Label(settings,text='n3r : non qualifié',foreground='#96590a').grid(row=5,column=2,padx=5)
-    for i,(key,label) in enumerate([('repo','Dépôt NeoOSSC'),('source','Sources custom n3'),('patch','Patch n3 (alternative)')]):
+    if values['target'].get() not in (GITHUB_TARGET,NG03_TARGET): values['target'].set(GITHUB_TARGET)
+    ttk.Label(settings,text='Firmware à compiler').grid(row=1,column=0,sticky='w',pady=(8,0))
+    target_box=ttk.Combobox(settings,textvariable=values['target'],values=(GITHUB_TARGET,NG03_TARGET),state='readonly')
+    target_box.grid(row=1,column=1,sticky='ew',pady=(8,0)); entries.append(target_box)
+    detected=tk.StringVar(value='Version à détecter')
+    ttk.Label(settings,textvariable=detected,foreground='#96590a').grid(row=1,column=2,padx=5)
+    for i,(key,label) in enumerate([('repo','Dépôt NeoOSSC')]):
         ttk.Label(settings,text=label).grid(row=i,column=0,sticky='w',padx=(0,10),pady=3)
         ent=ttk.Entry(settings,textvariable=values[key]); ent.grid(row=i,column=1,sticky='ew',pady=3); entries.append(ent)
         def browse(k=key):
-            path=filedialog.askopenfilename(filetypes=[('Patch Git','*.patch *.diff'),('Tous les fichiers','*.*')]) if k=='patch' else filedialog.askdirectory()
+            path=filedialog.askdirectory()
             if path: values[k].set(path)
         b=ttk.Button(settings,text='Parcourir',command=browse); b.grid(row=i,column=2,padx=(8,0)); entries.append(b)
-    ttk.Label(settings,text='Jobs CPU').grid(row=3,column=0,sticky='w'); jobs=ttk.Spinbox(settings,from_=1,to=64,textvariable=values['jobs'],width=6); jobs.grid(row=3,column=1,sticky='w'); entries.append(jobs)
+    ttk.Label(settings,text='Jobs CPU').grid(row=2,column=0,sticky='w'); jobs=ttk.Spinbox(settings,from_=1,to=64,textvariable=values['jobs'],width=6); jobs.grid(row=2,column=1,sticky='w'); entries.append(jobs)
     eula=tk.BooleanVar(value=False)
-    eula_box=ttk.Checkbutton(settings,text='J’ai lu et j’accepte la licence Altera pour l’installation automatique.',variable=eula); eula_box.grid(row=4,column=0,columnspan=2,sticky='w',pady=(8,0)); entries.append(eula_box)
-    ttk.Button(settings,text='Licence / téléchargements',command=lambda:webbrowser.open(ALTERA)).grid(row=4,column=2,padx=5)
+    eula_box=ttk.Checkbutton(settings,text='J’ai lu et j’accepte la licence Altera pour l’installation automatique.',variable=eula); eula_box.grid(row=3,column=0,columnspan=2,sticky='w',pady=(8,0)); entries.append(eula_box)
+    ttk.Button(settings,text='Licence / téléchargements',command=lambda:webbrowser.open(ALTERA)).grid(row=3,column=2,padx=5)
     status=ttk.LabelFrame(frame,text='Chaîne de compilation',padding=10); status.pack(fill='x',pady=10)
     steps=['WSL2','Dépendances','Sources GitHub','Quartus','Précontrôle','Compilation','Export']
     stage_labels=[]
@@ -628,12 +635,13 @@ def gui():
         try:
             config={k:v.get().strip() for k,v in values.items()}; config['jobs']=int(config['jobs'])
             if not 1<=config['jobs']<=64: raise ValueError('Jobs : 1 à 64')
-            if not config['repo'] or not config['source']: raise ValueError('Chemins des sources obligatoires')
+            if not config['repo']: raise ValueError('Chemin du dépôt obligatoire')
             effective=effective_config(config,mode); effective['eula']=bool(eula.get())
             atomic_json(cfgpath,config)
             bench=Bench(ROOT,emit,cancel,effective)
         except (ValueError,OSError) as e: messagebox.showerror('Paramètres',str(e)); return
         cancel.clear(); active=True; current=0; visited.clear(); progress['value']=0
+        detected.set('Version à détecter')
         for l,name in zip(stage_labels,steps): l.configure(text='○ '+name,background='#e1e7ef',foreground='#52667e')
         for b in buttons+entries: b.configure(state='disabled')
         stop.configure(state='normal'); phase.set('Initialisation…'); log.configure(state='normal'); log.delete('1.0','end'); log.configure(state='disabled')
@@ -671,6 +679,7 @@ def gui():
             try:k,v=events.get_nowait()
             except queue.Empty:break
             if k=='log':write(log,v)
+            elif k=='firmware':detected.set(v)
             elif k=='stage':
                 current,note=v; visited.add(current); phase.set(note); progress['value']=(current-1)*100/7
                 for i,l in enumerate(stage_labels,1):
@@ -707,7 +716,7 @@ def main():
             assert not pick_media(r,home=r)
             bogus=r/BOOTSTRAP; bogus.write_bytes(b'bad'); assert not pick_media(r,home=r)
             assert decode('NeoOSSC\r\n'.encode('utf-16-le')).strip()=='NeoOSSC'
-            good={'status':'candidate','firmware':'1.22n3','device':'EP4CE15E22C8','emulated_boot':'passed','flash_release_allowed':False,'hardware_qualified':False,'worst_slack_ns':{'setup':0.1,'hold':0.0}}
+            good={'status':'candidate','firmware':'1.22n3r','device':'EP4CE15E22C8','emulated_boot':'passed','flash_release_allowed':False,'hardware_qualified':False,'worst_slack_ns':{'setup':0.1,'hold':0.0}}
             assert candidate_ok(good)
             assert not candidate_ok(dict(good,worst_slack_ns={'setup':-0.1,'hold':0.1}))
             assert not candidate_ok(dict(good,emulated_boot='not_run'))
