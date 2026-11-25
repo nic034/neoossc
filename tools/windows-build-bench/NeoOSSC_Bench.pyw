@@ -17,7 +17,7 @@ import time
 import uuid
 import webbrowser
 
-VERSION = '1.1.1'
+VERSION = '1.1.3'
 ROOT = Path(__file__).resolve().parent
 DISTRO = 'NeoOSSC-Bench'
 LINUX = '/home/neoossc/bench'
@@ -54,6 +54,30 @@ def target_suffix(target):
     if target == LOCAL_TARGET: return 'n3'
     raise ValueError('Cible de compilation inconnue.')
 
+def startup_settings(root, saved):
+    # The GitHub target is the only self-contained source currently published.
+    # A private target must be explicitly selected each session.
+    saved = saved if isinstance(saved, dict) else {}
+    defaults = {'repo':str(root/'neoossc'), 'source':str(root/'sources-n3'),
+                'patch':'', 'jobs':str(min(8,os.cpu_count() or 1))}
+    return {**{key:saved.get(key,default) for key,default in defaults.items()},
+            'target':GITHUB_TARGET}
+
+
+def effective_config(config, mode):
+    result = dict(config)
+    suffix = target_suffix(result['target'])
+    if suffix == 'ng03':
+        # A previously saved n3 patch is not an input to the GitHub build.
+        result['patch'] = ''
+    elif mode in ('build','check'):
+        source = Path(result['source']).expanduser()
+        patch = Path(result['patch']).expanduser() if result.get('patch') else None
+        if not (source/'ossc.qpf').is_file() and not (patch and patch.is_file()):
+            raise ValueError('Sources 1.22n3 absentes. Sélectionnez GitHub main — 1.22ng03, ou indiquez les sources n3 exactes. Aucun changement de cible automatique.')
+    return result
+
+
 def git_blob_id(data):
     return hashlib.sha1(b'blob '+str(len(data)).encode('ascii')+b'\0'+data).hexdigest()
 
@@ -78,6 +102,7 @@ def validate_submodules(output, expected=None):
         raise Blocked('Aucun sous-module initialisé.')
     return found
 
+PUBLIC_SUBMODULE_BASE = 'https://github.com/marqs85/'
 UPSTREAM = 'https://github.com/marqs85/ossc.git'
 BASE = 'e800f095dee6954a38f652b0bd08e6915eab100a'
 ALTERA = 'https://www.altera.com/downloads/fpga-development-tools/quartus-prime-lite-edition-design-software-version-24-1-linux'
@@ -356,6 +381,17 @@ class Bench:
             self.wsl('git','-C',temporary,'remote','add','origin',REPO)
         finally:
             bundle.unlink(missing_ok=True)
+    def update_submodules(self, folder):
+        # Git -c options propagate to recursive submodule Git processes. Limit the
+        # rewrite to the public upstream owner; keep every tracked URL unchanged.
+        self.log('Sous-modules publics marqs85 : HTTPS, sans demande SSH ni modification globale de Git.')
+        self.wsl('env','GIT_TERMINAL_PROMPT=0',
+                 'GIT_SSH_COMMAND=ssh -o BatchMode=yes -o ConnectTimeout=15',
+                 'git','-C',folder,
+                 '-c',f'url.{PUBLIC_SUBMODULE_BASE}.insteadOf=git@github.com:marqs85/',
+                 '-c',f'url.{PUBLIC_SUBMODULE_BASE}.insteadOf=ssh://git@github.com/marqs85/',
+                 '-c','http.lowSpeedLimit=1','-c','http.lowSpeedTime=90',
+                 'submodule','update','--init','--recursive','--progress')
     def import_github(self):
         cache=LINUX+'/sources/'+GITHUB_COMMIT
         if self.exists(cache):
@@ -384,7 +420,7 @@ class Bench:
                 self.wsl('git','-C',temporary,'fetch','--no-tags',REPO,GITHUB_COMMIT)
         else: raise Blocked('Le dossier neoossc contient des fichiers mais pas de dépôt Git. Choisir un dossier vide ou un vrai checkout.')
         self.wsl('git','-C',temporary,'-c','core.autocrlf=false','checkout','--detach',GITHUB_COMMIT)
-        self.wsl('git','-C',temporary,'submodule','update','--init','--recursive')
+        self.update_submodules(temporary)
         self.verify_github_source(temporary)
         self.wsl('mv','--',temporary,cache)
         return cache
@@ -405,13 +441,13 @@ class Bench:
         elif patch and patch.is_file():
             self.wsl('git','clone','--no-checkout',UPSTREAM,self.src)
             self.wsl('git','-C',self.src,'checkout','--detach',BASE)
-            self.wsl('git','-C',self.src,'submodule','update','--init','--recursive')
+            self.update_submodules(self.src)
             self.wsl('git','-C',self.src,'apply','--check',self.linux_path(patch))
             self.wsl('git','-C',self.src,'apply',self.linux_path(patch))
             self.state['patch_sha256']=digest(patch,'sha256'); self.save()
         else: raise Blocked('Sources privées 1.22n3 absentes : le dépôt GitHub contient ng03 et un patch n1 historique, pas le projet n3 complet.')
         if self.exists(self.src+'/.git'):
-            self.wsl('git','-C',self.src,'submodule','update','--init','--recursive')
+            self.update_submodules(self.src)
             _,status=self.wsl('git','-C',self.src,'submodule','status','--recursive',capture=True)
             validate_submodules(status)
         _,header=self.wsl('cat',self.src+'/software/sys_controller/inc/firmware.h',capture=True)
@@ -510,15 +546,14 @@ def gui():
     cfgpath=ROOT/'bench-settings.json'
     try: saved=json.loads(cfgpath.read_text(encoding='utf-8'))
     except (OSError,ValueError): saved={}
-    if not isinstance(saved,dict): saved={}
-    values={key:tk.StringVar(value=saved.get(key,default)) for key,default in [('repo',str(ROOT/'neoossc')),('source',str(ROOT/'sources-n3')),('patch',''),('jobs',str(min(8,os.cpu_count() or 1))),('target',GITHUB_TARGET) ]}
+    values={key:tk.StringVar(value=value) for key,value in startup_settings(ROOT,saved).items()}
     settings=ttk.LabelFrame(frame,text='Sources et paramètres',padding=10); settings.pack(fill='x'); settings.columnconfigure(1,weight=1)
     entries=[]
     if values['target'].get() not in (GITHUB_TARGET,LOCAL_TARGET): values['target'].set(GITHUB_TARGET)
     ttk.Label(settings,text='Firmware à compiler').grid(row=5,column=0,sticky='w',pady=(8,0))
     target_box=ttk.Combobox(settings,textvariable=values['target'],values=(GITHUB_TARGET,LOCAL_TARGET),state='readonly')
     target_box.grid(row=5,column=1,sticky='ew',pady=(8,0)); entries.append(target_box)
-    ttk.Label(settings,text='ng03 ≠ n3',foreground='#96590a').grid(row=5,column=2,padx=5)
+    ttk.Label(settings,text='GitHub : ng03 uniquement',foreground='#96590a').grid(row=5,column=2,padx=5)
     for i,(key,label) in enumerate([('repo','Dépôt NeoOSSC'),('source','Sources custom n3'),('patch','Patch n3 (alternative)')]):
         ttk.Label(settings,text=label).grid(row=i,column=0,sticky='w',padx=(0,10),pady=3)
         ent=ttk.Entry(settings,textvariable=values[key]); ent.grid(row=i,column=1,sticky='ew',pady=3); entries.append(ent)
@@ -548,8 +583,9 @@ def gui():
             config={k:v.get().strip() for k,v in values.items()}; config['jobs']=int(config['jobs'])
             if not 1<=config['jobs']<=64: raise ValueError('Jobs : 1 à 64')
             if not config['repo'] or not config['source']: raise ValueError('Chemins des sources obligatoires')
-            target_suffix(config['target']); config['eula']=bool(eula.get()); atomic_json(cfgpath,{k:v for k,v in config.items() if k!='eula'})
-            bench=Bench(ROOT,emit,cancel,config)
+            effective=effective_config(config,mode); effective['eula']=bool(eula.get())
+            atomic_json(cfgpath,config)
+            bench=Bench(ROOT,emit,cancel,effective)
         except (ValueError,OSError) as e: messagebox.showerror('Paramètres',str(e)); return
         cancel.clear(); active=True; current=0; visited.clear(); progress['value']=0
         for l,name in zip(stage_labels,steps): l.configure(text='○ '+name,background='#e1e7ef',foreground='#52667e')

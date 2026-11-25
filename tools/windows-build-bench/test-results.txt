@@ -1,18 +1,21 @@
-test_cancel_before_install (__main__.BenchTests.test_cancel_before_install) ... ok
-test_check_stops_before_build (__main__.BenchTests.test_check_stops_before_build) ... ok
-test_copy_reports (__main__.BenchTests.test_copy_reports) ... ok
-test_failed_stage (__main__.BenchTests.test_failed_stage) ... ok
-test_invalid_candidate (__main__.BenchTests.test_invalid_candidate) ... ok
-test_setup_stops_before_build (__main__.BenchTests.test_setup_stops_before_build) ... ok
-test_bundle_cross_owner (__main__.GitHubImportTests.test_bundle_cross_owner) ... ok
-test_bundle_non_ancestor (__main__.GitHubImportTests.test_bundle_non_ancestor) ... ok
-test_github_no_patch_substitution (__main__.GitHubImportTests.test_github_no_patch_substitution) ... ok
-test_import_only (__main__.GitHubImportTests.test_import_only) ... ok
-test_local_git_integration (__main__.GitHubImportTests.test_local_git_integration) ... ok
-test_submodule_status (__main__.GitHubImportTests.test_submodule_status) ... ok
-test_target_identity (__main__.GitHubImportTests.test_target_identity) ... ok
+test_cancel_before_install (test_bench.BenchTests.test_cancel_before_install) ... ok
+test_check_stops_before_build (test_bench.BenchTests.test_check_stops_before_build) ... ok
+test_copy_reports (test_bench.BenchTests.test_copy_reports) ... ok
+test_failed_stage (test_bench.BenchTests.test_failed_stage) ... ok
+test_invalid_candidate (test_bench.BenchTests.test_invalid_candidate) ... ok
+test_setup_stops_before_build (test_bench.BenchTests.test_setup_stops_before_build) ... ok
+test_bundle_cross_owner (test_bench.GitHubImportTests.test_bundle_cross_owner) ... ok
+test_bundle_non_ancestor (test_bench.GitHubImportTests.test_bundle_non_ancestor) ... ok
+test_explicit_private_target_requires_source (test_bench.GitHubImportTests.test_explicit_private_target_requires_source) ... ok
+test_github_no_patch_substitution (test_bench.GitHubImportTests.test_github_no_patch_substitution) ... ok
+test_import_only (test_bench.GitHubImportTests.test_import_only) ... ok
+test_local_git_integration (test_bench.GitHubImportTests.test_local_git_integration) ... ok
+test_public_submodule_rewrite (test_bench.GitHubImportTests.test_public_submodule_rewrite) ... ok
+test_startup_always_uses_published_target (test_bench.GitHubImportTests.test_startup_always_uses_published_target) ... ok
+test_submodule_status (test_bench.GitHubImportTests.test_submodule_status) ... ok
+test_target_identity (test_bench.GitHubImportTests.test_target_identity) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 0.557s
+Ran 16 tests in 0.594s
 
 OK

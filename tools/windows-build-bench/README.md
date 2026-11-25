@@ -1,12 +1,16 @@
 # NeoOSSC Build Bench — Windows 11 x64
 
-**Version 1.1.1 — 24 novembre 2026.** Cible matérielle OSSC Classic PCB 1.8, Cyclone IV E EP4CE15E22C8. Référence de départ Bitfunx 1.12-aud. Aucun flash automatique.
+**Version 1.1.3 — 25 novembre 2026.** Cible matérielle OSSC Classic PCB 1.8, Cyclone IV E EP4CE15E22C8. Référence de départ Bitfunx 1.12-aud. Aucun flash automatique.
 
-## Mise à jour depuis v1.1.0
+## Mise à jour depuis v1.1.0 / v1.1.1
 
 Fermer le banc puis remplacer `NeoOSSC_Bench.pyw` dans son dossier d’origine. Ne pas déplacer ni réinstaller `wsl/` ; conserver `neoossc/`, `downloads/`, `reports/`, `logs/` et les autres données. Relancer « Compiler automatiquement ».
 
 Correction de l’erreur Git 128 `detected dubious ownership` : Git Windows crée un bundle temporaire dans `downloads/`, puis Git sous WSL initialise son propre dépôt et importe le bundle. Aucun `safe.directory` global, aucun changement de propriétaire, aucun checkout Windows ni changement de branche. Si nécessaire le commit exact est récupéré via FETCH_HEAD. Le bundle temporaire est supprimé après le transfert. Les révisions et empreintes sont toujours vérifiées avant compilation. Tests réels de transfert entre deux propriétaires Linux distincts et de commit hors branche courante réussis. Le fonctionnement sur Windows reste à confirmer.
+
+Correction v1.1.2 : les sous-modules imbriqués publics `marqs85/ibex` et `marqs85/riscv-dbg` utilisent des URL SSH dans `.gitmodules`. Le banc les résout en HTTPS via des options Git `-c` limitées à `marqs85`, transmises aux sous-processus récursifs. Les fichiers suivis et les révisions ne changent pas. Les demandes de mot de passe terminal sont désactivées pour cette étape et un délai de faible débit HTTP est activé. Arrêter le build bloqué puis relancer avec ce script ; les outils et la distribution WSL sont conservés.
+
+Correction v1.1.3 : à chaque lancement, la cible GitHub 1.22ng03 est sélectionnée, même si les anciens paramètres mémorisent n3. Les champs privés sont conservés mais le patch n3 est ignoré en mode GitHub. Le choix manuel n3 reste possible et exige un projet ou un patch local existant avant le précontrôle ou le build. Aucun basculement silencieux après sélection explicite de n3.
 
 ## Sources GitHub : distinction importante
 
@@ -37,11 +41,11 @@ Le manifeste `github-source-manifest.json` répertorie les identifiants Git des 
 - `logs/` : journaux Windows par exécution.
 - `reports/` : host.json (commit, blobs, sous-modules et firmware choisi), précontrôle, build.json, logs FPGA et rapports TimeQuest/placement-routage, y compris en cas d'échec lorsque WSL reste accessible.
 - `candidates/` : export uniquement si build.json indique le firmware réellement sélectionné, bon FPGA, démarrage émulé réussi, marges non négatives et SHA-256 du BIN concordant.
-- `bench-settings.json` : chemins locaux, cible et nombre de jobs, sans identifiants ni acceptation de licence persistée.
+- `bench-settings.json` : chemins locaux, dernier choix de cible (informatif) et nombre de jobs, sans identifiants ni acceptation de licence persistée.
 
 ## Qualification et limites
 
-Tests locaux : 13 tests réussis, dont un vrai clonage Git de dépôts de test avec sous-modules imbriqués, réutilisation du cache, détection d'une modification du cache, et rejet d'un changement de suffixe. La connexion au dépôt GitHub privé a permis d'inventorier le contenu et les identifiants via l'API ; elle n'a pas fourni un clone de travail dans la session locale (DNS/réseau direct indisponible). Le test de clonage local n'est donc pas un test du compte GitHub sur le PC Windows.
+Tests locaux : 16 tests réussis, dont un vrai clonage Git de dépôts de test avec sous-modules imbriqués utilisant des URL SSH réécrites vers des dépôts locaux, et le contrôle de la réécriture HTTPS réelle par Git, réutilisation du cache, détection d'une modification du cache, et rejet d'un changement de suffixe. La connexion au dépôt GitHub privé a permis d'inventorier le contenu et les identifiants via l'API ; elle n'a pas fourni un clone de travail dans la session locale (DNS/réseau direct indisponible). Le test de clonage local n'est donc pas un test du compte GitHub sur le PC Windows.
 
 Ni l'installation complète sous Windows ni la compilation FPGA réelle n'ont été exécutées dans l'environnement de développement de ce kit. Le candidat BIN n'est jamais présenté comme un firmware de production. Le contrôle des chemins non contraints et des exceptions SDC, la migration physique depuis 1.12-aud, les profils, le démarrage après coupure et la récupération restent à qualifier. Aucun upload, push ou flash automatique.
 
