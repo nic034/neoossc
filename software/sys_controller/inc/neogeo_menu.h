@@ -5,4 +5,6 @@
 struct menustruct;
 extern const struct menustruct menu_neogeo_crt;
 
+avinput_t neogeo_take_input_request(void);
+
 #endif

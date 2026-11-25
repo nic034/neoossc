@@ -6,7 +6,7 @@
 - AV1 RGBS par défaut sur configuration neuve ; données flash existantes conservées. Valeurs de départ AES/CD et actions AES/CD, MVS, standard (tolérance / pré-coast / post-coast observés : 65/3/3, 54/1/2, 6/1/0).
 - Accueil anglais à six rubriques, raccourcis AV1/AV3, profils et accès aux options historiques.
 - Quatre profils d'affichage 320/304, 384x264 total, 320x224 actif, Line2x et tuiles existantes RGB/slot/shadow. Les porches et la largeur H sont **estimés**, à comparer à la référence et aux captures physiques. Application explicite sous verrouillage progressif RGBS de 260–266 lignes ; pas de conversion PAL automatique.
-- A/B du masque via le seul bit enable du registre misc_config, sans réécrire la RAM ni les timings. Pas de changement de format des profils persistants.
+- A/B du masque via le seul bit enable du registre misc_config, à partir d'un shadow logiciel (registre FPGA write-only), sans réécrire la RAM ni les timings. Pas de changement de format des profils persistants.
 - OSD vert à la détection RGBS, badge ASCII TV, fréquence et largeur H en clocks (pas de voltage). Mire FPGA reconstruite à barres, gris et damier, avec étage RGB enregistré inchangé.
 
 ## Écarts et portes de validation

@@ -339,9 +339,15 @@ MENU(menu_advanced, P99_PROTECT({ \
 }))
 
 /* n3r: English RGBS home, explicit profiles, no new persisted fields. */
-extern avinput_t target_input;
-static int n3_av1(void) { target_input = AV1_RGBs; return 0; }
-static int n3_av3(void) { target_input = AV3_RGBs; return 0; }
+static avinput_t n3_input_request = AV_LAST;
+avinput_t neogeo_take_input_request(void)
+{
+    avinput_t result = n3_input_request;
+    n3_input_request = AV_LAST;
+    return result;
+}
+static int n3_av1(void) { n3_input_request = AV1_RGBs; return 0; }
+static int n3_av3(void) { n3_input_request = AV3_RGBs; return 0; }
 static int n3_sync_aes(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_AES_CD); }
 static int n3_sync_mvs(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_MVS); }
 static int n3_sync_stock(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_STANDARD); }
@@ -368,8 +374,18 @@ static int n3_display(unsigned width, unsigned mask)
     tc.shmask_mode = mask;
     neogeo_reset_mask_ab();
     update_cur_vm = 1;
-    if (vm_edit == i)
+    if (vm_edit == i) {
+        tc_h_samplerate = video_modes_plm[i].timings.h_total;
+        tc_h_samplerate_adj = video_modes_plm[i].timings.h_total_adj;
+        tc_h_synclen = video_modes_plm[i].timings.h_synclen;
+        tc_h_bporch = video_modes_plm[i].timings.h_backporch;
+        tc_h_active = video_modes_plm[i].timings.h_active;
+        tc_v_synclen = video_modes_plm[i].timings.v_synclen;
+        tc_v_bporch = video_modes_plm[i].timings.v_backporch;
+        tc_v_active = video_modes_plm[i].timings.v_active;
         tc_h_mask = video_modes_plm[i].mask.h;
+        tc_v_mask = video_modes_plm[i].mask.v;
+    }
     return 0;
 }
 static int n3_lcd(void) { return n3_display(320, 0); }
