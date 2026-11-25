@@ -19,3 +19,24 @@ int neogeo_frame_apply(mode_data_t *mode, unsigned width)
     mode->mask.h = (320-width)/2;
     return 0;
 }
+
+int neogeo_display_apply(mode_data_t *mode, unsigned width)
+{
+    if (!mode || (width != 304 && width != 320) ||
+        mode->group != GROUP_240P || !(mode->flags & MODE_L2_320_COL) ||
+        mode->timings.interlaced || mode->timings.h_active != 320)
+        return -1;
+    /* 384x264 / 320x224 reference geometry. Porches are provisional:
+     * not claimed to be recovered from the historical CPU binary. */
+    mode->timings.h_total = 384;
+    mode->timings.h_total_adj = 0;
+    mode->timings.v_total = 264;
+    mode->timings.v_active = 224;
+    mode->timings.h_backporch = 28;
+    mode->timings.h_synclen = 28;
+    mode->timings.v_backporch = 16;
+    mode->timings.v_synclen = 3;
+    mode->mask.h = (320-width)/2;
+    mode->mask.v = 0;
+    return 0;
+}

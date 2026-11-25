@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include "menu.h"
 #include "neogeo_menu.h"
+#include "neogeo_presets.h"
 #include "neogeo_video.h"
 #include "av_controller.h"
 #include "firmware.h"
@@ -337,19 +338,113 @@ MENU(menu_advanced, P99_PROTECT({ \
     { LNG("Settings opt   >","ｾｯﾃｲｶﾝﾘ       >"),  OPT_SUBMENU,            { .sub = { &menu_settings, NULL, NULL } } },
 }))
 
-MENU(menu_main, P99_PROTECT({ \
-    { "Look presets   >", OPT_SUBMENU, { .sub = { &menu_neogeo_crt, NULL, NULL } } },
-    { "Scanlines      >", OPT_SUBMENU, { .sub = { &menu_scanlines, NULL, NULL } } },
-    { "CRT masks      >", OPT_SUBMENU, { .sub = { &menu_postproc, NULL, NULL } } },
-    { "Framing        >", OPT_SUBMENU, { .sub = { &menu_neogeo_frame, NULL, NULL } } },
-    { "Color / gamma  >", OPT_SUBMENU, { .sub = { &menu_neogeo_color, NULL, NULL } } },
-    { "Sync / RGBS    >", OPT_SUBMENU, { .sub = { &menu_sync, NULL, NULL } } },
+/* n3r: English RGBS home, explicit profiles, no new persisted fields. */
+extern avinput_t target_input;
+static int n3_av1(void) { target_input = AV1_RGBs; return 0; }
+static int n3_av3(void) { target_input = AV3_RGBs; return 0; }
+static int n3_sync_aes(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_AES_CD); }
+static int n3_sync_mvs(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_MVS); }
+static int n3_sync_stock(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_STANDARD); }
+
+static int n3_display(unsigned width, unsigned mask)
+{
+    int i;
+    if (!cm.sync_active || !cm.progressive ||
+        (cm.avinput != AV1_RGBs && cm.avinput != AV3_RGBs) ||
+        cm.totlines < 260 || cm.totlines > 266) {
+        set_func_ret_msg("264p RGBS needed");
+        return 1;
+    }
+    for (i = 0; i < num_video_modes_plm; ++i)
+        if (!neogeo_display_apply(&video_modes_plm[i], width))
+            break;
+    if (i == num_video_modes_plm) {
+        set_func_ret_msg("320 mode absent");
+        return 1;
+    }
+    tc.pm_240p = 1;
+    tc.l2_mode = 3;
+    neogeo_crt_apply(&tc, mask ? NEOGEO_CRT_ARCADE : NEOGEO_CRT_PIXELS);
+    tc.shmask_mode = mask;
+    neogeo_reset_mask_ab();
+    update_cur_vm = 1;
+    if (vm_edit == i)
+        tc_h_mask = video_modes_plm[i].mask.h;
+    return 0;
+}
+static int n3_lcd(void) { return n3_display(320, 0); }
+static int n3_rgb(void) { return n3_display(304, 10); }
+static int n3_slot(void) { return n3_display(320, 11); }
+static int n3_dots(void) { return n3_display(320, 12); }
+
+static int n3_mask(unsigned mode)
+{
+    tc.shmask_mode = mode;
+    neogeo_reset_mask_ab();
+    return 0;
+}
+static int n3_mask_off(void) { return n3_mask(0); }
+static int n3_mask_rgb(void) { return n3_mask(10); }
+static int n3_mask_slot(void) { return n3_mask(11); }
+static int n3_mask_dots(void) { return n3_mask(12); }
+static int n3_mask_ab(void)
+{
+    int state = neogeo_toggle_mask_ab();
+    set_func_ret_msg(state < 0 ? "Select mask" :
+                     state ? "Mask bypassed" : "Mask active");
+    return 1;
+}
+MENU(menu_n3_source, P99_PROTECT({ \
+    { "AV1 SCART", OPT_FUNC_CALL, { .fun = { n3_av1, NULL } } },
+    { "AV3 RGBS", OPT_FUNC_CALL, { .fun = { n3_av3, NULL } } },
+}))
+MENU(menu_n3_displays, P99_PROTECT({ \
+    { "<LCD 320>", OPT_FUNC_CALL, { .fun = { n3_lcd, NULL } } },
+    { "<CRT RGB 304>", OPT_FUNC_CALL, { .fun = { n3_rgb, NULL } } },
+    { "<CRT slot 320>", OPT_FUNC_CALL, { .fun = { n3_slot, NULL } } },
+    { "<CRT dots 320>", OPT_FUNC_CALL, { .fun = { n3_dots, NULL } } },
+}))
+MENU(menu_n3_presets, P99_PROTECT({ \
+    { "240p displays >", OPT_SUBMENU, { .sub = { &menu_n3_displays, NULL, NULL } } },
     { "Profiles/setup >", OPT_SUBMENU, { .sub = { &menu_settings, NULL, NULL } } },
-    { "Advanced       >", OPT_SUBMENU, { .sub = { &menu_advanced, NULL, NULL } } },
+    { "Advanced >", OPT_SUBMENU, { .sub = { &menu_advanced, NULL, NULL } } },
+}))
+MENU(menu_n3_format, P99_PROTECT({ \
+    { "Visible area >", OPT_SUBMENU, { .sub = { &menu_neogeo_frame, NULL, NULL } } },
+    { "Line multiply >", OPT_SUBMENU, { .sub = { &menu_lm, NULL, NULL } } },
+    { "Output >", OPT_SUBMENU, { .sub = { &menu_output, NULL, NULL } } },
+}))
+MENU(menu_n3_masks, P99_PROTECT({ \
+    { "No mask", OPT_FUNC_CALL, { .fun = { n3_mask_off, NULL } } },
+    { "RGB grille", OPT_FUNC_CALL, { .fun = { n3_mask_rgb, NULL } } },
+    { "Slot mask", OPT_FUNC_CALL, { .fun = { n3_mask_slot, NULL } } },
+    { "Shadow mask", OPT_FUNC_CALL, { .fun = { n3_mask_dots, NULL } } },
+    { "Strength", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.shmask_str, OPT_NOWRAP, 0, SCANLINESTR_MAX, sl_str_disp } } },
+    { "<Mask A/B>", OPT_FUNC_CALL, { .fun = { n3_mask_ab, NULL } } },
+}))
+MENU(menu_n3_look, P99_PROTECT({ \
+    { "Quick looks >", OPT_SUBMENU, { .sub = { &menu_neogeo_crt, NULL, NULL } } },
+    { "CRT masks >", OPT_SUBMENU, { .sub = { &menu_n3_masks, NULL, NULL } } },
+    { "Scanlines >", OPT_SUBMENU, { .sub = { &menu_scanlines, NULL, NULL } } },
+    { "<Mask A/B>", OPT_FUNC_CALL, { .fun = { n3_mask_ab, NULL } } },
+}))
+MENU(menu_n3_sync, P99_PROTECT({ \
+    { "<AES / CD>", OPT_FUNC_CALL, { .fun = { n3_sync_aes, NULL } } },
+    { "<MVS>", OPT_FUNC_CALL, { .fun = { n3_sync_mvs, NULL } } },
+    { "<OSSC standard>", OPT_FUNC_CALL, { .fun = { n3_sync_stock, NULL } } },
+    { "Sync options >", OPT_SUBMENU, { .sub = { &menu_sync, NULL, NULL } } },
+}))
+MENU(menu_main, P99_PROTECT({ \
+    { "RGBS source >", OPT_SUBMENU, { .sub = { &menu_n3_source, NULL, NULL } } },
+    { "Neo Geo presets>", OPT_SUBMENU, { .sub = { &menu_n3_presets, NULL, NULL } } },
+    { "Framing / zoom >", OPT_SUBMENU, { .sub = { &menu_n3_format, NULL, NULL } } },
+    { "CRT rendering >", OPT_SUBMENU, { .sub = { &menu_n3_look, NULL, NULL } } },
+    { "Color >", OPT_SUBMENU, { .sub = { &menu_neogeo_color, NULL, NULL } } },
+    { "RGBS settings >", OPT_SUBMENU, { .sub = { &menu_n3_sync, NULL, NULL } } },
 }))
 
-// Four levels: home -> advanced -> legacy page -> detail page.
-menunavi navi[] = {{&menu_main, 0}, {NULL, 0}, {NULL, 0}, {NULL, 0}};
+// Five levels: home -> presets -> advanced -> legacy -> detail.
+menunavi navi[] = {{&menu_main, 0}, {NULL, 0}, {NULL, 0}, {NULL, 0}, {NULL, 0}};
 alt_u8 navlvl = 0;
 
 static int osd_list_iter;
@@ -565,6 +660,8 @@ void display_menu(alt_u8 forcedisp)
     item = &navi[navlvl].m->items[navi[navlvl].mp];
     strncpy(menu_row1, item->name, LCD_ROW_LEN+1);
     write_option_value(item, func_called, retval);
+    if (!navlvl && item->type == OPT_SUBMENU)
+        sniprintf(menu_row2, LCD_ROW_LEN+1, "Neo Geo %u/%u", (unsigned)navi[0].mp+1, (unsigned)menu_main.num_items);
     strncpy((char*)osd->osd_array.data[navi[navlvl].mp][1], menu_row2, OSD_CHAR_COLS);
     osd->osd_row_color.mask = (1<<navi[navlvl].mp);
     if (func_called || ((item->type >= OPT_SUBMENU) && (item->type <= OPT_FUNC_CALL) && item->fun.arg_info != NULL))

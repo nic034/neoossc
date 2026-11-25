@@ -18,8 +18,23 @@ int neogeo_crt_apply(avconfig_t *config, neogeo_crt_preset_t preset)
     config->sl_str = (preset == NEOGEO_CRT_RGB_GRILLE) ? 5 : 7;
     config->sl_hybr_str = (preset == NEOGEO_CRT_PIXELS) ? 0 : 8;
     config->reverse_lpf = 0;      /* No inherited sharpening */
-    config->shmask_mode = (preset == NEOGEO_CRT_RGB_GRILLE) ? 1 : 0;
+    config->shmask_mode = (preset == NEOGEO_CRT_RGB_GRILLE) ? 10 : 0;
     config->shmask_str = 7;       /* Half-strength existing A-Grille pattern */
 
+    return 0;
+}
+
+/* Restore the observed line-length tolerance and H-PLL coast values.
+ * Other acquisition fields and all non-sync settings are left unchanged. */
+int neogeo_sync_apply(avconfig_t *config, neogeo_sync_preset_t preset)
+{
+    static const unsigned char values[NEOGEO_SYNC_COUNT][3] = {
+        {6, 1, 0}, {65, 3, 3}, {54, 1, 2}
+    };
+    if (!config || (unsigned)preset >= NEOGEO_SYNC_COUNT)
+        return -1;
+    config->linelen_tol = values[preset][0];
+    config->pre_coast = values[preset][1];
+    config->post_coast = values[preset][2];
     return 0;
 }

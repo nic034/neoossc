@@ -1,0 +1,26 @@
+# NeoOSSC 1.22n3r — reconstruction des sources (25 novembre 2026)
+
+**Branche de travail, non flashable.** Le suffixe n3r distingue cette reconstruction du binaire historique n3. Base complète : `e7a73074bd59a8e6a458ea3c4034953a8a6917a7` (sources ng03, dernier changement CPU/RTL 8eba06a). Le patch n1 historique est conservé et consulté, mais n'est pas appliqué sur la base de développement différente. Les références de comportement sont `validation/v122/neoossc_122n3.json` et le BIN CPU de laboratoire, jamais utilisé comme bitstream.
+
+## Reconstitué dans le code de production
+- AV1 RGBS par défaut sur configuration neuve ; données flash existantes conservées. Valeurs de départ AES/CD et actions AES/CD, MVS, standard (tolérance / pré-coast / post-coast observés : 65/3/3, 54/1/2, 6/1/0).
+- Accueil anglais à six rubriques, raccourcis AV1/AV3, profils et accès aux options historiques.
+- Quatre profils d'affichage 320/304, 384x264 total, 320x224 actif, Line2x et tuiles existantes RGB/slot/shadow. Les porches et la largeur H sont **estimés**, à comparer à la référence et aux captures physiques. Application explicite sous verrouillage progressif RGBS de 260–266 lignes ; pas de conversion PAL automatique.
+- A/B du masque via le seul bit enable du registre misc_config, sans réécrire la RAM ni les timings. Pas de changement de format des profils persistants.
+- OSD vert à la détection RGBS, badge ASCII TV, fréquence et largeur H en clocks (pas de voltage). Mire FPGA reconstruite à barres, gris et damier, avec étage RGB enregistré inchangé.
+
+## Écarts et portes de validation
+- Le rendu exact de la mire et du pictogramme n3 n'est pas récupéré ; les compteurs min/max RGB ADC avec transfert CDC ne sont **pas reconstitués**. La mire pendant le retour d'une perte de verrouillage n'est pas modifiée : ce comportement exige une étude de changement d'horloge et de timing. La reconstruction n'est donc pas encore complète ni équivalente au n3 historique.
+- Tests C ajoutés pour les profils, la géométrie et les mutations interdites. Vérification statique des ancres lors de la génération ; tests C/RTL et compilation réelle **non exécutés à cette étape**. Les anciens rapports n3 ne constituent pas des résultats de n3r. Ne pas flasher.
+- Vérifier aussi la table de navigation, l'OSD réel, la compatibilité des tests existants, le RISC-V link, les marges TimeQuest, le démarrage en émulation et la migration depuis 1.12-aud avant qualification. Aucun BIN produit.
+
+## Récupération et compilation (Linux / WSL2)
+```sh
+git clone --branch firmware/1.22n3-reconstruction https://github.com/nic034/neoossc.git neoossc-n3r
+cd neoossc-n3r
+git -c url.https://github.com/marqs85/.insteadOf=git@github.com:marqs85/ submodule update --init --recursive
+python3 tests/neogeo_crt/run_tests.py
+python3 tests/neogeo_crt/run_framing_tests.py
+python3 tools/build_custom_firmware.py --sources "$PWD" --quartus-root "$HOME/altera_lite/24.1std" --suffix n3r --verify-boot
+```
+Le kit Windows v1.1.3 ne propose pas cette cible ; le choix n3 original reste bloqué tant que les sources authentiques ne sont pas récupérées. Ne pas renommer n3r en n3. L'intégration au kit Windows doit utiliser une révision épinglée de cette branche.
