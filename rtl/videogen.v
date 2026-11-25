@@ -58,7 +58,8 @@ wire [2:0] bar = xpos < 12'd90 ? 3'b111 :
                  xpos < 12'd450 ? 3'b101 :
                  xpos < 12'd540 ? 3'b100 :
                  xpos < 12'd630 ? 3'b001 : 3'b000;
-wire [7:0] grey = xpos[9:2];
+wire [11:0] grey_x = xpos - 12'd104;
+wire [7:0] grey = xpos < 104 ? 8'd0 : xpos >= 614 ? 8'd255 : grey_x[8:1];
 always @(posedge pclk)
 begin
     if (!active)

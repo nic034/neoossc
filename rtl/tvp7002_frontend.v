@@ -55,7 +55,8 @@ module tvp7002_frontend (
     output reg [7:0] hsync_width,
     output reg sync_active,
     output [7:0] lumacode_addr,
-    output lumacode_rden
+    output lumacode_rden,
+    output [31:0] rgb_meter_o
 );
 
 localparam FID_EVEN = 1'b0;
@@ -328,6 +329,19 @@ always @(posedge PCLK_i) begin
     ypos_pp[2] <= (v_cnt-V_SYNCLEN-V_BACKPORCH);
 end
 
+/* The second stage aligns raw ADC samples with active-area/sample-valid flags. */
+reg meter_vs_prev;
+always @(posedge PCLK_i or negedge reset_n)
+    if (!reset_n) meter_vs_prev <= 1'b1;
+    else meter_vs_prev <= VSYNC_pp[2];
+neogeo_rgb_meter rgb_meter (
+    .cap_clk(PCLK_i), .cpu_clk(CLK_MEAS_i), .reset_n(reset_n),
+    .sample_valid(DE_pp[2] && datavalid_pp[2]),
+    .frame_start(meter_vs_prev && !VSYNC_pp[2]),
+    .r(R_pp[2]), .g(G_pp[2]), .b(B_pp[2]),
+    .sync_cpu(sync_active), .result(rgb_meter_o)
+);
+
 // Pipeline stages 3-
 integer pp_idx;
 always @(posedge PCLK_i) begin
@@ -560,3 +574,84 @@ end
 
 endmodule
 
+/* Capture-domain min/max of the raw selected ADC sample, before reverse LPF
+ * or lumacode. One completed frame per mailbox transfer. The multibit word
+ * is held until acknowledgment; only the request/acknowledgment toggles
+ * cross through single-bit synchronizers. No pixel pipeline backpressure. */
+module neogeo_rgb_meter (
+    input cap_clk, cpu_clk, reset_n,
+    input sample_valid, frame_start,
+    input [7:0] r, g, b,
+    input sync_cpu,
+    output [31:0] result
+);
+    reg [7:0] min_r, min_g, min_b, max_r, max_g, max_b;
+    reg seen, frame_seen, request;
+    reg [26:0] hold_data;
+    reg ack;
+    (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
+    reg ack_meta, ack_sync, cap_lock_meta, cap_lock;
+    (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
+    reg req_meta, req_sync;
+    reg settle, valid_cpu;
+    reg [26:0] cpu_data;
+
+    always @(posedge cap_clk or negedge reset_n) begin
+        if (!reset_n) begin
+            ack_meta <= 0; ack_sync <= 0;
+            cap_lock_meta <= 0; cap_lock <= 0;
+        end else begin
+            ack_meta <= ack; ack_sync <= ack_meta;
+            cap_lock_meta <= sync_cpu; cap_lock <= cap_lock_meta;
+        end
+    end
+
+    always @(posedge cap_clk or negedge reset_n) begin
+        if (!reset_n) begin
+            min_r <= 8'hff; min_g <= 8'hff; min_b <= 8'hff;
+            max_r <= 0; max_g <= 0; max_b <= 0;
+            seen <= 0; frame_seen <= 0; request <= 0; hold_data <= 0;
+        end else if (!cap_lock || frame_start) begin
+            if (cap_lock && frame_start && frame_seen && seen &&
+                request == ack_sync) begin
+                hold_data <= {(min_r == 0 || max_r == 8'hff),
+                              (min_g == 0 || max_g == 8'hff),
+                              (min_b == 0 || max_b == 8'hff),
+                              (max_r-min_r), (max_g-min_g), (max_b-min_b)};
+                request <= ~request;
+            end
+            min_r <= 8'hff; min_g <= 8'hff; min_b <= 8'hff;
+            max_r <= 0; max_g <= 0; max_b <= 0;
+            seen <= 0; frame_seen <= cap_lock && frame_start;
+        end else if (sample_valid && frame_seen) begin
+            if (r < min_r) min_r <= r;
+            if (g < min_g) min_g <= g;
+            if (b < min_b) min_b <= b;
+            if (r > max_r) max_r <= r;
+            if (g > max_g) max_g <= g;
+            if (b > max_b) max_b <= b;
+            seen <= 1;
+        end
+    end
+
+    always @(posedge cpu_clk or negedge reset_n) begin
+        if (!reset_n) begin
+            req_meta <= 0; req_sync <= 0; ack <= 0; settle <= 0;
+            valid_cpu <= 0; cpu_data <= 0;
+        end else begin
+            req_meta <= request; req_sync <= req_meta;
+            if (!sync_cpu) valid_cpu <= 0;
+            if (req_sync != ack) begin
+                if (settle) begin
+                    cpu_data <= hold_data;
+                    valid_cpu <= sync_cpu;
+                    ack <= req_sync;
+                    settle <= 0;
+                end else settle <= 1;
+            end else settle <= 0;
+        end
+    end
+
+    // Flags mark extreme ADC codes, not proven analog clipping.
+    assign result = {valid_cpu && sync_cpu, 4'b0, cpu_data};
+endmodule

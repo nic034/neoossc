@@ -34,6 +34,7 @@ module sc_config_top(
     input [31:0] fe_status_i,
     input [31:0] fe_status2_i,
     input [31:0] lt_status_i,
+    input [31:0] rgb_meter_i,
     output [31:0] hv_in_config_o,
     output [31:0] hv_in_config2_o,
     output [31:0] hv_in_config3_o,
@@ -73,6 +74,7 @@ localparam MISC_CONFIG_REGNUM =    10'hb;
 localparam SL_CONFIG_REGNUM =      10'hc;
 localparam SL_CONFIG2_REGNUM =     10'hd;
 localparam SL_CONFIG3_REGNUM =     10'he;
+localparam RGB_METER_REGNUM =      10'hf;
 
 localparam SHMASK_DATA_OFFSET =    10'h100;
 localparam LUMACODE_RAM_OFFSET =   10'h200;
@@ -203,6 +205,7 @@ always @(*) begin
             FE_STATUS_REGNUM: avalon_s_readdata = fe_status_i;
             FE_STATUS2_REGNUM: avalon_s_readdata = fe_status2_i;
             LT_STATUS_REGNUM: avalon_s_readdata = lt_status_i;
+            RGB_METER_REGNUM: avalon_s_readdata = rgb_meter_i;
             default: avalon_s_readdata = 32'h00000000;
         endcase
     end else begin

@@ -144,6 +144,8 @@ int shmask_loaded_str = -1;
 static uint8_t neogeo_mask_bypass;
 /* SC config is write-only in RTL; never read misc_config back from MMIO. */
 static misc_config_reg neogeo_misc_shadow;
+static uint8_t neogeo_meter_visible;
+static uint32_t neogeo_meter_last;
 #define SHMASKS_SIZE  (sizeof(shmask_data_arr_list) / sizeof((shmask_data_arr_list)[0]))
 
 c_lc_palette_set_t c_lc_palette_set;
@@ -153,6 +155,7 @@ int loaded_lc_palette = -1;
 void ui_disp_menu(alt_u8 osd_mode)
 {
     uint8_t menu_page;
+    neogeo_meter_visible = 0;
     osd->osd_config.highlight_color = 2+ts.osd_highlight_color;
 
     if ((osd_mode == 1) || (ts.osd_enable == 2)) {
@@ -170,6 +173,26 @@ void ui_disp_menu(alt_u8 osd_mode)
     lcd_write((char*)&menu_row1, (char*)&menu_row2);
 }
 
+/* Update the raw ADC swing line without extending the status timeout.
+ * Feature bit is absent in older FPGA images and the fast CPU emulator. */
+static void neogeo_update_rgb_meter(void)
+{
+    uint32_t v;
+    if (!neogeo_meter_visible || menu_active || !cm.sync_active)
+        return;
+    v = (sc->fe_status.data & 0x80000000u) ? sc->rgb_meter : 0;
+    if (v == neogeo_meter_last) return;
+    neogeo_meter_last = v;
+    if (!(v & 0x80000000u))
+        strncpy((char*)osd->osd_array.data[4][0], "RGB ADC n/a", OSD_CHAR_COLS);
+    else
+        sniprintf((char*)osd->osd_array.data[4][0], OSD_CHAR_COLS,
+                  "R%03u%cG%03u%cB%03u%c",
+                  (unsigned)((v>>16)&255), (v&(1u<<26))?'!':' ',
+                  (unsigned)((v>>8)&255), (v&(1u<<25))?'!':' ',
+                  (unsigned)(v&255), (v&(1u<<24))?'!':' ');
+}
+
 void ui_disp_status(alt_u8 refresh_osd_timer) {
     if (!menu_active) {
         if (refresh_osd_timer)
@@ -183,9 +206,13 @@ void ui_disp_status(alt_u8 refresh_osd_timer) {
             strncpy((char*)osd->osd_array.data[2][0], row2, OSD_CHAR_COLS);
             sniprintf((char*)osd->osd_array.data[3][0], OSD_CHAR_COLS,
                       "H width %u clk", (unsigned)cm.hsync_width);
-            osd->osd_row_color.mask = 15;
-            osd->osd_sec_enable[0].mask = 15;
+            neogeo_meter_visible = 1;
+            neogeo_meter_last = 0xffffffffu;
+            neogeo_update_rgb_meter();
+            osd->osd_row_color.mask = 31;
+            osd->osd_sec_enable[0].mask = 31;
         } else {
+            neogeo_meter_visible = 0;
             osd->osd_config.highlight_color = 2+ts.osd_highlight_color;
             strncpy((char*)osd->osd_array.data[0][0], row1, OSD_CHAR_COLS);
             strncpy((char*)osd->osd_array.data[1][0], row2, OSD_CHAR_COLS);
@@ -983,6 +1010,7 @@ int init_hw()
 
 void print_vm_stats() {
     int row = 0;
+    neogeo_meter_visible = 0;
 
     if (!menu_active) {
         memset((void*)osd->osd_array.data, 0, sizeof(osd_char_array));
@@ -1376,6 +1404,7 @@ int main(int argc, char **argv, char **envp)
             }
         }
 
+        neogeo_update_rgb_meter();
         while (alt_timestamp() < start_ts + MAINLOOP_INTERVAL_US*(TIMER_0_FREQ/1000000)) {}
 
         // restart timer if past half-range
