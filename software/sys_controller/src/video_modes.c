@@ -150,8 +150,20 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
 
     for (i=0; i<num_video_modes_plm; i++) {
         mode_preset = &video_modes_plm[i];
-        if (mode_preset->group != GROUP_240P)
-            continue;
+        /* Never fall back to another family if a requested mode is absent.
+         * Preserve mode-table indices used by existing saved profiles. */
+        if (vm_in->timings.interlaced)
+            return -1;
+        if (vm_in->timings.v_total >= 250 && vm_in->timings.v_total <= 270) {
+            if (mode_preset->group != GROUP_240P)
+                continue;
+        } else if (vm_in->timings.v_total >= 515 && vm_in->timings.v_total <= 535) {
+            if (mode_preset->group != GROUP_480P ||
+                video_modes_plm_default[i].timings.v_active != 480)
+                continue;
+        } else {
+            return -1;
+        }
 
         switch (mode_preset->group) {
             case GROUP_384P:

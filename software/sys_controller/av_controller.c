@@ -417,12 +417,16 @@ status_t get_status(tvp_sync_input_t syncinput)
     hsync_width = (unsigned long)sc->fe_status2.hsync_width;
 
     clkcnt = (totlines >> !progressive) ? pcnt_field/(totlines>>!progressive) : 0;
-    /* Neo Geo 240p family: allow variations around the nominal 264 lines.
-     * Keep genuine field detection; reject interlaced and higher-frequency input. */
+    /* Progressive RGBS only: Neo Geo 240p and standard 525-line 480p.
+     * Keep real field detection and reject other input families. */
     valid_mode = (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs) &&
-                 progressive && totlines >= 250 && totlines <= 270 &&
-                 clkcnt >= TVP_EXTCLK_HZ/17000 &&
-                 clkcnt <= TVP_EXTCLK_HZ/14000;
+                 progressive &&
+                 ((totlines >= 250 && totlines <= 270 &&
+                   clkcnt >= TVP_EXTCLK_HZ/17000 &&
+                   clkcnt <= TVP_EXTCLK_HZ/14000) ||
+                  (totlines >= 515 && totlines <= 535 &&
+                   clkcnt >= TVP_EXTCLK_HZ/33000 &&
+                   clkcnt <= TVP_EXTCLK_HZ/29000));
 
     // Check sync activity
     if (!cm.sync_active && sync_active && valid_mode) {
