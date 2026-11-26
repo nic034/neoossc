@@ -619,7 +619,8 @@ always @(posedge PCLK_OUT_i) begin
     end
 
     // Cycle 2
-    sl_str_thold <= ((sl_str+8'h01)<<4)-1'b1;
+    // Exact 4-bit strength expansion: 16*(s+1)-1, no adder/subtractor.
+    sl_str_thold <= {sl_str, 4'hf};
 
     // Cycle 3
     Y_sl_str <= ({1'b0, sl_str_thold} < Y_sl_hybr_ref) ? 8'h0 : sl_str_thold - Y_sl_hybr_ref[7:0];

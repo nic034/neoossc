@@ -135,6 +135,11 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
 {
     int i, diff_lines, diff_v_hz_x100, mindiff_id=0, mindiff_lines=1000, mindiff_v_hz_x100=10000, x_rpt_decr=0, skip_hv_mult=0;
     mode_data_t *mode_preset;
+    if (cc->pm_240p > 5 || cc->pm_480p > 2 || cc->pt_mode > 5 ||
+        cc->l2_mode > 4 || cc->l3_mode > 5 || cc->l4_mode > 4 ||
+        cc->l5_mode > 4 || cc->l6_mode > 4)
+        return -1;
+    const uint8_t s480p_mode = cc->s480p_mode <= 2 ? cc->s480p_mode : 0;
     mode_flags valid_lm[] = { (MODE_PT | (cc->pt_mode ? (MODE_L5_GEN_4_3<<(cc->pt_mode-1)) : 0)),
                               (MODE_L2 | (MODE_L2<<cc->l2_mode)),
                               (MODE_L3_GEN_16_9<<cc->l3_mode),
@@ -142,54 +147,35 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
                               (MODE_L5_GEN_4_3<<cc->l5_mode),
                               (MODE_L6_GEN_4_3<<cc->l6_mode) };
     mode_flags target_lm, mindiff_lm;
-    uint8_t pt_only = 0;
     uint8_t upsample2x = cc->upsample2x;
 
-    // one for each video_group
-    uint8_t* group_ptr[] = { &pt_only, &cc->pm_240p, &cc->pm_240p, &cc->pm_384p, &cc->pm_480i, &cc->pm_480i, &cc->pm_480p, &cc->pm_480p, &pt_only, &cc->pm_1080i, &pt_only };
+    /* Select one input family before examining timing presets. Keep table
+     * indices stable for the historical profile layout. */
+    if (vm_in->timings.interlaced)
+        return -1;
+    const int is_240p = vm_in->timings.v_total >= 250 && vm_in->timings.v_total <= 270;
+    const int is_480p = vm_in->timings.v_total >= 515 && vm_in->timings.v_total <= 535;
+    if (!is_240p && !is_480p)
+        return -1;
+    const uint8_t processing = is_240p ? cc->pm_240p : cc->pm_480p;
+    if (is_480p) {
+        /* 480p generic paths must not depend on the 240p optimization selector. */
+        valid_lm[0] = MODE_PT;
+        valid_lm[1] = MODE_L2;
+        valid_lm[2] = MODE_L3_GEN_16_9;
+    }
 
     for (i=0; i<num_video_modes_plm; i++) {
         mode_preset = &video_modes_plm[i];
-        /* Never fall back to another family if a requested mode is absent.
-         * Preserve mode-table indices used by existing saved profiles. */
-        if (vm_in->timings.interlaced)
-            return -1;
-        if (vm_in->timings.v_total >= 250 && vm_in->timings.v_total <= 270) {
-            if (mode_preset->group != GROUP_240P)
-                continue;
-        } else if (vm_in->timings.v_total >= 515 && vm_in->timings.v_total <= 535) {
-            if (mode_preset->group != GROUP_480P ||
-                video_modes_plm_default[i].timings.v_active != 480)
-                continue;
-        } else {
-            return -1;
-        }
+        if (is_240p ? mode_preset->group != GROUP_240P :
+                      (mode_preset->group != GROUP_480P ||
+                       video_modes_plm_default[i].timings.v_active != 480))
+            continue;
 
         switch (mode_preset->group) {
-            case GROUP_384P:
-                //fixed Line2x/3x mode for 240x360p/400p
-                valid_lm[2] = MODE_L3_GEN_16_9 | MODE_L3_GEN_4_3;
-                valid_lm[3] = MODE_L2_240x360;
-                valid_lm[4] = MODE_L3_240x360;
-                if ((!vm_in->timings.h_total) && (mode_preset->timings.v_total == 449)) {
-                    if ((video_modes_plm_default[i].timings.h_active == 720) && (video_modes_plm_default[i].timings.v_active == 400)) {
-                        if (cc->s400p_mode == 0)
-                            continue;
-                    } else if ((video_modes_plm_default[i].timings.h_active == 640) && (video_modes_plm_default[i].timings.v_active == 400)) {
-                        if (cc->s400p_mode == 1)
-                            continue;
-                    }
-                }
-                break;
-            case GROUP_480I:
-            case GROUP_576I:
-                //fixed Line3x/4x mode for 480i and onwards
-                valid_lm[2] = MODE_L3_GEN_16_9;
-                valid_lm[3] = MODE_L4_GEN_4_3;
-                break;
             case GROUP_480P:
                 if (mode_preset->vic == HDMI_480p60) {
-                    switch (cc->s480p_mode) {
+                    switch (s480p_mode) {
                         case 0: // Auto
                             if (vm_in->timings.h_synclen > 82)
                                 continue;
@@ -200,7 +186,7 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
                             continue;
                     }
                 } else if (mode_preset->vic == HDMI_640x480p60) {
-                    switch (cc->s480p_mode) {
+                    switch (s480p_mode) {
                         case 0: // Auto
                         case 2: // VESA 640x480@60
                             break;
@@ -213,7 +199,7 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
                 break;
         }
 
-        target_lm = valid_lm[*group_ptr[mode_preset->group]];
+        target_lm = valid_lm[processing];
 
         if ((target_lm & mode_preset->flags) &&
             (vm_in->timings.interlaced == mode_preset->timings.interlaced))
@@ -262,7 +248,7 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
     mindiff_lm &= mode_preset->flags;    //ensure L2 mode uniqueness
 
     // Set passthru flag for all passthru mode options
-    if (*group_ptr[mode_preset->group] == 0)
+    if (processing == 0)
         mindiff_lm = MODE_PT;
 
     if (mindiff_lm >= MODE_L6_GEN_4_3)

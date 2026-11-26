@@ -18,6 +18,7 @@ from tempfile import TemporaryDirectory, mkdtemp
 from time import monotonic
 
 from check_update_image import inspect_image
+from quartus_resources import collect as collect_quartus_resources
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = Path("software/sys_controller")
@@ -333,7 +334,17 @@ def build(args, run):
                            elf_sha256=file_sha256(elf_path), elf_entry=entry)
 
     run.stage("Synthétiser, placer et router le FPGA")
-    compile_log = run.run("quartus", [quartus, "--flow", "compile", "ossc", "-c", "ossc"], project)
+    # Retain evidence on failure as well as success. The Windows bench already
+    # exports build.json, logs and all Quartus reports.
+    expected_log = run.logs / f"{run.step:02d}-quartus.log"
+    try:
+        compile_log = run.run("quartus", [quartus, "--flow", "compile", "ossc", "-c", "ossc"], project)
+    finally:
+        try:
+            run.data["quartus_resources"] = collect_quartus_resources(project / "output_files", expected_log)
+        except OSError as exc:
+            run.data["quartus_resource_report_error"] = str(exc)
+        run.save()
 
     run.stage("Vérifier le timing et le bitstream")
     outputs = project / "output_files"

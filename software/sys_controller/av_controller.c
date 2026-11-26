@@ -1225,9 +1225,7 @@ int main(int argc, char **argv, char **envp)
                 pcm_source_sel(target_pcm);
             tvp_source_sel(target_tvp, target_tvp_sync, target_format);
             cm.clkcnt = 0; //TODO: proper invalidate
-            sys_ctrl &= ~VSYNC_I_TYPE;
-            if (target_format == FORMAT_RGBHV)
-                sys_ctrl |= VSYNC_I_TYPE;
+            sys_ctrl &= ~VSYNC_I_TYPE; /* RGBS sync separator only. */
             IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
             strncpy(row1, avinput_str[cm.avinput], LCD_ROW_LEN+1);
             strncpy(row2, "    NO SYNC", LCD_ROW_LEN+1);
