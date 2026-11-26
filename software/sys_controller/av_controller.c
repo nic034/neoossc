@@ -417,7 +417,12 @@ status_t get_status(tvp_sync_input_t syncinput)
     hsync_width = (unsigned long)sc->fe_status2.hsync_width;
 
     clkcnt = (totlines >> !progressive) ? pcnt_field/(totlines>>!progressive) : 0;
-    valid_mode = (pcnt_field > 0) && check_linecnt(progressive, totlines);
+    /* Neo Geo 240p family: allow variations around the nominal 264 lines.
+     * Keep genuine field detection; reject interlaced and higher-frequency input. */
+    valid_mode = (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs) &&
+                 progressive && totlines >= 250 && totlines <= 270 &&
+                 clkcnt >= TVP_EXTCLK_HZ/17000 &&
+                 clkcnt <= TVP_EXTCLK_HZ/14000;
 
     // Check sync activity
     if (!cm.sync_active && sync_active && valid_mode) {
@@ -512,20 +517,6 @@ void update_sc_config()
 {
     int i, p, t;
     shmask_data_arr *shmask_data_arr_ptr;
-    struct {uint32_t offset; uint32_t size; uint8_t mode;} lc_cfg_arr[] = {{0, 0, 0},
-                                                             {offsetof(lc_palette_set, vic20_pal), sizeof(lc_palette_pal.vic20_pal), 2},
-                                                             {offsetof(lc_palette_set, c64_pal), sizeof(lc_palette_pal.c64_pal), 1},
-                                                             {offsetof(lc_palette_set, zx_pal), sizeof(lc_palette_pal.zx_pal), 1},
-                                                             {offsetof(lc_palette_set, msx_pal), sizeof(lc_palette_pal.msx_pal), 1},
-                                                             {offsetof(lc_palette_set, intv_pal), sizeof(lc_palette_pal.intv_pal), 2},
-                                                             {offsetof(lc_palette_set, g7000_pal), sizeof(lc_palette_pal.g7000_pal), 2},
-                                                             {offsetof(lc_palette_set, mc6847_pal), sizeof(lc_palette_pal.mc6847_pal), 1},
-                                                             {offsetof(lc_palette_set, sms_pal), sizeof(lc_palette_pal.sms_pal), 3},
-                                                             {offsetof(lc_palette_set, nes_pal), sizeof(lc_palette_pal.nes_pal), 5},
-                                                             {offsetof(lc_palette_set, gtia_pal), sizeof(lc_palette_pal.gtia_pal), 6},
-                                                             {offsetof(lc_palette_set, tia_pal), sizeof(lc_palette_pal.tia_pal), 7},
-                                                             {offsetof(lc_palette_set, maria_pal), sizeof(lc_palette_pal.maria_pal), 4}};
-
     mode_data_t *vm_in = &vmode_in;
     mode_data_t *vm_out = &vmode_out;
     avconfig_t *avconfig = &cm.cc;
@@ -560,12 +551,6 @@ void update_sc_config()
     } else {
         if (!shmask_mode) neogeo_mask_bypass = 0;
         shmask_data_arr_ptr = (shmask_data_arr*)shmask_data_arr_list[shmask_mode ? shmask_mode : 1];
-    }
-
-    if (avconfig->lumacode_mode && ((avconfig->lumacode_pal*100)+avconfig->lumacode_mode != loaded_lc_palette)) {
-        for (i=0; i<lc_cfg_arr[avconfig->lumacode_mode].size/4; i++)
-            sc->lumacode_pal_ram.data[i] = lc_palette_set_list[avconfig->lumacode_pal]->data[(lc_cfg_arr[avconfig->lumacode_mode].offset/4)+i];
-        loaded_lc_palette = (avconfig->lumacode_pal*100)+avconfig->lumacode_mode;
     }
 
     // Set input params
@@ -608,7 +593,7 @@ void update_sc_config()
     misc_config.shmask_enable = (shmask_mode != 0 && !neogeo_mask_bypass);
     misc_config.shmask_iv_x = shmask_data_arr_ptr->iv_x;
     misc_config.shmask_iv_y = shmask_data_arr_ptr->iv_y;
-    misc_config.lumacode_mode = lc_cfg_arr[avconfig->lumacode_mode].mode;
+    misc_config.lumacode_mode = 0;
     misc_config.panasonic_hack = avconfig->panasonic_hack;
     misc_config.neogeo_effect = neogeo_effect_config(avconfig,
         cm.sync_active && cm.progressive &&
@@ -869,7 +854,7 @@ int load_profile() {
         profile_sel = profile_sel_menu;
 
         // Change the input if the new profile demands it.
-        if (tc.link_av != AV_LAST)
+        if (tc.link_av == AV1_RGBs || tc.link_av == AV3_RGBs)
             target_input = tc.link_av;
 
         // Update profile link (also prevents the change of input from inducing a profile load).
@@ -1045,64 +1030,8 @@ void print_vm_stats() {
 }
 
 int latency_test() {
-    lt_status_reg lt_status;
-    alt_u16 latency_ms_x100, stb_ms_x100;
-    alt_u32 btn_vec, btn_vec_prev=1;
-    alt_u8 position = lt_sel+1;
-
-    sys_ctrl |= LT_ACTIVE|(position<<LT_MODE_OFFS);
-    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-    sniprintf(menu_row2, LCD_ROW_LEN+1, "OK to init");
-    ui_disp_menu(0);
-
-    while (1) {
-        btn_vec = IORD_ALTERA_AVALON_PIO_DATA(PIO_1_BASE) & RC_MASK;
-
-        if ((btn_vec_prev == 0) && (btn_vec != 0)) {
-            if (btn_vec == rc_keymap[RC_OK]) {
-                sys_ctrl &= ~(3<<LT_MODE_OFFS);
-                IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-                menu_row2[0] = 0;
-                ui_disp_menu(0);
-                usleep(400000);
-                sys_ctrl |= LT_ARMED|(position<<LT_MODE_OFFS);
-                IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-                //while (!sc->lt_status.lt_finished) {} //Hangs if sync is lost
-                SPI_Timer_On(1000);
-                while ((SPI_Timer_Status()==TRUE)) {
-                    lt_status = sc->lt_status;
-                    if (lt_status.lt_finished)
-                        break;
-                }
-                SPI_Timer_Off();
-                latency_ms_x100 = lt_status.lt_lat_result;
-                stb_ms_x100 = lt_status.lt_stb_result;
-
-                if (latency_ms_x100 == 0)
-                    sniprintf(menu_row2, LCD_ROW_LEN+1, "False trigger");
-                else if (latency_ms_x100 == 0xffff)
-                    sniprintf(menu_row2, LCD_ROW_LEN+1, "Timeout");
-                else if (stb_ms_x100 == 0xfff)
-                    sniprintf(menu_row2, LCD_ROW_LEN+1, "%u.%.2ums", latency_ms_x100/100, latency_ms_x100%100);
-                else
-                    sniprintf(menu_row2, LCD_ROW_LEN+1, "%u.%.2ums/%u.%.2ums", latency_ms_x100/100, latency_ms_x100%100, stb_ms_x100/100, stb_ms_x100%100);
-                ui_disp_menu(0);
-            } else if (btn_vec == rc_keymap[RC_BACK]) {
-                break;
-            }
-
-            sys_ctrl &= ~LT_ARMED;
-            IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-        }
-
-        btn_vec_prev = btn_vec;
-        usleep(WAITLOOP_SLEEP_US);
-    }
-
-    sys_ctrl &= ~LT_CTRL_MASK;
-    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-
-    return 0;
+    set_func_ret_msg("Not supported");
+    return 1;
 }
 
 void invalidate_loaded_arrays() {
@@ -1117,8 +1046,11 @@ void update_settings(int init_setup) {
         osd->osd_config.highlight_color = 2+ts.osd_highlight_color;
         refresh_osd();
     }
-    if (init_setup)
+    if (init_setup) {
         target_input = (ts.def_input == AV_LAST) ? last_input : ts.def_input;
+        if (target_input != AV1_RGBs && target_input != AV3_RGBs)
+            target_input = AV1_RGBs;
+    }
 
     memcpy(&cs, &ts, sizeof(settings_t));
 }
@@ -1176,31 +1108,8 @@ int main(int argc, char **argv, char **envp)
             // Keep switching on the same physical input when set to Current input or a short time after losing sync.
             auto_input_keep_current = (cs.auto_input == AUTO_CURRENT_INPUT || auto_input_current_ctr < AUTO_CURRENT_MAX_COUNT);
 
-            switch(cm.avinput) {
-            case AV1_RGBs:
-                target_input = cs.auto_av1_ypbpr ? AV1_YPBPR : AV1_RGsB;
-                break;
-            case AV1_RGsB:
-            case AV1_YPBPR:
-                target_input = auto_input_keep_current ? AV1_RGBs : (cs.auto_av2_ypbpr ? AV2_YPBPR : AV2_RGsB);
-                break;
-            case AV2_YPBPR:
-            case AV2_RGsB:
-                target_input = auto_input_keep_current ? target_input : AV3_RGBHV;
-                break;
-            case AV3_RGBHV:
-                target_input = AV3_RGBs;
-                break;
-            case AV3_RGBs:
-                target_input = cs.auto_av3_ypbpr ? AV3_YPBPR : AV3_RGsB;
-                break;
-            case AV3_RGsB:
-            case AV3_YPBPR:
-                target_input = auto_input_keep_current ? AV3_RGBHV : AV1_RGBs;
-                break;
-            default:
-                break;
-            }
+            if (!auto_input_keep_current)
+                target_input = cm.avinput == AV1_RGBs ? AV3_RGBs : AV1_RGBs;
 
             auto_input_ctr++;
 
@@ -1225,6 +1134,10 @@ int main(int argc, char **argv, char **envp)
             target_input = requested_input;
             man_input_change = 1;
         }
+
+        // Reject unsupported saved/remote input IDs before indexing profile tables.
+        if (target_input != AV1_RGBs && target_input != AV3_RGBs)
+            target_input = AV1_RGBs;
 
         // Only auto load profile when input is manually changed or when sync is active after automatic switch.
         if ((target_input != cm.avinput && man_input_change) || (auto_input_changed && cm.sync_active))  {

@@ -55,7 +55,7 @@ foreach_in_collection c [get_clocks pclk_*_out] {
 set_false_path -to [remove_from_collection [all_outputs] $critoutputs_hdmi]
 
 # Lumacode (constrained to max. 60MHz sampling)
-set_max_delay 16.6 -from [get_registers sys:sys_inst|sc_config_top:sc_config_0|altsyncram:lumacode_pal_ram|*]
+# Removed Lumacode palette RAM: no corresponding registers.
 
 # Flash controller (delays from N25Q128A datasheet)
 set_input_delay -clock flash_clk_out -clock_fall 5 [get_ports *ALTERA_DATA0]
@@ -63,7 +63,7 @@ set_output_delay -clock flash_clk_out 4 [get_ports *ALTERA_SCE]
 set_output_delay -clock flash_clk_out 2 [get_ports *ALTERA_SDO]
 
 # Latency tester
-set_false_path -from [get_registers lat_tester:lt0|mode_synced*]
+# Removed latency tester: no corresponding registers.
 
 
 ### CPU/scanconverter clock relations ###

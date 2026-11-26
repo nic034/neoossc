@@ -138,7 +138,7 @@ wire [8:0] V_BACKPORCH = hv_in_config3[12:4];
 
 wire [5:0] MISC_REV_LPF_STR = (misc_config[11:7] + 6'd16);
 wire MISC_REV_LPF_ENABLE = (misc_config[11:7] != 5'h0);
-wire [2:0] MISC_LUMACODE_MODE = misc_config[14:12];
+// Neo Geo RGB only: no digital luma palette decoder.
 
 wire [11:0] h_cnt_ref = (vsync_i_type == VSYNC_SEPARATED) ? h_cnt_sogref : h_cnt;
 wire [11:0] even_min_thold = (H_TOTAL / 12'd4);
@@ -162,7 +162,7 @@ wire [3:0] H_SAMPLE_SEL = hv_in_config3[31:28];
 
 // Lumacode
 reg [2:0] LC_SAMPLES;
-wire [2:0] LC_H_SKIP = ((H_SKIP+1) / LC_SAMPLES) - 1;
+// No Lumacode sample divider.
 
 // SOF position for scaler
 wire [10:0] V_SOF_LINE = hv_in_config3[23:13];
@@ -177,17 +177,6 @@ function [7:0] apply_reverse_lpf;
         apply_reverse_lpf = result[10] ? 8'h00 : |result[9:8] ? 8'hFF : result[7:0];
     end
 endfunction
-
-// Lumacode number of samples selection
-always @(*) begin
-    case(MISC_LUMACODE_MODE)
-      LC_2S,LC_CTIA         : LC_SAMPLES = 2; // 2 samples for {C64, C128, Spectrum, TMS99xxA} / 4 samples for VCS (2 per half-pixel)
-      LC_2S2X               : LC_SAMPLES = 1; // 2 samples for VIC20, Intellivision, G7000 (1 per doubled pixel)
-      LC_3S,LC_NES,LC_GTIA  : LC_SAMPLES = 3; // 3 samples for {NES, SMS} / 6 samples for Atari 8bit (3 per pixel)
-      LC_4S                 : LC_SAMPLES = 4; // 4 samples for Atari 7800
-      default               : LC_SAMPLES = 1;
-    endcase
-end
 
 // Pipeline stage 1
 always @(posedge PCLK_i) begin
@@ -268,57 +257,6 @@ end
 
 // Pipeline stage 2
 always @(posedge PCLK_i) begin
-    // Lumacode sample aggregation
-    if (h_ctr == H_SAMPLE_SEL) begin
-        lc_code[1] <= G_pp[1][7:6];
-        lc_cnt <= 0;
-        lc_ctr <= 0;
-        lc_atari_ctr <= (h_cnt == 0) ? 0 : lc_atari_ctr ^ 1'b1;
-    end else if (lc_ctr == LC_H_SKIP) begin
-        lc_code[2+lc_cnt] <= G_pp[1][7:6];
-        lc_cnt <= lc_cnt + 1;
-        lc_ctr <= 0; 
-    end else begin
-        lc_ctr <= lc_ctr + 1;
-    end
-
-    // Lumacode related source-specific registers (used as part of palette RAM addressing / data processing)
-    // Lumacode NES
-    if (MISC_LUMACODE_MODE == LC_NES) begin
-        if ((h_ctr == H_SAMPLE_SEL) & ({lc_code[1], lc_code[2], lc_code[3]} < 8))
-            lc_emp_nes <= {lc_code[2][0], lc_code[3]};
-    // Lumacode 2 samples (1 per doubled pixel)
-    end else if (MISC_LUMACODE_MODE == LC_2S2X) begin
-        if ((h_ctr == H_SAMPLE_SEL) & lc_atari_ctr) begin
-            lc_atari_luma[1:0] <= lc_code[1];
-        end
-    // Lumacode Atari GTIA
-    end else if (MISC_LUMACODE_MODE == LC_GTIA) begin
-        if (h_ctr == H_SAMPLE_SEL) begin
-            if (lc_atari_ctr) begin
-                // Store hue and luma (high bits) for 1st pixel, and display last pixel of previous pair
-                lc_atari_hue <= {lc_code[1], lc_code[2]};
-                lc_atari_luma[3:2] <= lc_code[3];
-                //{R_pp[2], G_pp[2], B_pp[2]} <= lumacode_data_gtia[{lc_atari_hue, lc_atari_luma}];
-            end else begin
-                // Store luma for 2nd pixel, and display first pixel of current pair
-                lc_atari_luma <= {lc_code[2], lc_code[3]};
-                //{R_pp[2], G_pp[2], B_pp[2]} <= lumacode_data_gtia[{lc_atari_hue, lc_atari_luma[3:2], lc_code[1]}];
-            end
-        end
-    // Lumacode Atari VCS
-    end else if (MISC_LUMACODE_MODE == LC_CTIA) begin
-        if (h_ctr == H_SAMPLE_SEL) begin
-            if (lc_atari_ctr) begin
-                // Store first 2 lumacode samples (hue) from double-sampled input (160col->320col)
-                lc_atari_hue <= {lc_code[1], lc_code[2]};
-            end else begin
-                // Display pixel after receiving remaining 2 lumacode samples (luma)
-                //{R_pp[2], G_pp[2], B_pp[2]} <= lumacode_data_ctia[{lc_atari_hue, lc_code[1], lc_code[2][1]}];
-            end
-        end
-    end
-
     {R_pp[2], G_pp[2], B_pp[2]} <= {R_pp[1], G_pp[1], B_pp[1]};
     HSYNC_pp[2] <= HSYNC_pp[1];
     VSYNC_pp[2] <= VSYNC_pp[1];
@@ -382,60 +320,17 @@ always @(posedge PCLK_i) begin
     B_diff_s15 <= (B_diff_s15_pre * MISC_REV_LPF_STR);
 
     // Cycle 3
-    if (MISC_REV_LPF_ENABLE & (MISC_LUMACODE_MODE == LC_DISABLED)) begin
+    if (MISC_REV_LPF_ENABLE) begin
         R_pp[PP_RLPF_END] <= apply_reverse_lpf(R_pp[PP_RLPF_START+2], R_diff_s15);
         G_pp[PP_RLPF_END] <= apply_reverse_lpf(G_pp[PP_RLPF_START+2], G_diff_s15);
         B_pp[PP_RLPF_END] <= apply_reverse_lpf(B_pp[PP_RLPF_START+2], B_diff_s15);
     end
 
-    /* --- Lumacode overwrite data from RAM --- */
-    if (MISC_LUMACODE_MODE != LC_DISABLED) begin
-        if (MISC_LUMACODE_MODE == LC_NES) begin
-            // NES
-            R_pp[PP_RLPF_START+1] <= &lc_emp_nes[1:0] ? (lumacode_data[23:16]/2) : (|lc_emp_nes[1:0] ? (lumacode_data[23:16] - lumacode_data[23:16]/4) : lumacode_data[23:16]);
-            G_pp[PP_RLPF_START+1] <= (lc_emp_nes[2] & lc_emp_nes[0]) ? (lumacode_data[15:8]/2) : ((lc_emp_nes[2] | lc_emp_nes[0]) ? (lumacode_data[15:8] - lumacode_data[15:8]/4) : lumacode_data[15:8]);
-            B_pp[PP_RLPF_START+1] <= &lc_emp_nes[2:1] ? (lumacode_data[7:0]/2) : (|lc_emp_nes[2:1] ? (lumacode_data[7:0] - lumacode_data[7:0]/4) : lumacode_data[7:0]);
-        end else begin
-            // With other palette data used as-is
-            R_pp[PP_RLPF_START+1] <= lumacode_data[23:16];
-            G_pp[PP_RLPF_START+1] <= lumacode_data[15:8];
-            B_pp[PP_RLPF_START+1] <= lumacode_data[7:0];
-        end
-    end
 end
 
-// Lumacode palette RAM inputs
-always @(*)
-case (MISC_LUMACODE_MODE)
-    LC_2S: begin // C64, C128, Spectrum, TMS99xxA
-        lumacode_addr = {4'h0, lc_code[1], lc_code[2]};
-        lumacode_rden = 1;
-    end
-    LC_2S2X: begin // VIC20, Intellivision, G7000
-        lumacode_addr = {4'h0, lc_atari_luma[1:0], lc_code[1]};
-        lumacode_rden = (h_ctr == H_SAMPLE_SEL) & !lc_atari_ctr;
-    end
-    LC_3S,LC_NES: begin // SMS, NES
-        lumacode_addr = {2'h0, lc_code[1], lc_code[2], lc_code[3]};
-        lumacode_rden = 1;
-    end
-    LC_4S: begin // Atari 7800
-        lumacode_addr = {lc_code[1], lc_code[2], lc_code[3], lc_code[4]};
-        lumacode_rden = 1;
-    end
-    LC_GTIA: begin // Atari GTIA
-        lumacode_addr = lc_atari_ctr ? {lc_atari_hue, lc_atari_luma} : {lc_atari_hue, lc_atari_luma[3:2], lc_code[1]};
-        lumacode_rden = (h_ctr == H_SAMPLE_SEL);
-    end
-    LC_CTIA: begin // Atari CTIA/TIA
-        lumacode_addr = {1'h0, lc_atari_hue, lc_code[1], lc_code[2][1]};
-        lumacode_rden = (h_ctr == H_SAMPLE_SEL) & !lc_atari_ctr;
-    end
-    default: begin // Standard output
-        lumacode_addr = '0;
-        lumacode_rden = 0;
-    end
-endcase
+// Retain the component interface and address map, not the decoder.
+assign lumacode_addr = 8'd0;
+assign lumacode_rden = 1'b0;
 
 // Output
 assign R_o = R_pp[PP_PL_END];
