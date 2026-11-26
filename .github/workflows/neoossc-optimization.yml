@@ -58,3 +58,14 @@ jobs:
           python -c "from pathlib import Path; s=Path('rtl/tvp7002_frontend.v').read_text(); Path('/tmp/rgb_meter.v').write_text(s[s.index('module neogeo_rgb_meter ('):])"
           iverilog -g2012 -s tb_rgb_meter -o /tmp/meter_tb /tmp/rgb_meter.v tests/neogeo_crt/tb_rgb_meter.v
           vvp /tmp/meter_tb
+  scaler-study:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tests/optimization/test_gamma_study.py
+      - run: python -m pip install verilator==5.48.0
+      - name: P2 ROM in the real scanconverter RTL, isolated study
+        run: NEOOSSC_GAMMA_ROM_STUDY=1 VERILATOR='python -m verilator' python tests/video_rtl/run_tests.py

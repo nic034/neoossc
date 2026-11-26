@@ -9,8 +9,11 @@ import re
 import shlex
 import subprocess
 import tempfile
+import sys
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT/'tools'))
+from gamma_rom_study import prepare as prepare_gamma_study
 
 def run():
     verilator = shlex.split(os.environ.get('VERILATOR', 'verilator'))
@@ -26,10 +29,12 @@ def run():
         outputs = re.findall(r'output\s+(?:reg\s+)?(?:\[[^\]]+\]\s+)?(\w+)', interface)
         stub = interface + '\n' + '\n'.join(f"assign {name} = '0;" for name in outputs) + '\nendmodule\n'
         (tmp/'linebuf_stub.sv').write_text(stub)
+        study = os.environ.get('NEOOSSC_GAMMA_ROM_STUDY') == '1'
+        rtl_inputs = prepare_gamma_study(ROOT,tmp) if study else [ROOT/'rtl/scanconverter.v']
         command = verilator + ['--cc', '--exe', '--build', '-j', '2',
             '--top-module', 'scanconverter', '--Mdir', str(tmp/'obj'),
             '-Wno-fatal', '-CFLAGS', f'-DSL_HYBRIDSTR_MAX={hybrid_max}', '-I'+str(ROOT/'rtl'),
-            str(ROOT/'rtl/scanconverter.v'), str(ROOT/'rtl/neogeo_pixel.v'), str(ROOT/'rtl/videogen.v'),
+            *map(str,rtl_inputs), str(ROOT/'rtl/neogeo_pixel.v'), str(ROOT/'rtl/videogen.v'),
             str(ROOT/'rtl/lpm_mult_8x5_9.v'), str(ROOT/'rtl/lpm_mult_sl.v'),
             str(HERE/'lpm_mult_model.sv'), str(tmp/'linebuf_stub.sv'),
             str(HERE/'test_video.cpp')]
@@ -43,6 +48,7 @@ def run():
         if os.environ.get('NEOOSSC_MASK_PREVIEW'):
             folder=Path(os.environ['NEOOSSC_MASK_PREVIEW']).resolve()
             args=['--mask-preview',str(folder/'masks.txt'),str(folder/'masks.ppm')]
-        subprocess.run([str(tmp/'obj/Vscanconverter'),*args], check=True)
+        subprocess.run([str(tmp/'obj/Vscanconverter'),*args], check=True, cwd=tmp if study else None)
+        if study: print('PASS P2 scaler study (external source/model LPM; not hardware)')
 if __name__ == '__main__':
     run()

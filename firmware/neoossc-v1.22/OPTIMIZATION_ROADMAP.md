@@ -33,3 +33,17 @@ Comparer sur même composant, version d'outil, contraintes, graine et source SHA
 - CI historique du commit P1 (https://github.com/nic034/neoossc/actions/runs/45874299253) : presets et colonnes passent, cadrage échoue sur l'ancienne attente 288p ; échecs distincts des bancs stock 1.12 (marqueur de version natif, syntaxe Icarus de la référence et oracle M9K HEX). Ne pas les masquer ni altérer les références historiques. CI progressive indépendante ajoutée, résultats à consulter pour le nouveau commit.
 
 P6 reste bloquée sans Quartus et carte, P7 attend la réserve réelle. L'occupation 75–80 % est une cible, non un résultat. Le firmware reste non flashable à ce stade.
+
+## P2 — banc comparatif isolé
+
+CI `52b8d5d` : https://github.com/nic034/neoossc/actions/runs/45875577706 — succès des deux jobs. 512 cas de cadrage isolé, 14 cas moteur/UI, 624 mots de masque, 1024 configurations de colonnes, 7 tests du parseur, 16 seuils de scanline. Icarus : 3072 comparaisons gamma, équivalence du moteur ROM enregistré et test fonctionnel du mailbox RGB. Les tests de capture/CDC physiques et M9K ne sont pas prouvés par ces résultats.
+
+`tools/gamma_rom_study.py` retime la source RGB dans une copie isolée : la ROM occupe l'ancien étage de sélection, le soften est en sortie de ROM, sans modifier les indices de synchronisation, de masque, de luminance ou de scanline. Le runner Verilator existant accepte `NEOOSSC_GAMMA_ROM_STUDY=1` et compare les pixels au modèle indépendant sur le scaler de production transformé (source externe, LPM modélisées). La nouvelle CI comporte ce test ; résultat à contrôler pour ce commit.
+
+Comparatif physique (checkout n3r propre et sous-modules vérifiés, WSL2) :
+
+```sh
+python3 tools/build_custom_firmware.py --sources "$PWD" --quartus-root "$HOME/bench/tools/24.1std" --suffix n3r --output "$HOME/bench/studies/p2" --gamma-rom-study
+```
+
+La variante est volontairement non activée dans le firmware normal. `--gamma-rom-study` applique uniquement le réagencement à la copie du build, puis s'arrête après Fitter/TimeQuest sans fabriquer de BIN ni lancer l'émulateur. Comparer les rapports à un build normal du même commit et mêmes contraintes, graine et outils. P2 ne sera promu dans le firmware normal qu'après résultats physiques compatibles. Aucun flash.

@@ -19,6 +19,7 @@ from time import monotonic
 
 from check_update_image import inspect_image
 from quartus_resources import collect as collect_quartus_resources
+from gamma_rom_study import prepare as prepare_gamma_study
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = Path("software/sys_controller")
@@ -298,6 +299,12 @@ def build(args, run):
     required_file(project / "ip/ibex_qsys/riscv-dbg/src/dm_top.sv")
     suffix = source_suffix(project, args.suffix)
     run.data["firmware"] = FW_VERSION + suffix
+    if getattr(args, 'gamma_rom_study', False):
+        if suffix != 'n3r':
+            raise BuildError('Etude gamma réservée aux sources n3r.')
+        prepare_gamma_study(project, project, quartus=True)
+        run.data['experiment'] = 'gamma-rom-study'
+        run.data['image_generation_disabled'] = True
     run.data["source_tree_sha256"] = source_digest(project)
     configure_picolibc(project, run.directory, args.picolibc)
 
@@ -349,6 +356,12 @@ def build(args, run):
     run.stage("Vérifier le timing et le bitstream")
     outputs = project / "output_files"
     run.data["worst_slack_ns"] = timing_result(outputs / "ossc.fit.summary", compile_log)
+    if getattr(args, 'gamma_rom_study', False):
+        # Resource/timing experiment only. Never assemble or export a firmware.
+        run.data.update(status="study_complete", hardware_qualified=False, flash_release_allowed=False)
+        run.save()
+        print("[100%] Etude gamma : Fitter/STA terminés, aucun BIN généré.", flush=True)
+        return
     rbf_path = required_file(outputs / "ossc.rbf")
     if not 0x24 <= rbf_path.stat().st_size <= CPU_OFFSET:
         raise BuildError("Taille du RBF incompatible avec l’offset CPU 0x50000.")
@@ -390,6 +403,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sources", required=True, type=Path, help="Copie locale des sources OSSC 1.22")
     parser.add_argument("--patch", type=Path, help="Diff custom local à appliquer à la copie du build")
+    parser.add_argument('--gamma-rom-study', action='store_true', help='Etude P2 isolée, Fitter/STA seulement, aucun BIN')
     parser.add_argument("--suffix", help="Suffixe dans firmware.h, déduit si unique")
     parser.add_argument("--quartus-root", type=Path, help="Dossier 24.1std contenant quartus/")
     parser.add_argument("--picolibc", type=Path, help="Dossier contenant picolibc.specs et include/")
@@ -403,6 +417,8 @@ def main(argv=None):
         parser.error("Exécuter ce banc sous Linux ou WSL2.")
     if args.jobs < 1:
         parser.error("--jobs doit être supérieur à zéro.")
+    if args.gamma_rom_study and (args.patch or args.verify_boot or args.emulator_cache):
+        parser.error('--gamma-rom-study est incompatible avec --patch et les options émulateur.')
     if args.emulator_cache and not args.verify_boot:
         parser.error("--emulator-cache exige --verify-boot.")
     output = args.output.resolve()
@@ -412,7 +428,7 @@ def main(argv=None):
         parser.error("Choisir un --output sans espaces pour Quartus.")
     try:
         output.mkdir(parents=True, exist_ok=True)
-        run = BuildRun(Path(mkdtemp(prefix="build-", dir=output)), 6 + int(args.verify_boot))
+        run = BuildRun(Path(mkdtemp(prefix="build-", dir=output)), 5 if args.gamma_rom_study else 6 + int(args.verify_boot))
     except OSError as exc:
         parser.exit(1, f"Impossible de créer le dossier de compilation · {exc}\n")
     print(f"Dossier de compilation · {run.directory}", flush=True)
