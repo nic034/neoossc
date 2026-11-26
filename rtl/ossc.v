@@ -63,9 +63,7 @@ module ossc (
 
 
 wire [31:0] sys_ctrl;
-wire lt_active = sys_ctrl[15];
-wire lt_armed = sys_ctrl[14];
-wire [1:0] lt_mode = sys_ctrl[13:12];
+// Dedicated 240p RGBS build: latency tester removed from the FPGA.
 wire tvp_vsync_type = sys_ctrl[10];
 wire pll_bypass = sys_ctrl[9];
 wire remote_event = sys_ctrl[8];
@@ -121,14 +119,6 @@ wire resync_strobe = resync_strobe_sync2_reg;
 
 wire [31:0] controls = {ir_code_cnt, 3'b000, vsync_flag_sync2_reg, pll_activeclock, cfg_reg[0], btn_LL, ir_code};
 
-wire lt_sensor = btn_LL[1];
-wire lt_trigger = DE_sc & G_sc[0];
-wire [1:0] lt_mode_synced;
-wire [15:0] lt_lat_result;
-wire [11:0] lt_stb_result;
-wire lt_trig_waiting;
-wire lt_finished;
-
 wire [31:0] lumacode_data;
 wire [7:0] lumacode_addr;
 wire lumacode_rden;
@@ -139,17 +129,17 @@ wire lcd_bl_timeout;
 
 wire [2:0] osd_color;
 wire osd_enable_pre;
-wire osd_enable = osd_enable_pre & ~lt_active;
+wire osd_enable = osd_enable_pre;
 wire [11:0] xpos_sc;
 wire [10:0] ypos_sc;
 wire [3:0] x_ctr_shmask, y_ctr_shmask;
 wire [10:0] shmask_data;
 
 wire resync_indicator = (warn_pll_lock_lost != 0)  | (resync_led_ctr != 0);
-wire LED_R_i = lt_active ? lt_trig_waiting : resync_indicator;
-assign LED_G = lt_active ? ~lt_sensor : (ir_code == 0) & (~resync_indicator | cfg_reg[1]);
+wire LED_R_i = resync_indicator;
+assign LED_G = (ir_code == 0) & (~resync_indicator | cfg_reg[1]);
 
-assign LCD_BL = lcd_bl_on ? (~lcd_bl_timeout | lt_active) : 1'b0;
+assign LCD_BL = lcd_bl_on ? ~lcd_bl_timeout : 1'b0;
 assign HDMI_TX_PCLK = pclk_out;
 
 
@@ -392,7 +382,7 @@ sys sys_inst(
     .pio_1_controls_in_export               (controls),
     .sc_config_0_sc_if_fe_status_i          ({1'b1, 18'h0, TVP_sync_active, TVP_fe_interlace, TVP_fe_vtotal}),
     .sc_config_0_sc_if_fe_status2_i         ({4'h0, TVP_hsync_width, TVP_fe_pcnt_field}),
-    .sc_config_0_sc_if_lt_status_i          ({lt_finished, 3'h0, lt_stb_result, lt_lat_result}),
+    .sc_config_0_sc_if_lt_status_i          (32'd0),
     .sc_config_0_sc_if_rgb_meter_i          (TVP_rgb_meter),
     .sc_config_0_sc_if_hv_in_config_o       (hv_in_config),
     .sc_config_0_sc_if_hv_in_config2_o      (hv_in_config2),
@@ -444,15 +434,16 @@ scanconverter #(
     .HSYNC_i(TVP_HSYNC_post),
     .VSYNC_i(TVP_VSYNC_post),
     .DE_i(TVP_DE_post),
-    .FID_i(TVP_FID_post),
+    .FID_i(1'b1),
     .datavalid_i(TVP_datavalid_post),
-    .interlaced_in_i(TVP_fe_interlace),
+    // Real interlace detection remains available to the CPU, not the scaler.
+    .interlaced_in_i(1'b0),
     .frame_change_i(TVP_fe_frame_change),
     .xpos_i(TVP_fe_xpos),
     .ypos_i(TVP_fe_ypos),
     .h_in_active(hv_in_config[23:12]),
     .hv_out_config(hv_out_config),
-    .hv_out_config2(hv_out_config2),
+    .hv_out_config2({1'b0, hv_out_config2[30:0]}),
     .hv_out_config3(hv_out_config3),
     .xy_out_config(xy_out_config),
     .xy_out_config2(xy_out_config2),
@@ -480,8 +471,8 @@ scanconverter #(
     .y_ctr_shmask(y_ctr_shmask),
     .shmask_data(shmask_data),
     .resync_strobe(resync_strobe_i),
-    .lt_active(lt_active),
-    .lt_mode(lt_mode_synced),
+    .lt_active(1'b0),
+    .lt_mode(2'b00),
     .emif_br_clk(1'b0),
     .emif_br_reset(1'b0),
     .emif_rd_addr(),
@@ -504,22 +495,6 @@ ir_rcv ir0 (
     .ir_code        (ir_code),
     .ir_code_ack    (),
     .ir_code_cnt    (ir_code_cnt)
-);
-
-lat_tester lt0 (
-    .clk27          (clk27),
-    .pclk           (PCLK_sc),
-    .active         (lt_active),
-    .armed          (lt_armed),
-    .sensor         (lt_sensor),
-    .trigger        (lt_trigger),
-    .VSYNC_in       (VSYNC_sc),
-    .mode_in        (lt_mode),
-    .mode_synced    (lt_mode_synced),
-    .lat_result     (lt_lat_result),
-    .stb_result     (lt_stb_result),
-    .trig_waiting   (lt_trig_waiting),
-    .finished       (lt_finished)
 );
 
 endmodule

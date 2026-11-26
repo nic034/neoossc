@@ -150,6 +150,8 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
 
     for (i=0; i<num_video_modes_plm; i++) {
         mode_preset = &video_modes_plm[i];
+        if (mode_preset->group != GROUP_240P)
+            continue;
 
         switch (mode_preset->group) {
             case GROUP_384P:

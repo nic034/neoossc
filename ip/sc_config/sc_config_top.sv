@@ -128,52 +128,8 @@ defparam
     shmask_array_inst.width_b = 11,
     shmask_array_inst.width_byteena_a = 1;
 
-// Lumacode palette RAM
-altsyncram lumacode_pal_ram (
-            .address_a (avalon_s_address[7:0]),
-            .address_b (lumacode_addr_i),
-            .clock0 (clk_i),
-            .clock1 (lumacode_clk_i),
-            .data_a (avalon_s_writedata),
-            .rden_b (lumacode_rden_i),
-            .wren_a (avalon_s_chipselect && avalon_s_write && (avalon_s_address >= LUMACODE_RAM_OFFSET)),
-            .q_b (lumacode_data_o),
-            .aclr0 (1'b0),
-            .aclr1 (1'b0),
-            .addressstall_a (1'b0),
-            .addressstall_b (1'b0),
-            .byteena_a (1'b1),
-            .byteena_b (1'b1),
-            .clocken0 (1'b1),
-            .clocken1 (1'b1),
-            .clocken2 (1'b1),
-            .clocken3 (1'b1),
-            .data_b ({32{1'b1}}),
-            .eccstatus (),
-            .q_a (),
-            .rden_a (1'b1),
-            .wren_b (1'b0));
-defparam
-    lumacode_pal_ram.address_aclr_b = "NONE",
-    lumacode_pal_ram.address_reg_b = "CLOCK1",
-    lumacode_pal_ram.clock_enable_input_a = "BYPASS",
-    lumacode_pal_ram.clock_enable_input_b = "BYPASS",
-    lumacode_pal_ram.clock_enable_output_b = "BYPASS",
-    lumacode_pal_ram.intended_device_family = "Cyclone IV E",
-    lumacode_pal_ram.lpm_type = "altsyncram",
-    lumacode_pal_ram.numwords_a = 256,
-    lumacode_pal_ram.numwords_b = 256,
-    lumacode_pal_ram.operation_mode = "DUAL_PORT",
-    lumacode_pal_ram.outdata_aclr_b = "NONE",
-    lumacode_pal_ram.outdata_reg_b = "UNREGISTERED",
-    lumacode_pal_ram.power_up_uninitialized = "FALSE",
-    lumacode_pal_ram.rdcontrol_reg_b = "CLOCK1",
-    lumacode_pal_ram.widthad_a = 8,
-    lumacode_pal_ram.widthad_b = 8,
-    lumacode_pal_ram.width_a = 32,
-    lumacode_pal_ram.width_b = 32,
-    lumacode_pal_ram.width_byteena_a = 1;
-
+// RGBS-only build: retain Qsys interface and MMIO address reservation.
+assign lumacode_data_o = 32'd0;
 
 genvar i;
 generate
