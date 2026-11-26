@@ -1,8 +1,8 @@
 # NeoOSSC Build Bench — Windows 11 x64
 
-**Version 1.1.8 — 25 novembre 2026.** Cible matérielle OSSC Classic PCB 1.8, Cyclone IV E EP4CE15E22C8. Référence de départ Bitfunx 1.12-aud. Aucun flash automatique.
+**Version 1.1.9 — 26 novembre 2026.** Cible matérielle OSSC Classic PCB 1.8, Cyclone IV E EP4CE15E22C8. Référence de départ Bitfunx 1.12-aud. Aucun flash automatique.
 
-## Mise à jour depuis v1.1.0 à v1.1.6
+## Mise à jour depuis v1.1.0 à v1.1.8
 
 Fermer le banc puis remplacer `NeoOSSC_Bench.pyw` dans son dossier d’origine. Ne pas déplacer ni réinstaller `wsl/` ; conserver `neoossc/`, `downloads/`, `reports/`, `logs/` et les autres données. Relancer « Compiler automatiquement ».
 
@@ -12,7 +12,7 @@ Correction v1.1.2 : les sous-modules imbriqués publics `marqs85/ibex` et `marqs
 
 Depuis v1.1.6, deux choix uniquement : le dernier firmware custom de main et ng03 historique. Les anciens champs privés n3 sont ignorés, sans suppression de fichiers locaux.
 
-Correction v1.1.8 : le journal WSL réel montre que `cp -R --no-preserve` peut encore échouer sur les permissions DrvFS. Export par lecture/écriture des octets uniquement (y compris les sous-dossiers et les BIN), sans `cp`, `chmod`, `chown` ni conservation des dates. Toute erreur de copie reste bloquante. Test local avec commandes de métadonnées interdites ; validation Windows/WSL réelle à refaire. Le correctif firmware `HDMI_TX.h` est distinct et doit être intégré aux sources GitHub avant de relancer la cible automatique.
+Correction v1.1.8 : le journal WSL réel montre que `cp -R --no-preserve` peut encore échouer sur les permissions DrvFS. Export par lecture/écriture des octets uniquement (y compris les sous-dossiers et les BIN), sans `cp`, `chmod`, `chown` ni conservation des dates. Toute erreur de copie reste bloquante. Test local avec commandes de métadonnées interdites ; validation Windows/WSL réelle à refaire. Le correctif firmware `HDMI_TX.h` a été intégré séparément aux sources GitHub.
 
 ## Sources GitHub : mise à jour automatique et référence fixe
 
@@ -40,9 +40,17 @@ Le cache WSL reste distinct par commit ; un nouveau commit ne modifie pas un anc
 - `candidates/` : export uniquement si build.json indique le firmware réellement sélectionné, bon FPGA, démarrage émulé réussi, marges non négatives et SHA-256 du BIN concordant.
 - `bench-settings.json` : chemins locaux, dernier choix de cible (informatif) et nombre de jobs, sans identifiants ni acceptation de licence persistée.
 
+## Comparaison FPGA P2 — n3r uniquement
+
+1. Sélectionner « GitHub main — dernier firmware custom » et lancer **Compiler automatiquement**. Conserver les rapports, même si le placement échoue.
+2. Lancer **Étude gamma P2** avec la même cible. Le banc télécharge et vérifie le commit, construit une copie isolée avec la ROM gamma et s’arrête après placement-routage et TimeQuest. Le mode refuse ng03 et tout suffixe autre que n3r. Il ne génère ni n’exporte de BIN ; aucun démarrage en émulation n’est tenté. Une étude terminée porte le statut `study_complete` et ne constitue pas un candidat flashable.
+3. Comparer les deux `host.json` (même `source_commit`, mêmes outils) et les `build.json` (`quartus_resources`, timing). Les estimations de synthèse et demandes de placement en échec ne constituent pas une occupation FPGA mesurée. Conserver également les rapports bruts dans `reports/`.
+
+La variante gamma de production reste inchangée. Le mode étude est indépendant de la compilation normale et ne modifie pas le checkout. Aucun besoin de réinstaller WSL ou Quartus. La référence ng03 épinglée ne possède pas le nouvel analyseur de ressources.
+
 ## Qualification et limites
 
-Tests locaux : 24 tests réussis, dont un vrai clonage Git de dépôts de test avec sous-modules imbriqués utilisant des URL SSH réécrites vers des dépôts locaux, et le contrôle de la réécriture HTTPS réelle par Git, réutilisation du cache, détection d'une modification du cache, et rejet d'un changement de suffixe. La connexion au dépôt GitHub privé a permis d'inventorier le contenu et les identifiants via l'API ; elle n'a pas fourni un clone de travail dans la session locale (DNS/réseau direct indisponible). Le test de clonage local n'est donc pas un test du compte GitHub sur le PC Windows.
+Tests locaux : 30 tests réussis, dont un vrai clonage Git de dépôts de test avec sous-modules imbriqués utilisant des URL SSH réécrites vers des dépôts locaux, et le contrôle de la réécriture HTTPS réelle par Git, réutilisation du cache, détection d'une modification du cache, et rejet d'un changement de suffixe. La connexion au dépôt GitHub privé a permis d'inventorier le contenu et les identifiants via l'API ; elle n'a pas fourni un clone de travail dans la session locale (DNS/réseau direct indisponible). Le test de clonage local n'est donc pas un test du compte GitHub sur le PC Windows.
 
 Ni l'installation complète sous Windows ni la compilation FPGA réelle n'ont été exécutées dans l'environnement de développement de ce kit. Le candidat BIN n'est jamais présenté comme un firmware de production. Le contrôle des chemins non contraints et des exceptions SDC, la migration physique depuis 1.12-aud, les profils, le démarrage après coupure et la récupération restent à qualifier. Aucun upload, push ou flash automatique.
 
@@ -61,6 +69,4 @@ Ni l'installation complète sous Windows ni la compilation FPGA réelle n'ont é
 - https://learn.microsoft.com/en-us/windows/wsl/basic-commands
 - https://www.altera.com/downloads/fpga-development-tools/quartus-prime-lite-edition-design-software-version-24-1-linux
 
-### Rapports d'optimisation n3r
-
-Le banc v1.1.8 récupère automatiquement le compilateur actualisé de `main`. Dans `reports/<run>/build-*/build.json`, consulter `quartus_resources` (valeurs du Fitter réussi, estimations Map séparées, demandes LAB en échec, empreintes des rapports). Le dossier `timing/` conserve les `.rpt` et `.summary` bruts. La référence ng03 épinglée ne possède pas ce nouveau champ. Aucun besoin de réinstaller WSL ni Quartus. Voir `firmware/neoossc-v1.22/OPTIMIZATION_ROADMAP.md`.
+- https://github.com/nic034/neoossc/blob/main/firmware/neoossc-v1.22/OPTIMIZATION_ROADMAP.md

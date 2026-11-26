@@ -89,6 +89,58 @@ class BenchTests(unittest.TestCase):
         self.assertTrue(m.candidate_ok(good))
         for slack in [-1,float('nan'),float('inf'),True]:self.assertFalse(m.candidate_ok(dict(good,worst_slack_ns={'setup':slack,'hold':0})))
 
+    def test_study_gate(self):
+        good={'status':'study_complete','firmware':'1.22n3r','device':'EP4CE15E22C8','experiment':'gamma-rom-study','image_generation_disabled':True,'hardware_qualified':False,'flash_release_allowed':False,'worst_slack_ns':{'setup':0,'hold':0}}
+        self.assertTrue(m.study_ok(good))
+        self.assertFalse(m.candidate_ok(good))
+        self.assertFalse(m.study_ok(good,'ng03'))
+        for bad in (dict(good,image='unexpected.bin'),dict(good,experiment='other'),dict(good,image_generation_disabled=False),dict(good,worst_slack_ns={'setup':-1,'hold':0}),dict(good,status='candidate')):
+            self.assertFalse(m.study_ok(bad))
+        candidate=dict(good,status='candidate',emulated_boot='passed')
+        self.assertFalse(m.candidate_ok(candidate))
+
+    def test_study_dispatch_no_export(self):
+        good={'status':'study_complete','firmware':'1.22n3r','device':'EP4CE15E22C8','experiment':'gamma-rom-study','image_generation_disabled':True,'hardware_qualified':False,'flash_release_allowed':False,'worst_slack_ns':{'setup':0,'hold':0},'quartus_resources':{'fitter_status':'successful'}}
+        for unexpected_bin in (False,True):
+            with tempfile.TemporaryDirectory() as td:
+                b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'jobs':2})
+                def source():b.suffix='n3r';b.repo='/repo';b.src='/repo'
+                def collect():
+                    out=b.report/'build-1';out.mkdir(exist_ok=True)
+                    (out/'build.json').write_text(json.dumps(good))
+                    if unexpected_bin:(out/'unexpected.bin').write_bytes(b'bad')
+                with patch.object(b,'install_wsl'),patch.object(b,'packages'),patch.object(b,'install_quartus'),patch.object(b,'sources',side_effect=source),patch.object(b,'preflight'),patch.object(b,'collect',side_effect=collect),patch.object(b,'wsl') as wsl:
+                    b.execute('gamma-study')
+                self.assertEqual(b.state['status'],'blocked' if unexpected_bin else 'study_complete')
+                args=wsl.call_args.args
+                self.assertIn('--gamma-rom-study',args)
+                self.assertNotIn('--verify-boot',args)
+                self.assertNotIn('--emulator-cache',args)
+                self.assertFalse(list((Path(td)/'candidates').iterdir()))
+                self.assertFalse(b.state['flash_release_allowed'])
+                if not unexpected_bin:self.assertEqual(b.state['quartus_resources']['fitter_status'],'successful')
+
+    def test_study_rejects_pinned_reference(self):
+        with self.assertRaises(ValueError):m.effective_config({'target':m.NG03_TARGET},'gamma-study')
+        with tempfile.TemporaryDirectory() as td:
+            b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'target':m.NG03_TARGET})
+            with patch.object(b,'install_wsl') as setup:
+                b.execute('gamma-study');setup.assert_not_called()
+            self.assertEqual(b.state['status'],'blocked')
+
+    def test_preflight_dynamic_suffix(self):
+        import sys
+        with tempfile.TemporaryDirectory() as td:
+            script=Path(td)/'preflight.py';script.write_text(m.PREFLIGHT)
+            for suffix in ('n3r','ng03','n4'):
+                code=subprocess.run([sys.executable,str(script),'--sources',td,'--suffix',suffix],capture_output=True,text=True)
+                # Missing fake toolchain is a normal preflight failure, not argparse rejection.
+                self.assertEqual(code.returncode,1,code.stderr)
+                self.assertIn('blocked',code.stdout)
+            for suffix in ('n3','n4j','bad'):
+                code=subprocess.run([sys.executable,str(script),'--sources',td,'--suffix',suffix],capture_output=True,text=True)
+                self.assertEqual(code.returncode,2)
+
 class GitHubImportTests(unittest.TestCase):
     def test_startup_always_uses_published_target(self):
         with tempfile.TemporaryDirectory() as td:

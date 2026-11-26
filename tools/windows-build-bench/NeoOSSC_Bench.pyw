@@ -17,7 +17,7 @@ import time
 import uuid
 import webbrowser
 
-VERSION = '1.1.8'
+VERSION = '1.1.9'
 ROOT = Path(__file__).resolve().parent
 DISTRO = 'NeoOSSC-Bench'
 LINUX = '/home/neoossc/bench'
@@ -99,7 +99,9 @@ def startup_settings(root, saved):
 
 def effective_config(config, mode):
     result = dict(config)
-    target_suffix(result['target'])
+    suffix = target_suffix(result['target'])
+    if mode == 'gamma-study' and suffix is not None:
+        raise ValueError('Étude P2 réservée au dernier firmware custom de main.')
     result.pop('source', None)
     result.pop('patch', None)
     return result
@@ -209,8 +211,19 @@ def candidate_ok(report, suffix='n3r'):
     if not supported_suffix(suffix) or not isinstance(report, dict): return False
     slack = report.get('worst_slack_ns', {})
     return (report.get('status') == 'candidate' and report.get('firmware') == '1.22'+suffix
+            and not report.get('experiment') and not report.get('image_generation_disabled')
             and report.get('device') == 'EP4CE15E22C8' and report.get('emulated_boot') == 'passed'
             and report.get('flash_release_allowed') is False and report.get('hardware_qualified') is False
+            and isinstance(slack, dict) and {'setup','hold'} <= slack.keys()
+            and all(isinstance(x,(int,float)) and not isinstance(x,bool) and 0 <= x < float('inf') for x in slack.values()))
+
+def study_ok(report, suffix='n3r'):
+    if suffix != 'n3r' or not isinstance(report, dict): return False
+    slack = report.get('worst_slack_ns', {})
+    return (report.get('status') == 'study_complete' and report.get('firmware') == '1.22'+suffix
+            and report.get('experiment') == 'gamma-rom-study' and report.get('image_generation_disabled') is True
+            and not report.get('image') and report.get('device') == 'EP4CE15E22C8'
+            and report.get('hardware_qualified') is False and report.get('flash_release_allowed') is False
             and isinstance(slack, dict) and {'setup','hold'} <= slack.keys()
             and all(isinstance(x,(int,float)) and not isinstance(x,bool) and 0 <= x < float('inf') for x in slack.values()))
 
@@ -517,7 +530,12 @@ class Bench:
         dest=self.linux_path(self.report)
         self.wsl('bash','-c',COLLECT,'collect',self.work,dest)
     def execute(self,mode):
+        study = mode == 'gamma-study'
         try:
+            if study:
+                if not self.latest: raise Blocked('Étude gamma P2 réservée à main.')
+                self.state['experiment']='gamma-rom-study'
+                self.state['image_generation_disabled']=True
             self.stage(1,'WSL2 : environnement persistant'); self.install_wsl()
             self.stage(2,'Dépendances Debian et RISC-V'); self.packages()
             if mode!='setup':
@@ -530,14 +548,22 @@ class Bench:
             if mode=='setup': self.state['status']='tools_installed'; return
             self.stage(5,'Précontrôle CPU / FPGA / Picolibc'); self.preflight()
             if mode=='check': self.state['status']='preflight_passed'; return
-            self.stage(6,'Compilation réelle et validation émulateur')
+            if study and self.suffix != 'n3r':
+                raise Blocked('Étude gamma P2 réservée au firmware 1.22n3r.')
+            self.stage(6,'Étude gamma P2 : CPU / FPGA / TimeQuest, sans BIN' if study else 'Compilation réelle et validation émulateur')
+            options = ['--gamma-rom-study'] if study else ['--verify-boot','--emulator-cache',LINUX+'/cache']
             self.wsl('python3',self.repo+'/tools/build_custom_firmware.py','--sources',self.src,'--quartus-root',QUARTUS,
-                     '--suffix',self.suffix,'--output',self.work+'/builds','--jobs',str(self.config['jobs']),
-                     '--verify-boot','--emulator-cache',LINUX+'/cache')
-            self.stage(7,'Export et vérification du candidat'); self.collect()
+                     '--suffix',self.suffix,'--output',self.work+'/builds','--jobs',str(self.config['jobs']),*options)
+            self.stage(7,'Export des rapports P2' if study else 'Export et vérification du candidat'); self.collect()
             reports=list(self.report.glob('build-*/build.json'))
             if len(reports)!=1: raise Blocked('Rapport build.json absent ou ambigu.')
             report=json.loads(reports[0].read_text(encoding='utf-8'))
+            if study:
+                if not study_ok(report,self.suffix) or list(reports[0].parent.glob('*.bin')):
+                    raise Blocked('Rapport étude P2 insuffisant ou présence inattendue de BIN.')
+                self.state.update(status='study_complete',worst_slack_ns=report['worst_slack_ns'],
+                                  quartus_resources=report.get('quartus_resources',{}),study_report=str(reports[0]))
+                return
             if not candidate_ok(report,self.suffix): raise Blocked('Contrôles du candidat insuffisants.')
             name=report.get('image','')
             if name!=f'NeoOSSC_1.22{self.suffix}_PCB18_candidat.bin': raise Blocked('Nom candidat inattendu.')
@@ -546,7 +572,7 @@ class Bench:
                 raise Blocked('Candidat absent ou empreinte différente.')
             dest=self.root/'candidates'/self.run_id
             dest.mkdir(); shutil.copyfile(candidate,dest/name); shutil.copyfile(reports[0],dest/'build.json')
-            self.state.update(status='candidate',candidate=str(dest/name),worst_slack_ns=report['worst_slack_ns'])
+            self.state.update(status='candidate',candidate=str(dest/name),worst_slack_ns=report['worst_slack_ns'],quartus_resources=report.get('quartus_resources',{}))
         except (Exception,KeyboardInterrupt) as e:
             self.state.update(status='cancelled' if isinstance(e,Cancelled) else 'blocked',error=str(e)); self.log('ARRÊT : '+str(e))
         finally:
@@ -588,7 +614,7 @@ done
 exit 0
 '''
 
-PREFLIGHT = '#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-3.0-or-later\n"""Read-only preflight for the NeoOSSC 1.22 custom build (Linux/WSL2)."""\nimport argparse\nimport json\nimport os\nimport platform\nimport re\nimport shutil\nimport subprocess\nimport tempfile\nfrom pathlib import Path\n\n\ndef preflight(source, quartus_root, picolibc, suffix=\'n3r\'):\n    checks = []\n    def add(name, ok, detail):\n        checks.append(dict(check=name, passed=bool(ok), detail=str(detail)))\n    def locate(name, path=None):\n        found = shutil.which(str(path) if path else name)\n        add(name, found, found or f\'Missing: {path or name}\')\n        return found\n    def execute(name, command, cwd=None):\n        try:\n            r = subprocess.run(command, cwd=cwd, capture_output=True, text=True,\n                               errors=\'replace\', timeout=60, env=dict(os.environ, LC_ALL=\'C\'))\n            return r.returncode, (r.stdout + r.stderr).strip()\n        except (OSError, subprocess.TimeoutExpired) as e:\n            return 1, str(e)\n    add(\'platform\', platform.system() == \'Linux\' and platform.machine() in (\'x86_64\',\'AMD64\'), platform.platform())\n    for rel in (\'ossc.qpf\',\'ossc.qsf\',\'sys.qsys\',\'scripts/qsys.patch\',\n                \'software/sys_controller/inc/firmware.h\',\'software/sys_controller/Makefile\',\n                \'software/sys_controller_bsp/Makefile\',\'tools/create_fw_img.c\',\n                \'ip/ibex_qsys/ibex/rtl/ibex_top.sv\',\'ip/ibex_qsys/riscv-dbg/src/dm_top.sv\'):\n        p = source / rel\n        try:\n            ok = p.is_file() and p.stat().st_size > 0\n        except OSError:\n            ok = False\n        add(\'source:\' + rel, ok, p)\n    def read(rel):\n        try:\n            return (source / rel).read_text(encoding=\'utf-8\',errors=\'replace\')\n        except OSError:\n            return \'\'\n    qsf = read(\'ossc.qsf\')\n    header = read(\'software/sys_controller/inc/firmware.h\')\n    add(\'FPGA target\', re.search(r\'(?m)^\\s*set_global_assignment\\s+-name\\s+DEVICE\\s+"?EP4CE15E22C8"?\\s*$\', qsf), \'EP4CE15E22C8\')\n    versions = [re.findall(rf\'(?m)^\\s*#\\s*define\\s+FW_VER_{key}\\s+(\\d+)\\b\',header) for key in (\'MAJOR\',\'MINOR\')]\n    suffixes = re.findall(r\'(?m)^\\s*#\\s*define\\s+FW_SUFFIX\\s+"([^"\\n]+)"\',header)\n    add(\'firmware version/suffix declaration\', versions == [[\'1\'],[\'22\']] and suffix in suffixes, f\'{versions}; suffixes={suffixes}; expected 1.22{suffix}\')\n    for tool in (\'git\',\'make\',\'gcc\',\'patch\',\'riscv64-unknown-elf-gcc-ar\',\'riscv64-unknown-elf-objcopy\'):\n        locate(tool)\n    quartus = locate(\'quartus_sh\', quartus_root/\'quartus/bin/quartus_sh\' if quartus_root else None)\n    qdir = quartus_root/\'quartus\' if quartus_root else Path(quartus).resolve().parents[1] if quartus else None\n    qsys_path = qdir/\'sopc_builder/bin/qsys-generate\' if qdir else None\n    locate(\'qsys-generate\', qsys_path if quartus_root or (qsys_path and qsys_path.is_file()) else None)\n    if quartus:\n        code, out = execute(\'quartus version\', [quartus,\'--version\'])\n        add(\'Quartus 24.1std.0\', code == 0 and re.search(r\'(?m)^Version\\s+24\\.1std\\.0\\b\',out),out)\n    cc = locate(\'riscv64-unknown-elf-gcc\')\n    specs = picolibc/\'picolibc.specs\'\n    add(\'picolibc specs\', specs.is_file(), specs)\n    add(\'picolibc headers\', (picolibc/\'include\').is_dir(), picolibc/\'include\')\n    if cc:\n        with tempfile.TemporaryDirectory(prefix=\'neoossc-preflight-\') as temp:\n            temp = Path(temp)\n            (temp/\'test.c\').write_text(\'int probe(int x) { return x+1; }\\n\')\n            code,out = execute(\'RV32EMC compile\', [cc,\'-march=rv32emc\',\'-mabi=ilp32e\',\'-ffreestanding\',\'-c\',str(temp/\'test.c\'),\'-o\',str(temp/\'test.o\')])\n            add(\'RV32EMC/ILP32E compile\',code == 0 and (temp/\'test.o\').is_file(),out or \'Compiler probe\')\n            if specs.is_file() and (picolibc/\'include\').is_dir():\n                # A no-startup link probes the library multilib without assuming OSSC\'s linker script.\n                local = temp/\'picolibc.specs\'\n                local.write_text(specs.read_text().replace(\'/usr/lib/picolibc/riscv64-unknown-elf\',str(picolibc.resolve())))\n                (temp/\'libtest.c\').write_text(\'#include <string.h>\\nchar dst[16];\\nvoid probe(const char *s) { memcpy(dst,s,16); }\\n\')\n                code,out = execute(\'Picolibc link\', [cc,\'-march=rv32emc\',\'-mabi=ilp32e\',f\'--specs={local}\',f\'-I{picolibc / "include"}\',\'-fno-builtin\',\'-nostartfiles\',\'-Wl,-e,probe\',str(temp/\'libtest.c\'),\'-o\',str(temp/\'libtest.elf\')])\n                add(\'Picolibc RV32E link\',code == 0 and (temp/\'libtest.elf\').is_file(),out or \'Library link probe\')\n    return {\'status\':\'ready_for_build_attempt\' if all(c[\'passed\'] for c in checks) else \'blocked\',\n            \'hardware_qualified\':False,\'flash_release_allowed\':False,\n            \'limitations\':[\'Source suffix declaration is not proof of custom source identity.\', \'Cyclone IV support and timing are verified only during real FPGA compilation.\'], \'checks\':checks}\n\n\ndef main():\n    p=argparse.ArgumentParser(description=__doc__)\n    p.add_argument(\'--sources\',required=True,type=Path)\n    p.add_argument(\'--quartus-root\',type=Path)\n    p.add_argument(\'--picolibc\',type=Path,default=Path(\'/usr/lib/picolibc/riscv64-unknown-elf\'))\n    p.add_argument(\'--suffix\',default=\'n3r\',choices=(\'n3r\',\'ng03\'))\n    p.add_argument(\'--json\',type=Path)\n    a=p.parse_args()\n    report=preflight(a.sources.resolve(),a.quartus_root.resolve() if a.quartus_root else None,a.picolibc.resolve(),a.suffix)\n    for c in report[\'checks\']:\n        print(f"{\'OK\' if c[\'passed\'] else \'BLOCKED\'} {c[\'check\']}: {c[\'detail\']}")\n    print(report[\'status\'])\n    if a.json:\n        a.json.write_text(json.dumps(report,indent=2,ensure_ascii=False)+\'\\n\',encoding=\'utf-8\')\n    return 0 if report[\'status\']==\'ready_for_build_attempt\' else 1\n\nif __name__==\'__main__\':\n    raise SystemExit(main())\n'
+PREFLIGHT = '#!/usr/bin/env python3\n# SPDX-License-Identifier: GPL-3.0-or-later\n"""Read-only preflight for the NeoOSSC 1.22 custom build (Linux/WSL2)."""\nimport argparse\nimport json\nimport os\nimport platform\nimport re\nimport shutil\nimport subprocess\nimport tempfile\nfrom pathlib import Path\n\n\ndef preflight(source, quartus_root, picolibc, suffix=\'n3r\'):\n    checks = []\n    def add(name, ok, detail):\n        checks.append(dict(check=name, passed=bool(ok), detail=str(detail)))\n    def locate(name, path=None):\n        found = shutil.which(str(path) if path else name)\n        add(name, found, found or f\'Missing: {path or name}\')\n        return found\n    def execute(name, command, cwd=None):\n        try:\n            r = subprocess.run(command, cwd=cwd, capture_output=True, text=True,\n                               errors=\'replace\', timeout=60, env=dict(os.environ, LC_ALL=\'C\'))\n            return r.returncode, (r.stdout + r.stderr).strip()\n        except (OSError, subprocess.TimeoutExpired) as e:\n            return 1, str(e)\n    add(\'platform\', platform.system() == \'Linux\' and platform.machine() in (\'x86_64\',\'AMD64\'), platform.platform())\n    for rel in (\'ossc.qpf\',\'ossc.qsf\',\'sys.qsys\',\'scripts/qsys.patch\',\n                \'software/sys_controller/inc/firmware.h\',\'software/sys_controller/Makefile\',\n                \'software/sys_controller_bsp/Makefile\',\'tools/create_fw_img.c\',\n                \'ip/ibex_qsys/ibex/rtl/ibex_top.sv\',\'ip/ibex_qsys/riscv-dbg/src/dm_top.sv\'):\n        p = source / rel\n        try:\n            ok = p.is_file() and p.stat().st_size > 0\n        except OSError:\n            ok = False\n        add(\'source:\' + rel, ok, p)\n    def read(rel):\n        try:\n            return (source / rel).read_text(encoding=\'utf-8\',errors=\'replace\')\n        except OSError:\n            return \'\'\n    qsf = read(\'ossc.qsf\')\n    header = read(\'software/sys_controller/inc/firmware.h\')\n    add(\'FPGA target\', re.search(r\'(?m)^\\s*set_global_assignment\\s+-name\\s+DEVICE\\s+"?EP4CE15E22C8"?\\s*$\', qsf), \'EP4CE15E22C8\')\n    versions = [re.findall(rf\'(?m)^\\s*#\\s*define\\s+FW_VER_{key}\\s+(\\d+)\\b\',header) for key in (\'MAJOR\',\'MINOR\')]\n    suffixes = re.findall(r\'(?m)^\\s*#\\s*define\\s+FW_SUFFIX\\s+"([^"\\n]+)"\',header)\n    add(\'firmware version/suffix declaration\', versions == [[\'1\'],[\'22\']] and suffix in suffixes, f\'{versions}; suffixes={suffixes}; expected 1.22{suffix}\')\n    for tool in (\'git\',\'make\',\'gcc\',\'patch\',\'riscv64-unknown-elf-gcc-ar\',\'riscv64-unknown-elf-objcopy\'):\n        locate(tool)\n    quartus = locate(\'quartus_sh\', quartus_root/\'quartus/bin/quartus_sh\' if quartus_root else None)\n    qdir = quartus_root/\'quartus\' if quartus_root else Path(quartus).resolve().parents[1] if quartus else None\n    qsys_path = qdir/\'sopc_builder/bin/qsys-generate\' if qdir else None\n    locate(\'qsys-generate\', qsys_path if quartus_root or (qsys_path and qsys_path.is_file()) else None)\n    if quartus:\n        code, out = execute(\'quartus version\', [quartus,\'--version\'])\n        add(\'Quartus 24.1std.0\', code == 0 and re.search(r\'(?m)^Version\\s+24\\.1std\\.0\\b\',out),out)\n    cc = locate(\'riscv64-unknown-elf-gcc\')\n    specs = picolibc/\'picolibc.specs\'\n    add(\'picolibc specs\', specs.is_file(), specs)\n    add(\'picolibc headers\', (picolibc/\'include\').is_dir(), picolibc/\'include\')\n    if cc:\n        with tempfile.TemporaryDirectory(prefix=\'neoossc-preflight-\') as temp:\n            temp = Path(temp)\n            (temp/\'test.c\').write_text(\'int probe(int x) { return x+1; }\\n\')\n            code,out = execute(\'RV32EMC compile\', [cc,\'-march=rv32emc\',\'-mabi=ilp32e\',\'-ffreestanding\',\'-c\',str(temp/\'test.c\'),\'-o\',str(temp/\'test.o\')])\n            add(\'RV32EMC/ILP32E compile\',code == 0 and (temp/\'test.o\').is_file(),out or \'Compiler probe\')\n            if specs.is_file() and (picolibc/\'include\').is_dir():\n                # A no-startup link probes the library multilib without assuming OSSC\'s linker script.\n                local = temp/\'picolibc.specs\'\n                local.write_text(specs.read_text().replace(\'/usr/lib/picolibc/riscv64-unknown-elf\',str(picolibc.resolve())))\n                (temp/\'libtest.c\').write_text(\'#include <string.h>\\nchar dst[16];\\nvoid probe(const char *s) { memcpy(dst,s,16); }\\n\')\n                code,out = execute(\'Picolibc link\', [cc,\'-march=rv32emc\',\'-mabi=ilp32e\',f\'--specs={local}\',f\'-I{picolibc / "include"}\',\'-fno-builtin\',\'-nostartfiles\',\'-Wl,-e,probe\',str(temp/\'libtest.c\'),\'-o\',str(temp/\'libtest.elf\')])\n                add(\'Picolibc RV32E link\',code == 0 and (temp/\'libtest.elf\').is_file(),out or \'Library link probe\')\n    return {\'status\':\'ready_for_build_attempt\' if all(c[\'passed\'] for c in checks) else \'blocked\',\n            \'hardware_qualified\':False,\'flash_release_allowed\':False,\n            \'limitations\':[\'Source suffix declaration is not proof of custom source identity.\', \'Cyclone IV support and timing are verified only during real FPGA compilation.\'], \'checks\':checks}\n\n\ndef main():\n    p=argparse.ArgumentParser(description=__doc__)\n    p.add_argument(\'--sources\',required=True,type=Path)\n    p.add_argument(\'--quartus-root\',type=Path)\n    p.add_argument(\'--picolibc\',type=Path,default=Path(\'/usr/lib/picolibc/riscv64-unknown-elf\'))\n    p.add_argument(\'--suffix\',default=\'n3r\')\n    p.add_argument(\'--json\',type=Path)\n    a=p.parse_args()\n    if not re.fullmatch(r\'n[A-Za-z0-9_-]{1,6}\',a.suffix) or a.suffix in (\'n1\',\'n3\') or a.suffix.endswith(\'j\'):\n        p.error(\'Unsupported custom firmware suffix\')\n    report=preflight(a.sources.resolve(),a.quartus_root.resolve() if a.quartus_root else None,a.picolibc.resolve(),a.suffix)\n    for c in report[\'checks\']:\n        print(f"{\'OK\' if c[\'passed\'] else \'BLOCKED\'} {c[\'check\']}: {c[\'detail\']}")\n    print(report[\'status\'])\n    if a.json:\n        a.json.write_text(json.dumps(report,indent=2,ensure_ascii=False)+\'\\n\',encoding=\'utf-8\')\n    return 0 if report[\'status\']==\'ready_for_build_attempt\' else 1\n\nif __name__==\'__main__\':\n    raise SystemExit(main())\n'
 
 def gui():
     import tkinter as tk
@@ -664,8 +690,8 @@ def gui():
         for b in buttons+entries: b.configure(state='disabled')
         stop.configure(state='normal'); phase.set('Initialisation…'); log.configure(state='normal'); log.delete('1.0','end'); log.configure(state='disabled')
         threading.Thread(target=bench.execute,args=(mode,),daemon=True).start()
-    for text,mode in [('Importer GitHub','import'),('Installer / préparer','setup'),('Précontrôler','check'),('Compiler automatiquement','build')]:
-        b=ttk.Button(bar,text=text,command=lambda m=mode:start(m),style='Primary.TButton' if mode=='build' else 'TButton'); b.pack(side='left',padx=(0,7)); buttons.append(b)
+    for text,mode in [('Importer GitHub','import'),('Installer / préparer','setup'),('Précontrôler','check'),('Compiler automatiquement','build'),('Étude gamma P2','gamma-study')]:
+        b=ttk.Button(bar,text=text,command=lambda m=mode:start(m),style='Primary.TButton' if mode=='build' else 'TButton'); b.pack(side='left',padx=(0,4)); buttons.append(b)
     def abort():
         if active and messagebox.askyesno('Arrêter','Interrompre le banc et sa distribution WSL dédiée ? Les résultats partiels restent dans le VHDX.'): cancel.set(); phase.set('Interruption en cours…'); stop.configure(state='disabled')
     stop=ttk.Button(bar,text='Arrêter',command=abort,state='disabled'); stop.pack(side='left',padx=4)
@@ -710,12 +736,12 @@ def gui():
             elif k=='done':
                 active=False; stop.configure(state='disabled')
                 for b in buttons+entries:b.configure(state='readonly' if b is target_box else 'normal')
-                ok=v['status'] in ('candidate','preflight_passed','tools_installed','sources_imported')
+                ok=v['status'] in ('candidate','study_complete','preflight_passed','tools_installed','sources_imported')
                 if ok:
                     progress['value']=100
                     if current:stage_labels[current-1].configure(text='✓ '+steps[current-1],background='#d7eadf',foreground='#245d3c')
                 elif current:stage_labels[current-1].configure(text='× '+steps[current-1],background='#f5d9d9',foreground='#8c2828')
-                phase.set({'candidate':'Candidat BIN généré — non qualifié sur carte','preflight_passed':'Précontrôle réussi','tools_installed':'Outils installés','sources_imported':'Sources importées et vérifiées','cancelled':'Interrompu'}.get(v['status'],'Bloqué — consulter le journal'))
+                phase.set({'candidate':'Candidat BIN généré — non qualifié sur carte','study_complete':'Étude P2 terminée — aucun BIN produit','preflight_passed':'Précontrôle réussi','tools_installed':'Outils installés','sources_imported':'Sources importées et vérifiées','cancelled':'Interrompu'}.get(v['status'],'Bloqué — consulter le journal'))
                 write(summary,json.dumps(v,ensure_ascii=False,indent=2),True); notebook.select(result)
         root.after(100,pump)
     def close():

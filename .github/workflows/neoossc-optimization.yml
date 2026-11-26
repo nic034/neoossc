@@ -10,6 +10,9 @@ on:
       - 'tools/quartus_resources.py'
       - 'tools/test_quartus_resources.py'
       - 'tools/build_custom_firmware.py'
+      - 'tools/gamma_rom_study.py'
+      - 'tools/windows-build-bench/**'
+      - 'tests/video_rtl/**'
       - '.github/workflows/neoossc-optimization.yml'
   workflow_dispatch:
 permissions:
@@ -69,3 +72,15 @@ jobs:
       - run: python -m pip install verilator==5.48.0
       - name: P2 ROM in the real scanconverter RTL, isolated study
         run: NEOOSSC_GAMMA_ROM_STUDY=1 VERILATOR='python -m verilator' python tests/video_rtl/run_tests.py
+  bench-client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Windows client logic (Linux, simulated WSL)
+        working-directory: tools/windows-build-bench
+        run: |
+          python NeoOSSC_Bench.pyw --self-test
+          python -m unittest -v test_bench

@@ -5,11 +5,11 @@ Base avant P1 : d91c1cc48817eaffd1dd0c5037e7d379632c74f9. Cible exclusivement OS
 | Phase | Action | Critère de passage | État |
 |---|---|---|---|
 | P0 | Mesure de référence de la base exacte et ng03 séparément | CPU, Fitter, STA, LAB/LE/M9K/multiplicateurs | Ancien essai 980/963, nouvelle base non mesurée |
-| P1 | Retrait Reverse LPF | Comparaison bypass, alignement, Fitter, 240p/480p | Code modifié, contrôle statique réussi, Quartus non exécuté |
-| P2 | Gamma ROM synchrone | 1024 valeurs exactes, 4096 couples niveaux/gamma, HDL, alignement, Fitter/M9K | Prototype et modèle, pas intégré |
-| P3 | Simplifier sync RGBS | AV1/AV3, polarité, perte/reprise, rejet entrelacé | À étudier après P1 |
-| P4 | Optimiser masques/scanlines | Équivalence pixel à pixel et coût réel | À étudier après P2 |
-| P5 | Nettoyer CPU/menus | Conserver indices, structures flash, profils, SD et mise à jour | À faire |
+| P1 | Retrait Reverse LPF | Comparaison bypass, alignement, Fitter, 240p/480p | Code publié, contrôle statique réussi, Quartus non exécuté |
+| P2 | Gamma ROM synchrone | 1024 valeurs exactes, 4096 couples niveaux/gamma, HDL, alignement, Fitter/M9K | Étude scaler RTL isolée validée ; Fitter requis |
+| P3 | Simplifier sync RGBS | AV1/AV3, polarité, perte/reprise, rejet entrelacé | Premier allègement publié ; chaîne physique à valider |
+| P4 | Optimiser masques/scanlines | Équivalence pixel à pixel et coût réel | Seuil exact publié ; optimisations restantes à mesurer |
+| P5 | Nettoyer CPU/menus | Conserver indices, structures flash, profils, SD et mise à jour | Nettoyage initial publié et testé |
 | P6 | Qualification | CPU/FPGA/STA, émulateur, profils, matériel et migration/récupération 1.12-aud | Bloquée par accès matériel/Quartus |
 | P7 | Nouveaux effets CRT originaux | Coût mesuré par fonctionnalité et qualité | Après qualification |
 
@@ -20,7 +20,7 @@ Suppression des trois multiplications RGB du Reverse LPF, soustractions et regis
 Trois ROM 1024x8 synchrones estimées à trois M9K. Reproduire les courbes existantes, conserver les niveaux et l'historique de l'adoucissement. La ROM peut être placée dans l'étage de sélection source actuel, puis calculer le soften en aval avec historique et métadonnées retardés : vérifier bit à bit avant intégration. Référence Altera : https://docs.altera.com/r/docs/683323/18.1/quartus-prime-standard-edition-user-guide-design-recommendations/inferring-rom-functions-from-hdl-code. Ne pas modifier le pipeline de production avant la mesure P1.
 
 ## Mesure et discipline
-Comparer sur même composant, version d'outil, contraintes, graine et source SHA. Archiver build.json, 04-quartus.log, ossc.map.rpt, ossc.fit.rpt, ossc.sta.rpt et summaries. Contrôler les ressources par hiérarchie, setup/hold/recovery/removal/pulse width. Aucun gain chiffré sans Fitter. Ne pas confondre code mort supprimé et ressources réellement libérées. Le banc Windows v1.1.8 récupère le dernier main automatiquement. Les modifications restent candidates non flashables.
+Comparer sur même composant, version d'outil, contraintes, graine et source SHA. Archiver build.json, 04-quartus.log, ossc.map.rpt, ossc.fit.rpt, ossc.sta.rpt et summaries. Contrôler les ressources par hiérarchie, setup/hold/recovery/removal/pulse width. Aucun gain chiffré sans Fitter. Ne pas confondre code mort supprimé et ressources réellement libérées. Le banc Windows v1.1.9 récupère le dernier main automatiquement. Les modifications restent candidates non flashables.
 
 ## Exécution complémentaire — 26 novembre 2026
 
@@ -38,7 +38,7 @@ P6 reste bloquée sans Quartus et carte, P7 attend la réserve réelle. L'occupa
 
 CI `52b8d5d` : https://github.com/nic034/neoossc/actions/runs/45875577706 — succès des deux jobs. 512 cas de cadrage isolé, 14 cas moteur/UI, 624 mots de masque, 1024 configurations de colonnes, 7 tests du parseur, 16 seuils de scanline. Icarus : 3072 comparaisons gamma, équivalence du moteur ROM enregistré et test fonctionnel du mailbox RGB. Les tests de capture/CDC physiques et M9K ne sont pas prouvés par ces résultats.
 
-`tools/gamma_rom_study.py` retime la source RGB dans une copie isolée : la ROM occupe l'ancien étage de sélection, le soften est en sortie de ROM, sans modifier les indices de synchronisation, de masque, de luminance ou de scanline. Le runner Verilator existant accepte `NEOOSSC_GAMMA_ROM_STUDY=1` et compare les pixels au modèle indépendant sur le scaler de production transformé (source externe, LPM modélisées). La nouvelle CI comporte ce test ; résultat à contrôler pour ce commit.
+`tools/gamma_rom_study.py` retime la source RGB dans une copie isolée : la ROM occupe l'ancien étage de sélection, le soften est en sortie de ROM, sans modifier les indices de synchronisation, de masque, de luminance ou de scanline. Le runner Verilator existant accepte `NEOOSSC_GAMMA_ROM_STUDY=1` et compare les pixels au modèle indépendant sur le scaler de production transformé (source externe, LPM modélisées). La CI du commit `c1f077a` (https://github.com/nic034/neoossc/actions/runs/45875862972) réussit ses trois jobs : 131072 pixels FIR, 8192 pixels couleur, 7424 cas stables et 9938 pixels en flux ; latence externe RGB vers sortie de 8 cycles. Périmètre : source externe, LPM modélisées ; capture, linebuffer, HDMI et carte exclus.
 
 Comparatif physique (checkout n3r propre et sous-modules vérifiés, WSL2) :
 
@@ -47,3 +47,7 @@ python3 tools/build_custom_firmware.py --sources "$PWD" --quartus-root "$HOME/be
 ```
 
 La variante est volontairement non activée dans le firmware normal. `--gamma-rom-study` applique uniquement le réagencement à la copie du build, puis s'arrête après Fitter/TimeQuest sans fabriquer de BIN ni lancer l'émulateur. Comparer les rapports à un build normal du même commit et mêmes contraintes, graine et outils. P2 ne sera promu dans le firmware normal qu'après résultats physiques compatibles. Aucun flash.
+
+## Banc graphique v1.1.9
+
+30 tests locaux réussis. Lancer d'abord **Compiler automatiquement**, puis **Étude gamma P2** (main, suffixe n3r seulement). Les deux rapports doivent porter le même `source_commit`. Le mode étude refuse ng03, ne lance pas l'émulateur et ne génère ni n'exporte de BIN. Il exige un Fitter réussi et des marges TimeQuest non négatives ; l'export des rapports d'échec demeure possible. WSL et Quartus existants sont conservés. Comparer les rapports bruts et `build.json.quartus_resources`. Le gain individuel de P1/P3/P4/P5 ne peut pas être déduit de la mesure de la base cumulée ; aucun chiffre de gain avant mesure.
