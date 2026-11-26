@@ -272,6 +272,11 @@ int read_userdata(uint8_t entry, int dry_run) {
     }
 
     if (hdr.type == UDE_PROFILE) {
+        /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
+         * before exposing the reduced menu or selecting a timing preset. */
+        if (tc.s480p_mode > 2) tc.s480p_mode = 0;
+        tc.reverse_lpf = 0;
+        tc.lumacode_mode = 0;
         invalidate_loaded_arrays();
         update_cur_vm = 1;
     }
@@ -455,6 +460,11 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
     }
 
     if (hdr.type == UDE_PROFILE) {
+        /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
+         * before exposing the reduced menu or selecting a timing preset. */
+        if (tc.s480p_mode > 2) tc.s480p_mode = 0;
+        tc.reverse_lpf = 0;
+        tc.lumacode_mode = 0;
         invalidate_loaded_arrays();
         update_cur_vm = 1;
     }

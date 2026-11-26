@@ -60,3 +60,7 @@ Ni l'installation complète sous Windows ni la compilation FPGA réelle n'ont é
 - https://github.com/nic034/neoossc/blob/main/firmware/neoossc-v1.22/BUILD.md
 - https://learn.microsoft.com/en-us/windows/wsl/basic-commands
 - https://www.altera.com/downloads/fpga-development-tools/quartus-prime-lite-edition-design-software-version-24-1-linux
+
+### Rapports d'optimisation n3r
+
+Le banc v1.1.8 récupère automatiquement le compilateur actualisé de `main`. Dans `reports/<run>/build-*/build.json`, consulter `quartus_resources` (valeurs du Fitter réussi, estimations Map séparées, demandes LAB en échec, empreintes des rapports). Le dossier `timing/` conserve les `.rpt` et `.summary` bruts. La référence ng03 épinglée ne possède pas ce nouveau champ. Aucun besoin de réinstaller WSL ni Quartus. Voir `firmware/neoossc-v1.22/OPTIMIZATION_ROADMAP.md`.

@@ -64,7 +64,9 @@ module ossc (
 
 wire [31:0] sys_ctrl;
 // Dedicated 240p RGBS build: latency tester removed from the FPGA.
-wire tvp_vsync_type = sys_ctrl[10];
+// RGBS through the TVP sync separator uses the historical selector value 0.
+// Preserve SOG reference and genuine interlace detection in the frontend.
+wire tvp_vsync_type = 1'b0;
 wire pll_bypass = sys_ctrl[9];
 wire remote_event = sys_ctrl[8];
 assign SD_DAT[3] = sys_ctrl[7]; //SD_SPI_SS_N

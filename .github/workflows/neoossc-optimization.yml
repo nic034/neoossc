@@ -1,0 +1,60 @@
+name: NeoOSSC progressive optimization
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'rtl/**'
+      - 'software/**'
+      - 'tests/neogeo_crt/**'
+      - 'tests/optimization/**'
+      - 'tools/quartus_resources.py'
+      - 'tools/test_quartus_resources.py'
+      - 'tools/build_custom_firmware.py'
+      - '.github/workflows/neoossc-optimization.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  progressive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: C presets and progressive input / framing
+        run: |
+          python tests/neogeo_crt/run_tests.py
+          python tests/neogeo_crt/run_column_tests.py
+          python tests/neogeo_crt/run_framing_tests.py
+      - name: Report parser and exact scanline arithmetic
+        if: always()
+        run: |
+          python -m unittest discover -s tools -p test_quartus_resources.py -v
+          python tests/optimization/test_scanline_math.py
+  gamma-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check table provenance and cycle model
+        working-directory: tests/optimization/gamma
+        run: |
+          python generate_gamma.py --source ../../../rtl/neogeo_pixel.v
+          python test_pipeline_model.py
+      - name: Install Icarus for independent gamma cell
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: HDL equivalence of candidate cell (not scaler / not Quartus)
+        working-directory: tests/optimization/gamma
+        run: |
+          iverilog -g2012 -s tb_gamma_lut -o /tmp/gamma_tb neogeo_gamma_lut.v tb_gamma_lut.v ../../../rtl/neogeo_pixel.v
+          vvp /tmp/gamma_tb
+          iverilog -g2012 -s tb_pixel_rom_candidate -o /tmp/pixel_tb neogeo_gamma_lut.v neogeo_pixel_rom_candidate.v tb_pixel_rom_candidate.v ../../../rtl/neogeo_pixel.v
+          vvp /tmp/pixel_tb
+      - name: Functional test of ADC meter only
+        run: |
+          python -c "from pathlib import Path; s=Path('rtl/tvp7002_frontend.v').read_text(); Path('/tmp/rgb_meter.v').write_text(s[s.index('module neogeo_rgb_meter ('):])"
+          iverilog -g2012 -s tb_rgb_meter -o /tmp/meter_tb /tmp/rgb_meter.v tests/neogeo_crt/tb_rgb_meter.v
+          vvp /tmp/meter_tb

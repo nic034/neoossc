@@ -21,3 +21,15 @@ Trois ROM 1024x8 synchrones estimées à trois M9K. Reproduire les courbes exist
 
 ## Mesure et discipline
 Comparer sur même composant, version d'outil, contraintes, graine et source SHA. Archiver build.json, 04-quartus.log, ossc.map.rpt, ossc.fit.rpt, ossc.sta.rpt et summaries. Contrôler les ressources par hiérarchie, setup/hold/recovery/removal/pulse width. Aucun gain chiffré sans Fitter. Ne pas confondre code mort supprimé et ressources réellement libérées. Le banc Windows v1.1.8 récupère le dernier main automatiquement. Les modifications restent candidates non flashables.
+
+## Exécution complémentaire — 26 novembre 2026
+
+- P1 : publié au commit `9cde6523d9e091efbcbd271347559042cee57e5d`, contrôle statique. Aucun résultat de Fitter pour cette révision.
+- P2 : prototype ROM, générateur et tests déposés dans `tests/optimization/gamma` ; modèle vérifié 1024 entrées, 4096 couples et 116449 cycles / 349347 canaux. CI indépendante compile les deux cellules avec Icarus. Pas encore activé dans ossc.qsf, intégration complète et M9K à mesurer.
+- P3 : sélecteur VSYNC du top fixé à la valeur RGBS historique 0 (TVP séparateur) ; le CPU ne peut plus activer le mode RGBHV. Conserver le compteur de trames, la référence SOG et la détection entrelacée. Équivalence de chaîne, transitions de sync et matériel à vérifier.
+- P4 : seuil de scanline développé en concaténation exacte sur 16 valeurs. Les autres calculs hybrides et masques ne sont pas modifiés tant que leur équivalence et leur coût ne sont pas démontrés.
+- P5 : sélection des deux familles avant parcours des presets, suppression des branches mortes, contrôles d'indices de multiplicateurs, 480p générique indépendant des réglages optimisés 240p, ancien réglage PSP normalisé en Auto, champs flash préservés. Tests de cadrage 288p remplacés par rejet explicite ; nouvelles assertions 480p. Ne pas modifier le stock 1.12.
+- Outils : `tools/quartus_resources.py` intégré à `build_custom_firmware.py` ; données dans `build.json.quartus_resources` même en cas d'échec. Ne pas interpréter les estimations map ou les valeurs de fit échoué comme un fit réussi. 7 tests locaux du parseur ; ancien journal réel 980/963 confirmé. Le banc Windows v1.1.8 récupère le compilateur actualisé et exporte déjà build.json et les rapports ; aucun changement client nécessaire.
+- CI historique du commit P1 (https://github.com/nic034/neoossc/actions/runs/45874299253) : presets et colonnes passent, cadrage échoue sur l'ancienne attente 288p ; échecs distincts des bancs stock 1.12 (marqueur de version natif, syntaxe Icarus de la référence et oracle M9K HEX). Ne pas les masquer ni altérer les références historiques. CI progressive indépendante ajoutée, résultats à consulter pour le nouveau commit.
+
+P6 reste bloquée sans Quartus et carte, P7 attend la réserve réelle. L'occupation 75–80 % est une cible, non un résultat. Le firmware reste non flashable à ce stade.

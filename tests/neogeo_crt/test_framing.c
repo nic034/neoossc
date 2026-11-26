@@ -45,11 +45,12 @@ int main(int argc,char**argv) {
   misc_config_reg r={.data=0};r.neogeo_effect=expected;
   assert(r.data==(expected<<25));
  }
- for(unsigned group=1;group<=2;group++)for(unsigned mult=2;mult<=6;mult++){
+ /* Production n3r accepts 240p only in this framing loop. */
+ for(unsigned mult=2;mult<=6;mult++){
   set_default_vm_table();avconfig_t c={0};c.pm_240p=mult-1;
   c.l2_mode=3;c.l3_mode=4;c.l4_mode=c.l5_mode=c.l6_mode=3;
   mode_data_t input={0},output={0};vm_proc_config_t conf={0};
-  input.timings.v_total=group==1?264:312;input.timings.v_hz_x100=group==1?5960:5043;
+  input.timings.v_total=264;input.timings.v_hz_x100=5960;
   input.timings.h_synclen=28;
   int id=get_pure_lm_mode(&c,&input,&output,&conf);assert(id>=0);
   assert(video_modes_plm[id].timings.h_active==320);
@@ -58,7 +59,7 @@ int main(int argc,char**argv) {
   assert(menu_neogeo_frame.items[1].fun.f()==0);assert(update_cur_vm==1&&tc_h_mask==8);
   before.mask.h=8;assert(!memcmp(&before,&video_modes_plm[id],sizeof(before)));
   memset(&input,0,sizeof(input));memset(&output,0,sizeof(output));memset(&conf,0,sizeof(conf));
-  input.timings.v_total=group==1?264:312;input.timings.v_hz_x100=group==1?5960:5043;input.timings.h_synclen=28;
+  input.timings.v_total=264;input.timings.v_hz_x100=5960;input.timings.h_synclen=28;
   assert(get_pure_lm_mode(&c,&input,&output,&conf)==id);
   assert(conf.x_start_lb==8);assert(conf.x_size==304*(conf.x_rpt+1));
   assert(menu_neogeo_frame.items[0].fun.f()==0);assert(video_modes_plm[id].mask.h==0);
@@ -72,6 +73,31 @@ int main(int argc,char**argv) {
   cm.id=num_video_modes_plm;assert(menu_neogeo_frame.items[0].fun.f()==1);
   engine_cases++;
  }
+ /* Exercise preserved 480p with different 240p selector values. */
+ for(unsigned mult=0;mult<3;mult++)for(unsigned sampling=0;sampling<3;sampling++){
+  set_default_vm_table();avconfig_t c={0};c.pm_480p=mult;c.s480p_mode=sampling;
+  c.l2_mode=3;c.l3_mode=4;
+  mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
+  in.timings.v_total=525;in.timings.v_hz_x100=5994;in.timings.h_synclen=sampling==2?96:62;
+  int id=get_pure_lm_mode(&c,&in,&out,&cfg);
+  assert(id>=0 && in.group==GROUP_480P && in.timings.v_active==480);
+  assert(!out.timings.interlaced && cfg.y_rpt==mult);
+  if(mult<2 && sampling==1)assert(in.vic==HDMI_480p60);
+  if(mult<2 && sampling==2)assert(in.vic==HDMI_640x480p60);
+  engine_cases++;
+ }
+ /* Rejected families and malformed legacy selectors must not be reinterpreted. */
+ const unsigned denied[]={0,312,449,625,750,1125};
+ for(unsigned i=0;i<sizeof(denied)/sizeof(denied[0]);i++){
+  avconfig_t c={0};mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
+  in.timings.v_total=denied[i];in.timings.v_hz_x100=6000;
+  assert(get_pure_lm_mode(&c,&in,&out,&cfg)<0);
+ }
+ {avconfig_t c={0};mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
+  in.timings.v_total=525;in.timings.interlaced=1;
+  assert(get_pure_lm_mode(&c,&in,&out,&cfg)<0);
+  in.timings.interlaced=0;c.pm_480p=255;
+  assert(get_pure_lm_mode(&c,&in,&out,&cfg)<0);}
  mode_data_t bad={0};bad.timings.h_active=320;bad.group=GROUP_240P;
  assert(neogeo_frame_apply(&bad,304)<0);bad.flags=MODE_L2_320_COL;
  bad.timings.h_active=384;assert(neogeo_frame_apply(&bad,304)<0);
