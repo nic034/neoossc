@@ -65,23 +65,12 @@ localparam FID_ODD = 1'b1;
 localparam VSYNC_SEPARATED = 1'b0;
 localparam VSYNC_RAW = 1'b1;
 
-localparam LC_DISABLED = 3'd0;
-localparam LC_2S       = 3'd1;
-localparam LC_2S2X     = 3'd2;
-localparam LC_3S       = 3'd3;
-localparam LC_4S       = 3'd4;
-localparam LC_NES      = 3'd5;
-localparam LC_GTIA     = 3'd6;
-localparam LC_CTIA     = 3'd7;
-
 localparam PP_PL_START      = 1;
 localparam PP_DE_POS_START  = PP_PL_START;
 localparam PP_DE_POS_LENGTH = 1;
 localparam PP_DE_POS_END    = PP_DE_POS_START + PP_DE_POS_LENGTH;
-localparam PP_RLPF_START    = PP_DE_POS_END;
-localparam PP_RLPF_LENGTH   = 3;
-localparam PP_RLPF_END      = PP_RLPF_START + PP_RLPF_LENGTH;
-localparam PP_PL_END        = PP_RLPF_END;
+// Preserve the original three capture delay cycles (RGB + timing).
+localparam PP_PL_END        = PP_DE_POS_END + 3;
 
 reg [11:0] h_cnt, h_cnt_sogref;
 reg [10:0] v_cnt;
@@ -103,19 +92,6 @@ reg datavalid_pp[PP_DE_POS_END:PP_PL_END] /* synthesis ramstyle = "logic" */;
 reg [10:0] xpos_pp[PP_DE_POS_END:PP_PL_END] /* synthesis ramstyle = "logic" */;
 reg [10:0] ypos_pp[PP_DE_POS_END:PP_PL_END] /* synthesis ramstyle = "logic" */;
 
-// Reverse LPF
-wire rlpf_trigger_act;
-reg signed [14:0] R_diff_s15_pre, G_diff_s15_pre, B_diff_s15_pre, R_diff_s15, G_diff_s15, B_diff_s15;
-reg [7:0] R_pp_prev_rlpf, G_pp_prev_rlpf, B_pp_prev_rlpf;
-
-// Lumacode
-reg [1:0] lc_code[1:4];
-reg [2:0] lc_ctr;
-reg [2:0] lc_cnt;
-reg [2:0] lc_emp_nes;
-reg [3:0] lc_atari_hue, lc_atari_luma;
-reg lc_atari_ctr;
-
 // Measurement registers
 reg [20:0] pcnt_frame_ctr;
 reg [17:0] syncpol_det_ctr, hsync_hpol_ctr, vsync_hpol_ctr;
@@ -135,10 +111,6 @@ wire [8:0] H_BACKPORCH = hv_in_config2[8:0];
 wire [10:0] V_ACTIVE = hv_in_config2[30:20];
 wire [3:0] V_SYNCLEN = hv_in_config3[3:0];
 wire [8:0] V_BACKPORCH = hv_in_config3[12:4];
-
-wire [5:0] MISC_REV_LPF_STR = (misc_config[11:7] + 6'd16);
-wire MISC_REV_LPF_ENABLE = (misc_config[11:7] != 5'h0);
-// Neo Geo RGB only: no digital luma palette decoder.
 
 wire [11:0] h_cnt_ref = (vsync_i_type == VSYNC_SEPARATED) ? h_cnt_sogref : h_cnt;
 wire [11:0] even_min_thold = (H_TOTAL / 12'd4);
@@ -160,23 +132,8 @@ wire HSYNC_i_np = (HSYNC_i ^ ~hsync_i_pol);
 wire [3:0] H_SKIP = hv_in_config3[27:24];
 wire [3:0] H_SAMPLE_SEL = hv_in_config3[31:28];
 
-// Lumacode
-reg [2:0] LC_SAMPLES;
-// No Lumacode sample divider.
-
 // SOF position for scaler
 wire [10:0] V_SOF_LINE = hv_in_config3[23:13];
-
-function [7:0] apply_reverse_lpf;
-    input [7:0] data_prev;
-    input signed [14:0] diff;
-    reg signed [10:0] result;
-
-    begin
-        result = {3'b0,data_prev} + ~diff[14:4]; // allow for a small error to reduce adder length
-        apply_reverse_lpf = result[10] ? 8'h00 : |result[9:8] ? 8'hFF : result[7:0];
-    end
-endfunction
 
 // Pipeline stage 1
 always @(posedge PCLK_i) begin
@@ -280,10 +237,10 @@ neogeo_rgb_meter rgb_meter (
     .sync_cpu(sync_active), .result(rgb_meter_o)
 );
 
-// Pipeline stages 3-
+// Fixed capture delay: identical to the former Reverse LPF bypass.
 integer pp_idx;
 always @(posedge PCLK_i) begin
-    for(pp_idx = PP_RLPF_START+1; pp_idx <= PP_PL_END; pp_idx = pp_idx+1) begin
+    for(pp_idx = PP_DE_POS_END+1; pp_idx <= PP_PL_END; pp_idx = pp_idx+1) begin
         R_pp[pp_idx] <= R_pp[pp_idx-1];
         G_pp[pp_idx] <= G_pp[pp_idx-1];
         B_pp[pp_idx] <= B_pp[pp_idx-1];
@@ -294,36 +251,6 @@ always @(posedge PCLK_i) begin
         datavalid_pp[pp_idx] <= datavalid_pp[pp_idx-1];
         xpos_pp[pp_idx] <= xpos_pp[pp_idx-1];
         ypos_pp[pp_idx] <= ypos_pp[pp_idx-1];
-    end
-
-    /* ---------- Reverse LPF (3 cycles) ---------- */
-    // Store a copy of valid sample data
-    if (datavalid_pp[PP_RLPF_START]) begin
-        R_pp_prev_rlpf <= R_pp[PP_RLPF_START];
-        G_pp_prev_rlpf <= G_pp[PP_RLPF_START];
-        B_pp_prev_rlpf <= B_pp[PP_RLPF_START];
-    end
-    // Push previous valid data into pipeline when RLPF enabled
-    if (MISC_REV_LPF_ENABLE) begin
-        R_pp[PP_RLPF_START+1] <= R_pp_prev_rlpf;
-        G_pp[PP_RLPF_START+1] <= G_pp_prev_rlpf;
-        B_pp[PP_RLPF_START+1] <= B_pp_prev_rlpf;
-    end
-    // Calculate diff to previous valid data
-    R_diff_s15_pre <= (R_pp_prev_rlpf - R_pp[PP_RLPF_START]);
-    G_diff_s15_pre <= (G_pp_prev_rlpf - G_pp[PP_RLPF_START]);
-    B_diff_s15_pre <= (B_pp_prev_rlpf - B_pp[PP_RLPF_START]);
-
-    // Cycle 2
-    R_diff_s15 <= (R_diff_s15_pre * MISC_REV_LPF_STR);
-    G_diff_s15 <= (G_diff_s15_pre * MISC_REV_LPF_STR);
-    B_diff_s15 <= (B_diff_s15_pre * MISC_REV_LPF_STR);
-
-    // Cycle 3
-    if (MISC_REV_LPF_ENABLE) begin
-        R_pp[PP_RLPF_END] <= apply_reverse_lpf(R_pp[PP_RLPF_START+2], R_diff_s15);
-        G_pp[PP_RLPF_END] <= apply_reverse_lpf(G_pp[PP_RLPF_START+2], G_diff_s15);
-        B_pp[PP_RLPF_END] <= apply_reverse_lpf(B_pp[PP_RLPF_START+2], B_diff_s15);
     end
 
 end

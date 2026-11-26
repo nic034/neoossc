@@ -593,7 +593,7 @@ void update_sc_config()
 
     misc_config.mask_br = avconfig->mask_br;
     misc_config.mask_color = avconfig->mask_color;
-    misc_config.reverse_lpf = avconfig->reverse_lpf;
+    misc_config.reverse_lpf = 0; /* Legacy profile field, hardware removed. */
     misc_config.shmask_enable = (shmask_mode != 0 && !neogeo_mask_bypass);
     misc_config.shmask_iv_x = shmask_data_arr_ptr->iv_x;
     misc_config.shmask_iv_y = shmask_data_arr_ptr->iv_y;
