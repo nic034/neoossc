@@ -51,7 +51,7 @@ Le kit propose deux cibles uniquement : dernier firmware custom de `main` (actue
 
 ### Premier placement FPGA sous 100 % — FirstFit
 
-[Outils et procédure FirstFit](tools/firstfit/README.md) : recherche automatique de la première variante avec un Fitter réussi, des marges TimeQuest valides et au maximum 962 LAB sur 963. La base expérimentale est explicitement épinglée à `b2aeaf36e0598dee01dee12e5e762170b3a32202` ; le dernier main reste la cible normale du banc Windows. Quatre études isolées (référence, gamma ROM, P4 scanlines/masques, gamma+P4) sans génération de BIN. Comparateur de rapports, tests de régression et liste des travaux restants sont versionnés. Aucun résultat de placement post-allègement n'est disponible.
+[Outils et procédure FirstFit](tools/firstfit/README.md) : recherche automatique de la première variante avec un Fitter réussi, des marges TimeQuest valides et au maximum 962 LAB sur 963. La base expérimentale est explicitement épinglée à `b2aeaf36e0598dee01dee12e5e762170b3a32202` ; le dernier main reste la cible normale du banc Windows. Quatre études isolées (référence, gamma ROM, P4 scanlines/masques, gamma+P4) sans génération de BIN. Le patch P4 passe les simulations du scaler avec le gamma standard et avec la ROM gamma. Le comparateur et la matrice lisent le total des LAB dans le panneau Fitter des rapports Cyclone IV. La première mesure de placement reste à réaliser avec Quartus 24.1 sur la base épinglée. [CI FirstFit du kit initial](https://github.com/nic034/neoossc/actions/runs/46116417663).
 
 ## Banc de régression
 

@@ -21,7 +21,7 @@ Dans un environnement avec Git, Verilator et un compilateur C++, utiliser :
 python tests/run_p4_hdl.py --repo /chemin/vers/neoossc
 ```
 
-Le runner utilise une worktree jetable à la révision exacte, vérifie le blob, applique le patch puis exécute deux fois le banc RTL existant (gamma normal et prototype ROM). Le checkout original reste inchangé. Pas de BIN. Ce runner a été contrôlé syntaxiquement, mais pas exécuté faute de Verilator et d'un checkout Git complet dans l'environnement de travail. Ne pas intégrer le patch avant que ces tests réussissent.
+Le runner crée une worktree à la révision exacte, vérifie le blob du scaler, applique le patch puis lance le banc RTL avec le gamma standard et la ROM gamma. Les deux simulations ont réussi dans la [CI FirstFit](https://github.com/nic034/neoossc/actions/runs/46116417663) et localement avec le paquet Verilator 5.48.0. Chaque configuration a couvert 7 424 cas stables et 9 938 pixels en flux, avec une latence de huit cycles entre l’entrée RGB externe et la sortie du scaler. Le banc utilise un modèle LPM et une mémoire de ligne simulée à zéro. La capture, la mémoire de ligne réelle, le HDMI et la carte restent à qualifier.
 
 ## Comparaison des rapports P2
 
@@ -76,9 +76,9 @@ Transmettre seulement `matrix.json`, `p4-hdl.log` et `reports/` (sous-dossiers d
 - Le second produit de chaque voie, 8x5 avec bit faible nul, est équivalent à un produit 8x4 décalé de trois bits (4096 entrées vérifiées). Cela ne justifie pas une modification du wrapper LPM : Quartus peut déjà éliminer le bit constant et la largeur reste dans une classe de multiplicateur de 9 bits. Aucun gain physique annoncé.
 - Le top instancie deux lignes de mémoire, et le composant linebuf est une RAM double port 4096x24. Ne pas réduire cette mémoire sur la seule base du mode Neo Geo 320 : le 480p et les échantillonnages réglables doivent rester couverts. Le dimensionnement réel reste à vérifier avec les rapports de synthèse et une simulation de chaîne complète.
 
-### Validation de cette livraison
+### Validation initiale de la matrice
 
-26 tests locaux réussis (13 du kit précédent, 11 du runner de matrice avec fixtures, 2 de l'étude de multiplicateurs). La transformation du driver est testée sur un fixture à ancres exactes ; ses ancres ont été contrôlées indépendamment sur GitHub. Ni la simulation HDL P4 ni la matrice Quartus réelle n'ont été exécutées ici : Verilator et Quartus absents, téléchargement inaccessible dans cet environnement. Le dernier `main` reste b2aeaf3. Aucun commit nouveau, aucun BIN. Ne pas assimiler les valeurs numériques des fixtures à des résultats de placement.
+26 tests locaux réussis (13 du kit précédent, 11 du runner de matrice avec fixtures, 2 de l'étude de multiplicateurs). La transformation du driver est testée sur un fixture à ancres exactes ; ses ancres ont été contrôlées indépendamment sur GitHub. Ces premiers tests utilisaient des rapports synthétiques. Les mesures Quartus restent à réaliser.
 
 # Priorité immédiate : obtenir un Fitter sous 100 %
 
@@ -110,7 +110,7 @@ Référence Altera : https://docs.altera.com/r/docs/683230/18.1/quartus-prime-st
 
 ## Validation du nouveau mode
 
-40 tests locaux, incluant la sélection stricte 962/963, les capacités et rapports invalides, le cas référence échouée + gamma valide, la priorité référence/gamma avant P4, le blocage si P4 échoue, le contrôle d'identité CPU et le cas quatre variantes échouées. Les scénarios du contrôleur utilisent des fixtures ; aucun résultat ne provient d'une nouvelle compilation Quartus. Voir `tests/fit-gate-results.txt`. Aucune simulation HDL P4 réelle dans cet environnement local ; la CI dédiée exécute ce test séparément.
+40 tests locaux, incluant la sélection stricte 962/963, les capacités et rapports invalides, le cas référence échouée + gamma valide, la priorité référence/gamma avant P4, le blocage si P4 échoue, le contrôle d'identité CPU et le cas quatre variantes échouées. Les scénarios du contrôleur utilisent des fixtures ; aucun résultat ne provient d'une nouvelle compilation Quartus. Voir `tests/fit-gate-results.txt`. Le passage des simulations HDL P4 est documenté dans la section Simulation P4 isolée.
 
 ## Reprise depuis GitHub (28 novembre 2026)
 
@@ -123,7 +123,7 @@ git -C "$HOME/bench/firstfit-base" -c url.https://github.com/marqs85/.insteadOf=
 python3 tools/firstfit/tools/run_optimization_matrix.py --repo "$HOME/bench/firstfit-base" --quartus-root "$HOME/bench/tools/24.1std" --output "$HOME/bench/studies/first-fit-01" --first-fit --target-labs 962
 ```
 
-Exécuter depuis le clone main. Si la worktree existe déjà, vérifier sa révision et son état au lieu de la recréer. Les tests locaux se lancent par `python3 -B -m unittest discover -s tools/firstfit/tests -p 'test_*.py' -v`. Le parseur local est volontairement une copie du blob e9ef51f925318bb24be531b8343b83f1ad6b3b58 afin de conserver le format exact de la base. La CI `FirstFit - tests et simulation P4` lance le banc HDL isolé avec Verilator ; le résultat n'est pas une mesure Quartus.
+Exécuter depuis le clone main. Si la worktree existe déjà, vérifier sa révision et son état au lieu de la recréer. Les tests locaux se lancent par `python3 -B -m unittest discover -s tools/firstfit/tests -p 'test_*.py' -v`. La comparaison avec `build.json` conserve le format du parseur b2aeaf3. Après contrôle des empreintes, la matrice et le comparateur relisent le total des LAB dans `ossc.fit.summary` et dans le panneau `Fitter Resource Usage Summary` de `ossc.fit.rpt`. Le libellé `Total LABs: partially or completely used` est reconnu, indépendamment du pourcentage arrondi. Des totaux contradictoires bloquent la sélection. La suite locale couvre ces deux cas et compte 42 tests. [Exemple de rapport Cyclone IV E](https://git.tiagorg.pt/TiagoRG/uaveiro-leci/src/commit/a6c2194b48210cb8a6364fb05244da43d8e7be81/1ano/isd/quartus-projects/DecoderDemo/output_files/DecoderDemo.fit.rpt).
 
 ### Actions restant à exécuter (ordre bloquant)
 
@@ -131,7 +131,7 @@ Exécuter depuis le clone main. Si la worktree existe déjà, vérifier sa révi
 |---|---|---|
 | A1 — référence | Fitter et TimeQuest, ≤962 LAB | Pas de mesure récente |
 | A2 — gamma ROM | Si A1 échoue pour une cause physique, mesure de la variante isolée | RTL validé, Quartus non exécuté |
-| A3/A4 — P4 et P2+P4 | Tests HDL P4 normal/ROM puis Fitter et STA | Patch et tests prêts |
+| A3/A4 — P4 et P2+P4 | Tests HDL P4 normal/ROM puis Fitter et STA | HDL réussi, mesure Quartus à faire |
 | A5 — RGB meter | Seulement si les rapports montrent un gain pertinent ; conserver la CDC et les diagnostics | Étude à faire |
 | A6 — hiérarchie | Identifier les blocs dominants des rapports Map/Fit ; optimiser et mesurer un changement à la fois | Attend les rapports |
 | A7 — placement | Si la logique tient mais le routage/timing échoue, effort et graines 1/2/3 sans toucher SDC | Conditionnel |
