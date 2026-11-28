@@ -133,6 +133,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Build Bench command-line self-test on Windows
+        run: |
+          python tools/windows-build-bench/NeoOSSC_Bench.pyw --version
+          python tools/windows-build-bench/NeoOSSC_Bench.pyw --self-test
       - name: RV32E Windows host regression (not double-click qualification)
         run: python tools/neoossc_riscv_bench.pyw --self-test
       - name: Partial authentic RAM replay after EPCQ2 register integration (not boot qualification)

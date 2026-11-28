@@ -69,6 +69,13 @@ else:
     (output / "ossc.fit.summary").write_text(
         "Fitter Status : Successful\nDevice : EP4CE15E22C8\n"
     )
+    if scenario == "conflicting-labs":
+        with (output / "ossc.fit.summary").open("a") as summary:
+            summary.write("Total LABs : 963 / 963\n")
+    (output / "ossc.fit.rpt").write_text(
+        "; Fitter Resource Usage Summary ;\n"
+        "; Total LABs: partially or completely used ; 962 / 963 (100%) ;\n"
+    )
     print("Info: Running Quartus Prime Timing Analyzer")
     print("Info (332146): Worst-case setup slack is 1.750")
     print("Info (332146): Worst-case hold slack is 0.104")
@@ -158,6 +165,7 @@ class FirmwareBuildTests(unittest.TestCase):
         self.assertEqual(report["status"], "candidate")
         self.assertEqual(report["firmware"], "1.22n3")
         self.assertEqual(report["worst_slack_ns"], {"setup": 0.9, "hold": 0.104})
+        self.assertEqual(report["quartus_resources"]["fitted_resources"]["labs"]["used"], 962)
         self.assertFalse(report["hardware_qualified"])
         self.assertFalse(report["flash_release_allowed"])
         self.assertEqual(report["sd"]["reset_target"], 0x02050088)
@@ -171,7 +179,8 @@ class FirmwareBuildTests(unittest.TestCase):
 
     def test_hardware_failures_prevent_candidate(self):
         for case, message in (("fitter-error", "Can't place all RAM"), ("negative-timing", "-0.200 ns"),
-                              ("invalid-rbf", "Empreinte FPGA OSSC"), ("invalid-reset", "JAL x0")):
+                              ("invalid-rbf", "Empreinte FPGA OSSC"), ("invalid-reset", "JAL x0"),
+                              ("conflicting-labs", "Conflicting fitted LAB totals")):
             with self.subTest(case=case):
                 result, directory, report = self.run_build(case)
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)

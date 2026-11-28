@@ -17,7 +17,7 @@ import time
 import uuid
 import webbrowser
 
-VERSION = '1.1.9'
+VERSION = '1.1.10'
 ROOT = Path(__file__).resolve().parent
 DISTRO = 'NeoOSSC-Bench'
 LINUX = '/home/neoossc/bench'
@@ -49,37 +49,45 @@ GITHUB_SUBMODULES = {
     'ip/ibex_qsys/riscv-dbg': '1f38f6a6163cca08953f26711fb547b1961a7439',
 }
 
-N3R_COMMIT = 'cdbc8a51a11d393c5cb8384639bc121ec5119a6b'
+N3R_COMMIT = '9460d7da651bb0b699b562c2f53b62f0973e7a6b'
 N3R_BLOBS = {
     '.gitmodules': 'a6d9c8431da44dadc16156c27c1bf33fd4b083d2',
     'NeoOSSC_Windows11.pyw': '2d67b5d147171af651c26e47cd3a90eb8de6f4b0',
     'ip/sc_config/inc/sc_config_regs.h': '08837088e3c01f0ced30f2e4c4663094b9ec0d49',
     'ip/sc_config/sc_config_hw.tcl': '0b69a6583340c0d5cb72272a3f1187f82c77e35c',
-    'ip/sc_config/sc_config_top.sv': '6d539da41f5bbce64899749db6ce3065c2256737',
+    'ip/sc_config/sc_config_top.sv': 'b69c3913a18de52ab34ccf23204aae05ac66cfea',
     'ossc.qpf': '5dfcec857ad2d4368cc63662c81e8933b8a627ec',
-    'ossc.qsf': '27478709ab2cabc044709ebefa74090d3aa8124c',
-    'ossc.sdc': '099501daa47a056f98f817b65c459fe34efc021b',
+    'ossc.qsf': '99d6199428cf25d76e3c1f5fb793c6ccbf8b6845',
+    'ossc.sdc': '7f7ef32c38e178f89f343d623140e6c8c3d13c03',
     'rtl/neogeo_pixel.v': '3785f8711b465383ea69af519cd278d558dbceb7',
-    'rtl/ossc.v': '5dbd1c838c0eecfd7234ffc5acf57f41574edd31',
-    'rtl/tvp7002_frontend.v': '7a8896549837329f962f9835478be7fc2b7a9ba2',
+    'rtl/ossc.v': 'e7f88570fa6ad7d70b22c67bd4b27a4ff47721b3',
+    'rtl/scanconverter.v': '2b37d236362e6102652cb92267809659dcc19509',
+    'rtl/tvp7002_frontend.v': '2c1f1331f7282f3ce56cb42d940c0364b36a8b5b',
     'rtl/videogen.v': '2b525cc3696f093e73023bf6be8cc97e33cfb89f',
     'scripts/qsys.patch': '7f98a01b7e236aac42d1b94d53f2957eb9bbadda',
     'software/sys_controller/Makefile': '9a5d4e2c3fcb9ef76e5cc76722a7c438e6ee8f7f',
-    'software/sys_controller/av_controller.c': '6c760937a6b38ed56dcdd3dcf1b5a501aaef55fd',
+    'software/sys_controller/av_controller.c': 'f7b742edaac7fb4a9f268b345714cf7b74045e44',
     'software/sys_controller/inc/av_controller.h': '3cd070d10ecfcb44e51e457dc008b8299bc3ddda',
     'software/sys_controller/inc/firmware.h': 'ee80ca77df17cc11e9c78a857bdc99397f8618f3',
     'software/sys_controller/inc/neogeo_menu.h': 'b7cea9aec0e2c6067a5a56ffaa31a9540fad1ff6',
     'software/sys_controller/inc/neogeo_presets.h': '26b87ebf165c43c16b406561acbac976673f240a',
     'software/sys_controller/inc/neogeo_video.h': '265663b6b1149358a91a0ff379d396278b2bbbd8',
     'software/sys_controller/src/avconfig.c': 'b4343414887d7502b4689ccee7b4b2d037a0a5f0',
-    'software/sys_controller/src/menu.c': 'b516aca867a7d46938ed27c0bf466842835d251e',
+    'software/sys_controller/src/menu.c': '04fb774a45eaaf43860c198694c7135fe02c42f2',
     'software/sys_controller/src/neogeo_presets.c': '612e3bd8fb47a295857d5f442b5366c4ae112ccb',
     'software/sys_controller/src/neogeo_video.c': '544e155826ef064bc5b24cd0b542b0423c90dbac',
     'software/sys_controller_bsp/Makefile': 'f848e4bc57002e94650450e916ae6a3320fd50ac',
     'sys.qsys': '63252c7e001e2a0a20a5811564aaa0a3fc5e120d',
-    'tools/build_custom_firmware.py': '14c42313b5009a9a8924941b6e0e016b8c840ab2',
+    'tools/build_custom_firmware.py': 'cba300cda6b263b0b7fe6889946a440907b5d43d',
     'tools/check_update_image.py': 'f95b0d8e48ce535b367a8c26bdc13e2f72fe0fc6',
     'tools/create_fw_img.c': '9caaecd14dfa6f2a1f5f5f1dea709373e64ab8d0',
+    'tools/gamma_rom_study.py': '4a3ad9c6e7c160c5dd14ec39a4e230dfd36536e8',
+    'tools/quartus_resources.py': 'e9ef51f925318bb24be531b8343b83f1ad6b3b58',
+}
+P2_BLOBS = {
+    'tests/optimization/gamma/gamma.hex': 'ec122f61fbfd84b4f9078f2bf7726cf66b9220cb',
+    'tests/optimization/gamma/neogeo_gamma_lut.v': '7df2e07fefba88c80128791968c79f8ff6c293cb',
+    'tests/optimization/gamma/neogeo_pixel_rom_candidate.v': '53733fa885570c3428de9e79639a5efdc9753c9e',
 }
 def supported_suffix(suffix):
     return isinstance(suffix,str) and bool(re.fullmatch(r'n[A-Za-z0-9_-]{1,6}',suffix)) and suffix not in ('n1','n3') and not suffix.endswith('j')
@@ -240,7 +248,7 @@ class Bench:
         self.suffix = target_suffix(config.get('target',GITHUB_TARGET))
         self.latest = self.suffix is None
         self.resolved_commit = None
-        self.state = {'run':self.run_id,'status':'running','hardware_qualified':False,'flash_release_allowed':False,'stages':{},'target_firmware':None if self.latest else '1.22'+self.suffix, 'source_policy':'latest_main' if self.latest else 'pinned_ng03'}
+        self.state = {'run':self.run_id,'bench_version':VERSION,'status':'running','hardware_qualified':False,'flash_release_allowed':False,'stages':{},'target_firmware':None if self.latest else '1.22'+self.suffix, 'source_policy':'latest_main' if self.latest else 'pinned_ng03'}
         self.save()
     def save(self): atomic_json(self.report/'host.json',self.state)
     def log(self, s):
@@ -426,7 +434,10 @@ class Bench:
         suffix=latest_suffix(header) if self.latest else self.github_suffix
         check_source_header(header,suffix)
         blobs={}
-        for path in (N3R_BLOBS if self.latest else GITHUB_BLOBS):
+        required = N3R_BLOBS if self.latest else GITHUB_BLOBS
+        if self.latest and suffix == 'n3r':
+            required = required | P2_BLOBS
+        for path in required:
             if self.latest:
                 _,expected=self.wsl('git','-C',folder,'rev-parse','--verify','HEAD:'+path,capture=True)
                 expected=expected.strip()
@@ -752,7 +763,10 @@ def gui():
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--self-test',action='store_true'); args=p.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--version', action='version', version=VERSION)
+    parser.add_argument('--self-test', action='store_true')
+    args = parser.parse_args()
     if args.self_test:
         import tempfile
         with tempfile.TemporaryDirectory() as t:

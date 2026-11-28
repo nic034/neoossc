@@ -37,7 +37,7 @@
     "latest_main": {
       "ref": "refs/heads/main",
       "resolution": "live authenticated ls-remote at each run; no stale fallback",
-      "baseline_commit": "cdbc8a51a11d393c5cb8384639bc121ec5119a6b",
+      "baseline_commit": "9460d7da651bb0b699b562c2f53b62f0973e7a6b",
       "baseline_firmware": "1.22n3r",
       "required_paths": [
         ".gitmodules",
@@ -50,6 +50,7 @@
         "ossc.sdc",
         "rtl/neogeo_pixel.v",
         "rtl/ossc.v",
+        "rtl/scanconverter.v",
         "rtl/tvp7002_frontend.v",
         "rtl/videogen.v",
         "scripts/qsys.patch",
@@ -68,11 +69,18 @@
         "sys.qsys",
         "tools/build_custom_firmware.py",
         "tools/check_update_image.py",
-        "tools/create_fw_img.c"
+        "tools/create_fw_img.c",
+        "tools/gamma_rom_study.py",
+        "tools/quartus_resources.py"
       ],
       "blob_policy": "resolve from exact commit tree; hash worktree bytes",
       "submodule_policy": "recursive clean gitlinks; require baseline paths, allow updated revisions",
-      "supported_family": "1.22 custom n*; excludes n1, n3, ng03 and Japanese suffix as main target"
+      "supported_family": "1.22 custom n*; excludes n1, n3, ng03 and Japanese suffix as main target",
+      "gamma_p2_paths_n3r": [
+        "tests/optimization/gamma/gamma.hex",
+        "tests/optimization/gamma/neogeo_gamma_lut.v",
+        "tests/optimization/gamma/neogeo_pixel_rom_candidate.v"
+      ]
     }
   },
   "not_equivalent_to": "1.22n3",

@@ -184,6 +184,7 @@ class GitHubImportTests(unittest.TestCase):
             self.assertTrue(b.latest)
             with self.assertRaises(m.Blocked): _=b.github_commit
             self.assertEqual(manifest['targets']['latest_main']['required_paths'], sorted(m.N3R_BLOBS))
+            self.assertEqual(manifest['targets']['latest_main']['gamma_p2_paths_n3r'], sorted(m.P2_BLOBS))
             self.assertEqual(manifest['targets']['latest_main']['baseline_commit'],m.N3R_COMMIT)
             b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'target':m.NG03_TARGET})
             self.assertEqual((b.github_suffix,b.github_commit),('ng03',m.GITHUB_COMMIT))
@@ -196,20 +197,29 @@ class GitHubImportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             b=m.Bench(Path(td),lambda *x:None,threading.Event(),{'target':m.GITHUB_TARGET})
             b.resolved_commit=m.N3R_COMMIT
+            expected_blobs = m.N3R_BLOBS | m.P2_BLOBS
             sub='\n'.join(' '+sha+' '+name for name,sha in m.GITHUB_SUBMODULES.items())
             header='#define FW_VER_MAJOR 1\n#define FW_VER_MINOR 22\n#define FW_SUFFIX "n3r"\n'
             def wsl(*args,**kw):
                 if args[0]=='cat': return 0,header
                 if 'rev-parse' in args:
-                    if args[-1].startswith('HEAD:'): return 0,m.N3R_BLOBS[args[-1][5:]]
+                    if args[-1].startswith('HEAD:'): return 0,expected_blobs[args[-1][5:]]
                     return 0,m.N3R_COMMIT
                 if 'status' in args: return 0,sub if 'submodule' in args else ''
-                if 'hash-object' in args: return 0,m.N3R_BLOBS[args[-1]]
+                if 'hash-object' in args: return 0,expected_blobs[args[-1]]
                 raise AssertionError(args)
             with patch.object(b,'wsl',side_effect=wsl):
                 b.verify_github_source('/fixture')
             self.assertEqual(b.state['source_commit'],m.N3R_COMMIT)
-            self.assertEqual(b.state['github_blobs'],m.N3R_BLOBS)
+            self.assertEqual(b.state['github_blobs'],expected_blobs)
+            self.assertEqual(b.state['bench_version'], m.VERSION)
+            def altered_gamma(*args, **kwargs):
+                if 'hash-object' in args and args[-1] == 'tests/optimization/gamma/gamma.hex':
+                    return 0, '0' * 40
+                return wsl(*args, **kwargs)
+            with patch.object(b, 'wsl', side_effect=altered_gamma):
+                with self.assertRaisesRegex(m.Blocked, 'gamma.hex'):
+                    b.verify_github_source('/fixture')
             with patch.object(b,'wsl',return_value=(0,m.GITHUB_COMMIT)):
                 with self.assertRaises(m.Blocked): b.verify_github_source('/fixture')
             with self.assertRaises(m.Blocked): m.check_source_header(header,'n3')
@@ -336,6 +346,7 @@ class GitHubImportTests(unittest.TestCase):
                 raise AssertionError(args)
             with patch.object(b,'wsl',side_effect=wsl): b.verify_github_source('/fixture')
             self.assertEqual(b.suffix,'n4'); self.assertEqual(b.state['target_firmware'],'1.22n4'); self.assertEqual(set(b.state['github_blobs'].values()),{'b'*40})
+            self.assertEqual(set(b.state['github_blobs']), set(m.N3R_BLOBS))
             def tampered(*args,**kw):
                 if 'hash-object' in args: return 0,'c'*40
                 return wsl(*args,**kw)

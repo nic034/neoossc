@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CACHE = ROOT / ".neoossc-bench-cache"
 STOCK = ("ossc_1.22-aud.bin", "ossc_1.22-aud.jic")
 CUSTOM = ROOT / "tests/fixtures/neoossc_122n3_cpu_lab.bin"
+CPU_FIXTURE_MAGIC = b"NEOSIM1\0"
 CUSTOM_HOME = ("NEO GEO RGBS", "RGBS source >", "Framing / zoom >", "CRT rendering >", "Color >",
                "RGBS settings >", "Neo Geo presets>")
 CUSTOM_STEPS = (
@@ -261,7 +262,8 @@ def main():
     parser.add_argument("--launcher", type=Path, default=ROOT / "NeoOSSC_Windows11.pyw")
     parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
     parser.add_argument("--assets", type=Path, help="Dossier contenant le BIN et le JIC officiels")
-    parser.add_argument("--custom", type=Path, default=CUSTOM)
+    parser.add_argument("--custom", type=Path, default=CUSTOM,
+                        help="Image compatible avec le scénario n3. Le mode bugs exige une fixture CPU NEOSIM1.")
     parser.add_argument("--output", type=Path, required=True, help="Nouveau dossier pour les rapports")
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--seconds", type=int, default=15, help="Secondes simulées par essai de performance")
@@ -274,6 +276,10 @@ def main():
             setattr(args, option, path.resolve())
     if not args.launcher.is_file() or not args.custom.is_file():
         parser.error("Le lanceur et le firmware custom doivent être accessibles.")
+    if args.mode == "bugs":
+        with args.custom.open("rb") as image:
+            if image.read(len(CPU_FIXTURE_MAGIC)) != CPU_FIXTURE_MAGIC:
+                parser.error("Le mode bugs modifie une fixture CPU NEOSIM1. Utilisez --verifier-rom pour un BIN complet.")
     args.output.mkdir(parents=True)
     launcher, runtime, assets = load_launcher(args)
     os.environ["NEOOSSC_122_ASSET_DIR"] = str(assets)

@@ -29,6 +29,18 @@ class Comparison(unittest.TestCase):
         path=root/'host.json' if kind=='host' else root/'build-01/build.json';x=json.loads(path.read_text());fn(x);path.write_text(json.dumps(x))
     def test_comparison(self):
         r=compare(self.normal,self.study);self.assertEqual(r['status'],'measured_comparison');self.assertEqual(r['resource_deltas']['labs']['delta'],-130);self.assertTrue(r['study_lab_target_80_percent']);self.assertFalse(r['flash_release_allowed'])
+    def test_legacy_and_confirmed_report_formats(self):
+        for folder, used, confirm in ((self.normal, 900, False), (self.study, 770, True)):
+            build = folder / 'build-01'
+            timing = build / 'timing'
+            (timing / 'ossc.fit.summary').write_text('Fitter Status : Successful\nDevice : EP4CE15E22C8\n')
+            (timing / 'ossc.fit.rpt').write_text(
+                '; Fitter Resource Usage Summary ;\n'
+                f'; Total LABs: partially or completely used ; {used} / 963 ;\n'
+            )
+            resources = collect(timing, build / 'logs/04-quartus.log', confirm_labs=confirm)
+            self.edit(folder, 'build', lambda report: report.update(quartus_resources=resources))
+        self.assertEqual(compare(self.normal, self.study)['resource_deltas']['labs']['delta'], -130)
     def test_different_commit(self):
         self.edit(self.study,'host',lambda x:x.update(source_commit='d'*40,remote_main_commit='d'*40,bench_commit='d'*40))
         with self.assertRaisesRegex(ValueError,'source_commit'):compare(self.normal,self.study)

@@ -91,14 +91,16 @@ def load_report(directory, study):
         require(isinstance(item,dict) and item.get('bytes')==len(data)
                 and item.get('sha256')==hashlib.sha256(data).hexdigest(),f'evidence changed: {name}')
     outputs = path.parent/'timing'
-    require(collect(outputs,quartus_log)==evidence, 'resource values do not match raw reports (or parser version differs)')
+    recorded_format = collect(outputs, quartus_log)
+    fitted = confirmed_fitted_resources(outputs, recorded_format)
+    confirmed_format = dict(recorded_format, fitted_resources=fitted)
+    require(evidence in (recorded_format, confirmed_format), 'resource values do not match raw reports (or parser version differs)')
     status=evidence.get('fitter_status')
     require(status in {'successful','failed','unknown'}, 'invalid Fitter status')
     if status=='successful':
         require(evidence.get('device')==DEVICE and 'ossc.fit.summary' in raw and 'quartus.log' in raw
                 and not evidence.get('failed_lab_demands'),'inconsistent successful Fitter')
-        evidence = dict(evidence, fitted_resources=confirmed_fitted_resources(outputs, evidence))
-    return host,build,evidence,timing_valid(build,quartus_log)
+    return host,build,confirmed_format,timing_valid(build,quartus_log)
 
 
 def compare(normal, study):

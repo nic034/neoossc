@@ -32,6 +32,19 @@ class Tests(unittest.TestCase):
             r=collect(p,None)
             self.assertEqual(len(r['evidence']['ossc.fit.summary']['sha256']),64)
             self.assertFalse(r['hierarchy_report_available'])
+    def test_verified_cyclone_iv_panel(self):
+        with tempfile.TemporaryDirectory() as directory:
+            outputs = Path(directory)
+            (outputs / 'ossc.fit.summary').write_text('Fitter Status : Successful\n')
+            (outputs / 'ossc.fit.rpt').write_text(
+                '; Fitter Resource Usage Summary ;\n'
+                '; Total LABs: partially or completely used ; 962 / 963 ( 100 % ) ;\n'
+            )
+            legacy = collect(outputs, None)
+            report = collect(outputs, None, confirm_labs=True)
+            self.assertNotIn('labs', legacy['fitted_resources'])
+            self.assertEqual(report['fitted_resources']['labs']['used'], 962)
+            self.assertEqual(report['evidence'], legacy['evidence'])
     def test_malformed(self):
         self.assertEqual(metric_rows('Total LABs : N/A\nTotal logic elements : 100 things'),{})
 if __name__=='__main__': unittest.main()

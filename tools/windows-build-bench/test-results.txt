@@ -10,7 +10,7 @@ test_setup_stops_before_build (test_bench.BenchTests.test_setup_stops_before_bui
 test_study_dispatch_no_export (test_bench.BenchTests.test_study_dispatch_no_export) ... ok
 test_study_gate (test_bench.BenchTests.test_study_gate) ... ok
 test_study_rejects_pinned_reference (test_bench.BenchTests.test_study_rejects_pinned_reference) ... ok
-test_bundle_cross_owner (test_bench.GitHubImportTests.test_bundle_cross_owner) ... ok
+test_bundle_cross_owner (test_bench.GitHubImportTests.test_bundle_cross_owner) ... skipped 'requires root and runuser for cross-owner reproduction'
 test_bundle_non_ancestor (test_bench.GitHubImportTests.test_bundle_non_ancestor) ... ok
 test_github_no_patch_substitution (test_bench.GitHubImportTests.test_github_no_patch_substitution) ... ok
 test_import_default_n3r (test_bench.GitHubImportTests.test_import_default_n3r) ... ok
@@ -30,6 +30,6 @@ test_submodule_status (test_bench.GitHubImportTests.test_submodule_status) ... o
 test_target_identity (test_bench.GitHubImportTests.test_target_identity) ... ok
 
 ----------------------------------------------------------------------
-Ran 30 tests in 7.189s
+Ran 30 tests in 0.680s
 
-OK
+OK (skipped=1)
