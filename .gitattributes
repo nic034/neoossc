@@ -1,0 +1,2 @@
+# Keep the upstream blob bytes on every platform for the stock RTL hash checks.
+/reference112/rtl/** -text

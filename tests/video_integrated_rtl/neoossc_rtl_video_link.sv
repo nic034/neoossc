@@ -103,12 +103,12 @@ module neoossc_rtl_video_link #(
 
     // Test-only witness: original linebuf_top.v has an UNNAMED generate-if
     // EMIF branch, elaborated as genblk1. Its linebuf_wren exists only in
-    // the non-EMIF branch. Elaborate this monitor only in RAM test mode.
-    generate if (USE_LINEBUF != 0) begin : linebuf_probe
-        assign lb_write_event = sc.linebuf_top_inst.genblk1.linebuf_wren;
-    end else begin : no_linebuf_probe
-        assign lb_write_event = 1'b0;
-    end endgenerate
+    // the non-EMIF branch. A stubbed build does not contain that scope.
+`ifdef NEOOSSC_TRACK_LINEBUF_WRITES
+    assign lb_write_event = sc.linebuf_top_inst.genblk1.linebuf_wren;
+`else
+    assign lb_write_event = 1'b0;
+`endif
 
     // RTL of the last registered RGB / HS / VS / DE pins from rtl/ossc.v.
     // The physical IT6613 is a separate I2C-configured TMDS serializer.

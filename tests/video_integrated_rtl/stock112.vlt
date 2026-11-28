@@ -1,0 +1,5 @@
+`verilator_config
+// OSSC v1.12 writes bfi_frame from an always block although it is declared as a wire.
+// These benches keep BFI disabled. Compile the pinned source with a waiver for those two assignments.
+lint_off -rule PROCASSWIRE -file "*/reference112/rtl/scanconverter.v" -lines 388
+lint_off -rule PROCASSWIRE -file "*/reference112/rtl/scanconverter.v" -lines 392

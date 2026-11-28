@@ -2,7 +2,15 @@
 
 **21 novembre 2026. Dépôt privé : `nic034/neoossc`. RTL de référence non modifié : `marqs85/ossc@429b0f720178f98e96b7ab63ff79934ed6026536`.**
 
-## Résultat de la tentative réelle
+## Reprise de la simulation du 28 novembre 2026
+
+Les huit fichiers RTL de référence ont les mêmes empreintes Git que la révision officielle. Le dépôt conserve leurs octets au checkout Windows. Le test TVP utilise Verilator pour compiler les palettes SystemVerilog du frontend stock. Pour le scaler, `stock112.vlt` limite l’exception `PROCASSWIRE` aux deux affectations de `bfi_frame`. Le banc désactive le BFI et conserve le RTL de référence intact.
+
+Le test intégré avec le modèle RAM, le dégradé et le contrôle spatial passent. Les sept déphasages entre les horloges de capture et de sortie passent avec des périodes égales. Chaque phase journalise 358 400 écritures de linebuffer et 358 400 pixels actifs. Les traces ne signalent aucun candidat d’erreur de décodage RGB, de saut de coordonnées ou de changement de décalage. Le contrôle spatial mesure un décalage stable de 56 pixels et 24 lignes dans le banc.
+
+La RAM utilise un modèle comportemental. La qualification du modèle Altera, des fréquences différentes, du démarrage du firmware officiel et de la sortie HDMI physique reste ouverte. `flash_permission=false`.
+
+## Résultat de la tentative du 21 novembre
 
 **Verilator n'a PAS démarré, et aucun RTL OSSC 1.12 n'a été exécuté.**
 Le statut ne doit pas être interprété comme un test HDL échoué sur
@@ -30,7 +38,7 @@ Essai distant réellement effectué :
 - Cause exacte de l'absence des runners non établie ; suivi dans
   [issue P0 #2](https://github.com/nic034/neoossc/issues/2).
 
-## Premiers écarts OSSC 1.12 réellement constatés
+## État des mesures le 21 novembre
 
 | Chaîne | Premières valeurs RTL réelles | Verdict |
 |---|---|---|
@@ -131,7 +139,7 @@ compilés localement** ; comparées aux Git blobs du dépôt :
 | `video_first_diff_trace.h` | `3aa1d25d552ea9d4085d11eea36192642739fdc1` |
 | `test_video_first_diff_trace.cpp` | `73cf70d8747b978ffd7e0916741dda632527fbd8` |
 
-## Restant indispensable
+## Actions recensées le 21 novembre
 
 1. **Un runner autorisé et fonctionnel**, ou un hôte pouvant
    démarrer Verilator 5.x et accéder au dépôt privé.

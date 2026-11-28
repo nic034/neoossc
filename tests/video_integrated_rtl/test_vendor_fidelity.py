@@ -288,7 +288,7 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn('test_video_first_diff_trace.cpp',workflow)
         self.assertIn('video_chain_v50_ci.phase-traces/',workflow)
 
-    def test_v49_tvp_input_has_real_cap_setup_before_rising_edge(self):
+    def test_tvp_input_has_real_cap_setup_before_rising_edge(self):
         driver=(ROOT/"tests/video_integrated_rtl/test_linebuf_dualclock.cpp").read_text()
         helper=(ROOT/"tests/video_integrated_rtl/capture_input_setup.h").read_text()
         native=(ROOT/"tests/video_integrated_rtl/test_capture_input_setup.cpp").read_text()
@@ -309,7 +309,7 @@ class TestStockFidelity(unittest.TestCase):
         self.assertIn("CaptureInputSetup::SETUP_TICKS",driver)
         self.assertIn("time-prepared_at_!=SETUP_TICKS",helper)
         self.assertIn("time-last_rise_!=SETUP_TICKS",helper)
-        self.assertIn("NEOOSSC_V49_CAPTURE_INPUT_SETUP_SYNTHETIC_ONLY",native)
+        self.assertIn("NEOOSSC_V54_CAPTURE_INPUT_SETUP_SYNTHETIC_ONLY",native)
         self.assertIn("test_capture_input_setup.cpp",workflow)
 
     def test_v48_both_clocks_have_finite_high_and_low_pulses(self):
@@ -362,8 +362,8 @@ class TestStockFidelity(unittest.TestCase):
             self.assertIn(proof,native)
         self.assertIn("tests/video_integrated_rtl/test_capture_domain_witness.cpp",workflow)
 
-    def test_icarus_smoke_must_use_stock_112_frontend(self):
-        """Regression: an Icarus stock-1.12 label must not load enhanced RTL."""
+    def test_frontend_smoke_must_use_stock_112_frontend(self):
+        """The stock 1.12 smoke test must load the pinned frontend RTL."""
         tb=(ROOT/"validation/rtl_frontend/tvp_frontend_rtl_smoke.sv").read_text()
         workflow=(ROOT/".github/workflows/host-validation.yml").read_text()
         self.assertIn("tvp7002_frontend dut(",tb)

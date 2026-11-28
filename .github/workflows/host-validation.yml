@@ -107,7 +107,7 @@ jobs:
             tests/video_integrated_rtl/test_dual_clock_waveform.cpp \
             -o /tmp/neoossc_dual_pclk_waveform_v48
           /tmp/neoossc_dual_pclk_waveform_v48
-      - name: v0.49 synthetic CAP input setup timing (200 ticks, 7 clock phases)
+      - name: v0.54 synthetic CAP input setup timing (200 ticks, 7 clock phases)
         run: |
           g++ -std=c++17 -O2 -Wall -Wextra -Werror \
             -Itests/video_integrated_rtl \
@@ -191,15 +191,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Icarus Verilog (HDL simulation, not device emulation)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install verilator==5.48.0
+      - name: Run unchanged OSSC v1.12 TVP frontend with Verilator
+        run: |
+          python -m verilator --binary --timing -Wno-fatal -j 2 \
+            --top-module tb_tvp_frontend_rtl --Mdir "$RUNNER_TEMP/stock112-tvp" \
+            validation/rtl_frontend/tvp_frontend_rtl_smoke.sv reference112/rtl/tvp7002_frontend.v
+          "$RUNNER_TEMP/stock112-tvp/Vtb_tvp_frontend_rtl"
+      - name: Install Icarus Verilog for the independent M9K wrapper check
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y iverilog
-      - name: Execute unchanged OSSC v1.12 RTL tvp7002_frontend module
-        run: |
-          iverilog -g2012 -s tb_tvp_frontend_rtl -o /tmp/tvp_frontend.vvp \
-            validation/rtl_frontend/tvp_frontend_rtl_smoke.sv reference112/rtl/tvp7002_frontend.v
-          vvp /tmp/tvp_frontend.vvp
       - name: Stock 1.12 dual-port M9K linebuffer RTL wrapper — bounded behavioral test only
         run: |
           iverilog -g2012 -s tb_stock112_linebuf -o /tmp/ossc112_linebuf.vvp \
