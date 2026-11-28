@@ -1,2 +1,3 @@
-# Keep the upstream blob bytes on every platform for the stock RTL hash checks.
+# Keep the upstream blob bytes on every platform for the stock reference hash checks.
 /reference112/rtl/** -text
+/tools/bin2hex.c -text

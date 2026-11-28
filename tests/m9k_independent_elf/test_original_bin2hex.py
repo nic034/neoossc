@@ -21,6 +21,9 @@ C_SOURCE = ROOT / "tools" / "bin2hex.c"
 
 class OriginalConverterRoundtrip(unittest.TestCase):
     def test_upstream_exact_width4_converter_and_m9k_anchors(self):
+        source = C_SOURCE.read_bytes()
+        digest = hashlib.sha1(f"blob {len(source)}\0".encode() + source).hexdigest()
+        self.assertEqual(digest, "6cee25ec2c1389027ea3be297f817bafb5e4ffa4")
         cc = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
         if not cc:
             self.skipTest("Real native C compiler unavailable; not a PASS")
@@ -30,9 +33,27 @@ class OriginalConverterRoundtrip(unittest.TestCase):
             base=Path(d)
             binary=base/"ossc_synthetic.bin"
             image=base/"ossc_synthetic.hex"
-            exe=base/("upstream_bin2hex.exe" if sys.platform.startswith("win") else "upstream_bin2hex")
+            windows = sys.platform.startswith("win")
+            exe=base/("upstream_bin2hex.exe" if windows else "upstream_bin2hex")
             binary.write_bytes(raw)
-            subprocess.run([cc,str(C_SOURCE),"-O2","-o",str(exe)],
+            sources = [str(C_SOURCE)]
+            if windows:
+                # Preserve the POSIX byte stream when the upstream open() omits O_BINARY.
+                shim = base / "bin2hex_windows.c"
+                shim.write_text(
+                    '#include <fcntl.h>\n'
+                    '#include <stdlib.h>\n'
+                    '#define main upstream_bin2hex\n'
+                    '#include "bin2hex.c"\n'
+                    '#undef main\n'
+                    'int main(int argc, char **argv) {\n'
+                    '    _fmode = _O_BINARY;\n'
+                    '    return upstream_bin2hex(argc, argv);\n'
+                    '}\n',
+                    encoding="ascii",
+                )
+                sources = ["-I", str(C_SOURCE.parent), str(shim)]
+            subprocess.run([cc,*sources,"-O2","-o",str(exe)],
                            cwd=base,check=True,capture_output=True,text=True,timeout=60)
             subprocess.run([str(exe),"4",str(binary),str(image)],
                            cwd=base,check=True,capture_output=True,text=True,timeout=60)
