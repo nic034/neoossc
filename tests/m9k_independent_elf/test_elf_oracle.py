@@ -111,9 +111,12 @@ class Tests(unittest.TestCase):
             o.read_stock_ossc_word_hex(good.replace(b":00000001FF",b":00000001FE"))
 
     def test_stock_hex_nonofficial_word_format_rejected(self):
+        # This width-4, type-0 row has a valid checksum and reverses to a RAM word.
+        valid, _, _ = o.read_stock_ossc_word_hex(b":04000000ABCD000084\n:00000001FF\n")
+        self.assertEqual(valid[:4], bytes.fromhex("0000CDAB"))
         for invalid in (b":020000020000FC\n:00000001FF\n",
                         b":0400000000000000FC\n:0400000000000000FC\n:00000001FF\n",
-                        b":04000000ABCD000084\n:00000001FF\n",
+                        b":02000000ABCD86\n:00000001FF\n",
                         b"\xff\x00\n"):
             with self.assertRaises(o.m9k.EvidenceError):
                 o.read_stock_ossc_word_hex(invalid)
