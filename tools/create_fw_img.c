@@ -37,10 +37,10 @@
 #define FW_HDR_LEN 26
 
 typedef struct {
-    char fw_key[4];
+    char fw_key[FW_KEY_SIZE];
     uint8_t version_major;
     uint8_t version_minor;
-    char version_suffix[8];
+    char version_suffix[FW_SUFFIX_MAX_SIZE];
     uint32_t hdr_len;
     uint32_t data_len;
     uint32_t data_crc;
@@ -161,10 +161,11 @@ int main(int argc, char **argv)
         return -1;
     }
 
-    snprintf(hdr.fw_key, FW_KEY_SIZE+1, "OSSC");
+    memcpy(hdr.fw_key, "OSSC", sizeof(hdr.fw_key));
     hdr.version_major = (uint8_t)fw_version_major;
     hdr.version_minor = (uint8_t)fw_version_minor;
-    snprintf(hdr.version_suffix, FW_SUFFIX_MAX_SIZE, legacy_mode ? ((argc == 4) ? argv[3] : "") : ((argc == 6) ? argv[5] : ""));
+    const char *version_suffix = legacy_mode ? (argc == 4 ? argv[3] : "") : (argc == 6 ? argv[5] : "");
+    snprintf(hdr.version_suffix, sizeof(hdr.version_suffix), "%s", version_suffix);
     hdr.hdr_len = htobe32(FW_HDR_LEN);
 
     if (legacy_mode) {
