@@ -1,0 +1,54 @@
+diff --git a/rtl/scanconverter.v b/rtl/scanconverter.v
+--- a/rtl/scanconverter.v
++++ b/rtl/scanconverter.v
+@@ -193,3 +193,14 @@
+ 
+-reg sl_method;
++// Unsigned saturating subtraction: reuse the borrow from one 9-bit subtractor.
++function [7:0] ng_sat_sub;
++    input [7:0] a;
++    input [8:0] b;
++    reg [8:0] delta;
++    begin
++        delta = {1'b0, a} - {1'b0, b[7:0]};
++        ng_sat_sub = (b[8] | delta[8]) ? 8'h00 : delta[7:0];
++    end
++endfunction
++
++reg sl_method;
+ reg [3:0] sl_str;
+@@ -585,11 +596,5 @@
+     /* ---------- Shadow mask calculation (3 cycles) ---------- */
+-    R_shmask_str <= shmask_data[10] ? 
+-                     5'h10 + shmask_data[7:4] :
+-                     shmask_data[3:0];
+-    G_shmask_str <= shmask_data[9] ? 
+-                     5'h10 + shmask_data[7:4] :
+-                     shmask_data[3:0];
+-    B_shmask_str <= shmask_data[8] ? 
+-                     5'h10 + shmask_data[7:4] :
+-                     shmask_data[3:0];
++    R_shmask_str <= {shmask_data[10], shmask_data[10] ? shmask_data[7:4] : shmask_data[3:0]};
++    G_shmask_str <= {shmask_data[9], shmask_data[9] ? shmask_data[7:4] : shmask_data[3:0]};
++    B_shmask_str <= {shmask_data[8], shmask_data[8] ? shmask_data[7:4] : shmask_data[3:0]};
+ 
+@@ -625,6 +630,6 @@
+     // Cycle 3
+-    Y_sl_str <= ({1'b0, sl_str_thold} < Y_sl_hybr_ref) ? 8'h0 : sl_str_thold - Y_sl_hybr_ref[7:0];
+-    R_sl_str <= ({1'b0, sl_str_thold} < R_sl_hybr_ref) ? 8'h0 : sl_str_thold - R_sl_hybr_ref[7:0];
+-    G_sl_str <= ({1'b0, sl_str_thold} < G_sl_hybr_ref) ? 8'h0 : sl_str_thold - G_sl_hybr_ref[7:0];
+-    B_sl_str <= ({1'b0, sl_str_thold} < B_sl_hybr_ref) ? 8'h0 : sl_str_thold - B_sl_hybr_ref[7:0];
++    Y_sl_str <= ng_sat_sub(sl_str_thold, Y_sl_hybr_ref);
++    R_sl_str <= ng_sat_sub(sl_str_thold, R_sl_hybr_ref);
++    G_sl_str <= ng_sat_sub(sl_str_thold, G_sl_hybr_ref);
++    B_sl_str <= ng_sat_sub(sl_str_thold, B_sl_hybr_ref);
+ 
+@@ -632,5 +637,5 @@
+     // store subtraction based scanlined RGB into pipeline registers
+-    R_pp[PP_SLGEN_START+4] <= draw_sl_pp[PP_SLGEN_START+3] ? ((R_pp[PP_SLGEN_START+3] > R_sl_str) ? (R_pp[PP_SLGEN_START+3] - R_sl_str) : 8'h00) : R_pp[PP_SLGEN_START+3];
+-    G_pp[PP_SLGEN_START+4] <= draw_sl_pp[PP_SLGEN_START+3] ? ((G_pp[PP_SLGEN_START+3] > G_sl_str) ? (G_pp[PP_SLGEN_START+3] - G_sl_str) : 8'h00) : G_pp[PP_SLGEN_START+3];
+-    B_pp[PP_SLGEN_START+4] <= draw_sl_pp[PP_SLGEN_START+3] ? ((B_pp[PP_SLGEN_START+3] > B_sl_str) ? (B_pp[PP_SLGEN_START+3] - B_sl_str) : 8'h00) : B_pp[PP_SLGEN_START+3];
++    R_pp[PP_SLGEN_START+4] <= draw_sl_pp[PP_SLGEN_START+3] ? ng_sat_sub(R_pp[PP_SLGEN_START+3], {1'b0, R_sl_str}) : R_pp[PP_SLGEN_START+3];
++    G_pp[PP_SLGEN_START+4] <= draw_sl_pp[PP_SLGEN_START+3] ? ng_sat_sub(G_pp[PP_SLGEN_START+3], {1'b0, G_sl_str}) : G_pp[PP_SLGEN_START+3];
++    B_pp[PP_SLGEN_START+4] <= draw_sl_pp[PP_SLGEN_START+3] ? ng_sat_sub(B_pp[PP_SLGEN_START+3], {1'b0, B_sl_str}) : B_pp[PP_SLGEN_START+3];
+ 

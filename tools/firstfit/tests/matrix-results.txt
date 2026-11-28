@@ -1,0 +1,36 @@
+test_changed_evidence (test_compare_p2.Comparison.test_changed_evidence) ... ok
+test_comparison (test_compare_p2.Comparison.test_comparison) ... ok
+test_different_commit (test_compare_p2.Comparison.test_different_commit) ... ok
+test_failed_fit (test_compare_p2.Comparison.test_failed_fit) ... ok
+test_metric_tampered (test_compare_p2.Comparison.test_metric_tampered) ... ok
+test_missing_lab (test_compare_p2.Comparison.test_missing_lab) ... ok
+test_negative_slack (test_compare_p2.Comparison.test_negative_slack) ... ok
+test_study_bin_refused (test_compare_p2.Comparison.test_study_bin_refused) ... ok
+test_unverified_source (test_compare_p2.Comparison.test_unverified_source) ... ok
+test_wrong_version (test_compare_p2.Comparison.test_wrong_version) ... ok
+test_anchor_changed (test_matrix.Matrix.test_anchor_changed) ... ok
+test_bin_refused (test_matrix.Matrix.test_bin_refused) ... ok
+test_boundary_changed (test_matrix.Matrix.test_boundary_changed) ... ok
+test_changed_input_or_cpu (test_matrix.Matrix.test_changed_input_or_cpu) ... ok
+test_compare_four_modes (test_matrix.Matrix.test_compare_four_modes) ... ok
+test_driver_four_modes (test_matrix.Matrix.test_driver_four_modes) ... ok
+test_failed_fit (test_matrix.Matrix.test_failed_fit) ... ok
+test_invalid_timing (test_matrix.Matrix.test_invalid_timing) ... ok
+test_mutated_evidence (test_matrix.Matrix.test_mutated_evidence) ... ok
+test_patch_mismatch (test_matrix.Matrix.test_patch_mismatch) ... ok
+test_report_export_never_copies_binary (test_matrix.Matrix.test_report_export_never_copies_binary) ... ok
+test_early_shared_selection_counterexample (test_multiplier_study.MultiplierStudy.test_early_shared_selection_counterexample) ... ok
+test_second_stage_width (test_multiplier_study.MultiplierStudy.test_second_stage_width) ... ok
+test_mask (test_p4_arithmetic.Arithmetic.test_mask) ... ok
+test_pixels (test_p4_arithmetic.Arithmetic.test_pixels) ... ok
+test_strength (test_p4_arithmetic.Arithmetic.test_strength) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.101s
+
+OK
+REJECT naive early Y/R lane sharing: multiplication 142 vs 238; subtraction 239 vs 143 on a method transition
+PASS 4096 second-stage multiplier inputs; no DSP count reduction asserted
+PASS 12288 mask gain combinations (4096 words x 3 channels)
+PASS 131072 distinct pixel/draw combinations (3 RGB paths)
+PASS 131072 distinct strength operand pairs (4 paths)

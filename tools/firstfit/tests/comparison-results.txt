@@ -1,0 +1,15 @@
+test_changed_evidence (__main__.Comparison.test_changed_evidence) ... ok
+test_comparison (__main__.Comparison.test_comparison) ... ok
+test_different_commit (__main__.Comparison.test_different_commit) ... ok
+test_failed_fit (__main__.Comparison.test_failed_fit) ... ok
+test_metric_tampered (__main__.Comparison.test_metric_tampered) ... ok
+test_missing_lab (__main__.Comparison.test_missing_lab) ... ok
+test_negative_slack (__main__.Comparison.test_negative_slack) ... ok
+test_study_bin_refused (__main__.Comparison.test_study_bin_refused) ... ok
+test_unverified_source (__main__.Comparison.test_unverified_source) ... ok
+test_wrong_version (__main__.Comparison.test_wrong_version) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.030s
+
+OK

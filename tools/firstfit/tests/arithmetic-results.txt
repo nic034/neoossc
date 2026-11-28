@@ -1,0 +1,11 @@
+test_mask (__main__.Arithmetic.test_mask) ... ok
+test_pixels (__main__.Arithmetic.test_pixels) ... ok
+test_strength (__main__.Arithmetic.test_strength) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.039s
+
+OK
+PASS 12288 mask gain combinations (4096 words x 3 channels)
+PASS 131072 distinct pixel/draw combinations (3 RGB paths)
+PASS 131072 distinct strength operand pairs (4 paths)

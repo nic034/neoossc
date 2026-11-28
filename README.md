@@ -49,6 +49,10 @@ Le banc assemble le CPU RISC-V et le bitstream FPGA pour l’OSSC Classic PCB 1.
 
 Le kit propose deux cibles uniquement : dernier firmware custom de `main` (actuellement 1.22n3r), résolu en ligne à chaque import/build avec contrôle du commit, des blobs et des sous-modules, et 1.22ng03 au commit fixe `4497d5d`. Aucun repli silencieux sur un cache ancien si GitHub est inaccessible. La cible n3 historique est retirée du banc ; sa fixture reste conservée. Les 30 tests locaux du kit passent ; la CI progressive n3r et l'étude scaler gamma isolée réussissent. La compilation Quartus réelle et la qualification matérielle restent à effectuer. Aucun flash automatique. Voir [les limites de la reconstruction n3r](firmware/neoossc-v1.22/RECONSTRUCTION_N3.md) et le [plan d'optimisation 240p/480p](firmware/neoossc-v1.22/OPTIMIZATION_ROADMAP.md). Les nouveaux builds enregistrent les ressources Quartus et les demandes LAB en échec dans `build.json` sans confondre estimation et occupation validée. La CI progressive indépendante teste les modes conservés, les calculs et le prototype ROM gamma (non activé). Le bouton **Étude gamma P2** compare le placement-routage et le timing de cette variante à la compilation normale du même commit, sans fabriquer ni exporter de BIN.
 
+### Premier placement FPGA sous 100 % — FirstFit
+
+[Outils et procédure FirstFit](tools/firstfit/README.md) : recherche automatique de la première variante avec un Fitter réussi, des marges TimeQuest valides et au maximum 962 LAB sur 963. La base expérimentale est explicitement épinglée à `b2aeaf36e0598dee01dee12e5e762170b3a32202` ; le dernier main reste la cible normale du banc Windows. Quatre études isolées (référence, gamma ROM, P4 scanlines/masques, gamma+P4) sans génération de BIN. Comparateur de rapports, tests de régression et liste des travaux restants sont versionnés. Aucun résultat de placement post-allègement n'est disponible.
+
 ## Banc de régression
 
 ```sh
