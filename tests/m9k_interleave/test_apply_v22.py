@@ -15,9 +15,9 @@ def prepare_checkout(root):
     (root/'validation'/'m9k_v19').mkdir(parents=True)
     (root/'validation'/'m9k_v19'/'candidate_results.json').write_text('[]')
     (root/'docs').mkdir(exist_ok=True)
-    (root/'AGENTS.md').write_text('Nicolas effectue lui-même les commits')
+    (root/'AGENTS.md').write_text('Nicolas effectue lui-même les commits', encoding='utf-8')
     (root/'docs'/'ROADMAP_BANC_OSSC_18_FW112.md').write_text(
-        "# Plan d'action actif — démonstration\n0x14000\n")
+        "# Plan d'action actif — démonstration\n0x14000\n", encoding='utf-8')
 
 
 class InstallerTests(unittest.TestCase):
