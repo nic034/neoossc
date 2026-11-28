@@ -14,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 
-from quartus_resources import collect
+from quartus_resources import collect, confirmed_fitted_resources
 from compare_p2_reports import timing_valid
 
 BASE = 'b2aeaf36e0598dee01dee12e5e762170b3a32202'
@@ -112,7 +112,8 @@ def report_variant(path, variant, provenance):
     if not b.get('quartus_resources'):
         require(b.get('status') != 'study_complete', 'Successful study missing resources')
         return {'status': 'incomplete', 'build_status': b.get('status'), 'error': b.get('error'), 'resources': {}, 'timing_valid': False}
-    evidence = collect(path/'sources/output_files', log)
+    outputs = path/'sources/output_files'
+    evidence = collect(outputs, log)
     require(evidence == b['quartus_resources'], 'Raw reports differ from build evidence')
     valid = (b.get('status') == 'study_complete' and evidence['fitter_status'] == 'successful'
              and evidence['device'] == 'EP4CE15E22C8' and timing_valid(b, log)
@@ -123,7 +124,7 @@ def report_variant(path, variant, provenance):
                      for v in (b.get('matrix_input_tree_sha256'), b.get('source_tree_sha256'), b.get('cpu',{}).get('sha256'))))
     return {'status': 'measured' if valid else 'incomplete', 'build_status': b.get('status'),
             'fitter_status': evidence['fitter_status'], 'failed_lab_demands': evidence['failed_lab_demands'],
-            'resources': evidence['fitted_resources'] if valid else {},
+            'resources': confirmed_fitted_resources(outputs, evidence) if valid else {},
             'timing_valid': valid, 'slack_ns': b.get('worst_slack_ns') if valid else None,
             'quartus_version': b.get('quartus_version'), 'source_tree_sha256': b.get('source_tree_sha256'),
             'matrix_input_tree_sha256': b.get('matrix_input_tree_sha256'), 'cpu_sha256': b.get('cpu',{}).get('sha256'),
@@ -257,6 +258,7 @@ def run(args):
             builds=list(variant_out.glob('build-*/build.json'))
             require(len(builds)==1, f'{variant}: missing or ambiguous report (exit {status})')
             path=builds[0].parent
+            export_report(path,out/'reports'/variant)
             result=report_variant(path,variant,provenance)
             if status != 0:
                 require(result['status'] != 'measured', 'Nonzero exit with successful report')
@@ -267,7 +269,6 @@ def run(args):
                     if baseline.get(key) and baseline[key] != result.get(key):
                         raise ValueError(f'{variant}: non-comparable {key}')
             report['results'][variant]=result
-            export_report(path,out/'reports'/variant)
             report['comparisons']=compare(report['results'])
             gate=fit_target(result,limit)
             report['fit_targets'][variant]=gate

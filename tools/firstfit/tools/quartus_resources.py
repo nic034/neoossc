@@ -23,6 +23,7 @@ METRICS = {
     'Total PLLs': 'plls',
 }
 NUMBER = r'[0-9][0-9,]*'
+LAB_PANEL_LABEL = 'Total LABs: partially or completely used'
 
 def integer(s):
     return int(s.replace(',', ''))
@@ -47,6 +48,17 @@ def metric_rows(text):
             out[key] = item
     return out
 
+def fitter_resource_panel(fit):
+    panel = re.search(r'(?im)^\s*;\s*Fitter Resource Usage Summary\s*;[^\n]*\n', fit)
+    if not panel:
+        return []
+    rows = []
+    for line in fit[panel.end():].splitlines()[:120]:
+        if re.fullmatch(r'\s*;[^;]+;\s*', line):
+            break
+        rows.append(line)
+    return rows
+
 def analyze(summary='', fit='', quartus_log='', map_summary=''):
     status = re.search(r'(?mi)^\s*Fitter Status\s*:\s*(Successful|Failed|Unsuccessful)\b', summary)
     device = re.search(r'(?mi)^\s*Device\s*:\s*(\S+)', summary)
@@ -58,18 +70,8 @@ def analyze(summary='', fit='', quartus_log='', map_summary=''):
         fit_ok = False
     resources = metric_rows(summary)
     # Restrict .rpt parsing to its explicitly labelled Resource Usage Summary panel.
-    panel = re.search(r'(?im)^\s*;\s*Fitter Resource Usage Summary\s*;[^\n]*\n', fit)
-    if panel:
-        part = fit[panel.end():]
-        # Stop at the next single-cell panel title; no hierarchy rows are
-        # interpreted as total fitted resources.
-        rows = []
-        for line in part.splitlines()[:120]:
-            if re.fullmatch(r'\s*;[^;]+;\s*', line):
-                break
-            rows.append(line)
-        for k,v in metric_rows('\n'.join(rows)).items():
-            resources.setdefault(k,v)
+    for k,v in metric_rows('\n'.join(fitter_resource_panel(fit))).items():
+        resources.setdefault(k,v)
     return {'fitter_status': 'successful' if fit_ok else ('failed' if demands or status else 'unknown'),
             'device': device[1] if device else None,
             'fitted_resources': resources if fit_ok else {},
@@ -92,6 +94,35 @@ def collect(outputs, log):
     report['evidence'] = evidence
     report['hierarchy_report_available'] = 'ossc.fit.rpt' in evidence or 'ossc.map.rpt' in evidence
     return report
+
+def confirmed_fitted_resources(outputs, report):
+    """Read Cyclone IV LAB totals from the same verified Fitter reports."""
+    if report['fitter_status'] != 'successful':
+        return {}
+    resources = dict(report['fitted_resources'])
+    reports = {}
+    for name in ('ossc.fit.summary', 'ossc.fit.rpt'):
+        if name not in report['evidence']:
+            continue
+        data = (Path(outputs) / name).read_bytes()
+        evidence = {'sha256': hashlib.sha256(data).hexdigest(), 'bytes': len(data)}
+        if evidence != report['evidence'][name]:
+            raise ValueError(f'Fitter report changed: {name}')
+        reports[name] = data.decode('utf-8', errors='replace')
+    rows = reports.get('ossc.fit.summary', '').splitlines()
+    rows += fitter_resource_panel(reports.get('ossc.fit.rpt', ''))
+    labs = []
+    for line in rows:
+        item = metric_rows(line.replace(LAB_PANEL_LABEL, 'Total LABs')).get('labs')
+        if item is not None:
+            labs.append(item)
+    used_values = {row['used'] for row in labs}
+    capacities = {row['capacity'] for row in labs if row['capacity'] is not None}
+    if len(used_values) > 1 or len(capacities) > 1:
+        raise ValueError('Conflicting fitted LAB totals')
+    if labs:
+        resources['labs'] = next((row for row in labs if row['capacity'] is not None), labs[0])
+    return resources
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

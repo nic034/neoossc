@@ -49,6 +49,21 @@ class Matrix(unittest.TestCase):
         if m.VARIANTS[variant][1]:b['patch_sha256']=m.PATCH_SHA256
         (d/'build.json').write_text(json.dumps(b))
         return d
+    def set_fitter_lab_report(self, directory, *, keep_summary_labs=False):
+        output = directory/'sources/output_files'
+        summary = output/'ossc.fit.summary'
+        if not keep_summary_labs:
+            summary.write_text('Fitter Status : Successful\nDevice : EP4CE15E22C8\n')
+        (output/'ossc.fit.rpt').write_text(
+            '; Fitter Resource Usage Summary ;\n'
+            '; Resource ; Usage ;\n'
+            '; Total LABs: partially or completely used ; 962 / 963 ( 100 % ) ;\n'
+            '; Fitter Partition Statistics ;\n'
+            '; Total LABs: partially or completely used ; 10 / 963 ; 0 / 963 ;\n'
+        )
+        self.update(directory, lambda build: build.update(
+            quartus_resources=m.collect(output, directory/'logs/04-quartus.log')
+        ))
     def update(self,d,fn):
         p=d/'build.json';b=json.loads(p.read_text());fn(b);p.write_text(json.dumps(b))
     def test_compare_four_modes(self):
@@ -60,6 +75,18 @@ class Matrix(unittest.TestCase):
         r=m.report_variant(self.fixture(failed=True),'reference',self.p)
         self.assertEqual(r['resources'],{})
         self.assertEqual(r['failed_lab_demands'][0]['required'],980)
+    def test_cyclone_iv_lab_panel_reaches_strict_target(self):
+        directory = self.fixture()
+        self.set_fitter_lab_report(directory)
+        result = m.report_variant(directory, 'reference', self.p)
+        result['exit_code'] = 0
+        self.assertEqual(result['resources']['labs']['used'], 962)
+        self.assertEqual(m.fit_target(result)['status'], 'target_met')
+    def test_conflicting_total_lab_rows_refused(self):
+        directory = self.fixture()
+        self.set_fitter_lab_report(directory, keep_summary_labs=True)
+        with self.assertRaisesRegex(ValueError, 'Conflicting fitted LAB totals'):
+            m.report_variant(directory, 'reference', self.p)
     def test_mutated_evidence(self):
         d=self.fixture();(d/'sources/output_files/ossc.fit.summary').write_text('tampered')
         with self.assertRaises(ValueError):m.report_variant(d,'reference',self.p)

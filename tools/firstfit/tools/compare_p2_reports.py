@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 import re
 
-from quartus_resources import collect
+from quartus_resources import collect, confirmed_fitted_resources
 
 DEVICE = 'EP4CE15E22C8'
 
@@ -90,12 +90,14 @@ def load_report(directory, study):
         data=report_path.read_bytes()
         require(isinstance(item,dict) and item.get('bytes')==len(data)
                 and item.get('sha256')==hashlib.sha256(data).hexdigest(),f'evidence changed: {name}')
-    require(collect(path.parent/'timing',quartus_log)==evidence, 'resource values do not match raw reports (or parser version differs)')
+    outputs = path.parent/'timing'
+    require(collect(outputs,quartus_log)==evidence, 'resource values do not match raw reports (or parser version differs)')
     status=evidence.get('fitter_status')
     require(status in {'successful','failed','unknown'}, 'invalid Fitter status')
     if status=='successful':
         require(evidence.get('device')==DEVICE and 'ossc.fit.summary' in raw and 'quartus.log' in raw
                 and not evidence.get('failed_lab_demands'),'inconsistent successful Fitter')
+        evidence = dict(evidence, fitted_resources=confirmed_fitted_resources(outputs, evidence))
     return host,build,evidence,timing_valid(build,quartus_log)
 
 
