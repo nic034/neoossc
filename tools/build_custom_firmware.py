@@ -348,7 +348,9 @@ def build(args, run):
         compile_log = run.run("quartus", [quartus, "--flow", "compile", "ossc", "-c", "ossc"], project)
     finally:
         try:
-            run.data["quartus_resources"] = collect_quartus_resources(project / "output_files", expected_log)
+            run.data["quartus_resources"] = collect_quartus_resources(
+                project / "output_files", expected_log, confirm_labs=True
+            )
         except OSError as exc:
             run.data["quartus_resource_report_error"] = str(exc)
         run.save()

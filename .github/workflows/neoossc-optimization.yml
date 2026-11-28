@@ -10,8 +10,12 @@ on:
       - 'tools/quartus_resources.py'
       - 'tools/test_quartus_resources.py'
       - 'tools/build_custom_firmware.py'
+      - 'tools/check_update_image.py'
+      - 'tools/create_fw_img.c'
+      - 'tools/firstfit/tools/quartus_resources.py'
       - 'tools/gamma_rom_study.py'
       - 'tools/windows-build-bench/**'
+      - 'tests/update_image/**'
       - 'tests/video_rtl/**'
       - '.github/workflows/neoossc-optimization.yml'
   workflow_dispatch:
@@ -35,6 +39,10 @@ jobs:
         run: |
           python -m unittest discover -s tools -p test_quartus_resources.py -v
           python tests/optimization/test_scanline_math.py
+      - name: Keep the command-line and standalone FirstFit parsers in sync
+        run: cmp tools/quartus_resources.py tools/firstfit/tools/quartus_resources.py
+      - name: Firmware build and SD container regression (synthetic FPGA/CPU)
+        run: python tests/update_image/test_image.py
   gamma-candidate:
     runs-on: ubuntu-latest
     steps:

@@ -34,15 +34,15 @@ python3 tools/build_custom_firmware.py \
   --verify-boot
 ```
 
-La même commande est disponible avec `make -C tools neoossc-firmware NEOOSSC_BUILD_ARGS='--sources /chemin/ossc-custom --quartus-root /chemin/24.1std'`.
+La même commande est disponible avec `make -C tools neoossc-firmware NEOOSSC_BUILD_ARGS='--sources /chemin/ossc-custom --quartus-root /chemin/24.1std'`. Sans paramètres, `make -C tools` et la cible `generate_firmware` utilisent le checkout courant, les exécutables Quartus du `PATH` et le dossier voisin `../neoossc-builds`.
 
-Pour partir d’un checkout OSSC 1.22 et d’un diff privé, ajouter `--patch /chemin/neoossc-custom.patch`. Le banc applique le diff à sa copie de compilation. Le suffixe vient de `firmware.h`. Utiliser `--suffix n3` si le fichier propose plusieurs variantes. Le patch n1 historique correspond à une version de développement antérieure.
+Pour partir d’un checkout OSSC 1.22 et d’un diff privé, ajouter `--patch /chemin/neoossc-custom.patch`. Le banc applique le diff à sa copie de compilation. Le suffixe vient de `firmware.h`. Préciser le suffixe prévu si le fichier propose plusieurs variantes, par exemple `--suffix n3r` pour la cible courante. Le patch n1 historique correspond à une version de développement antérieure.
 
 `--output /chemin/sans-espaces` choisit le dossier parent des compilations, en dehors des sources. La valeur par défaut est `validation-local/firmware`. `--quartus-root` peut être omis si les outils Quartus sont accessibles via `PATH`. Pour une installation Picolibc non standard, passer son dossier contenant `picolibc.specs` et `include/` avec `--picolibc`.
 
 ## Lire le résultat
 
-Chaque exécution crée un dossier indépendant avec `build.json` et `logs/`. Le pourcentage suit les étapes achevées. Le caractère tournant et le temps écoulé indiquent une commande encore active. Le rapport enregistre les empreintes de la source copiée, du CPU, du bitstream et de l’image SD, ainsi que les pires marges TimeQuest observées. Le banc s’arrête à la première erreur. Un défaut de placement-routage, une marge de timing négative, un CRC invalide ou un écart après assemblage empêchent la création du `*_candidat.bin`.
+Chaque exécution crée un dossier indépendant avec `build.json` et `logs/`. Le pourcentage suit les étapes achevées. Le caractère tournant et le temps écoulé indiquent une commande encore active. Le rapport enregistre les empreintes de la source copiée, du CPU, du bitstream et de l’image SD, ainsi que les pires marges TimeQuest observées. Le banc s’arrête à la première erreur. Un défaut de placement-routage, une marge de timing négative, un CRC invalide ou un écart après assemblage empêchent la création du `*_candidat.bin`. `build.json` consigne les LAB occupés lorsque le Fitter fournit un total confirmé. En cas d’échec, le rapport conserve les demandes LAB et les fichiers bruts disponibles. Le [comparateur P2](../../tools/firstfit/README.md#comparaison-des-rapports-p2) vérifie aussi les rapports produits avant l’ajout du total confirmé.
 
 Avec `--verify-boot`, le lanceur NeoOSSC vérifie aussi le démarrage, le LCD et le menu du BIN complet. Ce test utilise Tkinter (`python3-tk` sur Debian) et peut récupérer Unicorn au premier lancement. Pour réutiliser un cache existant, passer `--emulator-cache /chemin/du/cache`. Sans cette option de démarrage, le rapport indique `emulated_boot: not_run`.
 
@@ -54,4 +54,4 @@ Le BIN candidat est destiné au banc. Une livraison matérielle demande une mise
 python3 tests/update_image/test_image.py
 ```
 
-La suite utilise le véritable assembleur de conteneur et des sorties FPGA/CPU synthétiques. Elle vérifie l’isolation et l’application du diff, l’empaquetage et le refus d’un candidat en cas d’échec du fitter, de timing négatif, d’empreinte FPGA absente ou de vecteur RISC-V invalide. Le build Cyclone IV complet utilise la commande de compilation ci-dessus.
+La suite utilise le véritable assembleur de conteneur et des sorties FPGA/CPU synthétiques. La CI NeoOSSC progressive exécute cette suite et vérifie que les deux copies du parseur Quartus sont identiques. Elle vérifie l’isolation et l’application du diff, l’empaquetage et le refus d’un candidat en cas d’échec du fitter, de timing négatif, d’empreinte FPGA absente ou de vecteur RISC-V invalide. Le build Cyclone IV complet utilise la commande de compilation ci-dessus.

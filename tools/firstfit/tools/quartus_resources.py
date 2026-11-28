@@ -80,7 +80,7 @@ def analyze(summary='', fit='', quartus_log='', map_summary=''):
             'failed_lab_demands': [{'required':a,'capacity':b,'excess':a-b} for a,b in demands],
             'hardware_qualified':False,'flash_release_allowed':False}
 
-def collect(outputs, log):
+def collect(outputs, log, *, confirm_labs=False):
     outputs = Path(outputs)
     paths = {name:outputs/name for name in ('ossc.fit.summary','ossc.fit.rpt','ossc.map.summary','ossc.map.rpt','ossc.sta.rpt','ossc.sta.summary')}
     paths['quartus.log'] = Path(log) if log else None
@@ -93,6 +93,8 @@ def collect(outputs, log):
     report = analyze(data.get('ossc.fit.summary',''),data.get('ossc.fit.rpt',''),data.get('quartus.log',''),data.get('ossc.map.summary',''))
     report['evidence'] = evidence
     report['hierarchy_report_available'] = 'ossc.fit.rpt' in evidence or 'ossc.map.rpt' in evidence
+    if confirm_labs:
+        report['fitted_resources'] = confirmed_fitted_resources(outputs, report)
     return report
 
 def confirmed_fitted_resources(outputs, report):
@@ -130,7 +132,7 @@ def main():
     p.add_argument('--quartus-log',type=Path)
     p.add_argument('--json',type=Path)
     a=p.parse_args()
-    r=collect(a.reports,a.quartus_log)
+    r=collect(a.reports,a.quartus_log,confirm_labs=True)
     result=json.dumps(r,indent=2)+'\n'
     if a.json: a.json.write_text(result,encoding='utf-8')
     print(result,end='')
