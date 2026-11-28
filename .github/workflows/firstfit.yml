@@ -1,0 +1,31 @@
+name: FirstFit - tests et simulation P4
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/firstfit/**'
+      - '.github/workflows/firstfit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m unittest discover -s tools/firstfit/tests -p 'test_*.py' -v
+  p4-hdl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install verilator==5.48.0
+      - name: P4 scaler normal and gamma ROM on pinned baseline
+        run: VERILATOR='python -m verilator' python -B tools/firstfit/tests/run_p4_hdl.py --repo "$GITHUB_WORKSPACE"

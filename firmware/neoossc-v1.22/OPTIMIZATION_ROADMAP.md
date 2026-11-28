@@ -51,3 +51,11 @@ La variante est volontairement non activée dans le firmware normal. `--gamma-ro
 ## Banc graphique v1.1.9
 
 30 tests locaux réussis. Lancer d'abord **Compiler automatiquement**, puis **Étude gamma P2** (main, suffixe n3r seulement). Les deux rapports doivent porter le même `source_commit`. Le mode étude refuse ng03, ne lance pas l'émulateur et ne génère ni n'exporte de BIN. Il exige un Fitter réussi et des marges TimeQuest non négatives ; l'export des rapports d'échec demeure possible. WSL et Quartus existants sont conservés. Comparer les rapports bruts et `build.json.quartus_resources`. Le gain individuel de P1/P3/P4/P5 ne peut pas être déduit de la mesure de la base cumulée ; aucun chiffre de gain avant mesure.
+
+## Priorité immédiate — FirstFit, 28 novembre 2026
+
+Le kit complet est publié dans [tools/firstfit](../../tools/firstfit/README.md), avec patch P4, comparateur P2, matrice et mode premier placement valide, 40 tests locaux et procédure de reprise. Il utilise la base exacte `b2aeaf36e0598dee01dee12e5e762170b3a32202` dans une worktree propre et distincte ; le commit de publication des outils ne modifie aucun fichier RTL/CPU/Quartus de cette base. La CI FirstFit exécute les tests et les simulations P4 normal/ROM ; vérifier son verdict avant utilisation de P4. Les tests arithmétiques ne valent pas une synthèse.
+
+Ordre : A1 référence actuelle ; A2 gamma ROM ; A3 P4 ; A4 gamma+P4. Arrêt si Fitter/STA réussissent et LAB ≤962, même si la référence n'a pas tenu. Un CPU/Qsys défaillant, une preuve invalide ou un rapport incomplet bloque la décision. Les variantes P4 exigent leur simulation HDL. A5 seulement si nécessaire : optimiser le compteur RGB sans perdre le diagnostic, la synchronisation CDC ni la mesure sur trame complète. A6 : exploiter les rapports hiérarchiques. A7 : effort et graines de placement si le design tient mais le timing ou routage échoue, contraintes intactes. A8 : qualification de la variante retenue ; émulateur, chaîne capture/linebuffer/HDMI, profils, migration et récupération depuis 1.12-aud, PCB 1.8. A9 : stabiliser ≤914 LAB puis viser ≤770 LAB avant les effets CRT nouveaux.
+
+Le dernier résultat physique connu reste 980 LAB demandés sur 963, sur une ancienne révision. Aucun nouveau Fitter ni BIN généré par cette publication. La référence ng03 épinglée et le firmware n3r normal sont inchangés.
