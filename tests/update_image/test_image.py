@@ -14,7 +14,10 @@ class UpdateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp=tempfile.TemporaryDirectory();p=Path(cls.tmp.name)
-        subprocess.run(['gcc',str(ROOT/'tools/create_fw_img.c'),'-o',str(p/'packer')],check=True)
+        subprocess.run([
+            'gcc', '-O2', '-D_FORTIFY_SOURCE=2', '-Werror=format-security', '-Wformat',
+            str(ROOT/'tools/create_fw_img.c'), '-o', str(p/'packer'),
+        ], check=True)
         (p/'fixture.rbf').write_bytes(bytes(range(16)));(p/'fixture.bin').write_bytes(bytes(range(32)))
         subprocess.run([str(p/'packer'),'fixture.rbf','fixture.bin','0x50000','1.22','ngtest'],cwd=p,check=True,stdout=subprocess.DEVNULL)
         cls.data=(p/'ossc_1.22-ngtest.bin').read_bytes()
