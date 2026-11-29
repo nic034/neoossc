@@ -133,7 +133,7 @@ uint32_t calculate_pclk(uint32_t src_clk_hz, mode_data_t *vm_out, vm_proc_config
 
 int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm_proc_config_t *vm_conf)
 {
-    int i, diff_lines, diff_v_hz_x100, mindiff_id=0, mindiff_lines=1000, mindiff_v_hz_x100=10000, x_rpt_decr=0, skip_hv_mult=0;
+    int i, diff_lines, mindiff_id=0, mindiff_lines=1000, x_rpt_decr=0, skip_hv_mult=0;
     mode_data_t *mode_preset;
     if (cc->pm_240p > 5 || cc->pm_480p > 2 || cc->pt_mode > 5 ||
         cc->l2_mode > 4 || cc->l3_mode > 5 || cc->l4_mode > 4 ||
@@ -205,12 +205,10 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
             (vm_in->timings.interlaced == mode_preset->timings.interlaced))
         {
             diff_lines = abs(vm_in->timings.v_total - mode_preset->timings.v_total);
-            diff_v_hz_x100 = abs(vm_in->timings.v_hz_x100 - mode_preset->timings.v_hz_x100);
 
-            if ((diff_lines < mindiff_lines) || ((mode_preset->group >= GROUP_720P) && (diff_lines == mindiff_lines) && (diff_v_hz_x100 < mindiff_v_hz_x100))) {
+            if (diff_lines < mindiff_lines) {
                 mindiff_id = i;
                 mindiff_lines = diff_lines;
-                mindiff_v_hz_x100 = diff_v_hz_x100;
                 mindiff_lm = target_lm;
             } else if ((mindiff_lines <= 2) && (diff_lines > mindiff_lines)) {
                 // Break out if suitable mode already found
@@ -266,13 +264,13 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
         case MODE_PT:
             vm_out->vic = vm_in->vic;
 
-            if ((cc->pt_mode == 0) && (cc->o480p_pbox) && ((mode_preset->group >= GROUP_480P) && (mode_preset->group <= GROUP_576P))) {
+            if ((cc->pt_mode == 0) && (cc->o480p_pbox) && is_480p) {
                 vm_conf->x_rpt = vm_conf->h_skip = 3;
                 x_rpt_decr += 1;
-            } else if ((cc->pt_mode == 1) && ((mode_preset->group >= GROUP_384P) && (mode_preset->group <= GROUP_576P))) {
+            } else if ((cc->pt_mode == 1) && is_480p) {
                 vmode_hv_mult(vm_in, 2, 1);
                 vmode_hv_mult(vm_out, 2, 1);
-            } else if ((cc->pt_mode >= 2) && (mode_preset->group >= GROUP_240P) && (mode_preset->group <= GROUP_288P)) {
+            } else if ((cc->pt_mode >= 2) && is_240p) {
                 vm_conf->x_rpt = vm_conf->h_skip = cc->pt_mode;
             }
 
@@ -282,8 +280,8 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
             }
             break;
         case MODE_L2:
-            // Upsample / pixel-repeat horizontal resolution of 384p/480p/960i modes
-            if ((mode_preset->group == GROUP_384P) || (mode_preset->group == GROUP_480P) || (mode_preset->group == GROUP_576P) || ((mode_preset->group == GROUP_1080I) && (mode_preset->timings.h_total < 1200))) {
+            // Upsample or repeat horizontal pixels on 480p.
+            if (is_480p) {
                 if (upsample2x) {
                     vmode_hv_mult(vm_in, 2, 1);
                     vmode_hv_mult(vm_out, 2, VM_OUT_YMULT);
@@ -299,25 +297,10 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
             }
             break;
         case MODE_L3_GEN_16_9:
-            // Upsample / pixel-repeat horizontal resolution of 480i mode
-            if ((mode_preset->group == GROUP_480I) || (mode_preset->group == GROUP_576I)) {
-                if (upsample2x) {
-                    vmode_hv_mult(vm_in, 2, 1);
-                    vmode_hv_mult(vm_out, 2, VM_OUT_YMULT);
-                    skip_hv_mult = 1;
-                } else {
-                    vm_conf->x_rpt = 1;
-                }
-            } else if (cc->hdmi_pr2x_disable && ((mode_preset->group == GROUP_480P) || (mode_preset->group == GROUP_576P))) {
+            if (cc->hdmi_pr2x_disable && is_480p)
                 vm_conf->x_rpt = 1;
-            }
             break;
         case MODE_L3_GEN_4_3:
-            // Upsample by 3x on GBI Line3x generic
-            if (mode_preset->group == GROUP_384P) {
-                vmode_hv_mult(vm_in, 3, 1);
-                vmode_hv_mult(vm_out, 3, 1);
-            }
             vm_conf->x_size = vm_out->timings.h_active-2*vm_in->mask.h;
             vm_out->timings.h_synclen /= 3;
             vm_out->timings.h_backporch /= 3;
@@ -329,34 +312,13 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
             vm_conf->si_pclk_mult = 4;
             break;
         case MODE_L4_GEN_4_3:
-            // Upsample / pixel-repeat horizontal resolution of 480i mode
-            if ((mode_preset->group == GROUP_480I) || (mode_preset->group == GROUP_576I)) {
-                if (upsample2x) {
-                    vmode_hv_mult(vm_in, 2, 1);
-                    vmode_hv_mult(vm_out, 2, VM_OUT_YMULT);
-                    skip_hv_mult = 1;
-                } else {
-                    vm_conf->x_rpt = 1;
-                }
-            }
-            break;
         case MODE_L5_GEN_4_3:
-            if (cc->hdmi_pr2x_disable && mode_preset->group == GROUP_288P) {
-                vmode_hv_mult(vm_in, 2, 1);
-                vmode_hv_mult(vm_out, 2, VM_OUT_YMULT);
-                skip_hv_mult = 1;
-            }
             break;
         case MODE_L6_GEN_4_3:
             if (cc->hdmi_pr2x_disable) {
-                if (mode_preset->group == GROUP_288P) {
-                    // upsampled active would exceed 2048, must pixel-repeat
-                    vm_conf->x_rpt = 1;
-                } else {
-                    vmode_hv_mult(vm_in, 2, 1);
-                    vmode_hv_mult(vm_out, 2, VM_OUT_YMULT);
-                    skip_hv_mult = 1;
-                }
+                vmode_hv_mult(vm_in, 2, 1);
+                vmode_hv_mult(vm_out, 2, VM_OUT_YMULT);
+                skip_hv_mult = 1;
             }
             break;
         case MODE_L2_512_COL:
@@ -449,9 +411,8 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
     }
 
     // Force TX pixel-repeat for high bandwidth modes
-    if (!cc->hdmi_pr2x_disable && (((mindiff_lm == MODE_L5_GEN_4_3) && (mode_preset->group == GROUP_288P)) ||
-       ((mindiff_lm == MODE_L3_GEN_16_9) && ((mode_preset->group == GROUP_480P) || (mode_preset->group == GROUP_576P))) ||
-       (mindiff_lm >= MODE_L6_GEN_4_3)))
+    if (!cc->hdmi_pr2x_disable &&
+        ((mindiff_lm == MODE_L3_GEN_16_9 && is_480p) || mindiff_lm >= MODE_L6_GEN_4_3))
         vm_conf->tx_pixelrep = 1;
 
     sniprintf(vm_out->name, 11, "%s x%u", vm_in->name, vm_conf->y_rpt+1);
@@ -466,7 +427,7 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
     vm_conf->y_offset = ((vm_out->timings.v_active-vm_conf->y_size)/2);
 
     // Line5x format
-    if ((vm_conf->y_rpt == 4) && !((mindiff_lm == MODE_L5_GEN_4_3) && (mode_preset->group == GROUP_288P))) {
+    if (vm_conf->y_rpt == 4) {
         // adjust output width to 1920
         if (cc->l5_fmt != 1) {
             vm_conf->x_offset = (1920-vm_conf->x_size)/2;

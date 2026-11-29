@@ -45,7 +45,6 @@
 #include "sys/alt_timestamp.h"
 
 #include "src/shmask_arrays.c"
-#include "src/lumacode_palettes.c"
 
 #define MIN_LINES_PROGRESSIVE   200
 #define MIN_LINES_INTERLACED    400
@@ -61,7 +60,6 @@ alt_u32 sys_ctrl;
 avmode_t cm;
 
 extern mode_data_t video_modes_plm[];
-extern ypbpr_to_rgb_csc_t csc_coeffs[];
 extern alt_u16 rc_keymap[REMOTE_MAX_KEYS];
 extern alt_u16 rc_keymap_default[REMOTE_MAX_KEYS];
 extern avconfig_t tc;
@@ -82,7 +80,7 @@ const settings_t ts_default = {
     .auto_av2_ypbpr = 1,
 };
 
-alt_u8 profile_sel, profile_sel_menu, sd_profile_sel_menu, input_profiles[AV_LAST], lt_sel;
+alt_u8 profile_sel, profile_sel_menu, sd_profile_sel_menu, input_profiles[AV_LAST];
 
 char row1[LCD_ROW_LEN+1], row2[LCD_ROW_LEN+1], menu_row1[LCD_ROW_LEN+1], menu_row2[LCD_ROW_LEN+1];
 
@@ -138,7 +136,6 @@ volatile osd_regs *osd = (volatile osd_regs*)OSD_GENERATOR_0_BASE;
 volatile pll_reconfig_regs *pll_reconfig = (volatile pll_reconfig_regs*)PLL_RECONFIG_0_BASE;
 
 c_shmask_t c_shmask;
-const shmask_data_arr* shmask_data_arr_list[] = {NULL, &shmask_agrille, &shmask_tv, &shmask_pvm, &shmask_pvm_2530, &shmask_xc_3315c, &shmask_c_1084, &shmask_jvc, &shmask_vga, &c_shmask.arr, &shmask_ng_rgb, &shmask_ng_slot, &shmask_ng_shadow};
 int shmask_loaded_array = 0;
 int shmask_loaded_str = -1;
 static uint8_t neogeo_mask_bypass;
@@ -146,11 +143,8 @@ static uint8_t neogeo_mask_bypass;
 static misc_config_reg neogeo_misc_shadow;
 static uint8_t neogeo_meter_visible;
 static uint32_t neogeo_meter_last;
-#define SHMASKS_SIZE  (sizeof(shmask_data_arr_list) / sizeof((shmask_data_arr_list)[0]))
 
-c_lc_palette_set_t c_lc_palette_set;
-const lc_palette_set* lc_palette_set_list[] = {&lc_palette_pal, &lc_palette_ntsc, &c_lc_palette_set.pal};
-int loaded_lc_palette = -1;
+
 
 void ui_disp_menu(alt_u8 osd_mode)
 {
@@ -261,14 +255,8 @@ inline void TX_enable(tx_mode_t mode)
 
     if (mode != TX_DVI) {
         HDMITX_SetAVIInfoFrame(vmode_out.vic, (mode == TX_HDMI_RGB) ? F_MODE_RGB444 : F_MODE_YUV444, tc.hdmi_ar, 0, tc.hdmi_itc, vm_conf.hdmitx_pixr_ifr);
-        if (tc.hdmi_vrr)
-            HDMITX_SetVRRInfoFrame(tc.hdmi_vrr);
-        if (tc.hdmi_hdr)
-            HDMITX_SetHDRInfoFrame(tc.hdmi_hdr ? 3 : 0);
         cm.cc.hdmi_itc = tc.hdmi_itc;
         cm.cc.hdmi_ar = tc.hdmi_ar;
-        cm.cc.hdmi_hdr = tc.hdmi_hdr;
-        cm.cc.hdmi_vrr = tc.hdmi_vrr;
     }
 
     SetupAudio(mode);
@@ -376,18 +364,6 @@ void set_lpf(alt_u8 lpf)
     }
 }
 
-void set_csc(alt_u8 csc)
-{
-    if (csc > 1) {
-        if (target_type == VIDEO_HDTV)
-            csc = 1;
-        else
-            csc = 0;
-    }
-
-    tvp_sel_csc(&csc_coeffs[csc]);
-}
-
 inline int check_linecnt(alt_u8 progressive, alt_u32 totlines) {
     if (progressive)
         return (totlines >= MIN_LINES_PROGRESSIVE);
@@ -474,9 +450,6 @@ status_t get_status(tvp_sync_input_t syncinput)
     if ((tc.pre_coast != cm.cc.pre_coast) || (tc.post_coast != cm.cc.post_coast))
         tvp_set_hpllcoast(tc.pre_coast, tc.post_coast);
 
-    if (tc.ypbpr_cs != cm.cc.ypbpr_cs)
-        set_csc(tc.ypbpr_cs);
-
     if (tc.video_lpf != cm.cc.video_lpf)
         set_lpf(tc.video_lpf);
 
@@ -519,8 +492,7 @@ status_t get_status(tvp_sync_input_t syncinput)
 
 void update_sc_config()
 {
-    int i, p, t;
-    shmask_data_arr *shmask_data_arr_ptr;
+    int i;
     mode_data_t *vm_in = &vmode_in;
     mode_data_t *vm_out = &vmode_out;
     avconfig_t *avconfig = &cm.cc;
@@ -539,22 +511,15 @@ void update_sc_config()
     sl_config2_reg sl_config2 = {.data=0x00000000};
     sl_config3_reg sl_config3 = {.data=0x00000000};
 
-    if (shmask_mode && ((shmask_mode != shmask_loaded_array) || (avconfig->shmask_str != shmask_loaded_str))) {
+    const shmask_preset_t shmask = shmask_lookup(shmask_mode, &c_shmask.arr);
+    if (shmask_mode && ((shmask_mode != shmask_loaded_array) ||
+                       (avconfig->shmask_str != shmask_loaded_str))) {
         neogeo_mask_bypass = 0;
-        shmask_data_arr_ptr = (shmask_data_arr*)shmask_data_arr_list[shmask_mode];
-
-        for (p=0; p<=shmask_data_arr_ptr->iv_y; p++) {
-            for (t=0; t<=shmask_data_arr_ptr->iv_x; t++)
-                sc->shmask_data_array.data[p][t] = (avconfig->shmask_str == 15) ? shmask_data_arr_ptr->v[p][t] : (shmask_data_arr_ptr->v[p][t]&0x700) |
-                                                                                                                 ((((avconfig->shmask_str+1)*((shmask_data_arr_ptr->v[p][t]&0x0f0) >> 4))/16)<<4) |
-                                                                                                                 (15-(((avconfig->shmask_str+1)*(15-(shmask_data_arr_ptr->v[p][t]&0x00f))) / 16));
-        }
-
+        shmask_upload(&sc->shmask_data_array, shmask, &c_shmask.arr, shmask_mode, avconfig->shmask_str);
         shmask_loaded_array = shmask_mode;
         shmask_loaded_str = avconfig->shmask_str;
-    } else {
-        if (!shmask_mode) neogeo_mask_bypass = 0;
-        shmask_data_arr_ptr = (shmask_data_arr*)shmask_data_arr_list[shmask_mode ? shmask_mode : 1];
+    } else if (!shmask_mode) {
+        neogeo_mask_bypass = 0;
     }
 
     // Set input params
@@ -595,8 +560,8 @@ void update_sc_config()
     misc_config.mask_color = avconfig->mask_color;
     misc_config.reverse_lpf = 0; /* Legacy profile field, hardware removed. */
     misc_config.shmask_enable = (shmask_mode != 0 && !neogeo_mask_bypass);
-    misc_config.shmask_iv_x = shmask_data_arr_ptr->iv_x;
-    misc_config.shmask_iv_y = shmask_data_arr_ptr->iv_y;
+    misc_config.shmask_iv_x = shmask.iv_x;
+    misc_config.shmask_iv_y = shmask.iv_y;
     misc_config.lumacode_mode = 0;
     misc_config.panasonic_hack = avconfig->panasonic_hack;
     misc_config.neogeo_effect = neogeo_effect_config(avconfig,
@@ -646,6 +611,11 @@ void update_sc_config()
             if ((i==9) && ((avconfig->sl_type == 1) || (avconfig->sl_type == 2)))
                 sl_config3.sl_c_overlay = (1<<((sl_config3.sl_iv_x+1)/2))-1;
         }
+    }
+    if (avconfig->sl_type == SL_TYPE_BEAM) {
+        const uint32_t lines = neogeo_beam_lines(vm_conf.y_rpt, avconfig->sl_str, avconfig->sl_id);
+        sl_config.sl_l_str_arr = lines & 0xffffff;
+        sl_config.sl_l_overlay = lines >> 24;
     }
     sl_config.sl_method = avconfig->sl_method;
     sl_config.sl_altern = avconfig->sl_altern;
@@ -793,7 +763,6 @@ void program_mode()
                      (alt_8)(cm.cc.clamp_offset-SIGNED_NUMVAL_ZERO),
                      vmode_changed);
     set_lpf(cm.cc.video_lpf);
-    set_csc(cm.cc.ypbpr_cs);
 
     set_sampler_phase(video_modes_plm[cm.id].sampler_phase, 0);
 
@@ -893,11 +862,6 @@ void set_default_c_shmask() {
     strncpy(c_shmask.name, "Custom: <none>", 20);
 }
 
-void set_default_c_lc_palette_set() {
-    memset(&c_lc_palette_set, 0, sizeof(c_lc_palette_set));
-    strncpy(c_lc_palette_set.name, "Custom: <none>", 20);
-}
-
 // Initialize hardware
 int init_hw()
 {
@@ -968,7 +932,6 @@ int init_hw()
     // Set defaults
     set_default_profile(1);
     set_default_c_shmask();
-    set_default_c_lc_palette_set();
     set_default_settings();
 
     // Init menu
@@ -1033,14 +996,8 @@ void print_vm_stats() {
     }
 }
 
-int latency_test() {
-    set_func_ret_msg("Not supported");
-    return 1;
-}
-
 void invalidate_loaded_arrays() {
     shmask_loaded_array = -1;
-    loaded_lc_palette = -1;
 }
 
 void update_settings(int init_setup) {
@@ -1063,7 +1020,6 @@ int main(int argc, char **argv, char **envp)
 {
     ths_input_t target_ths = 0;
     pcm_input_t target_pcm = 0;
-    video_format target_format = 0;
 
     status_t status;
 
@@ -1155,61 +1111,22 @@ int main(int argc, char **argv, char **envp)
             auto_input_changed = 0;
         }
 
-        if ((target_input != cm.avinput) || ((target_tvp_sync >= TVP_HV_A) && ((tc.av3_alt_rgb != cm.cc.av3_alt_rgb)))) {
-
-            target_tvp = TVP_INPUT1;
-            target_tvp_sync = TVP_SOG1;
-
-            if ((target_input <= AV1_YPBPR) || (tc.av3_alt_rgb==1 && ((target_input == AV3_RGBHV) || (target_input == AV3_RGBs)))) {
+        if (target_input != cm.avinput ||
+            (target_input == AV3_RGBs && tc.av3_alt_rgb != cm.cc.av3_alt_rgb)) {
+            const int scart = target_input == AV1_RGBs;
+            target_tvp_sync = scart ? TVP_SOG2 : TVP_CS_A;
+            if (scart || tc.av3_alt_rgb == 1) {
+                target_tvp = TVP_INPUT1;
                 target_ths = THS_INPUT_B;
                 target_pcm = PCM_INPUT4;
-            } else if ((target_input <= AV2_RGsB) || (tc.av3_alt_rgb==2 && ((target_input == AV3_RGBHV) || (target_input == AV3_RGBs)))) {
+            } else if (tc.av3_alt_rgb == 2) {
+                target_tvp = TVP_INPUT1;
                 target_ths = THS_INPUT_A;
                 target_pcm = PCM_INPUT3;
-            } else  { // if (target_input <= AV3_YPBPR) {
+            } else {
                 target_tvp = TVP_INPUT3;
                 target_ths = THS_STANDBY;
                 target_pcm = PCM_INPUT2;
-            }
-
-            switch (target_input) {
-            case AV1_RGBs:
-            case AV3_RGBs:
-                target_format = FORMAT_RGBS;
-                break;
-            case AV1_RGsB:
-            case AV2_RGsB:
-            case AV3_RGsB:
-                target_format = FORMAT_RGsB;
-                break;
-            case AV1_YPBPR:
-            case AV2_YPBPR:
-            case AV3_YPBPR:
-                target_format = FORMAT_YPbPr;
-                break;
-            case AV3_RGBHV:
-                target_format = FORMAT_RGBHV;
-                break;
-            default:
-                break;
-            }
-
-            switch (target_input) {
-            case AV1_RGBs:
-                target_tvp_sync = TVP_SOG2;
-                break;
-            case AV3_RGBHV:
-                target_tvp_sync = TVP_HV_A;
-                break;
-            case AV3_RGBs:
-                target_tvp_sync = TVP_CS_A;
-                break;
-            case AV3_RGsB:
-            case AV3_YPBPR:
-                target_tvp_sync = TVP_SOG3;
-                break;
-            default:
-                break;
             }
 
             printf("### SWITCH MODE TO %s ###\n", avinput_str[target_input]);
@@ -1223,7 +1140,7 @@ int main(int argc, char **argv, char **envp)
             DisableAudioOutput();
             if (pcm1862_active)
                 pcm_source_sel(target_pcm);
-            tvp_source_sel(target_tvp, target_tvp_sync, target_format);
+            tvp_source_sel(target_tvp, target_tvp_sync, FORMAT_RGBS);
             cm.clkcnt = 0; //TODO: proper invalidate
             sys_ctrl &= ~VSYNC_I_TYPE; /* RGBS sync separator only. */
             IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
@@ -1257,16 +1174,6 @@ int main(int argc, char **argv, char **envp)
                 HDMITX_SetAVIInfoFrame(vmode_out.vic, (tc.tx_mode == TX_HDMI_RGB) ? F_MODE_RGB444 : F_MODE_YUV444, tc.hdmi_ar, 0, tc.hdmi_itc, vm_conf.hdmitx_pixr_ifr);
                 cm.cc.hdmi_itc = tc.hdmi_itc;
                 cm.cc.hdmi_ar = tc.hdmi_ar;
-            }
-            if (tc.hdmi_vrr != cm.cc.hdmi_vrr) {
-                printf("setting VRR flag to %d\n", tc.hdmi_vrr);
-                HDMITX_SetVRRInfoFrame(tc.hdmi_vrr);
-                cm.cc.hdmi_vrr = tc.hdmi_vrr;
-            }
-            if (tc.hdmi_hdr != cm.cc.hdmi_hdr) {
-                printf("setting HDR flag to %d\n", tc.hdmi_hdr);
-                HDMITX_SetHDRInfoFrame(tc.hdmi_hdr ? 3 : 0);
-                cm.cc.hdmi_hdr = tc.hdmi_hdr;
             }
         }
         if (tc.av3_alt_rgb != cm.cc.av3_alt_rgb) {

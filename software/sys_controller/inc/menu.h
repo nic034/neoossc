@@ -141,7 +141,6 @@ void set_func_ret_msg(char *msg);
 void update_osd_size(mode_data_t *vm_out);
 void refresh_osd();
 void cstm_shmask_load(menucode_id code, int setup_disp);
-void cstm_lc_palette_set_load(menucode_id code, int setup_disp);
 void cstm_fw_update(menucode_id code, int setup_disp);
 void enter_cstm(const menuitem_t *item, int detached_mode);
 static void vm_select();

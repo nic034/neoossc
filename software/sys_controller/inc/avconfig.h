@@ -26,6 +26,16 @@
 #define SIGNED_NUMVAL_ZERO  128
 
 #define SCANLINESTR_MAX     15
+
+/* Shadow mask IDs are persisted in the existing profile field. */
+enum {
+    SHMASK_APERTURE_GRILLE = 1,
+    SHMASK_CUSTOM = 9,
+    SHMASK_NG_RGB = 10,
+    SHMASK_NG_SLOT = 11,
+    SHMASK_NG_SHADOW = 12,
+    SHMASK_BALANCED_RGB = 13
+};
 #define SL_HYBRIDSTR_MAX    28
 #define H_MASK_MAX          255
 #define V_MASK_MAX          63
@@ -46,6 +56,7 @@
 
 #define SL_MODE_MAX         2
 #define SL_TYPE_MAX         2
+#define SL_TYPE_BEAM        4
 
 #define AUDIO_GAIN_M12DB    0
 #define AUDIO_GAIN_0DB      12

@@ -49,7 +49,6 @@ extern mode_data_t video_modes_plm[];
 extern uint8_t update_cur_vm;
 extern SD_DEV sdcard_dev;
 extern c_shmask_t c_shmask;
-extern c_lc_palette_set_t c_lc_palette_set;
 extern avinput_t last_input;
 
 char target_profile_name[USERDATA_NAME_LEN+1], cur_profile_name[USERDATA_NAME_LEN+1];
@@ -74,7 +73,7 @@ const ude_item_map ude_initcfg_items[] = {
 const ude_item_map ude_profile_items[] = {
     {{0, 120, sizeof(video_modes_plm_default)}, video_modes_plm},
     UDE_ITEM(1, 120, c_shmask),
-    UDE_ITEM(65, 121, c_lc_palette_set),
+    // ID 65 reserved: retired Lumacode palette.
     // avconfig_t
     UDE_ITEM(2, 120, tc.pm_240p),
     UDE_ITEM(3, 120, tc.pm_384p),

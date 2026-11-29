@@ -44,28 +44,25 @@ extern settings_t ts;
 extern mode_data_t video_modes_plm[];
 extern alt_u32 remote_code;
 extern alt_u16 rc_keymap[REMOTE_MAX_KEYS];
-extern alt_u8 vm_sel, profile_sel_menu, sd_profile_sel_menu, lt_sel;
+extern alt_u8 profile_sel_menu, sd_profile_sel_menu;
 extern alt_u8 update_cur_vm;
 extern uint8_t sl_def_iv_x, sl_def_iv_y;
 extern char target_profile_name[USERDATA_NAME_LEN+1];
 extern volatile osd_regs *osd;
 extern const int num_video_modes_plm;
 extern c_shmask_t c_shmask;
-extern c_lc_palette_set_t c_lc_palette_set;
 extern SD_DEV sdcard_dev;
 extern int shmask_loaded_array;
-extern int loaded_lc_palette;
 
 alt_u16 tc_h_samplerate, tc_h_samplerate_adj, tc_h_synclen, tc_h_bporch, tc_h_active, tc_v_synclen, tc_v_bporch, tc_v_active, tc_sampler_phase, tc_h_mask, tc_v_mask;
 alt_u8 menu_active;
-alt_u8 vm_sel, vm_edit, palset_type_sel;
+alt_u8 vm_sel, vm_edit;
 
 static const char* const off_on_desc[] = { LNG("Off","ｵﾌ"), LNG("On","ｵﾝ") };
 static const char* const ng_gamma_desc[] = { "Off", "Lift 0.85", "Darken 1.15", "Darken 1.35" };
 static const char* const ng_levels_desc[] = { "Full range", "Lift shadows", "Contrast", "Dim 15/16" };
 static const char* const ng_soften_desc[] = { "Off", "Light", "Medium", "Soft" };
 static const char* const video_lpf_desc[] = { LNG("Auto","ｵｰﾄ"), LNG("Off","ｵﾌ"), "95MHz (HDTV II)", "35MHz (HDTV I)", "16MHz (EDTV)", "9MHz (SDTV)" };
-static const char* const ypbpr_cs_desc[] = { "Rec. 601", "Rec. 709", "Auto" };
 static const char* const s480p_mode_desc[] = { LNG("Auto","ｵｰﾄ"), "DTV 480p", "VESA 640x480@60" };
 static const char* const s400p_mode_desc[] = { "VGA 640x400@70", "VGA 720x400@70" };
 static const char* const sync_lpf_desc[] = { LNG("2.5MHz (max)","2.5MHz (ｻｲﾀﾞｲ)"), LNG("10MHz (med)","10MHz (ﾁｭｳｲ)"), LNG("33MHz (min)","33MHz (ｻｲｼｮｳ)"), LNG("Off","ｵﾌ") };
@@ -84,10 +81,9 @@ static const char* const tx_mode_desc[] = { "HDMI (RGB)", "HDMI (YCbCr444)", "DV
 static const char* const hdmi_ar_desc[] = { "Not set", "4:3", "16:9" };
 static const char* const sl_mode_desc[] = { LNG("Off","ｵﾌ"), LNG("Auto","ｵｰﾄ"), LNG("On","ｵﾝ") };
 static const char* const sl_method_desc[] = { LNG("Multiplication","Multiplication"), LNG("Subtraction","Subtraction") };
-static const char* const sl_type_desc[] = { LNG("Horizontal","ﾖｺ"), LNG("Vertical","ﾀﾃ"), "Horiz. + Vert.", "Custom" };
+static const char* const sl_type_desc[] = { LNG("Horizontal","ﾖｺ"), LNG("Vertical","ﾀﾃ"), "Horiz. + Vert.", "Custom", "Beam" };
 static const char* const sl_id_desc[] = { LNG("Top","ｳｴ"), LNG("Bottom","ｼﾀ") };
 static const char* const audio_dw_sampl_desc[] = { LNG("Off (fs = 96kHz)","ｵﾌ (fs = 96kHz)"), "2x  (fs = 48kHz)" };
-static const char* const lt_desc[] = { "Top-left", "Center", "Bottom-right" };
 static const char* const lcd_bl_timeout_desc[] = { "Off", "3s", "10s", "30s" };
 static const char* const osd_enable_desc[] = { "Off", "Full", "Simple" };
 static const char* const osd_status_desc[] = { "2s", "5s", "10s", "Off" };
@@ -96,12 +92,9 @@ static const char* const rgsb_ypbpr_desc[] = { "RGsB", "YPbPr" };
 static const char* const auto_input_desc[] = { "Off", "Current input", "All inputs" };
 static const char* const mask_color_desc[] = { "Black", "Blue", "Green", "Cyan", "Red", "Magenta", "Yellow", "White" };
 static const char* const av3_alt_rgb_desc[] = { "Off", "AV1", "AV2" };
-static const char* const shmask_mode_desc[] = { "Off", "A-Grille", "TV", "PVM", "PVM-2530", "XC-3315C", "C-1084", "JVC", "VGA", c_shmask.name, "NG RGB grille", "NG slot mask", "NG shadow mask" };
-static const char* const lumacode_mode_desc[] = { "Off", "VIC20", "C64", "Spectrum", "Coleco/MSX", "Intellivision", "G7000", "MC6847", "Master System", "NES", "Atari GTIA", "Atari VCS", "Atari 7800" };
-static const char* const lumacode_pal_desc[] = { "PAL", "NTSC", c_lc_palette_set.name };
+static const char* const shmask_mode_desc[] = { "Off", "A-Grille", "TV", "PVM", "PVM-2530", "XC-3315C", "C-1084", "JVC", "VGA", c_shmask.name, "NG RGB grille", "NG slot mask", "NG shadow mask", "Balanced RGB" };
 static const char* const adc_pll_bw_desc[] = { "High", "Medium", "Low", "Ultra low" };
 static const char* const fpga_pll_bw_desc[] = { "High", "Low" };
-static const char* const palset_type_arr[] = { "Custom .txt", "NES .pal" };
 
 static void sync_vth_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, "%d mV", (v*1127)/100); }
 static void intclks_to_time_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, "%u.%.2u us", (unsigned)(((1000000U*v)/(TVP_INTCLK_HZ/1000))/1000), (unsigned)((((1000000U*v)/(TVP_INTCLK_HZ/1000))%1000)/10)); }
@@ -115,7 +108,6 @@ static void lines_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, LNG("%u l
 static void pixels_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, LNG("%u pixels","%u ﾄﾞｯﾄ"), v); }
 static void value_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, "%u", v); }
 static void signed_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, "%d", (alt_8)(v-SIGNED_NUMVAL_ZERO)); }
-static void lt_disp(alt_u8 v) { strncpy(menu_row2, lt_desc[v], LCD_ROW_LEN+1); }
 static void aud_db_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, "%d dB", ((alt_8)v-AUDIO_GAIN_0DB)); }
 static void vm_display_name (alt_u8 v) { strncpy(menu_row2, video_modes_plm[v].name, LCD_ROW_LEN+1); }
 static void link_av_desc (avinput_t v) { strncpy(menu_row2, v == AV_LAST ? "No link" : avinput_str[v], LCD_ROW_LEN+1); }
@@ -125,13 +117,10 @@ static void alc_v_filter_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, LN
 static void alc_h_filter_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, LNG("%u pixels","%u ﾄﾞｯﾄ"), (1<<(v+1))); }
 void sampler_phase_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, "%d deg", (v*11250)/1000); }
 //static void coarse_gain_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, "%u.%u", ((v*10)+50)/100, (((v*10)+50)%100)/10); }
-static void palset_type_disp(uint8_t v) { sniprintf(menu_row2, LCD_ROW_LEN+1, "%s", palset_type_arr[v]); }
 
 static arg_info_t vm_arg_info = {&vm_sel, 0, vm_display_name};
 static const arg_info_t profile_arg_info = {&profile_sel_menu, MAX_PROFILE, profile_disp};
 static const arg_info_t sd_profile_arg_info = {&sd_profile_sel_menu, MAX_SD_PROFILE, sd_profile_disp};
-static const arg_info_t lt_arg_info = {&lt_sel, (sizeof(lt_desc)/sizeof(char*))-1, lt_disp};
-static const arg_info_t palset_arg_info = {&palset_type_sel, 1, palset_type_disp};
 
 
 MENU(menu_advtiming, P99_PROTECT({ \
@@ -211,8 +200,6 @@ MENU(menu_output, P99_PROTECT({ \
     { LNG("TX mode","TXﾓｰﾄﾞ"),                  OPT_AVCONFIG_SELECTION, { .sel = { &tc.tx_mode,         OPT_WRAP, SETTING_ITEM(tx_mode_desc) } } },
     { "HDMI ITC",                              OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_itc,        OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "HDMI Aspect flag",                      OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_ar,         OPT_WRAP, SETTING_ITEM(hdmi_ar_desc) } } },
-    { "HDMI HDR flag",                         OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_hdr,        OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
-    { "HDMI VRR flag",                         OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_vrr,        OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "480p pbox",                        OPT_AVCONFIG_SELECTION, { .sel = { &tc.o480p_pbox,       OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
 }))
 
@@ -372,6 +359,15 @@ static int n3_display(unsigned width, unsigned mask)
     }
     return 0;
 }
+static int n3_cps2(void)
+{
+    /* Start with the OSSC 384-column RGBS timing on either input. */
+    tc.pm_240p = 1;
+    tc.l2_mode = 2;
+    update_cur_vm = 1;
+    return 0;
+}
+
 static int n3_lcd(void) { return n3_display(320, 0); }
 static int n3_rgb(void) { return n3_display(304, 10); }
 static int n3_slot(void) { return n3_display(320, 11); }
@@ -387,6 +383,7 @@ static int n3_mask_off(void) { return n3_mask(0); }
 static int n3_mask_rgb(void) { return n3_mask(10); }
 static int n3_mask_slot(void) { return n3_mask(11); }
 static int n3_mask_dots(void) { return n3_mask(12); }
+static int n3_mask_balanced(void) { return n3_mask(SHMASK_BALANCED_RGB); }
 static int n3_mask_ab(void)
 {
     int state = neogeo_toggle_mask_ab();
@@ -403,6 +400,7 @@ MENU(menu_n3_displays, P99_PROTECT({ \
     { "<CRT RGB 304>", OPT_FUNC_CALL, { .fun = { n3_rgb, NULL } } },
     { "<CRT slot 320>", OPT_FUNC_CALL, { .fun = { n3_slot, NULL } } },
     { "<CRT dots 320>", OPT_FUNC_CALL, { .fun = { n3_dots, NULL } } },
+    { "<CPS2 384>", OPT_FUNC_CALL, { .fun = { n3_cps2, NULL } } },\
 }))
 MENU(menu_n3_presets, P99_PROTECT({ \
     { "240p displays >", OPT_SUBMENU, { .sub = { &menu_n3_displays, NULL, NULL } } },
@@ -419,6 +417,7 @@ MENU(menu_n3_masks, P99_PROTECT({ \
     { "RGB grille", OPT_FUNC_CALL, { .fun = { n3_mask_rgb, NULL } } },
     { "Slot mask", OPT_FUNC_CALL, { .fun = { n3_mask_slot, NULL } } },
     { "Shadow mask", OPT_FUNC_CALL, { .fun = { n3_mask_dots, NULL } } },
+    { "Balanced RGB", OPT_FUNC_CALL, { .fun = { n3_mask_balanced, NULL } } },
     { "Strength", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.shmask_str, OPT_NOWRAP, 0, SCANLINESTR_MAX, sl_str_disp } } },
     { "<Mask A/B>", OPT_FUNC_CALL, { .fun = { n3_mask_ab, NULL } } },
 }))
@@ -769,142 +768,6 @@ int load_shmask(char *dirname, char *filename) {
     return 0;
 }
 
-int load_lc_nes_pal(char *dirname, char *filename) {
-    FIL f_nes_pal;
-    int i;
-    char dirname_root[10];
-    unsigned bytes_read;
-
-    if (!sdcard_dev.mount) {
-        if (file_mount() != 0) {
-            printf("SD card not detected\n");
-            return -1;
-        }
-    }
-
-    sniprintf(dirname_root, sizeof(dirname_root), "/%s", dirname);
-    f_chdir(dirname_root);
-
-    if (!file_open(&f_nes_pal, filename)) {
-        if (f_read(&f_nes_pal, tmpbuf, 192, &bytes_read) == FR_OK) {
-            memset(c_lc_palette_set.pal.nes_pal, 0x00, sizeof(c_lc_palette_set.pal.nes_pal));
-            for (i=0x00; i<=0x0C; i++)
-                c_lc_palette_set.pal.nes_pal[i+8] = (tmpbuf[3*i]<<16) | (tmpbuf[3*i+1]<<8) | tmpbuf[3*i+2];
-            for (i=0x10; i<=0x1C; i++)
-                c_lc_palette_set.pal.nes_pal[i+6] = (tmpbuf[3*i]<<16) | (tmpbuf[3*i+1]<<8) | tmpbuf[3*i+2];
-            for (i=0x20; i<=0x2D; i++)
-                c_lc_palette_set.pal.nes_pal[i+4] = (tmpbuf[3*i]<<16) | (tmpbuf[3*i+1]<<8) | tmpbuf[3*i+2];
-            for (i=0x30; i<=0x3D; i++)
-                c_lc_palette_set.pal.nes_pal[i+2] = (tmpbuf[3*i]<<16) | (tmpbuf[3*i+1]<<8) | tmpbuf[3*i+2];
-        }
-        file_close(&f_nes_pal);
-    }
-
-    f_chdir("/");
-
-    sniprintf(c_lc_palette_set.name, sizeof(c_lc_palette_set.name), "C: %s", filename);
-    loaded_lc_palette = -1;
-    update_sc_config();
-    return 0;
-}
-
-int load_lc_palette_set(char *dirname, char *filename) {
-    FIL f_lc_palset;
-    char dirname_root[10];
-    int entries_remaining=0;
-    int offset;
-
-    if (!sdcard_dev.mount) {
-        if (file_mount() != 0) {
-            printf("SD card not detected\n");
-            return -1;
-        }
-    }
-
-    sniprintf(dirname_root, sizeof(dirname_root), "/%s", dirname);
-    f_chdir(dirname_root);
-
-    if (!file_open(&f_lc_palset, filename)) {
-        while (file_get_string(&f_lc_palset, tmpbuf, sizeof(tmpbuf))) {
-            // strip CR / CRLF
-            tmpbuf[strcspn(tmpbuf, "\r\n")] = 0;
-
-            // Skip empty / comment lines
-            if ((tmpbuf[0] == 0) || (tmpbuf[0] == '#'))
-                continue;
-
-            if (!entries_remaining) {
-                if (strncmp(tmpbuf, "c64_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, c64_pal)/4;
-                    entries_remaining = 16;
-                } else if (strncmp(tmpbuf, "zx_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, zx_pal)/4;
-                    entries_remaining = 16;
-                } else if (strncmp(tmpbuf, "msx_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, msx_pal)/4;
-                    entries_remaining = 16;
-                } else if (strncmp(tmpbuf, "intv_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, intv_pal)/4;
-                    entries_remaining = 16;
-                } else if (strncmp(tmpbuf, "nes_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, nes_pal)/4;
-                    entries_remaining = 64;
-                } else if (strncmp(tmpbuf, "tia_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, tia_pal)/4;
-                    entries_remaining = 128;
-                } else if (strncmp(tmpbuf, "gtia_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, gtia_pal)/4;
-                    entries_remaining = 256;
-                } else if (strncmp(tmpbuf, "maria_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, maria_pal)/4;
-                    entries_remaining = 256;
-                } else if (strncmp(tmpbuf, "sms_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, sms_pal)/4;
-                    entries_remaining = 64;
-                } else if (strncmp(tmpbuf, "vic20_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, vic20_pal)/4;
-                    entries_remaining = 16;
-                } else if (strncmp(tmpbuf, "g7000_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, g7000_pal)/4;
-                    entries_remaining = 16;
-                } else if (strncmp(tmpbuf, "mc6847_pal", 10) == 0) {
-                    offset = offsetof(lc_palette_set, mc6847_pal)/4;
-                    entries_remaining = 16;
-                }
-            } else if (sscanf(tmpbuf, "%lx,%lx,%lx,%lx,%lx,%lx,%lx,%lx,%lx,%lx,%lx,%lx,%lx,%lx,%lx,%lx",  &c_lc_palette_set.pal.data[offset],
-                                                                                                          &c_lc_palette_set.pal.data[offset+1],
-                                                                                                          &c_lc_palette_set.pal.data[offset+2],
-                                                                                                          &c_lc_palette_set.pal.data[offset+3],
-                                                                                                          &c_lc_palette_set.pal.data[offset+4],
-                                                                                                          &c_lc_palette_set.pal.data[offset+5],
-                                                                                                          &c_lc_palette_set.pal.data[offset+6],
-                                                                                                          &c_lc_palette_set.pal.data[offset+7],
-                                                                                                          &c_lc_palette_set.pal.data[offset+8],
-                                                                                                          &c_lc_palette_set.pal.data[offset+9],
-                                                                                                          &c_lc_palette_set.pal.data[offset+10],
-                                                                                                          &c_lc_palette_set.pal.data[offset+11],
-                                                                                                          &c_lc_palette_set.pal.data[offset+12],
-                                                                                                          &c_lc_palette_set.pal.data[offset+13],
-                                                                                                          &c_lc_palette_set.pal.data[offset+14],
-                                                                                                          &c_lc_palette_set.pal.data[offset+15]) == 16) {
-
-
-                offset += 16;
-                entries_remaining -= 16;
-            }
-        }
-
-        file_close(&f_lc_palset);
-    }
-
-    f_chdir("/");
-
-    sniprintf(c_lc_palette_set.name, sizeof(c_lc_palette_set.name), "C: %s", filename);
-    loaded_lc_palette = -1;
-    update_sc_config();
-    return 0;
-}
-
 void cstm_file_load(menucode_id code, int setup_disp, char *dir, char *pattern, load_func load_f) {
     uint32_t row_mask[2] = {0x03, 0x00};
     int i, retval, items_curpage;
@@ -1022,18 +885,6 @@ void cstm_file_load(menucode_id code, int setup_disp, char *dir, char *pattern, 
 
 void cstm_shmask_load(menucode_id code, int setup_disp) {
     cstm_file_load(code, setup_disp, "shmask", "*.txt", load_shmask);
-}
-
-void cstm_lc_palette_set_load(menucode_id code, int setup_disp) {
-    switch (palset_type_sel) {
-        case 0:
-            cstm_file_load(code, setup_disp, "lumacode", "*.txt", load_lc_palette_set);
-            break;
-        case 1:
-        default:
-            cstm_file_load(code, setup_disp, "lumacode", "*.pal", load_lc_nes_pal);
-            break;
-    }
 }
 
 void cstm_fw_update(menucode_id code, int setup_disp) {

@@ -7,16 +7,127 @@
 #include "neogeo_video.h"
 extern mode_data_t video_modes_plm[];
 extern const int num_video_modes_plm;
-extern const shmask_data_arr* shmask_data_arr_list[];
 extern const menu_t menu_neogeo_frame;
-extern const menu_t menu_main,menu_neogeo_color;
+extern const menu_t menu_main,menu_neogeo_color,menu_n3_masks;
 extern avmode_t cm;
+extern avconfig_t tc;
+extern int n3_cps2(void);
 extern alt_u8 update_cur_vm,vm_edit;
 extern alt_u16 tc_h_mask;
 extern unsigned test_mask_count;
-extern void load_mask(unsigned,unsigned,uint16_t[16][16]);
+extern void load_mask(unsigned, unsigned, shmask_array *, unsigned *, unsigned *);
+
+static unsigned check_masks(void)
+{
+    /* Fingerprints of the original dimensions and active words at 5f78b48. */
+    static const uint32_t legacy[] = {
+        0, 0xbaf19196, 0xb2553781, 0x0b469c7a, 0xc16cf8c4, 0x7526ad81,
+        0x2a77d8b4, 0x0323d9ab, 0x04310379, 0, 0x4a66de1d, 0x9a3e0b32,
+        0x055883d9
+    };
+    unsigned checked = 0;
+    assert(test_mask_count == SHMASK_BALANCED_RGB + 1);
+    for (unsigned id = 1; id < SHMASK_BALANCED_RGB; ++id) {
+        shmask_array full = {0};
+        unsigned iv_x, iv_y;
+        load_mask(id, 15, &full, &iv_x, &iv_y);
+        uint32_t fingerprint = ((2166136261u ^ iv_x)*16777619u ^ iv_y)*16777619u;
+        for (unsigned y = 0; y <= iv_y; ++y) {
+            for (unsigned x = 0; x <= iv_x; ++x) {
+                fingerprint = (fingerprint ^ full.data[y][x])*16777619u;
+                if (id == SHMASK_CUSTOM)
+                    assert(full.data[y][x] == ((y<<7) | (x<<3)));
+            }
+        }
+        if (id == SHMASK_CUSTOM)
+            assert(iv_x == 15 && iv_y == 15);
+        else
+            assert(fingerprint == legacy[id]);
+
+        for (unsigned strength = 0; strength < 16; ++strength) {
+            shmask_array actual = {0};
+            unsigned x_max, y_max;
+            load_mask(id, strength, &actual, &x_max, &y_max);
+            assert(x_max == iv_x && y_max == iv_y);
+            for (unsigned y = 0; y < 16; ++y) {
+                for (unsigned x = 0; x < 16; ++x) {
+                    if (x > iv_x || y > iv_y) {
+                        assert(actual.data[y][x] == 0);
+                        continue;
+                    }
+                    const unsigned word = full.data[y][x];
+                    const unsigned boost = ((word >> 4) & 15)*(strength+1)/16;
+                    const unsigned attenuation = (15-(word & 15))*(strength+1)/16;
+                    const unsigned expected = (word & 0x700) | (boost<<4) | (15-attenuation);
+                    assert(actual.data[y][x] == expected);
+                    ++checked;
+                }
+            }
+        }
+    }
+
+    const menuitem_t *action = NULL;
+    for (unsigned i = 0; i < menu_n3_masks.num_items; ++i)
+        if (strcmp(menu_n3_masks.items[i].name, "Balanced RGB") == 0)
+            action = &menu_n3_masks.items[i];
+    assert(action && action->type == OPT_FUNC_CALL && action->fun.f() == 0);
+    assert(tc.shmask_mode == SHMASK_BALANCED_RGB);
+
+    for (unsigned strength = 0; strength < 16; ++strength) {
+        shmask_array actual = {0};
+        unsigned iv_x, iv_y;
+        load_mask(SHMASK_BALANCED_RGB, strength, &actual, &iv_x, &iv_y);
+        assert(iv_x == 2 && iv_y == 0);
+        for (unsigned channel = 0; channel < 3; ++channel) {
+            unsigned sum = 0;
+            for (unsigned x = 0; x < 3; ++x) {
+                const unsigned word = actual.data[0][x];
+                const unsigned selected = word & (0x400 >> channel);
+                assert(!!selected == (x == channel));
+                sum += selected ? 16 + ((word >> 4) & 15) : word & 15;
+            }
+            assert(sum == 3*16);
+        }
+        assert((actual.data[0][0] & 15) == 15-strength/4);
+        checked += 3;
+    }
+    return checked;
+}
+
+static void check_beam(void)
+{
+    static const unsigned attenuation_at_max[5][6] = {
+        {16, 0},
+        {16, 0, 0},
+        {16, 8, 0, 8},
+        {16, 8, 0, 0, 8},
+        {16, 12, 4, 0, 4, 12}
+    };
+    for (unsigned period = 2; period <= 6; ++period) {
+        for (unsigned strength = 0; strength <= SCANLINESTR_MAX; ++strength) {
+            for (unsigned bottom = 0; bottom <= 1; ++bottom) {
+                const uint32_t lines = neogeo_beam_lines(period-1, strength, bottom);
+                for (unsigned row = 0; row < 6; ++row) {
+                    const unsigned shift = bottom ? period/2 : 0;
+                    const unsigned max = row < period ? attenuation_at_max[period-2][(row+shift)%period] : 0;
+                    const unsigned expected = (max*(strength+1)+8)/16;
+                    const unsigned active = (lines >> (24+row)) & 1;
+                    const unsigned encoded = (lines >> (4*row)) & 15;
+                    assert(active == (expected != 0));
+                    assert(encoded == (expected ? expected-1 : 0));
+                }
+            }
+        }
+    }
+    assert(neogeo_beam_lines(-1, 15, 0) == 0);
+    assert(neogeo_beam_lines(0, 15, 0) == 0);
+    assert(neogeo_beam_lines(6, 15, 0) == 0);
+    assert(neogeo_beam_lines(3, 16, 0) == 0);
+    fputs("PASS: 160 beam scanline configurations and passthrough bypass\n", stderr);
+}
+
 int main(int argc,char**argv) {
- unsigned applications=0,engine_cases=0,mask_words=0;
+ unsigned applications=0,engine_cases=0;
  for(unsigned seed=0;seed<256;seed++)for(unsigned group=1;group<=2;group++){
   mode_data_t m,before,expected;memset(&m,seed,sizeof(m));
   m.timings.h_active=320;m.timings.interlaced=0;m.group=group;m.flags=MODE_L2_320_COL;
@@ -86,6 +197,19 @@ int main(int argc,char**argv) {
   if(mult<2 && sampling==2)assert(in.vic==HDMI_640x480p60);
   engine_cases++;
  }
+ /* CPS2 sampling selects the existing 384-column mode at 262 lines. */
+ {
+  mode_data_t in={0},out={0};
+  vm_proc_config_t cfg={0};
+  tc=(avconfig_t){0};
+  tc.shmask_mode=SHMASK_BALANCED_RGB;
+  assert(n3_cps2()==0 && tc.shmask_mode==SHMASK_BALANCED_RGB);
+  in.timings.v_total=262;
+  in.timings.v_hz_x100=5964;
+  assert(get_pure_lm_mode(&tc,&in,&out,&cfg)>=0);
+  assert(in.timings.h_active==384 && in.timings.h_total==512 && cfg.y_rpt==1);
+  ++engine_cases;
+ }
  /* Rejected families and malformed legacy selectors must not be reinterpreted. */
  const unsigned denied[]={0,312,449,625,750,1125};
  for(unsigned i=0;i<sizeof(denied)/sizeof(denied[0]);i++){
@@ -103,17 +227,8 @@ int main(int argc,char**argv) {
  bad.timings.h_active=384;assert(neogeo_frame_apply(&bad,304)<0);
  bad.timings.h_active=320;bad.timings.interlaced=1;assert(neogeo_frame_apply(&bad,304)<0);
  bad.timings.interlaced=0;bad.group=GROUP_480P;assert(neogeo_frame_apply(&bad,304)<0);
- assert(test_mask_count==13);
- for(unsigned id=10;id<=12;id++)for(unsigned strength=0;strength<16;strength++){
-  const shmask_data_arr* a=shmask_data_arr_list[id];uint16_t out[16][16]={{0}};load_mask(id,strength,out);
-  assert(a->iv_x==(id==12?5:2));assert(a->iv_y==(id==10?0:3));
-  for(unsigned y=0;y<=a->iv_y;y++)for(unsigned x=0;x<=a->iv_x;x++){
-   assert((out[y][x]&0xf0)==0);assert((out[y][x]&0xf)>=8);
-   assert((out[y][x]&0x700)==(a->v[y][x]&0x700));
-   if(strength==15)assert(out[y][x]==a->v[y][x]);
-   mask_words++;
-  }
- }
+ const unsigned mask_words = check_masks();
+ check_beam();
  for(unsigned i=0;i<menu_neogeo_frame.num_items;i++)assert(strlen(menu_neogeo_frame.items[i].name)<=16);
  assert(menu_main.num_items==6);assert(menu_neogeo_color.num_items==3);
  for(unsigned i=0;i<menu_main.num_items;i++)assert(strlen(menu_main.items[i].name)<=16);
@@ -126,9 +241,11 @@ int main(int argc,char**argv) {
  if(argc==2){
   FILE* f=fopen(argv[1],"w");assert(f);
   for(unsigned id=10;id<=12;id++){
-   const shmask_data_arr* a=shmask_data_arr_list[id];
-   fprintf(f,"%u %u\n",a->iv_x+1,a->iv_y+1);
-   for(unsigned y=0;y<=a->iv_y;y++)for(unsigned x=0;x<=a->iv_x;x++)fprintf(f,"%u\n",a->v[y][x]);
+   shmask_array words = {0};
+   unsigned iv_x, iv_y;
+   load_mask(id, 15, &words, &iv_x, &iv_y);
+   fprintf(f,"%u %u\n",iv_x+1,iv_y+1);
+   for(unsigned y=0;y<=iv_y;y++)for(unsigned x=0;x<=iv_x;x++)fprintf(f,"%u\n",words.data[y][x]);
   }
   assert(fclose(f)==0);
   char path[4096];assert(snprintf(path,sizeof(path),"%s.ui.tsv",argv[1])>0);

@@ -142,6 +142,34 @@ class BenchTests(unittest.TestCase):
                 self.assertEqual(code.returncode,2)
 
 class GitHubImportTests(unittest.TestCase):
+    def test_github_url_validation_and_live_remote(self):
+        url = 'https://github.com/Example/neoossc-fork.git'
+        for value in ('Example/neoossc-fork', 'https://github.com/Example/neoossc-fork/', url):
+            self.assertEqual(m.github_repository(value), url)
+        for value in ('', 'https://github.com@elsewhere.test/owner/neoossc',
+                      'https://github.com/owner/neoossc/tree/main', 'file:///tmp/repo',
+                      'https://github.com/owner/..', 'https://user:token@github.com/owner/repo'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                m.github_repository(value)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            settings = m.startup_settings(root, {'github_url': 'Example/neoossc-fork'})
+            config = m.effective_config(settings, 'build')
+            b = m.Bench(root, lambda *args: None, threading.Event(), config)
+            with patch.object(b, 'windows_git', return_value='git'), patch.object(
+                b, 'cmd', return_value=(0, 'a'*40+'\trefs/heads/main')
+            ) as cmd:
+                b.resolve_latest()
+                cmd.assert_called_once_with(
+                    ['git', 'ls-remote', '--exit-code', '--refs', url, 'refs/heads/main'],
+                    capture=True,
+                )
+            self.assertEqual(b.state['github_url'], url)
+            self.assertEqual(b.state['remote_main_commit'], 'a'*40)
+            pinned = m.Bench(root, lambda *args: None, threading.Event(),
+                             dict(config, target=m.NG03_TARGET))
+            self.assertEqual(pinned.remote_url, m.REPO)
+
     def test_startup_always_uses_published_target(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td)
