@@ -7,6 +7,33 @@ uint8_t neogeo_effect_config(const avconfig_t *config, unsigned enabled)
         ((config->ng_levels <= 3 ? config->ng_levels : 0) << 2) |
         ((config->ng_soften <= 3 ? config->ng_soften : 0) << 4);
 }
+
+uint32_t neogeo_beam_lines(int repeats, unsigned strength, unsigned bottom)
+{
+    /* Attenuation in quarters, with a bright center and a dark line boundary. */
+    static const uint8_t profile[5][6] = {
+        {4, 0},
+        {4, 0, 0},
+        {4, 2, 0, 2},
+        {4, 2, 0, 0, 2},
+        {4, 3, 1, 0, 1, 3}
+    };
+    if (repeats < 1 || repeats > 5 || strength > SCANLINESTR_MAX)
+        return 0;
+
+    const unsigned period = repeats + 1;
+    unsigned index = bottom ? period / 2 : 0;
+    uint32_t lines = 0;
+    for (unsigned row = 0; row < period; ++row) {
+        const unsigned attenuation = ((strength + 1)*profile[repeats-1][index] + 2) / 4;
+        if (attenuation)
+            lines |= ((uint32_t)(attenuation - 1) << (4*row)) | (1u << (24+row));
+        if (++index == period)
+            index = 0;
+    }
+    return lines;
+}
+
 int neogeo_frame_apply(mode_data_t *mode, unsigned width)
 {
     const unsigned optimized320 = MODE_L2_320_COL | MODE_L3_320_COL |

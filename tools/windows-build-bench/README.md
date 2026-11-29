@@ -1,10 +1,10 @@
 # NeoOSSC Build Bench — Windows 11 x64
 
-**Version 1.1.10 — 28 novembre 2026.** Cible matérielle OSSC Classic PCB 1.8, Cyclone IV E EP4CE15E22C8. Référence de départ Bitfunx 1.12-aud. Aucun flash automatique.
+**Version 1.2.0 — 29 novembre 2026.** Cible matérielle OSSC Classic PCB 1.8, Cyclone IV E EP4CE15E22C8. Référence de départ Bitfunx 1.12-aud. Aucun flash automatique.
 
-## Mise à jour depuis v1.1.0 à v1.1.9
+## Mise à jour du banc v1.1.x
 
-Fermer le banc puis remplacer `NeoOSSC_Bench.pyw` dans son dossier d’origine. Ne pas déplacer ni réinstaller `wsl/` ; conserver `neoossc/`, `downloads/`, `reports/`, `logs/` et les autres données. Relancer « Compiler automatiquement ». La commande `py -3 NeoOSSC_Bench.pyw --version` affiche la version du script.
+Fermer le banc puis remplacer `NeoOSSC_Bench.pyw` dans son dossier d’origine. Ne pas déplacer ni réinstaller `wsl/` ; conserver `neoossc/`, `downloads/`, `reports/`, `logs/` et les autres données. Relancer puis cliquer sur **Compiler**. La commande `py -3 NeoOSSC_Bench.pyw --version` affiche la version du script.
 
 Correction de l’erreur Git 128 `detected dubious ownership` : Git Windows crée un bundle temporaire dans `downloads/`, puis Git sous WSL initialise son propre dépôt et importe le bundle. Aucun `safe.directory` global, aucun changement de propriétaire, aucun checkout Windows ni changement de branche. Si nécessaire le commit exact est récupéré via FETCH_HEAD. Le bundle temporaire est supprimé après le transfert. Les révisions et empreintes sont toujours vérifiées avant compilation. Tests réels de transfert entre deux propriétaires Linux distincts et de commit hors branche courante réussis. Le fonctionnement sur Windows reste à confirmer.
 
@@ -21,13 +21,31 @@ Correction v1.1.8 : le journal WSL réel montre que `cp -R --no-preserve` peut e
 
 Le cache WSL reste distinct par commit ; un nouveau commit ne modifie pas un ancien checkout. Pour main, le manifeste liste 32 chemins critiques, dont le scaler et le parseur Quartus. Trois fichiers de la ROM gamma s’ajoutent pour n3r. Le banc compare les octets locaux aux identifiants du commit récupéré. Les révisions récursives des sous-modules sont vérifiées contre les gitlinks et enregistrées ; les trois chemins nécessaires doivent exister. Pour ng03, les empreintes et révisions restent fixes. Les fichiers modifiés ou les sous-modules incohérents bloquent le build. Le firmware et le commit détectés sont affichés. `host.json` enregistre ces informations et la version du banc. Le dépôt privé reste téléchargé par le PC autorisé ; aucun identifiant n'est stocké par le banc. La compilation n'autorise aucun flash automatique.
 
-## Utilisation
+## Utilisation quotidienne
 
-1. Télécharger `NeoOSSC_Bench.pyw` depuis GitHub ou extraire le kit dans un dossier NTFS disposant idéalement de 50 Gio libres. Python 3.11+ x64 avec Tkinter est nécessaire. Double-cliquer sur `NeoOSSC_Bench.pyw` ou lancer `py -3 NeoOSSC_Bench.pyw`. Aucun paquet pip côté Windows.
-2. **Importer GitHub** installe/prépare WSL2 et les dépendances Debian puis importe le dépôt et les sous-modules sans installer Quartus. Git Windows est détecté ou installé via WinGet s'il manque et que WinGet est disponible. Git Credential Manager peut demander une connexion au compte GitHub autorisé. Le banc ne stocke aucun jeton. Si Git Windows n'est pas disponible, le clonage WSL exige des identifiants déjà configurés. Le bouton ne compile rien.
-3. Pour une première installation WSL, utiliser le bouton administrateur si le banc le demande ; le redémarrage de Windows peut être nécessaire. La distribution dédiée `NeoOSSC-Bench` est installée dans `wsl/`. WSL2 récent avec `--name` et `--location`, Debian 13 x86-64 et virtualisation matérielle sont requis. Les autres distributions ne sont ni réinitialisées ni mises à niveau.
-4. Lire les conditions Altera via le bouton de téléchargement et cocher l'acceptation si vous les acceptez. Déposer éventuellement `qinst-lite-linux-24.1std-1077.run` à côté du script ou dans `downloads/`. Le banc recherche aussi dans Downloads, vérifie son SHA-1 publié et le copie. S'il manque, le portail officiel est proposé et le banc attend le fichier (30 minutes maximum, annulation possible). L'installateur officiel télécharge Quartus et Cyclone IV dans `downloads/`. Les deux médias hors ligne `QuartusLiteSetup-24.1std.0.1077-linux.run` et `cyclone-24.1std.0.1077.qdz` sont également acceptés après contrôle SHA-1.
-5. Choisir le firmware voulu et cliquer sur **Compiler automatiquement**. Le banc enchaîne environnement, import des sources, installation Quartus, précontrôle, Qsys, CPU RISC-V, FPGA, TimeQuest, assemblage, démarrage en émulation et export. **Installer / préparer** s'arrête après l'installation des outils et **Précontrôler** s'arrête avant le build. **Arrêter** termine la distribution dédiée en cours de commande ; les résultats non exportés restent dans le VHDX.
+Double-cliquer sur `NeoOSSC_Bench.pyw` avec Python 3.11+ et Tkinter sous Windows 11 x64.
+L’adresse de `nic034/neoossc` est préremplie. Une URL de dépôt GitHub HTTPS
+ou la forme `propriétaire/dépôt` sont acceptées pour un dépôt NeoOSSC compatible.
+Cliquer sur **Compiler** après publication des modifications sur la branche `main`.
+Chaque build relit GitHub, affiche le commit exact et réutilise WSL et Quartus.
+**Ouvrir le résultat** ouvre le dossier du candidat ou le dossier des rapports.
+
+## Premier lancement
+
+Pour un dépôt privé, Git Credential Manager peut demander une connexion.
+Le compte doit avoir accès au dépôt choisi. Le banc ne recueille aucun jeton.
+
+Si WSL ou Quartus manque, ouvrir **Options**. Le banc installe sa distribution WSL
+dédiée, Debian 13 x64, et réutilise le dossier `wsl/` existant. Prévoir 50 Gio
+libres pour une première installation.
+
+Si Quartus manque, lire la licence Altera et cocher l’acceptation si elle convient.
+Déposer `qinst-lite-linux-24.1std-1077.run` à côté du script ou dans `downloads/`.
+Le banc accepte également les deux médias hors ligne Quartus et Cyclone IV.
+Les empreintes des médias sont contrôlées avant installation.
+
+Les commandes d’import, de précontrôle, d’étude gamma et la référence ng03
+restent accessibles dans **Options**.
 
 ## Dossiers créés à côté du script
 
@@ -42,7 +60,7 @@ Le cache WSL reste distinct par commit ; un nouveau commit ne modifie pas un anc
 
 ## Comparaison FPGA P2 — n3r uniquement
 
-1. Sélectionner « GitHub main — dernier firmware custom » et lancer **Compiler automatiquement**. Conserver les rapports, même si le placement échoue.
+1. Sélectionner « GitHub main — dernier firmware custom » et lancer **Compiler**. Conserver les rapports, même si le placement échoue.
 2. Lancer **Étude gamma P2** avec la même cible. Le banc télécharge et vérifie le commit, construit une copie isolée avec la ROM gamma et s’arrête après placement-routage et TimeQuest. Le mode refuse ng03 et tout suffixe autre que n3r. Il ne génère ni n’exporte de BIN ; aucun démarrage en émulation n’est tenté. Une étude terminée porte le statut `study_complete` et ne constitue pas un candidat flashable.
 3. Comparer les dossiers complets des deux exécutions avec le [comparateur FirstFit](../firstfit/README.md#comparaison-des-rapports-p2). Utiliser le même banc et la même révision GitHub pour les deux mesures. Les rapports bruts dans `reports/` permettent au comparateur de vérifier les ressources et les marges TimeQuest.
 
@@ -50,7 +68,7 @@ La variante gamma de production reste inchangée. Le mode étude est indépendan
 
 ## Qualification et limites
 
-Suite locale Linux de 30 tests, avec 29 réussites et le test inter-propriétaires ignoré faute de privilèges root. Le banc couvre un vrai clonage Git de dépôts de test avec sous-modules imbriqués utilisant des URL SSH réécrites vers des dépôts locaux, et le contrôle de la réécriture HTTPS réelle par Git, réutilisation du cache, détection d'une modification du cache, et rejet d'un changement de suffixe. La connexion au dépôt GitHub privé a permis d'inventorier le contenu et les identifiants via l'API ; elle n'a pas fourni un clone de travail dans la session locale (DNS/réseau direct indisponible). Le test de clonage local n'est donc pas un test du compte GitHub sur le PC Windows.
+Suite locale Linux de 31 tests, avec 30 réussites et le test inter-propriétaires ignoré faute de privilèges root. Le banc couvre un vrai clonage Git de dépôts de test avec sous-modules imbriqués utilisant des URL SSH réécrites vers des dépôts locaux, et le contrôle de la réécriture HTTPS réelle par Git, réutilisation du cache, détection d'une modification du cache, et rejet d'un changement de suffixe. La connexion au dépôt GitHub privé a permis d'inventorier le contenu et les identifiants via l'API ; elle n'a pas fourni un clone de travail dans la session locale (DNS/réseau direct indisponible). Le test de clonage local n'est donc pas un test du compte GitHub sur le PC Windows.
 
 Ni l'installation complète sous Windows ni la compilation FPGA réelle n'ont été exécutées dans l'environnement de développement de ce kit. Le candidat BIN n'est jamais présenté comme un firmware de production. Le contrôle des chemins non contraints et des exceptions SDC, la migration physique depuis 1.12-aud, les profils, le démarrage après coupure et la récupération restent à qualifier. Aucun upload, push ou flash automatique.
 

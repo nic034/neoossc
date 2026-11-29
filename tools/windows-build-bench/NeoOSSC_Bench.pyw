@@ -17,7 +17,7 @@ import time
 import uuid
 import webbrowser
 
-VERSION = '1.1.10'
+VERSION = '1.2.0'
 ROOT = Path(__file__).resolve().parent
 DISTRO = 'NeoOSSC-Bench'
 LINUX = '/home/neoossc/bench'
@@ -97,10 +97,24 @@ def target_suffix(target):
     if target == NG03_TARGET: return 'ng03'
     raise ValueError('Cible de compilation inconnue.')
 
+def github_repository(value):
+    match = re.fullmatch(
+        r'(?:https://github\.com/)?([A-Za-z0-9][A-Za-z0-9-]*)/([A-Za-z0-9_.-]+)/?',
+        value.strip(),
+    )
+    if not match:
+        raise ValueError('Indiquez un dépôt GitHub, par exemple nic034/neoossc.')
+    owner, name = match.groups()
+    name = name.removesuffix('.git')
+    if not name or name in ('.', '..') or name.startswith('-'):
+        raise ValueError('Nom de dépôt GitHub invalide.')
+    return f'https://github.com/{owner}/{name}.git'
+
+
 def startup_settings(root, saved):
     # Legacy private-source paths are ignored; never delete user files.
     saved = saved if isinstance(saved, dict) else {}
-    defaults = {'repo':str(root/'neoossc'), 'jobs':str(min(8,os.cpu_count() or 1))}
+    defaults = {'github_url': REPO, 'repo': str(root/'neoossc'), 'jobs': str(min(8, os.cpu_count() or 1))}
     return {**{key:saved.get(key,default) for key,default in defaults.items()},
             'target':GITHUB_TARGET}
 
@@ -110,6 +124,8 @@ def effective_config(config, mode):
     suffix = target_suffix(result['target'])
     if mode == 'gamma-study' and suffix is not None:
         raise ValueError('Étude P2 réservée au dernier firmware custom de main.')
+    if 'github_url' in result:
+        result['github_url'] = github_repository(result['github_url'])
     result.pop('source', None)
     result.pop('patch', None)
     return result
@@ -249,7 +265,13 @@ class Bench:
         self.latest = self.suffix is None
         self.resolved_commit = None
         self.state = {'run':self.run_id,'bench_version':VERSION,'status':'running','hardware_qualified':False,'flash_release_allowed':False,'stages':{},'target_firmware':None if self.latest else '1.22'+self.suffix, 'source_policy':'latest_main' if self.latest else 'pinned_ng03'}
+        self.state['github_url'] = self.remote_url
         self.save()
+    @property
+    def remote_url(self):
+        if self.latest and 'github_url' in self.config:
+            return github_repository(self.config['github_url'])
+        return REPO
     def save(self): atomic_json(self.report/'host.json',self.state)
     def log(self, s):
         s = str(s).rstrip('\n\r')
@@ -412,12 +434,12 @@ class Bench:
         if not self.resolved_commit: raise Blocked('Le commit distant main doit être résolu avant import.')
         return self.resolved_commit
     def resolve_latest(self):
-        self.log('Vérification en ligne de main sur le dépôt GitHub privé (pas de fallback cache).')
+        self.log('Vérification en ligne de main sur '+self.remote_url+'.')
         git=self.windows_git()
         if git:
-            _,out=self.cmd([git,'ls-remote','--exit-code','--refs',REPO,'refs/heads/main'],capture=True)
+            _,out=self.cmd([git,'ls-remote','--exit-code','--refs',self.remote_url,'refs/heads/main'],capture=True)
         else:
-            _,out=self.wsl('env','GIT_TERMINAL_PROMPT=0','git','ls-remote','--exit-code','--refs',REPO,'refs/heads/main',capture=True)
+            _,out=self.wsl('env','GIT_TERMINAL_PROMPT=0','git','ls-remote','--exit-code','--refs',self.remote_url,'refs/heads/main',capture=True)
         self.resolved_commit=parse_main_ref(out)
         self.state.update(remote_main_commit=self.resolved_commit, remote_verified=True)
         self.save()
@@ -458,13 +480,13 @@ class Bench:
         # never run Linux upload-pack against a Windows-owned .git directory.
         rc,_=self.cmd([git,'-C',repo,'cat-file','-e',self.github_commit+'^{commit}'],check=False)
         if rc:
-            self.cmd([git,'-C',repo,'fetch','--no-tags',REPO,self.github_commit])
+            self.cmd([git,'-C',repo,'fetch','--no-tags',self.remote_url,self.github_commit])
         rc,_=self.cmd([git,'-C',repo,'merge-base','--is-ancestor',self.github_commit,'HEAD'],check=False)
         ref='HEAD'
         if rc:
             # A pinned commit can exist only in FETCH_HEAD, or on another branch.
             # Export it via FETCH_HEAD without changing branches or creating refs.
-            self.cmd([git,'-C',repo,'fetch','--no-tags',REPO,self.github_commit])
+            self.cmd([git,'-C',repo,'fetch','--no-tags',self.remote_url,self.github_commit])
             ref='FETCH_HEAD'
         bundle=self.root/'downloads'/('neoossc-transfer-'+self.run_id+'.bundle')
         self.log('Transfert Git Windows → WSL par bundle ; aucun réglage safe.directory modifié.')
@@ -475,7 +497,7 @@ class Bench:
             self.wsl('git','init','--',temporary)
             self.wsl('git','-C',temporary,'bundle','unbundle',self.linux_path(bundle))
             self.wsl('git','-C',temporary,'cat-file','-e',self.github_commit+'^{commit}')
-            self.wsl('git','-C',temporary,'remote','add','origin',REPO)
+            self.wsl('git','-C',temporary,'remote','add','origin',self.remote_url)
         finally:
             bundle.unlink(missing_ok=True)
     def update_submodules(self, folder):
@@ -508,14 +530,14 @@ class Bench:
             if git:
                 self.log('Connexion GitHub privée via Git for Windows ; authentification si nécessaire.')
                 try:
-                    self.cmd([git,'clone','--no-checkout','--branch','main','--',REPO,repo])
+                    self.cmd([git,'clone','--no-checkout','--branch','main','--',self.remote_url,repo])
                 except Blocked as e:
-                    raise Blocked('Clonage privé impossible. Vérifiez l’accès à nic034/neoossc dans Git Credential Manager et le journal.') from e
+                    raise Blocked('Clonage privé impossible. Vérifiez l’accès au dépôt choisi dans Git Credential Manager et le journal.') from e
                 self.transfer_windows_repo(git,repo,temporary)
             else:
                 # Works with credentials already configured in the dedicated Linux environment.
-                self.wsl('env','GIT_TERMINAL_PROMPT=0','git','clone','--no-checkout','--',REPO,temporary)
-                self.wsl('git','-C',temporary,'fetch','--no-tags',REPO,self.github_commit)
+                self.wsl('env','GIT_TERMINAL_PROMPT=0','git','clone','--no-checkout','--',self.remote_url,temporary)
+                self.wsl('git','-C',temporary,'fetch','--no-tags',self.remote_url,self.github_commit)
         else: raise Blocked('Le dossier neoossc contient des fichiers mais pas de dépôt Git. Choisir un dossier vide ou un vrai checkout.')
         self.wsl('git','-C',temporary,'-c','core.autocrlf=false','checkout','--detach',self.github_commit)
         self.update_submodules(temporary)
@@ -631,7 +653,7 @@ def gui():
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox
     dirs(ROOT)
-    root=tk.Tk(); root.title('NeoOSSC | Firmware Build Bench'); root.geometry('1190x850'); root.minsize(1060,740)
+    root=tk.Tk(); root.title('NeoOSSC | Firmware Build Bench'); root.geometry('940x680'); root.minsize(880,600)
     style=ttk.Style(root); style.theme_use('clam')
     style.configure('TFrame',background='#f1f4f8'); style.configure('TLabel',background='#f1f4f8',foreground='#243449',font=('Segoe UI',10))
     style.configure('Header.TLabel',font=('Segoe UI',22,'bold'),foreground='#182d48')
@@ -654,15 +676,27 @@ def gui():
     try: saved=json.loads(cfgpath.read_text(encoding='utf-8'))
     except (OSError,ValueError): saved={}
     values={key:tk.StringVar(value=value) for key,value in startup_settings(ROOT,saved).items()}
-    settings=ttk.LabelFrame(frame,text='Sources et paramètres',padding=10); settings.pack(fill='x'); settings.columnconfigure(1,weight=1)
-    entries=[]
+    source=ttk.Frame(frame)
+    source.pack(fill='x')
+    source.columnconfigure(1,weight=1)
+    ttk.Label(source,text='Dépôt GitHub').grid(row=0,column=0,sticky='w',padx=(0,10))
+    url_field=ttk.Entry(source,textvariable=values['github_url'])
+    url_field.grid(row=0,column=1,sticky='ew')
+    detected=tk.StringVar(value='Branche main')
+    ttk.Label(source,textvariable=detected,style='Sub.TLabel').grid(row=1,column=1,sticky='w',pady=(4,0))
+    settings=ttk.LabelFrame(frame,text='Options et installation',padding=10)
+    settings.columnconfigure(1,weight=1)
+    entries=[url_field]
     if values['target'].get() not in (GITHUB_TARGET,NG03_TARGET): values['target'].set(GITHUB_TARGET)
     ttk.Label(settings,text='Firmware à compiler').grid(row=1,column=0,sticky='w',pady=(8,0))
     target_box=ttk.Combobox(settings,textvariable=values['target'],values=(GITHUB_TARGET,NG03_TARGET),state='readonly')
     target_box.grid(row=1,column=1,sticky='ew',pady=(8,0)); entries.append(target_box)
-    detected=tk.StringVar(value='Version à détecter')
-    ttk.Label(settings,textvariable=detected,foreground='#96590a').grid(row=1,column=2,padx=5)
-    for i,(key,label) in enumerate([('repo','Dépôt NeoOSSC')]):
+    def target_changed(event=None):
+        pinned = values['target'].get()==NG03_TARGET
+        url_field.configure(state='disabled' if pinned else 'normal')
+        detected.set('Référence ng03' if pinned else 'Branche main')
+    target_box.bind('<<ComboboxSelected>>',target_changed)
+    for i,(key,label) in enumerate([('repo','Cache Git local')]):
         ttk.Label(settings,text=label).grid(row=i,column=0,sticky='w',padx=(0,10),pady=3)
         ent=ttk.Entry(settings,textvariable=values[key]); ent.grid(row=i,column=1,sticky='ew',pady=3); entries.append(ent)
         def browse(k=key):
@@ -682,9 +716,10 @@ def gui():
     phase=tk.StringVar(value='Prêt — aucune compilation lancée'); ttk.Label(status,textvariable=phase).grid(row=1,column=0,columnspan=7,sticky='w',pady=(10,3))
     progress=ttk.Progressbar(status,maximum=100,mode='determinate'); progress.grid(row=2,column=0,columnspan=7,sticky='ew')
     bar=ttk.Frame(frame); bar.pack(fill='x',pady=(0,9)); buttons=[]; events=queue.Queue(); cancel=threading.Event(); active=False; current=0; visited=set()
+    result_path=None
     def emit(k,v): events.put((k,v))
     def start(mode):
-        nonlocal active,current
+        nonlocal active,current,result_path
         if active:return
         if sys.platform!='win32': messagebox.showerror('NeoOSSC','Ce banc s’exécute sous Windows 11.'); return
         try:
@@ -692,17 +727,29 @@ def gui():
             if not 1<=config['jobs']<=64: raise ValueError('Jobs : 1 à 64')
             if not config['repo']: raise ValueError('Chemin du dépôt obligatoire')
             effective=effective_config(config,mode); effective['eula']=bool(eula.get())
+            config['github_url']=effective['github_url']
             atomic_json(cfgpath,config)
+            values['github_url'].set(config['github_url'])
             bench=Bench(ROOT,emit,cancel,effective)
         except (ValueError,OSError) as e: messagebox.showerror('Paramètres',str(e)); return
         cancel.clear(); active=True; current=0; visited.clear(); progress['value']=0
-        detected.set('Version à détecter')
+        detected.set('Branche main' if effective['target']==GITHUB_TARGET else 'Référence ng03')
+        result_path=None
+        result_button.configure(state='disabled')
         for l,name in zip(stage_labels,steps): l.configure(text='○ '+name,background='#e1e7ef',foreground='#52667e')
         for b in buttons+entries: b.configure(state='disabled')
         stop.configure(state='normal'); phase.set('Initialisation…'); log.configure(state='normal'); log.delete('1.0','end'); log.configure(state='disabled')
         threading.Thread(target=bench.execute,args=(mode,),daemon=True).start()
-    for text,mode in [('Importer GitHub','import'),('Installer / préparer','setup'),('Précontrôler','check'),('Compiler automatiquement','build'),('Étude gamma P2','gamma-study')]:
-        b=ttk.Button(bar,text=text,command=lambda m=mode:start(m),style='Primary.TButton' if mode=='build' else 'TButton'); b.pack(side='left',padx=(0,4)); buttons.append(b)
+    compile_button=ttk.Button(bar,text='Compiler',command=lambda:start('build'),style='Primary.TButton')
+    compile_button.pack(side='left',padx=(0,6))
+    buttons.append(compile_button)
+    setup_bar=ttk.Frame(settings)
+    setup_bar.grid(row=4,column=0,columnspan=3,sticky='w',pady=(8,0))
+    for text,mode in [('Importer GitHub','import'),('Installer / préparer','setup'),
+                      ('Précontrôler','check'),('Étude gamma P2','gamma-study')]:
+        button=ttk.Button(setup_bar,text=text,command=lambda m=mode:start(m))
+        button.pack(side='left',padx=(0,4))
+        buttons.append(button)
     def abort():
         if active and messagebox.askyesno('Arrêter','Interrompre le banc et sa distribution WSL dédiée ? Les résultats partiels restent dans le VHDX.'): cancel.set(); phase.set('Interruption en cours…'); stop.configure(state='disabled')
     stop=ttk.Button(bar,text='Arrêter',command=abort,state='disabled'); stop.pack(side='left',padx=4)
@@ -713,11 +760,23 @@ def gui():
             rc=ctypes.windll.shell32.ShellExecuteW(None,'runas','wsl.exe','--install --no-distribution',None,1)
             if rc<=32: messagebox.showerror('WSL',f'Impossible de lancer l’installation ({rc})')
             else: phase.set('Installation WSL demandée. Relancez après son achèvement/redémarrage.')
-    adm=ttk.Button(bar,text='Installer WSL (admin)',command=elevate); adm.pack(side='right'); buttons.append(adm)
-    actions=ttk.Frame(frame); actions.pack(fill='x',pady=(0,8))
-    for label,folder in [('Téléchargements','downloads'),('Rapports TimeQuest','reports'),('Candidats BIN','candidates'),('Journaux','logs')]:
-        ttk.Button(actions,text=label,command=lambda f=folder:os.startfile(str(ROOT/f)) if sys.platform=='win32' else None).pack(side='left',padx=(0,6))
-    ttk.Label(actions,text=f'Libre : {shutil.disk_usage(ROOT).free/1024**3:.1f} Gio').pack(side='right')
+    adm=ttk.Button(setup_bar,text='Installer WSL (admin)',command=elevate)
+    adm.pack(side='left')
+    buttons.append(adm)
+    def open_result():
+        if sys.platform=='win32' and result_path:
+            try: os.startfile(str(result_path))
+            except OSError as error: messagebox.showerror('NeoOSSC',str(error))
+    result_button=ttk.Button(bar,text='Ouvrir le résultat',command=open_result,state='disabled')
+    result_button.pack(side='left',padx=4)
+    def show_options(show):
+        if show:
+            settings.pack(fill='x',pady=(0,8),before=notebook)
+        else:
+            settings.pack_forget()
+        options_button.configure(text='Masquer les options' if show else 'Options')
+    options_button=ttk.Button(bar,text='Options',command=lambda:show_options(not settings.winfo_manager()))
+    options_button.pack(side='right')
     notebook=ttk.Notebook(frame); notebook.pack(fill='both',expand=True)
     tab=ttk.Frame(notebook); notebook.add(tab,text='Journal en direct'); tab.columnconfigure(0,weight=1); tab.rowconfigure(0,weight=1)
     log=tk.Text(tab,wrap='word',bg='#142338',fg='#e0e9f4',insertbackground='white',font=('Consolas',10),relief='flat',padx=10,pady=8,state='disabled'); log.grid(row=0,column=0,sticky='nsew')
@@ -729,7 +788,7 @@ def gui():
         if clear:widget.delete('1.0','end')
         widget.insert('end',s+'\n'); widget.see('end'); widget.configure(state='disabled')
     def pump():
-        nonlocal active,current
+        nonlocal active,current,result_path
         for _ in range(250):
             try:k,v=events.get_nowait()
             except queue.Empty:break
@@ -747,13 +806,19 @@ def gui():
             elif k=='done':
                 active=False; stop.configure(state='disabled')
                 for b in buttons+entries:b.configure(state='readonly' if b is target_box else 'normal')
+                if values['target'].get()==NG03_TARGET: url_field.configure(state='disabled')
                 ok=v['status'] in ('candidate','study_complete','preflight_passed','tools_installed','sources_imported')
                 if ok:
                     progress['value']=100
                     if current:stage_labels[current-1].configure(text='✓ '+steps[current-1],background='#d7eadf',foreground='#245d3c')
                 elif current:stage_labels[current-1].configure(text='× '+steps[current-1],background='#f5d9d9',foreground='#8c2828')
                 phase.set({'candidate':'Candidat BIN généré — non qualifié sur carte','study_complete':'Étude P2 terminée — aucun BIN produit','preflight_passed':'Précontrôle réussi','tools_installed':'Outils installés','sources_imported':'Sources importées et vérifiées','cancelled':'Interrompu'}.get(v['status'],'Bloqué — consulter le journal'))
-                write(summary,json.dumps(v,ensure_ascii=False,indent=2),True); notebook.select(result)
+                result_path=Path(v['candidate']).parent if 'candidate' in v else ROOT/'reports'/v['run']
+                result_button.configure(state='normal')
+                if v.get('status')=='blocked' and any(term in v.get('error','') for term in ('licence Altera','Installer WSL (admin)')):
+                    show_options(True)
+                write(summary,json.dumps(v,ensure_ascii=False,indent=2),True)
+                notebook.select(result)
         root.after(100,pump)
     def close():
         if active: messagebox.showinfo('Compilation active','Arrêtez le banc et attendez la fin de l’arrêt avant de fermer.');return

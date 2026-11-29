@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Compile real framing callbacks, mode engine and mask-loading loop on host.
+"""Compile real framing callbacks, mode engine and mask uploader on host.
 No MMIO: only the new menu table is linked; display calls are host fixtures.
 """
 import os
@@ -19,8 +19,9 @@ def block(source,start):
 def run():
     menu=(APP/'src/menu.c').read_text();controller=(APP/'av_controller.c').read_text()
     callbacks=menu[menu.index('static int neogeo_frame(unsigned'):menu.index('MENU(menu_advanced,')]
-    table=re.search(r'const shmask_data_arr\* shmask_data_arr_list\[\].*?;',controller)[0]
-    loop=block(controller,controller.index('        for (p=0; p<=shmask_data_arr_ptr->iv_y; p++)'))
+    cps2_action=block(menu,menu.index('static int n3_cps2(void)')).replace('static int','int',1)
+    mask_actions=menu[menu.index('static int n3_mask(unsigned'):menu.index('MENU(menu_n3_source,')]
+    mask_menu=menu[menu.index('MENU(menu_n3_masks,'):menu.index('MENU(menu_n3_look,')]
     home=menu[menu.index('MENU(menu_main,'):menu.index('// Five levels:')]
     allmenus=menu+'\n'+(APP/'src/neogeo_menu.c').read_text()
     graph={}
@@ -44,6 +45,9 @@ extern mode_data_t video_modes_plm[];extern const int num_video_modes_plm;
 avmode_t cm;avconfig_t tc;alt_u8 vm_edit,update_cur_vm;alt_u16 tc_h_mask;
 void set_func_ret_msg(char *s){(void)s;}
 static void value_disp(alt_u8 v){(void)v;}
+static void sl_str_disp(alt_u8 v){(void)v;}
+void neogeo_reset_mask_ab(void){}
+int neogeo_toggle_mask_ab(void){return 0;}
 static const char* const mask_color_desc[]={"Black","Blue","Green","Cyan","Red","Magenta","Yellow","White"};
 #define OPT_WRAP 1
 #define OPT_NOWRAP 0
@@ -51,14 +55,21 @@ static const char* const mask_color_desc[]={"Black","Blue","Green","Cyan","Red",
 /* Legacy pages are link fixtures, their bodies are outside this harness. */
 const menu_t menu_scanlines={0},menu_postproc={0},menu_sync={0},menu_settings={0},menu_advanced={0};
 const menu_t menu_n3_source={0},menu_n3_presets={0},menu_n3_format={0},menu_n3_look={0},menu_n3_sync={0};
-'''+home+'\nc_shmask_t c_shmask;\n#include "'+str(APP/'src/shmask_arrays.c')+'"\n'+table+'''
-unsigned test_mask_count=sizeof(shmask_data_arr_list)/sizeof(shmask_data_arr_list[0]);
-void load_mask(unsigned id,unsigned strength,uint16_t output[16][16]){
-struct {struct {uint16_t data[16][16];} shmask_data_array;} value={0},*sc=&value;
-const shmask_data_arr* shmask_data_arr_ptr=shmask_data_arr_list[id];
-avconfig_t cfg={0};cfg.shmask_str=strength;avconfig_t *avconfig=&cfg;int p,t;
-'''+loop+'''
-for(p=0;p<16;p++)for(t=0;t<16;t++)output[p][t]=value.shmask_data_array.data[p][t];
+'''+home+cps2_action+mask_actions+mask_menu+'\n#include "'+str(APP/'src/shmask_arrays.c')+'"\n'+'''
+static shmask_data_arr custom;
+unsigned test_mask_count=SHMASKS_SIZE;
+void load_mask(unsigned id, unsigned strength, shmask_array *output,
+               unsigned *iv_x, unsigned *iv_y)
+{
+    custom.iv_x = custom.iv_y = 15;
+    for (unsigned y=0; y<16; ++y)
+        for (unsigned x=0; x<16; ++x)
+            custom.v[y][x] = (y<<7) | (x<<3);
+
+    const shmask_preset_t mask = shmask_lookup(id, &custom);
+    *iv_x = mask.iv_x;
+    *iv_y = mask.iv_y;
+    shmask_upload(output, mask, &custom, id, strength);
 }
 '''
         (p/'fixture.c').write_text(fixture)
@@ -70,7 +81,7 @@ for(p=0;p<16;p++)for(t=0;t<16;t++)output[p][t]=value.shmask_data_array.data[p][t
                 str(APP/'src/video_modes.c'),str(APP/'src/neogeo_menu.c'),str(APP/'src/neogeo_presets.c'),str(ROOT/'tests/neogeo_crt/test_framing.c'),'-o',str(exe)],check=True)
             env=os.environ.copy();env['ASAN_OPTIONS']='detect_leaks=0';env['UBSAN_OPTIONS']='halt_on_error=1'
             subprocess.run([str(exe),*sys.argv[1:]],check=True,env=env)
-    assert table.index('&c_shmask.arr')<table.index('&shmask_ng_rgb')
+    assert 'shmask_upload(&sc->shmask_data_array, shmask, &c_shmask.arr,' in controller
     assert 'src/neogeo_video.c' in (APP/'Makefile').read_text()
     assert '&menu_neogeo_frame, NULL' in menu
     assert '"NG RGB grille", "NG slot mask", "NG shadow mask"' in menu

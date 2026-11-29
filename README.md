@@ -33,6 +33,8 @@ Sur le Bitfunx Classic PCB 1.8 livré en 1.12, la procédure existante utilise u
 
 AV1 Péritel est sélectionnée au démarrage sur une configuration neuve. Le firmware utilise la mire interne pendant l’acquisition et affiche un OSD vert au verrouillage, avec un pictogramme TV et le numéro d’entrée. Les menus sont en anglais. **CRT rendering** permet de choisir le rendu et de comparer le masque en A/B. **RGBS settings** propose les réglages AES/CD et MVS.
 
+Le firmware traite les entrées RGBS progressives 240p et 480p sur AV1 et AV3. **CPS2 384** sélectionne l’échantillonnage 384 colonnes. **Balanced RGB** et **Beam** sont accessibles dans **CRT rendering**. Le code de chargement Lumacode et les commandes HDR/VRR ont été retirés.
+
 Les fonctions custom ont été testées sur le banc CPU et en co-simulation RTL. La publication d’une version flashable dépend de la compilation du bitstream Cyclone IV et d’une validation complète sur PCB 1.8.x, dont la mise à jour depuis 1.12 et la récupération. Les fichiers CPU de développement sont rangés dans les tests.
 
 Aperçu du prototype n3.
@@ -45,11 +47,13 @@ La référence officielle 1.12-aud reste utilisable dans **Contrôle SD**. Son d
 
 Le banc assemble le CPU RISC-V et le bitstream FPGA pour l’OSSC Classic PCB 1.8.x à partir des sources custom locales. Il affiche l’avancement, vérifie le timing et le conteneur SD, et conserve les journaux de chaque build. [Installer Quartus et lancer le banc](firmware/neoossc-v1.22/BUILD.md).
 
-### Banc graphique Windows 11 (v1.1.10)
+### Banc graphique Windows 11 (v1.2.0)
+
+Ouvrez le banc, indiquez le dépôt GitHub et cliquez sur **Compiler**. Le dépôt `nic034/neoossc` est prérempli. Après publication d’une modification sur `main`, le clic suivant récupère le nouveau commit. **Ouvrir le résultat** donne accès au candidat compilé ou aux rapports de l’exécution.
 
 [NeoOSSC Build Bench](tools/windows-build-bench/README.md) pilote un environnement Debian 13 / WSL2 persistant : import GitHub, sous-modules, installation Quartus Lite 24.1 et Cyclone IV, précontrôle, compilation CPU/FPGA, TimeQuest et export des candidats. Le transfert Git Bundle évite l’erreur `dubious ownership` sans désactiver les protections de Git. [Application Python](tools/windows-build-bench/NeoOSSC_Bench.pyw) · [Manifeste](tools/windows-build-bench/github-source-manifest.json) · [Tests](tools/windows-build-bench/test_bench.py).
 
-Le kit propose deux cibles uniquement : dernier firmware custom de `main` (actuellement 1.22n3r), résolu en ligne à chaque import/build avec contrôle du commit, des blobs et des sous-modules, et 1.22ng03 au commit fixe `4497d5d`. Aucun repli silencieux sur un cache ancien si GitHub est inaccessible. La cible n3 historique est retirée du banc ; sa fixture reste conservée. Le banc 1.1.10 vérifie aussi le scaler, le parseur Quartus et les fichiers du prototype gamma pour n3r. La compilation Quartus réelle et la qualification matérielle restent à effectuer. Aucun flash automatique. Voir [les limites de la reconstruction n3r](firmware/neoossc-v1.22/RECONSTRUCTION_N3.md) et le [plan d'optimisation 240p/480p](firmware/neoossc-v1.22/OPTIMIZATION_ROADMAP.md). Les nouveaux builds enregistrent le total de LAB confirmé par le Fitter et les demandes LAB des placements échoués dans des champs distincts de `build.json`. La CI progressive indépendante teste les modes conservés, les calculs et le prototype ROM gamma (non activé). Le bouton **Étude gamma P2** produit les rapports de placement-routage et de timing de la variante ROM. Le comparateur FirstFit les confronte aux rapports de la compilation normale du même commit.
+Le kit propose deux cibles uniquement : dernier firmware custom de `main` (actuellement 1.22n3r), résolu en ligne à chaque import/build avec contrôle du commit, des blobs et des sous-modules, et 1.22ng03 au commit fixe `4497d5d`. Aucun repli silencieux sur un cache ancien si GitHub est inaccessible. La cible n3 historique est retirée du banc ; sa fixture reste conservée. Le banc vérifie aussi le scaler, le parseur Quartus et les fichiers du prototype gamma pour n3r. La compilation Quartus réelle et la qualification matérielle restent à effectuer. Aucun flash automatique. Voir [les limites de la reconstruction n3r](firmware/neoossc-v1.22/RECONSTRUCTION_N3.md) et le [plan d'optimisation 240p/480p](firmware/neoossc-v1.22/OPTIMIZATION_ROADMAP.md). Les nouveaux builds enregistrent le total de LAB confirmé par le Fitter et les demandes LAB des placements échoués dans des champs distincts de `build.json`. La CI progressive indépendante teste les modes conservés, les calculs et le prototype ROM gamma (non activé). Le bouton **Étude gamma P2** produit les rapports de placement-routage et de timing de la variante ROM. Le comparateur FirstFit les confronte aux rapports de la compilation normale du même commit.
 
 ### Premier placement FPGA sous 100 % — FirstFit
 
