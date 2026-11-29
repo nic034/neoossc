@@ -1,66 +1,26 @@
-# Banc v9 — cible Bitfunx OSSC 1.8 / firmware 1.12
+# Bitfunx OSSC Classic 1.8 hardware qualification
 
-Configuration déclarée par Nicolas : Bitfunx, PCB OSSC 1.8, firmware installé
-1.12. Le binaire installé, les composants exacts et la procédure de récupération
-de cette carte ne sont pas mesurés. Le fichier public officiel n'est pas un dump
-authentifié de la carte de Nicolas.
+The declared device is a Bitfunx OSSC Classic PCB 1.8 with stock `1.12-aud`. The installed image and exact board components have yet to be measured. The public upstream image is a comparison reference.
 
-## Résultats exécutés le 15 novembre 2026
+| Check | Latest known status |
+|---|---|
+| Full 1.22n3r build on EP4CE15E22C8 | Quartus 24.1 succeeded with +0.162 ns setup and +0.101 ns hold |
+| Published candidate container | Header and payload CRCs, primary-slot bounds and the RISC-V entry point passed |
+| Emulated CPU boot | Boot, LCD and Neo Geo menu passed |
+| Stock 1.12-aud reference | Public file hash and CRC verified. Its CPU is RISC-V PULPino/Zero-riscy. |
+| Physical update from stock 1.12-aud | Pending |
+| Physical FPGA/CPU boot, RGBS capture and HDMI output | Pending |
+| Saved profiles, repeated cold boots and recovery | Pending |
 
-| Contrôle | Résultat | Portée |
-|---|---|---|
-| Régression hôte | 7 suites PASS | Invités Nios II synthétiques, chargeurs, périphériques modélisés, qualification |
-| Image publique `ossc_1.12-aud.bin` | CRC et SHA-256 vérifiés | 322817 octets ; aucun démarrage CPU |
-| Frontend RTL officiel | 3 scénarios PASS | 645120 échantillons RGB, zéro écart ; 3 corruptions de pixels rejetées |
-| Démarrage firmware stock 1.12 | NON EXÉCUTÉ | Image CPU non extraite, ISA RISC-V non implémentée |
-| Équivalence carte Bitfunx | NON VÉRIFIÉE | Pas de mesures carte ni de dump installé |
-| Synchronisation complète / FPGA / HDMI | NON QUALIFIÉS | Frontend numérique borné uniquement |
-| Flashage et récupération | NON QUALIFIÉS | Aucune permission de flashage |
+[Candidate build evidence](../firmware/neoossc-v1.22/candidates/1.22n3r/README.md) · [Source and updater compatibility](OSSC18_FW112_COMPATIBILITY.md)
 
-Rapports : `validation/nios2_virtual/consolidated_v8.json` (source_version v9),
-`official112_container_v9.json`, `official112_run_v9.json` et
-`validation/rtl_frontend/summary.json`.
+## Evidence required for hardware release
 
-## Correction de fonctionnement
+1. Record the exact board revision, flash component, installed version, and known working reference image.
+2. Establish a recovery method for this board before a migration trial, including the tools and access that Nicolas can actually use. Recovery without JTAG and automatic rollback are unverified.
+3. Validate the stock 1.12 updater's behavior and the flash addresses used during upgrade. Then check FPGA configuration, CPU boot, audio and HDMI, 240p/480p RGBS, and the Neo Geo and CPS2 profiles.
+4. Check retention or migration of saved profiles, startup after power removal, and the documented recovery method.
 
-Le profil CPU est renommé `synthetic-niosiir1-avalon-bench-v9` : il ne prétend
-plus représenter le CPU stock 1.12. L'inspection, les rapports de qualification
-et le profil matériel exposent la cible physique déclarée et le blocage
-`CPU_ARCHITECTURE_MISMATCH`. Les anciens bundles portant le profil trompeur
-`ossc-classic-1.8-stock-1.12-niosiir1` sont refusés ; les trois exemples fournis
-sont réétiquetés sans modifier leurs programmes CPU. Recréer explicitement les
-bundles synthétiques personnels avec la fonction d'empaquetage du banc.
+Use [the earlier bench records](https://github.com/nic034/neoossc/blob/8afaeb416f4bc31df041f3977535294f972fbb86/docs/BITFUNX_18_FW112_VALIDATION.md) for the 15 November Nios II synthetic tests and bounded RGB frontend results. Those records cover host tests, the stock container and a partial digital frontend. The official [1.12 CPU architecture record](OSSC112_CPU_ARCHITECTURE_CORRECTION.md) explains the historical Nios II misidentification.
 
-Les sources officielles 1.12 instancient RISC-V PULPino/Zero-riscy ; les macros
-Nios II du BSP hérité n'établissent pas l'architecture active. Voir
-[les preuves épinglées](OSSC112_CPU_ARCHITECTURE_CORRECTION.md).
-Le banc conserve son moteur Nios II partiel pour ses tests synthétiques.
-
-## Reproduction
-
-```sh
-python tests/nios2_virtual/run_all.py
-python tests/nios2_virtual/test_official112_image.py /chemin/ossc_1.12-aud.bin
-python -m pip install verilator==5.48.0
-python tests/nios2_virtual/test_rtl_execution.py
-```
-
-Le test de l'image officielle exige le fichier exact connu ; il ne le télécharge
-pas et ne s'exécute pas silencieusement sur une fixture de remplacement.
-La CI hôte couvre les sept suites ; Windows/GUI et les jobs distants ne sont pas
-déclarés validés par les résultats Linux locaux.
-
-## Priorités restantes
-
-1. Extraire l'image CPU RISC-V du bitstream officiel ou obtenir une image du
-   même build accompagnée d'une preuve d'identité. Une recompilation locale
-   seule ne prouve pas l'identité avec le fichier distribué.
-2. Intégrer le CPU RISC-V et vérifier reset, RAM, bus, interruptions et boot.
-3. Relier le CPU au frontend puis au scanconverter, mémoires et sortie vidéo.
-4. Comparer aux traces d'une carte Bitfunx identifiée pour la qualification
-   matérielle, les profils et la récupération. Les différences de flash des
-   cartes non officielles sont mentionnées par le développeur :
-   https://videogameperfection.com/forums/topic/ossc-v1-xx-series-beta-firmware/
-
-Verdict global : **NOT_QUALIFIED**. Le succès des tests ci-dessus ne vaut pas
-validation complète du firmware ni garantie de récupération sans JTAG.
+Current hardware verdict **NOT QUALIFIED**.

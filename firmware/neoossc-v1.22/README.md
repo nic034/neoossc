@@ -1,11 +1,7 @@
-# NeoOSSC 1.22n3 · état de qualification
+# NeoOSSC 1.22n3r
 
-**Cible de production** OSSC Classic PCB 1.8.x, avec le Bitfunx 1.8 livré en 1.12-aud comme point de départ matériel. La référence 1.12-aud provient de la [série 1.xx d’Infocult](http://www.infocult.com/m/ossc/fw/v1-series/).
+The firmware targets **OSSC Classic PCB 1.8.x** with Cyclone IV E **EP4CE15E22C8**. It focuses on 240p/480p RGBS, Neo Geo framing, CPS2 384-column sampling, and CRT rendering.
 
-Le travail apporte AV1 Péritel par défaut, un menu anglais, les profils Neo Geo AES/CD et MVS, quatre cadrages/rendus écran 240p et les masques CRT en A/B. L’OSD vert de détection montre l’entrée, les fréquences, le type de signal, les valeurs R/G/B dérivées des codes ADC et la largeur H logique. La mire de démarrage est stockée dans le FPGA.
+The full [1.22n3r lab candidate](candidates/1.22n3r/README.md) passed the FPGA timing checks, image and CRC inspection, and the emulated CPU boot and menu checks. A Bitfunx PCB 1.8 with stock `1.12-aud` remains the target for physical qualification. The old n3 CPU fixture belongs to the historical emulator tests. The pinned `1.22ng03` option is still a separate build target in the Windows bench.
 
-Le banc a démarré le programme CPU NeoOSSC, testé les menus et les profils CRT, ainsi que la génération RTL de la mire et le relevé des crêtes RGB. [Rapport du banc](../../validation/v122/neoossc_122n3.json) · [Contrôles des conteneurs](../../validation/v122/neoossc_122n3_production_flow.json).
-
-[Le banc de compilation](BUILD.md) reconstruit le CPU et le bitstream à partir d’une copie des sources custom locales. La compilation Quartus du bitstream pour le Cyclone IV, les contraintes de timing, le démarrage sur PCB 1.8.x et la migration SD depuis 1.12 restent à valider. Le firmware de production est publié une fois ces contrôles réussis, avec une procédure de récupération vérifiée. Le [portage RetroTINK-4K](../../PORTAGE_RT4K.md) reste en cours.
-
-[Historique 1.22n1](https://github.com/nic034/neoossc/blob/ba5088b3428dc6dd1ab7b37fa1018d335b32a411/firmware/neoossc-v1.22/README.md).
+[Build and toolchain guide](BUILD.md) · [Current video features](../../docs/VIDEO_AND_EMULATOR.md) · [Bitfunx qualification](../../docs/BITFUNX_18_FW112_VALIDATION.md) · [Source reconstruction history](RECONSTRUCTION_N3.md)

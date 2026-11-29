@@ -42,7 +42,7 @@ jobs:
       - name: Keep the command-line and standalone FirstFit parsers in sync
         run: cmp tools/quartus_resources.py tools/firstfit/tools/quartus_resources.py
       - name: Firmware build and SD container regression (synthetic FPGA/CPU)
-        run: python tests/update_image/test_image.py
+        run: python -m unittest discover -s tests/update_image -p 'test_*.py'
   gamma-candidate:
     runs-on: ubuntu-latest
     steps:

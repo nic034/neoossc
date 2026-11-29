@@ -1,17 +1,12 @@
-# Firmwares OSSC Classic PCB 1.8.x
+# OSSC Classic PCB 1.8.x firmware
 
-## Référence matérielle 1.12-aud
+| Image | Purpose |
+|---|---|
+| [NeoOSSC 1.22n3r full lab BIN](neoossc-v1.22/candidates/1.22n3r/README.md) | Custom build for EP4CE15E22C8. Host and timing checks passed. Hardware qualification is pending. |
+| [Official 1.12-aud BIN](http://www.infocult.com/m/ossc/fw/v1-series/ossc_1.12-aud.bin) | Stock Bitfunx comparison reference. Expected SHA-256 `c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481`. |
+| [Official 1.12-aud JIC](http://www.infocult.com/m/ossc/fw/v1-series/ossc_1.12-aud.jic) | Programmer format for the stock reference image. |
+| [Official 1.22-aud BIN](https://github.com/marqs85/ossc/releases/download/v1.22/ossc_1.22-aud.bin) | Upstream emulator reference. Contains the FPGA configuration and the CPU program. |
 
-- [BIN officiel 1.12-aud](http://www.infocult.com/m/ossc/fw/v1-series/ossc_1.12-aud.bin). SHA-256 attendu `c469d3f519b76eea2c6ca994087891a0e5bff22e99be5f1e20642f88bdf8f481`.
-- [JIC officiel 1.12-aud](http://www.infocult.com/m/ossc/fw/v1-series/ossc_1.12-aud.jic). Format destiné au programmateur.
-- [Documentation de la série 1.xx](http://www.infocult.com/m/ossc/fw/v1-series/README.txt) et [dossier de validation du Bitfunx 1.8](../docs/BITFUNX_18_FW112_VALIDATION.md).
+The updater on stock 1.12 expects a raw microSD image. The official procedure for installed firmware 1.20 and newer uses the `fw` folder on FAT32 or exFAT. [OSSC Classic update documentation](https://junkerhq.net/xrgb/index.php/OSSC#Firmware_update)
 
-Si l’OSSC tourne en 1.12, l’updater lit une image brute sur microSD. À partir de 1.20, la procédure officielle utilise le dossier `fw` d’une microSD FAT32 ou exFAT. [Procédure de l’OSSC Classic](https://junkerhq.net/xrgb/index.php/OSSC#Firmware_update).
-
-## Référence du simulateur 1.22-aud
-
-L’émulateur vérifie le [BIN officiel 1.22-aud](https://github.com/marqs85/ossc/releases/download/v1.22/ossc_1.22-aud.bin) avant de lancer le CPU. Le même fichier officiel contient le FPGA et le logiciel. L’outil affiche séparément les résultats du banc CPU et de **Contrôle SD**.
-
-## Firmware NeoOSSC
-
-La cible de production est exclusivement l’OSSC Classic PCB 1.8.x. Une livraison utilisable sur carte comporte un BIN primaire complet et une qualification sur ce matériel, depuis la version installée. La branche custom 1.22n3 est documentée [ici](neoossc-v1.22/README.md). Les fixtures CPU restent dans le banc de développement.
+[NeoOSSC 1.22n3r firmware](neoossc-v1.22/README.md) · [Build guide](neoossc-v1.22/BUILD.md) · [Bitfunx qualification](../docs/BITFUNX_18_FW112_VALIDATION.md)

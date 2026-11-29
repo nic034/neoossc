@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise the build CLI and real image packer with synthetic tool outputs."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -176,6 +177,33 @@ class FirmwareBuildTests(unittest.TestCase):
         for relative, text in self.files.items():
             self.assertEqual((self.sources / relative).read_text(), text)
         self.assertTrue(all((directory / name).is_file() for name in report["logs"]))
+
+    def test_default_n3r_patch_is_isolated_and_can_be_skipped(self):
+        header = self.sources / "software/sys_controller/inc/firmware.h"
+        header.write_text(
+            '#define FW_VER_MAJOR 1\n#define FW_VER_MINOR 22\n'
+            '#ifdef FW_JAPANESE\n#define FW_SUFFIX "n3rj"\n'
+            '#else\n#define FW_SUFFIX "n3r"\n#endif\n'
+        )
+        patch = self.sources / "tools/firstfit/neoossc-1.22n3r-crt-timing.patch"
+        patch.parent.mkdir()
+        patch.write_text(
+            "diff --git a/rtl/private_extension.v b/rtl/private_extension.v\n"
+            "new file mode 100644\n--- /dev/null\n+++ b/rtl/private_extension.v\n"
+            "@@ -0,0 +1 @@\n+module private_extension; endmodule\n"
+        )
+
+        result, directory, report = self.run_build("patch")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(report["firmware"], "1.22n3r")
+        self.assertEqual(report["patch_sha256"], hashlib.sha256(patch.read_bytes()).hexdigest())
+        self.assertTrue((directory / "sources/rtl/private_extension.v").is_file())
+        self.assertFalse((self.sources / "rtl/private_extension.v").exists())
+
+        result, directory, report = self.run_build("baseline", "--without-repository-patch")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("patch_sha256", report)
+        self.assertFalse((directory / "sources/rtl/private_extension.v").exists())
 
     def test_hardware_failures_prevent_candidate(self):
         for case, message in (("fitter-error", "Can't place all RAM"), ("negative-timing", "-0.200 ns"),
