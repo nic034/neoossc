@@ -28,6 +28,7 @@ Open [NeoOSSC_Windows11.pyw](NeoOSSC_Windows11.pyw) with Python 3.11+ and Tkinte
 | Task | Tool |
 |---|---|
 | Fetch and build `main` under Windows and WSL2 | [Windows Build Bench](tools/windows-build-bench/README.md) |
+| Back up, verify and program classic OSSC 1.8 over JTAG | [OSSC JTAG for Windows](tools/ossc-jtag/README.md) |
 | Build the RISC-V CPU, FPGA bitstream and full BIN | [Linux/WSL build guide](firmware/neoossc-v1.22/BUILD.md) |
 | Inspect image structure, CRCs and flash bounds | [Image checker](tools/check_update_image.py) |
 | Model the stock 1.12 SD copy and profile-sector bounds | [Stock updater copy model](tools/model_stock112_sd_update.py) |

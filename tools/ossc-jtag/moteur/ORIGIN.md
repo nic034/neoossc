@@ -1,0 +1,9 @@
+# Bundled engine
+
+The engine is openFPGALoader 1.2.0 built for Windows x64 with the patch in `openFPGALoader-1.2.0-issi.patch`. The patch adds the ISSI IS25LP016D (`9D6015`) profile. It uses 32 sectors of 64 KiB, 256-byte programming pages and the ISSI status and function registers. The application rejects ISSI writes if block protection is active or an erase or program operation is suspended. [openFPGALoader 1.2.0 source](https://github.com/trabucayre/openFPGALoader/tree/v1.2.0) · [Flashrom ISSI parameters](https://github.com/flashrom/flashrom/blob/main/flashchips/issi.c)
+
+The engine was cross-compiled with LLVM-MinGW 20261215 and the UCRT64 libusb, libftdi and zlib libraries. `PAQUETS.txt` identifies the original MSYS2 packages. The runtime dependencies and cygpath are copied from those packages. The LLVM-MinGW license and upstream notices are in `licenses`. [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) · [MSYS2 UCRT64 packages](https://repo.msys2.org/mingw/ucrt64/) · [MSYS2 runtime](https://github.com/msys2/msys2-runtime)
+
+Configure the openFPGALoader build with `WINDOWS_CROSSCOMPILE=ON`, `CROSS_COMPILE_DEPS=OFF`, `ENABLE_CABLE_ALL=OFF`, `ENABLE_USB_BLASTERI=ON`, `ENABLE_USB_SCAN=ON`, `ENABLE_VENDORS_ALL=OFF`, `ENABLE_ALTERA_SUPPORT=ON` and `ENABLE_UDEV=OFF`. Point pkg-config at the UCRT64 dependencies and link `libzlib1.dll.a` with `WINDOWS_STATIC_ZLIB=OFF`. The Clang build adds `-include algorithm` and the UCRT64 `include/libftdi1` path. Apply the patch from the openFPGALoader source root with `patch -p1`.
+
+To exercise the native SPI writer without hardware, compile `test_issi.cpp` with the patched `spiFlash.cpp`, `flashInterface.cpp`, `progressBar.cpp` and `display.cpp`, with the upstream `src` directory on the include path. The test checks a firmware-region update, full backup restoration and rejection beyond the 2 MiB capacity.
