@@ -188,7 +188,8 @@ int main(int argc,char**argv) {
   assert(video_modes_plm[aes].timings.v_total==264 && video_modes_plm[aes].timings.v_active==224);
   assert(video_modes_plm[aes].timings.v_hz_x100==5960);
   assert(video_modes_plm[aes].flags&MODE_PT);
-  assert(menu_lm.num_items==3 && strcmp(menu_lm.items[2].name,"AES timing >")==0);
+  assert(menu_lm.num_items==4 && strcmp(menu_lm.items[2].name,"AES timing >")==0);
+  assert(strcmp(menu_lm.items[3].name,"480i/576i proc")==0);
   assert(menu_lm.items[2].type==OPT_SUBMENU && menu_lm.items[2].sub.arg_info==NULL);
   vm_edit=255;menu_lm.items[2].sub.arg_f();
   assert(vm_edit==aes && tc_h_samplerate==384 && tc_h_active==320 && tc_v_active==224);
@@ -200,14 +201,14 @@ int main(int argc,char**argv) {
   misc_config_reg r={.data=0};r.neogeo_effect=expected;
   assert(r.data==(expected<<25));
  }
- /* Production n3r accepts 240p only in this framing loop. */
+ /* The Neo Geo framing loop retains the 320-column timing. */
  for(unsigned mult=2;mult<=6;mult++){
   set_default_vm_table();avconfig_t c={0};c.pm_240p=mult-1;
   c.l2_mode=3;c.l3_mode=4;c.l4_mode=c.l5_mode=c.l6_mode=3;
   mode_data_t input={0},output={0};vm_proc_config_t conf={0};
   input.timings.v_total=264;input.timings.v_hz_x100=5960;
   input.timings.h_synclen=28;
-  int id=get_pure_lm_mode(&c,&input,&output,&conf);assert(id>=0);
+  int id=get_pure_lm_mode(&c,&input,&output,&conf,1);assert(id>=0);
   assert(video_modes_plm[id].timings.h_active==320);
   mode_data_t before=video_modes_plm[id];
   cm.sync_active=1;cm.progressive=1;cm.avinput=AV1_RGBs;cm.id=id;vm_edit=id;update_cur_vm=0;
@@ -215,7 +216,7 @@ int main(int argc,char**argv) {
   before.mask.h=8;assert(!memcmp(&before,&video_modes_plm[id],sizeof(before)));
   memset(&input,0,sizeof(input));memset(&output,0,sizeof(output));memset(&conf,0,sizeof(conf));
   input.timings.v_total=264;input.timings.v_hz_x100=5960;input.timings.h_synclen=28;
-  assert(get_pure_lm_mode(&c,&input,&output,&conf)==id);
+  assert(get_pure_lm_mode(&c,&input,&output,&conf,1)==id);
   assert(conf.x_start_lb==8);assert(conf.x_size==304*(conf.x_rpt+1));
   assert(menu_neogeo_frame.items[0].fun.f()==0);assert(video_modes_plm[id].mask.h==0);
   /* Both permitted RGBS paths, then reject all other inputs without mutation. */
@@ -231,7 +232,7 @@ int main(int argc,char**argv) {
  {avconfig_t c={0};mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
   memset(in.name,'X',sizeof(in.name));
   in.timings.v_total=264;in.timings.v_hz_x100=5960;
-  assert(get_pure_lm_mode(&c,&in,&out,&cfg)>=0);
+  assert(get_pure_lm_mode(&c,&in,&out,&cfg,1)>=0);
   assert(in.timings.h_active==320 && in.timings.v_active==224 && in.timings.h_total==384);
   assert(in.name[10]=='\0');
   assert(cfg.y_rpt==0);
@@ -261,25 +262,49 @@ int main(int argc,char**argv) {
   assert(tc.pm_240p==1 && tc.shmask_mode==masks[p]);
   mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
   in.timings.v_total=264;in.timings.v_hz_x100=5960;
-  int id=get_pure_lm_mode(&tc,&in,&out,&cfg);
+  int id=get_pure_lm_mode(&tc,&in,&out,&cfg,1);
   assert(id>=0 && in.timings.h_active==320 && in.timings.v_active==224);
   assert(in.mask.h==(320-widths[p])/2 && in.timings.h_total==384);
   ++engine_cases;
  }
  cm.totlines=525;update_cur_vm=0;
  assert(menu_n3_displays.items[0].fun.f()==1 && update_cur_vm==0);
- /* Rejected families and malformed legacy selectors must not be reinterpreted. */
+ /* The Neo Geo timing remains restricted to its own signal family. */
  const unsigned denied[]={0,250,259,267,270,312,449,625,750,1125};
  for(unsigned i=0;i<sizeof(denied)/sizeof(denied[0]);i++){
   avconfig_t c={0};mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
   in.timings.v_total=denied[i];in.timings.v_hz_x100=6000;
-  assert(get_pure_lm_mode(&c,&in,&out,&cfg)<0);
+  assert(get_pure_lm_mode(&c,&in,&out,&cfg,1)<0);
  }
  {avconfig_t c={0};mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
   in.timings.v_total=525;in.timings.interlaced=1;
-  assert(get_pure_lm_mode(&c,&in,&out,&cfg)<0);
-  in.timings.interlaced=0;c.pm_480p=255;
-  assert(get_pure_lm_mode(&c,&in,&out,&cfg)<0);}
+  assert(get_pure_lm_mode(&c,&in,&out,&cfg,1)<0);
+  in.timings.v_total=264;in.timings.interlaced=0;c.pm_240p=255;
+  assert(get_pure_lm_mode(&c,&in,&out,&cfg,1)<0);}
+ /* RGBS outside the Neo Geo family uses the official 1.22 scan modes. */
+ const struct { unsigned lines, field_rate, group, interlaced, active; } standard[] = {
+  {312, 5000, GROUP_288P, 0, 576},
+  {525, 5994, GROUP_480I, 1, 480},
+  {625, 5000, GROUP_576I, 1, 576},
+ };
+ for(unsigned i=0;i<sizeof(standard)/sizeof(standard[0]);i++){
+  avconfig_t c={.pm_240p=1,.pm_480i=1};
+  mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
+  in.timings.v_total=standard[i].lines;
+  in.timings.v_hz_x100=standard[i].field_rate;
+  in.timings.interlaced=standard[i].interlaced;
+  assert(get_pure_lm_mode(&c,&in,&out,&cfg,0)>=0);
+  assert(in.group==standard[i].group && in.timings.h_active==720);
+  assert(out.timings.interlaced==0 && out.timings.h_active==720);
+  assert(out.timings.v_active==standard[i].active && cfg.y_rpt==1);
+  if(standard[i].interlaced){
+   c.pm_480i=0;
+   assert(get_pure_lm_mode(&c,&in,&out,&cfg,0)>=0);
+   assert(out.timings.interlaced && out.timings.v_total==standard[i].lines);
+   assert(cfg.y_rpt==0 && cfg.h_skip==1);
+  }
+  ++engine_cases;
+ }
  mode_data_t bad={0};bad.timings.h_active=320;bad.group=GROUP_240P;
  assert(neogeo_frame_apply(&bad,304)<0);bad.flags=MODE_L2_320_COL;
  bad.timings.h_active=384;assert(neogeo_frame_apply(&bad,304)<0);
