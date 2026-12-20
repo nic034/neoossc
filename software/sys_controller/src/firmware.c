@@ -91,7 +91,7 @@ int fw_update(char *dirname, char *filename) {
         strlcpy(menu_row2, "Please wait...", LCD_ROW_LEN+1);
         ui_disp_menu(1);
 
-        if (f_read(&fw_file, &hdr, sizeof(hdr), &bytes_read) != F_OK) {
+        if (f_read(&fw_file, &hdr, sizeof(hdr), &bytes_read) != F_OK || bytes_read != sizeof(hdr)) {
             printf("FW hdr read error\n");
             retval = -3;
             goto close_file;
@@ -122,8 +122,8 @@ int fw_update(char *dirname, char *filename) {
         printf("Firmware %u.%u%s%s\n", hdr.version_major, hdr.version_minor, hdr.version_suffix[0] ? "-" : "", hdr.version_suffix);
         bytes_to_copy = hdr.data_len;
         printf("    Image: %u bytes, crc 0x%.8x\n", hdr.data_len, hdr.data_crc);
-        if (hdr.data_len >= 16*FLASH_SECTOR_SIZE) {
-            printf("Image exceeds flash allocation\n");
+        if (!hdr.data_len || (hdr.data_len & 3) || hdr.data_len > SECONDARY_FW_ADDR) {
+            printf("Invalid image size for the selected firmware slot\n");
             retval = -6;
             goto close_file;
         }

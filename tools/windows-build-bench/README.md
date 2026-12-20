@@ -31,7 +31,7 @@ The **Étude gamma P2** option is a report-only study on the unpatched 1.22n3r d
 | `reports/`, `logs/` | Verified commit, source checks, tool output, timing, fit and image reports |
 | `candidates/` | Full BIN only after FPGA timing, image SHA-256 and emulated boot checks pass |
 
-Results remain lab candidates while hardware qualification is pending. The bench performs local builds and exports. The Bitfunx upgrade and recovery checks are tracked [in the qualification guide](../../docs/BITFUNX_18_FW112_VALIDATION.md).
+Results remain lab candidates while hardware qualification is pending. The bench performs local builds and exports. [OSSC 1.8 qualification and return to official 1.22](../../docs/OSSC18_FW122_QUALIFICATION.md)
 
 ## Test the launcher
 

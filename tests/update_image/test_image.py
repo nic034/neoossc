@@ -10,7 +10,6 @@ import unittest
 import zlib
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
-from tools.model_stock112_sd_update import model_stock112_copy
 spec=importlib.util.spec_from_file_location('image_check',ROOT/'tools/check_update_image.py')
 check=importlib.util.module_from_spec(spec);spec.loader.exec_module(check)
 class UpdateTests(unittest.TestCase):
@@ -49,24 +48,19 @@ class UpdateTests(unittest.TestCase):
             struct.pack_into('>II',d,18,length,zlib.crc32(payload))
             struct.pack_into('>I',d,508,zlib.crc32(d[:26]))
             with self.assertRaises(ValueError):check.inspect_image(d+payload)
-    def test_source_112_primary_protocol(self):
-        r=check.inspect_image(self.data,source_firmware='1.12')
-        self.assertEqual(r['update_media'],'raw_sd_image_at_block_0')
+    def test_stock_122_primary_protocol(self):
+        r=check.inspect_image(self.data,source_firmware='1.22')
+        self.assertEqual(r['update_media'],'fat32_or_exfat_fw_directory')
         self.assertEqual(r['image_version'],'1.22')
         self.assertFalse(r['migration_boot_validated'])
         self.assertFalse(r['profile_migration_validated'])
         self.assertFalse(r['flash_release_allowed'])
-        copy=model_stock112_copy(self.data)
-        self.assertEqual(copy['erase_starts'],list(range(0,0x60000,0x10000)))
-        self.assertEqual(copy['erased_end_exclusive'],r['erase_end_exclusive'])
-        self.assertTrue(copy['readback_matches_payload'])
-        self.assertTrue(copy['profile_area_unchanged'])
-        self.assertFalse(copy['hardware_qualified'])
-    def test_source_112_rejects_secondary(self):
+    def test_stock_122_accepts_a_secondary_container(self):
         d=bytearray(self.data);d[:4]=b'OSS2';struct.pack_into('>I',d,508,zlib.crc32(d[:26]))
-        self.assertTrue(check.inspect_image(d)['container_valid'])
-        with self.assertRaisesRegex(ValueError,'1.12 updater'):
-            check.inspect_image(d,source_firmware='1.12')
+        r=check.inspect_image(d,source_firmware='1.22')
+        self.assertEqual(r['target_slot'],'secondary')
+        self.assertEqual(r['erase_start'],0x80000)
+        self.assertFalse(r['cpu_relocation_validated'])
     def test_unknown_source_is_not_inferred(self):
         self.assertIsNone(check.inspect_image(self.data)['source_firmware_declared'])
         with self.assertRaises(ValueError):check.inspect_image(self.data,source_firmware='1.20')
@@ -79,9 +73,8 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(result['trailing_word_padding_bytes'],4-remainder)
             self.assertLessEqual(result['programmed_end_exclusive'],result['erase_end_exclusive'])
             self.assertFalse(result['flash_release_allowed'])
-            copy=model_stock112_copy((p/'ossc_1.22-tail.bin').read_bytes())
-            self.assertTrue(copy['readback_matches_payload'])
-            self.assertTrue(copy['profile_area_unchanged'])
+            with self.assertRaisesRegex(ValueError,'word-aligned'):
+                check.inspect_image((p/'ossc_1.22-tail.bin').read_bytes(),source_firmware='1.22')
 if __name__ == '__main__':
     from test_build_custom_firmware import FirmwareBuildTests
 

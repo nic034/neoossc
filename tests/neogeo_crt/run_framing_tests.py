@@ -72,7 +72,7 @@ int neogeo_toggle_mask_ab(void){return 0;}
 static const char* const mask_color_desc[]={"Black","Blue","Green","Cyan","Red","Magenta","Yellow","White"};
 #define OPT_WRAP 1
 #define OPT_NOWRAP 0
-'''+ '\n'.join(re.findall(r'static const char\* const (?:ng_\w+|pm_240p|l5_fmt)_desc\[\] = .*?;',menu))+'\n'+callbacks+'''
+'''+ '\n'.join(re.findall(r'static const char\* const (?:ng_\w+|pm_240p|pm_480i|l5_fmt)_desc\[\] = .*?;',menu))+'\n'+callbacks+'''
 /* Legacy pages are link fixtures, their bodies are outside this harness. */
 const menu_t menu_scanlines={0},menu_postproc={0},menu_sync={0},menu_vinput_opt={0},menu_settings={0},menu_advanced={0},menu_advtiming={0};
 const menu_t menu_n3_source={0},menu_n3_presets={0},menu_n3_format={0},menu_n3_look={0};
@@ -112,7 +112,8 @@ void load_mask(unsigned id, unsigned strength, shmask_array *output,
         assert f'UDE_ITEM({index}, 122, tc.{field})' in userdata
     assert userdata.count('if (hdr.type == UDE_PROFILE) { tc.ng_gamma=0; tc.ng_levels=0; tc.ng_soften=0; }')==2
     assert 'misc_config.neogeo_effect = neogeo_effect_config(avconfig,' in controller
-    assert 'neogeo_aes_signal_supported(cm.avinput, progressive,' in controller
+    assert 'neogeo_aes_signal_supported(cm.avinput, cm.progressive,' in controller
+    assert 'valid_mode = pcnt_field > 0 && check_linecnt(progressive, totlines);' in controller
     assert 'rtl/neogeo_pixel.v' in (ROOT/'ossc.qsf').read_text()
     print('PASS: color profile map, older-profile bypass reset, RGBS gate and FPGA source list')
     print('PASS: mask IDs appended, framing root entry and source integration')
