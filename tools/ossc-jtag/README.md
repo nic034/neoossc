@@ -6,8 +6,8 @@ Program a classic OSSC hardware revision 1.8 through USB-Blaster I (`09FB:6001`)
 
 1. Extract the entire ZIP into one folder and run `OSSC-JTAG/OSSC-JTAG.exe`.
 2. With the OSSC powered off, connect the JTAG ribbon with pin 1 aligned. Plug the USB-Blaster into the PC and power up the OSSC.
-3. Open **WinUSB Driver** and select **Check WinUSB driver**. Windows should report `WinUSB` and `Started` for the one connected cable. **Open Zadig** launches the bundled tool. Select only your `09FB:6001` device using **Options → List All Devices**, then choose **WinUSB** if the cable needs a driver. [Zadig manual](https://github.com/pbatard/libwdi/wiki/Zadig)
-4. On **Programmer**, select **Check connection**, then **Identify flash**. The expected chain has one device with IDCODE `020F20DD`. Confirm the `1.8` marking on the board because the IDCODE is shared with other FPGAs.
+3. Open **WinUSB Driver** to see the startup check. For a single `09FB:6001` cable that needs WinUSB, select **Set up WinUSB** and approve the Windows UAC prompt. Confirm USB ID `09FB:6001` in Zadig and select **Install Driver** or **Replace Driver** with **WinUSB** selected. The tool checks the driver again after Zadig closes. A working WinUSB installation needs no elevation. [Zadig manual](https://github.com/pbatard/libwdi/wiki/Zadig)
+4. On **Programmer**, select the PCB marking `1.8`, then select **Check connection** and **Identify flash**. The expected chain has one device with IDCODE `020F20DD`. The IDCODE identifies the FPGA family. Verifying the revision requires reading the marking on the PCB. The tool blocks flash access for earlier or unconfirmed revisions.
 5. Select **Back up flash** and keep the `.dump` file. The application reads all 2 MiB twice, checks the JEDEC ID in both reads, compares every byte and checks the sealed backup before saving it.
 6. Select **Open file** and choose the file appropriate for the operation. **Simulate programming** is available for all accepted formats. **Program and verify** displays the selected format and the scope of the write before asking for confirmation.
 7. Leave the cable connected and the OSSC powered until the final result. The bridge temporarily replaces the running FPGA configuration, so the video can pause. After a successful write, power off the OSSC, remove the JTAG ribbon and boot the board to check the firmware version.
@@ -37,7 +37,7 @@ On Windows, two short beeps signal a successful backup, flash comparison or comp
 
 Use **Save log** if a device or programming check fails. For a clone that enumerates in Windows but reads unstable IDCODEs or blocks, check the board power, ribbon and cable. The two matching reads are required to produce a backup. [Altera community discussion](https://community.altera.com/discussions/quartus-prime/compatibility-issue-or-bad-altera-usb-blasters/325752)
 
-Physical backup and repeatable readback were demonstrated on USB-Blaster I and an OSSC 1.8 with `9D6015`. The ISSI programming path was tested with an emulated SPI flash. A physical write and subsequent boot still need bench validation.
+Physical backup, programming and readback passed on a Classic OSSC PCB 1.8 with an ISSI IS25LP016D (`9D6015`), using USB-Blaster I and WinUSB on Windows. The v0.2.2 hardware test programmed the official OSSC `1.22-aud` SD firmware in one pass. openFPGALoader verification and an independent comparison of all 2,097,152 bytes passed, including the bytes retained outside the firmware region. Cold boot and recovery with NeoOSSC lab firmware remain separate hardware qualification steps.
 
 ## Sources and tests
 
