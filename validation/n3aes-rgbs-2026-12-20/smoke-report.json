@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "firmware_sha256": "f805bdbe8ed39a8a64e7be1f385cb8e473a04c3674c63265bee202bffdc26549",
+  "scope": "Host C and digital RTL; CPU and modeled peripherals; no analog/HDMI hardware",
+  "stages": [
+    {
+      "name": "display_preview",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "sync_rtl",
+      "passed": true,
+      "exit_code": 0
+    }
+  ],
+  "display_preview": {
+    "passed": true,
+    "paths": [
+      "/workspace/work/aes-smoke-rgbs-final/display_preview.png",
+      "/workspace/work/aes-smoke-rgbs-final/menu_preview.png",
+      "/workspace/work/aes-smoke-rgbs-final/color_preview.png"
+    ],
+    "bytes": [
+      20275,
+      28931,
+      11647
+    ]
+  },
+  "boot": {
+    "passed": true,
+    "exit_code": 0,
+    "diagnostic": "/workspace/work/emulator-n3aes/cache/diagnostics-firmware/20261220-120512-6175b8c9/diagnostic.json"
+  },
+  "navigation": {
+    "checks": {
+      "menu_visible": true,
+      "menu_actions": true,
+      "english_lcd": true,
+      "wide_tolerance_register": true,
+      "bgr_mask_words": true,
+      "mask_enabled": true,
+      "meter_estimate": true,
+      "meter_adc_and_edge": true,
+      "sync_label_and_width": true,
+      "sync_no_signal_label": true,
+      "meter_temporary": true
+    },
+    "actions": {
+      "aes_wide_sync": true,
+      "lcd_bgr": true
+    },
+    "tvp7002_register_3d": 96,
+    "bgr_mask_words": [
+      268,
+      524,
+      1036
+    ],
+    "lcd_final": [
+      "<LCD BGR>       ",
+      "Done            "
+    ],
+    "meter_view": {
+      "sync_label": "S LOCK",
+      "sync_values": "H 125 clk",
+      "voltage_label": "RGB@TVP ~mVpp",
+      "voltage_values": "R 698G 351B 175",
+      "adc_label": "ADC R/G/B",
+      "adc_values": "R255G128B064!"
+    },
+    "meter_status_hidden": true,
+    "sync_no_signal_seen": true,
+    "frames": 1000,
+    "preview": "navigation/last_preview.ppm",
+    "meter_preview": "navigation/meter_preview.ppm",
+    "no_sync_preview": "navigation/no_sync_preview.ppm"
+  },
+  "all_passed": true,
+  "flash_release_allowed": false
+}

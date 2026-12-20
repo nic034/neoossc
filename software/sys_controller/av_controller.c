@@ -35,6 +35,7 @@
 #include "avconfig.h"
 #include "neogeo_video.h"
 #include "neogeo_menu.h"
+#include "neogeo_meter.h"
 #include "firmware.h"
 #include "userdata.h"
 #include "it6613.h"
@@ -143,6 +144,7 @@ static uint8_t neogeo_mask_bypass;
 static misc_config_reg neogeo_misc_shadow;
 static uint8_t neogeo_meter_visible;
 static uint32_t neogeo_meter_last;
+static uint32_t neogeo_meter_last_gain;
 
 
 
@@ -167,30 +169,52 @@ void ui_disp_menu(alt_u8 osd_mode)
     lcd_write((char*)&menu_row1, (char*)&menu_row2);
 }
 
-/* Update the raw ADC swing line without extending the status timeout.
- * Feature bit is absent in older FPGA images and the fast CPU emulator. */
+/* Update the observed ADC swing and its approximate TVP input voltage without
+ * extending the status timeout. Feature bit is absent in older FPGA images. */
 static void neogeo_update_rgb_meter(void)
 {
-    uint32_t v;
+    uint32_t v, gain_key;
+    unsigned r, g, b;
     if (!neogeo_meter_visible || menu_active || !cm.sync_active)
         return;
     v = (sc->fe_status.data & 0x80000000u) ? sc->rgb_meter : 0;
-    if (v == neogeo_meter_last) return;
+    gain_key = (uint32_t)cm.cc.col.c_gain |
+               ((uint32_t)cm.cc.col.r_f_gain << 8) |
+               ((uint32_t)cm.cc.col.g_f_gain << 16) |
+               ((uint32_t)cm.cc.col.b_f_gain << 24);
+    if (v == neogeo_meter_last && gain_key == neogeo_meter_last_gain) return;
     neogeo_meter_last = v;
-    if (!(v & 0x80000000u))
-        strncpy((char*)osd->osd_array.data[4][0], "RGB ADC n/a", OSD_CHAR_COLS);
-    else
-        sniprintf((char*)osd->osd_array.data[4][0], OSD_CHAR_COLS,
-                  "R%03u%cG%03u%cB%03u%c",
-                  (unsigned)((v>>16)&255), (v&(1u<<26))?'!':' ',
-                  (unsigned)((v>>8)&255), (v&(1u<<25))?'!':' ',
-                  (unsigned)(v&255), (v&(1u<<24))?'!':' ');
+    neogeo_meter_last_gain = gain_key;
+    if (!(v & 0x80000000u)) {
+        strncpy((char*)osd->osd_array.data[3][0], "R : n/a", OSD_CHAR_COLS);
+        strncpy((char*)osd->osd_array.data[4][0], "G : n/a", OSD_CHAR_COLS);
+        strncpy((char*)osd->osd_array.data[5][0], "B : n/a", OSD_CHAR_COLS);
+        osd->osd_sec_enable[1].mask &= ~(7u<<3);
+        return;
+    }
+    r = (v >> 16) & 255u;
+    g = (v >> 8) & 255u;
+    b = v & 255u;
+    sniprintf((char*)osd->osd_array.data[3][0], OSD_CHAR_COLS, "R : ~%u mVpp",
+              (unsigned)neogeo_meter_mvpp(r, cm.cc.col.c_gain, cm.cc.col.r_f_gain));
+    sniprintf((char*)osd->osd_array.data[4][0], OSD_CHAR_COLS, "G : ~%u mVpp",
+              (unsigned)neogeo_meter_mvpp(g, cm.cc.col.c_gain, cm.cc.col.g_f_gain));
+    sniprintf((char*)osd->osd_array.data[5][0], OSD_CHAR_COLS, "B : ~%u mVpp",
+              (unsigned)neogeo_meter_mvpp(b, cm.cc.col.c_gain, cm.cc.col.b_f_gain));
+    sniprintf((char*)osd->osd_array.data[3][1], OSD_CHAR_COLS, "ADC %03u%c",
+              r, (v & (1u<<26)) ? '!' : ' ');
+    sniprintf((char*)osd->osd_array.data[4][1], OSD_CHAR_COLS, "ADC %03u%c",
+              g, (v & (1u<<25)) ? '!' : ' ');
+    sniprintf((char*)osd->osd_array.data[5][1], OSD_CHAR_COLS, "ADC %03u%c",
+              b, (v & (1u<<24)) ? '!' : ' ');
+    osd->osd_sec_enable[1].mask |= 7u<<3;
 }
 
 void ui_disp_status(alt_u8 refresh_osd_timer) {
     if (!menu_active) {
         if (refresh_osd_timer)
             osd->osd_config.status_refresh = 1;
+        osd->osd_sec_enable[1].mask = 0;
 
         if (cm.sync_active && (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs)) {
             osd->osd_config.highlight_color = 2; /* green, not a voltage reading */
@@ -198,23 +222,29 @@ void ui_disp_status(alt_u8 refresh_osd_timer) {
                     cm.avinput == AV1_RGBs ? "TV AV1 RGBS" : "TV AV3 RGBS", OSD_CHAR_COLS);
             strncpy((char*)osd->osd_array.data[1][0], row1, OSD_CHAR_COLS);
             strncpy((char*)osd->osd_array.data[2][0], row2, OSD_CHAR_COLS);
-            sniprintf((char*)osd->osd_array.data[3][0], OSD_CHAR_COLS,
-                      "H width %u clk", (unsigned)cm.hsync_width);
+            /* HSYNC width is counted on the fixed 27 MHz measurement clock. */
+            const unsigned hsync_centi_us =
+                ((unsigned)cm.hsync_width * 100u + 13u) / (TVP_EXTCLK_HZ / 1000000u);
+            sniprintf((char*)osd->osd_array.data[6][0], OSD_CHAR_COLS,
+                      "S : %u.%.2u us", hsync_centi_us / 100u, hsync_centi_us % 100u);
+            sniprintf((char*)osd->osd_array.data[6][1], OSD_CHAR_COLS,
+                      "LOCK %u clk", (unsigned)cm.hsync_width);
+            osd->osd_row_color.mask = 127;
+            osd->osd_sec_enable[0].mask = 127;
+            osd->osd_sec_enable[1].mask = 1u<<6;
             neogeo_meter_visible = 1;
             neogeo_meter_last = 0xffffffffu;
             neogeo_update_rgb_meter();
-            osd->osd_row_color.mask = 31;
-            osd->osd_sec_enable[0].mask = 31;
         } else {
             neogeo_meter_visible = 0;
             osd->osd_config.highlight_color = 2+ts.osd_highlight_color;
             strncpy((char*)osd->osd_array.data[0][0], row1, OSD_CHAR_COLS);
-            strncpy((char*)osd->osd_array.data[1][0], row2, OSD_CHAR_COLS);
+            strncpy((char*)osd->osd_array.data[1][0],
+                    (!cm.sync_active && (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs)) ?
+                    "S : NO SYNC" : row2, OSD_CHAR_COLS);
             osd->osd_row_color.mask = 0;
             osd->osd_sec_enable[0].mask = 3;
         }
-        osd->osd_sec_enable[1].mask = 0;
-
         lcd_write((char*)&row1, (char*)&row2);
     }
 }
@@ -393,16 +423,9 @@ status_t get_status(tvp_sync_input_t syncinput)
     hsync_width = (unsigned long)sc->fe_status2.hsync_width;
 
     clkcnt = (totlines >> !progressive) ? pcnt_field/(totlines>>!progressive) : 0;
-    /* Progressive RGBS only: Neo Geo 240p and standard 525-line 480p.
-     * Keep real field detection and reject other input families. */
-    valid_mode = (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs) &&
-                 progressive &&
-                 ((totlines >= 250 && totlines <= 270 &&
-                   clkcnt >= TVP_EXTCLK_HZ/17000 &&
-                   clkcnt <= TVP_EXTCLK_HZ/14000) ||
-                  (totlines >= 515 && totlines <= 535 &&
-                   clkcnt >= TVP_EXTCLK_HZ/33000 &&
-                   clkcnt <= TVP_EXTCLK_HZ/29000));
+    /* Neo Geo 240p RGBS only. Keep real field detection so 480i is rejected. */
+    valid_mode = neogeo_aes_signal_supported(cm.avinput, progressive,
+                                             totlines, clkcnt, TVP_EXTCLK_HZ);
 
     // Check sync activity
     if (!cm.sync_active && sync_active && valid_mode) {

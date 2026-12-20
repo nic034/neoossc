@@ -2,6 +2,11 @@
 #ifndef NEOGEO_VIDEO_H_
 #define NEOGEO_VIDEO_H_
 #include "video_modes.h"
+/* RGBS AES input family accepted by the acquisition loop. clkcnt uses the
+ * TVP7002's 27 MHz reference and is the measured clocks per HSYNC period. */
+int neogeo_aes_signal_supported(avinput_t input, unsigned progressive,
+                                unsigned lines, unsigned clkcnt,
+                                unsigned refclk_hz);
 /* Mask only; never alter sampling, sync timings or the line multiplier. */
 int neogeo_frame_apply(mode_data_t *mode, unsigned width);
 uint8_t neogeo_effect_config(const avconfig_t *config, unsigned enabled);

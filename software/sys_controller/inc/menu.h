@@ -25,11 +25,8 @@
 #include "controls.h"
 #include "video_modes.h"
 
-#ifdef OSDLANG_JP
-#define LNG(e, j) j
-#else
+/* NeoOSSC's menu is English only, including builds with old OSDLANG flags. */
 #define LNG(e, j) e
-#endif
 
 typedef enum {
     NO_ACTION    = 0,

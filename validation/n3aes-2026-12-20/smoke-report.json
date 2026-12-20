@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "firmware_sha256": "04bb5dece5c0b34e5c4ea84d4eb83c6bbe20a30fbebede755ca295787d51c992",
+  "scope": "Host C and digital RTL; CPU and modeled peripherals; no analog/HDMI hardware",
+  "stages": [
+    {
+      "name": "display_preview",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "sync_rtl",
+      "passed": true,
+      "exit_code": 0
+    }
+  ],
+  "display_preview": {
+    "passed": true,
+    "paths": [
+      "/workspace/work/aes-smoke-full/display_preview.png",
+      "/workspace/work/aes-smoke-full/menu_preview.png",
+      "/workspace/work/aes-smoke-full/color_preview.png"
+    ],
+    "bytes": [
+      20275,
+      28931,
+      11647
+    ]
+  },
+  "boot": {
+    "passed": true,
+    "exit_code": 0,
+    "diagnostic": "/workspace/work/emulator-n3aes/cache/diagnostics-firmware/20261220-111005-a3e005f9/diagnostic.json"
+  },
+  "navigation": {
+    "checks": {
+      "menu_visible": true,
+      "menu_actions": true,
+      "english_lcd": true,
+      "wide_tolerance_register": true,
+      "bgr_mask_words": true,
+      "mask_enabled": true
+    },
+    "actions": {
+      "aes_wide_sync": true,
+      "lcd_bgr": true
+    },
+    "tvp7002_register_3d": 96,
+    "bgr_mask_words": [
+      268,
+      524,
+      1036
+    ],
+    "lcd_final": [
+      "<LCD BGR>       ",
+      "Done            "
+    ],
+    "frames": 500,
+    "preview": "navigation/last_preview.ppm"
+  },
+  "all_passed": true,
+  "flash_release_allowed": false
+}

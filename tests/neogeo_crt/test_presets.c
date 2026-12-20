@@ -7,6 +7,7 @@
 #include "neogeo_presets.h"
 #include "menu.h"
 #include "neogeo_menu.h"
+#include "neogeo_meter.h"
 
 /* sysconfig.h disables printf in firmware builds; puts remains available. */
 avconfig_t tc;
@@ -35,15 +36,16 @@ static void check_unowned(const avconfig_t *before, const avconfig_t *after)
 
 static void check_values(const avconfig_t *c, int p)
 {
-    static const unsigned char mode[] = {0, 1, 1};
-    static const unsigned char strength[] = {7, 7, 5};
-    static const unsigned char hybrid[] = {0, 8, 8};
-    static const unsigned char mask[] = {0, 0, 10};
+    static const unsigned char mode[] = {0, 1, 1, 1, 1, 0, 0};
+    static const unsigned char strength[] = {7, 7, 5, 7, 7, 7, 7};
+    static const unsigned char hybrid[] = {0, 8, 8, 8, 8, 0, 0};
+    static const unsigned char mask[] = {0, 0, SHMASK_NG_RGB, SHMASK_NG_RGB, SHMASK_NG_SLOT, SHMASK_NG_RGB, SHMASK_NG_BGR};
+    static const unsigned char type[] = {0, 0, 0, SL_TYPE_BEAM, SL_TYPE_BEAM, 0, 0};
     assert(c->sl_mode == mode[p]);
     assert(c->sl_str == strength[p]);
     assert(c->sl_hybr_str == hybrid[p]);
     assert(c->shmask_mode == mask[p]);
-    assert(c->sl_type == 0 && c->sl_method == 0 && c->sl_altern == 0);
+    assert(c->sl_type == type[p] && c->sl_method == 0 && c->sl_altern == 0);
     assert(c->sl_id == 0 && c->reverse_lpf == 0 && c->shmask_str == 7);
     assert(c->sl_str <= SCANLINESTR_MAX);
     assert(c->shmask_str <= SCANLINESTR_MAX);
@@ -79,9 +81,9 @@ int main(void)
             }
         }
     }
-    puts("PASS: 768 applications preserve all non-effect bytes and satisfy values");
-    puts("PASS: 768 repeated applications are idempotent");
-    puts("PASS: 2304 preset transitions do not inherit stale effect values");
+    puts("PASS: all seven 240p looks preserve non-effect bytes and satisfy values");
+    puts("PASS: repeated applications are idempotent");
+    puts("PASS: preset transitions do not inherit stale effect values");
 
     memset(&before, 0xa5, sizeof(before));
     for (p = NEOGEO_CRT_PRESET_COUNT; p < 256; ++p) {
@@ -107,12 +109,12 @@ int main(void)
         check_values(&tc, p);
         check_unowned(&before, &tc);
     }
-    puts("PASS: all 3 production menu actions call the intended presets");
+    puts("PASS: all seven production menu actions call the intended presets");
     /* Sync presets must change exactly three bytes, and reject invalid IDs. */
-    const unsigned char triples[3][3] = {{6,1,0},{65,3,3},{54,1,2}};
+    const unsigned char triples[NEOGEO_SYNC_COUNT][3] = {{6,1,0},{65,3,3},{96,3,3}};
     for (unsigned seed=0; seed<256; ++seed) {
         memset(&before, seed, sizeof(before));
-        for (p=0; p<3; ++p) {
+        for (p=0; p<NEOGEO_SYNC_COUNT; ++p) {
             result=before; twice=before;
             twice.linelen_tol=triples[p][0];
             twice.pre_coast=triples[p][1];
@@ -124,7 +126,14 @@ int main(void)
         assert(neogeo_sync_apply(&result,NEOGEO_SYNC_COUNT)<0);
         assert(!memcmp(&result,&before,sizeof(result)));
     }
-    assert(neogeo_sync_apply(NULL,NEOGEO_SYNC_AES_CD)<0);
-    puts("PASS: reconstructed sync presets preserve other bytes");
+    assert(neogeo_sync_apply(NULL,NEOGEO_SYNC_AES)<0);
+    puts("PASS: AES sync presets preserve other bytes");
+    /* Nominal TVP7002 gain maps a full 8-bit swing to about 0.7 Vpp. */
+    assert(neogeo_meter_mvpp(255, 8, 26) == 698);
+    assert(neogeo_meter_mvpp(128, 8, 26) == 351);
+    assert(neogeo_meter_mvpp(255, 0, 0) == 2000);
+    assert(neogeo_meter_mvpp(255, 15, 0) == 500);
+    assert(neogeo_meter_mvpp(0, 8, 26) == 0);
+    puts("PASS: TVP RGB swing estimate uses configured coarse/fine gains");
     return 0;
 }

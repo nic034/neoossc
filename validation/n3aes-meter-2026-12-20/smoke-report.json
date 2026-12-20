@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "firmware_sha256": "37a87ccd7cfc8ab8d75e96b4a32367bb36958797ab3b3f68a705e7990efed5aa",
+  "scope": "Host C and digital RTL; CPU and modeled peripherals; no analog/HDMI hardware",
+  "stages": [
+    {
+      "name": "display_preview",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "sync_rtl",
+      "passed": true,
+      "exit_code": 0
+    }
+  ],
+  "display_preview": {
+    "passed": true,
+    "paths": [
+      "/workspace/work/aes-smoke-meter-release-check/display_preview.png",
+      "/workspace/work/aes-smoke-meter-release-check/menu_preview.png",
+      "/workspace/work/aes-smoke-meter-release-check/color_preview.png"
+    ],
+    "bytes": [
+      20275,
+      28931,
+      11647
+    ]
+  },
+  "boot": {
+    "passed": true,
+    "exit_code": 0,
+    "diagnostic": "/workspace/work/emulator-n3aes/cache/diagnostics-firmware/20261220-114124-0b1afd29/diagnostic.json"
+  },
+  "navigation": {
+    "checks": {
+      "menu_visible": true,
+      "menu_actions": true,
+      "english_lcd": true,
+      "wide_tolerance_register": true,
+      "bgr_mask_words": true,
+      "mask_enabled": true,
+      "meter_estimate": true,
+      "meter_adc_and_edge": true,
+      "meter_temporary": true
+    },
+    "actions": {
+      "aes_wide_sync": true,
+      "lcd_bgr": true
+    },
+    "tvp7002_register_3d": 96,
+    "bgr_mask_words": [
+      268,
+      524,
+      1036
+    ],
+    "lcd_final": [
+      "<LCD BGR>       ",
+      "Done            "
+    ],
+    "meter_view": {
+      "voltage_label": "RGB@TVP ~mVpp",
+      "voltage_values": "698/ 351/ 175",
+      "adc_label": "ADC R/G/B",
+      "adc_values": "255/128/ 64!"
+    },
+    "meter_status_hidden": true,
+    "frames": 1000,
+    "preview": "navigation/last_preview.ppm",
+    "meter_preview": "navigation/meter_preview.ppm"
+  },
+  "all_passed": true,
+  "flash_release_allowed": false
+}

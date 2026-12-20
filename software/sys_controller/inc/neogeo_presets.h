@@ -8,6 +8,10 @@ typedef enum {
     NEOGEO_CRT_PIXELS = 0,
     NEOGEO_CRT_ARCADE,
     NEOGEO_CRT_RGB_GRILLE,
+    NEOGEO_CRT_BEAM_GRILLE,
+    NEOGEO_CRT_BEAM_SLOT,
+    NEOGEO_CRT_LCD_RGB,
+    NEOGEO_CRT_LCD_BGR,
     NEOGEO_CRT_PRESET_COUNT
 } neogeo_crt_preset_t;
 
@@ -18,10 +22,12 @@ typedef enum {
  */
 int neogeo_crt_apply(avconfig_t *config, neogeo_crt_preset_t preset);
 
-/* Reconstructed RGBS profiles: reference tolerance/coast triplets from
- * validation/v122/neoossc_122n3.json. No analog amplitude calibration. */
+/* RGBS profiles use the TVP7002 line-length tolerance and H-PLL coast
+ * registers. AES Wide is an OSSC tuning point, not VIDEOREF code or a measured
+ * optimum. No analog amplitude calibration is implied. */
 typedef enum {
-    NEOGEO_SYNC_STANDARD = 0, NEOGEO_SYNC_AES_CD, NEOGEO_SYNC_MVS,
+    NEOGEO_SYNC_STANDARD = 0, NEOGEO_SYNC_AES,
+    NEOGEO_SYNC_AES_WIDE,
     NEOGEO_SYNC_COUNT
 } neogeo_sync_preset_t;
 int neogeo_sync_apply(avconfig_t *config, neogeo_sync_preset_t preset);

@@ -1,3 +1,5 @@
 # Keep the upstream blob bytes on every platform for the stock reference hash checks.
 /reference112/rtl/** -text
 /tools/bin2hex.c -text
+# Keep raw Quartus and tool logs byte-for-byte; generated output has trailing spaces.
+/validation/n3aes-rgbs-*/logs/*.log -text -diff

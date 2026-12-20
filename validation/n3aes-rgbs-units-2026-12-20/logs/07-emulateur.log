@@ -1,0 +1,81 @@
+$ /opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3 /workspace/neoossc/NeoOSSC_Windows11.pyw --verifier-rom /workspace/work/neoossc-full-rgbs-units-build-2026-12-20/build-8fa42u99/assemblage-oq_gihep/ossc_1.22-n3aes.bin --cache /workspace/work/emulator-n3aes/cache
+Étape 1/2 · 50 % global · Moteur rapide (100 %)
+Sous-étape 1/1 · 100 % · Traduction RISC-V disponible
+Étape 2/2 · 50 % global · Contrôle du firmware (0 %)
+Sous-étape 1/1 · — · Test du démarrage, du LCD et du menu
+Étape 2/2 · 100 % global · Contrôle du firmware (100 %)
+Sous-étape 1/1 · 100 % · Contrôle terminé
+{
+  "status": "pass",
+  "stage": "guest-boot-menu",
+  "message": "Image conforme au simulateur. Démarrage et menu confirmés.",
+  "filename": "ossc_1.22-n3aes.bin",
+  "sd_installation": {
+    "status": "unqualified",
+    "filename": "ossc_1.22-n3aes.bin",
+    "pcb": "classic-1.8",
+    "installed": "1.12",
+    "written_to_device": false,
+    "image": {
+      "source_firmware_declared": "1.12",
+      "image_version": "1.22",
+      "image_suffix": "n3aes",
+      "update_media": "raw_sd_image_at_block_0",
+      "migration_boot_validated": false,
+      "profile_migration_validated": false,
+      "container_valid": true,
+      "target_slot": "primary",
+      "flash_bytes_assumed": 2097152,
+      "erase_start": 0,
+      "erase_end_exclusive": 393216,
+      "payload_bytes": 388060,
+      "trailing_word_padding_bytes": 0,
+      "programmed_end_exclusive": 388060,
+      "profile_area_start": 1048576,
+      "cpu_relocation_validated": false,
+      "fpga_boot_validated": false,
+      "automatic_rollback_validated": false,
+      "flash_release_allowed": false,
+      "sha256": "0160b3ff973c08dabb1af61cc856f82107f4f5a0514f8f292f12951b5f257852"
+    },
+    "reset_target": 33882256,
+    "reference_verified": false,
+    "message": "Contrôles du fichier réussis pour l’updater 1.12. Il utilise une image microSD brute au bloc 0. La migration 1.12 → 1.22 sur cet OSSC et la récupération sans JTAG restent à qualifier sur la carte."
+  },
+  "image": {
+    "format": "OSSC 1.22 SD updater; FPGA plus CPU flash image",
+    "version": "1.22",
+    "suffix": "n3aes",
+    "size": 388572,
+    "payload_size": 388060,
+    "crc_header": "adffc30d",
+    "crc_payload": "3628930d",
+    "sha256": "0160b3ff973c08dabb1af61cc856f82107f4f5a0514f8f292f12951b5f257852",
+    "sha256_known_112": false,
+    "integrity": "PASS",
+    "rv32e_image_extracted": true,
+    "firmware_booted": false,
+    "full_hardware_qualification": false,
+    "flash_permission": false,
+    "custom_update": true,
+    "authenticity_verified": false,
+    "cpu_image_extracted": true,
+    "app_bytes": 60380,
+    "app_sha256": "0a2a2d3642e53108091294c23a9966491d081777c78e4cdcb903113f50b94ed1",
+    "entry": 33882240,
+    "reset_target": 33882256
+  },
+  "lcd_demarrage": [
+    "OSSC fw. 1.22n3a",
+    "2014-2026  marqs"
+  ],
+  "lcd_menu": [
+    "                ",
+    "                "
+  ],
+  "lcd_final": [
+    "RGBS source >   ",
+    "Neo Geo 1/6     "
+  ]
+}
+/workspace/work/emulator-n3aes/cache/diagnostics-firmware/20261220-122938-2af6ef38/diagnostic.json

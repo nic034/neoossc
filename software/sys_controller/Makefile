@@ -149,19 +149,11 @@ C_SRCS += src/neogeo_menu.c
 C_SRCS += src/neogeo_video.c
 C_SRCS += src/utils.c
 C_SRCS += src/controls.c
-ifeq ($(OSDLANG),JP)
-C_SRCS += src/menu_sjis.c
-else
 C_SRCS += src/menu.c
-endif
 C_SRCS += src/video_modes.c
 C_SRCS += src/flash.c
 C_SRCS += src/firmware.c
-ifeq ($(OSDLANG),JP)
-C_SRCS += src/userdata_sjis.c
-else
 C_SRCS += src/userdata.c
-endif
 C_SRCS += src/sdcard.c
 C_SRCS += src/fat16_export.c
 C_SRCS += src/lcd.c
@@ -201,9 +193,6 @@ CREATE_LINKER_MAP := 1
 
 # Common arguments for ALT_CFLAGSs
 APP_CFLAGS_DEFINED_SYMBOLS := -DPICOLIBC_INTEGER_PRINTF_SCANF
-ifeq ($(OSDLANG),JP)
-APP_CFLAGS_DEFINED_SYMBOLS += -DOSDLANG_JP
-endif
 ifeq ($(HAS_SH1107),y)
 APP_CFLAGS_DEFINED_SYMBOLS += -DHAS_SH1107
 endif
@@ -989,7 +978,7 @@ clean : clean_elf_derived_files
 endif
 
 clean :
-	@$(RM) -r $(ELF) $(OBJDUMP_NAME) $(LINKER_MAP_NAME) $(OBJ_ROOT_DIR) $(RUNTIME_ROOT_DIR) $(FORCE_REBUILD_DEP_LIST) src/menu_sjis.c src/userdata_sjis.c
+	@$(RM) -r $(ELF) $(OBJDUMP_NAME) $(LINKER_MAP_NAME) $(OBJ_ROOT_DIR) $(RUNTIME_ROOT_DIR) $(FORCE_REBUILD_DEP_LIST)
 	@$(ECHO) [$(APP_NAME) clean complete]
 
 # Clean just the BSP.
@@ -1146,12 +1135,6 @@ print-elf-name:
 #------------------------------------------------------------------------------
 #                         CUSTOM TARGETS
 #------------------------------------------------------------------------------
-src/menu_sjis.c: src/menu.c
-	iconv -f UTF-8 -t SHIFT-JIS src/menu.c > src/menu_sjis.c
-
-src/userdata_sjis.c: src/userdata.c
-	iconv -f UTF-8 -t SHIFT-JIS src/userdata.c > src/userdata_sjis.c
-
 mem_init/flash.hex: sys_controller.elf
 	$(RV_OBJCOPY) --change-addresses -0x02050000 -O binary --gap-fill 0 $< mem_init/flash.bin
 	$(RV_OBJCOPY) --change-addresses -0x02050000 -O ihex --gap-fill 0 $< mem_init/flash.hex

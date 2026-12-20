@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Small AES 240p smoke bench for a built OSSC update image.
+
+Digital tests exercise production C/RTL. The fast firmware model checks CPU
+boot, remote-menu actions and modeled TVP7002/mask registers. Neither models
+the analog input or a physical HDMI sink.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+STAGES = (
+    ("display_preview", "tools/run_preview_bench.py"),
+    ("sync_rtl", "tests/sync_rtl/run_tests.py"),
+)
+
+
+def run_stage(name, script, output, env, extra=()):
+    try:
+        result = subprocess.run([sys.executable, str(ROOT / script), *extra], cwd=ROOT,
+                                env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, timeout=300)
+        code, log = result.returncode, result.stdout
+    except subprocess.TimeoutExpired as exc:
+        captured = exc.stdout or b""
+        log = (captured.decode(errors="replace") if isinstance(captured, bytes)
+               else captured) + "\nTimed out\n"
+        code = 124
+    (output / (name + ".log")).write_text(log)
+    return {"name": name, "passed": code == 0, "exit_code": code}
+
+
+def navigate(firmware, cache, output):
+    sources = list(cache.glob("sources-*/tests/ossc122/fast_session.py"))
+    unicorns = list(cache.glob("unicorn/*/unicorn/__init__.py"))
+    if not sources or not unicorns:
+        raise RuntimeError("The firmware verifier did not prepare its fast engine")
+    sys.path.insert(0, str(max(sources, key=lambda p: p.stat().st_mtime).parent))
+    sys.path.insert(0, str(max(unicorns, key=lambda p: p.stat().st_mtime).parents[1]))
+    # The bundled GUI payload predates the optional meter register. Keep its
+    # session runner, but use this checkout's matching peripheral model.
+    import fast_session
+    model = runpy.run_path(str(ROOT / "tools/neoossc_riscv_bench.pyw"))
+    fast_session.firmware_model = lambda: model
+    from fast_session import LiveControls, run_fast
+
+    menu, ok, back, up, down = 0x3E4D, 0x3E1D, 0x3EED, 0x3E2D, 0x3ECD
+
+    class Controls(LiveControls):
+        def __init__(self):
+            super().__init__(self.observe, pace=False)
+            self.started = False
+            self.visited = []
+            self.last_bus = None
+            self.last_frame = None
+            self.meter_injected = False
+            self.meter_view = None
+            self.meter_frame = None
+            self.status_hidden = False
+            self.no_sync_seen = False
+            self.no_sync_frame = None
+
+        def observe(self, name, value):
+            if name == "display":
+                lcd, _ = value
+                if not self.visited or self.visited[-1] != lcd:
+                    self.visited.append(lcd)
+
+        def poll(self, bus, cycle, remote_ready, log):
+            self.last_bus = bus
+            if not self.meter_injected:
+                bus.scan_status[0] |= 0x80000000
+                bus.scan_meter = 0x84000000 | (255 << 16) | (128 << 8) | 64
+                self.meter_injected = True
+            if bus.has_guest_osd() and bus.osd_lmask & (1 << 1):
+                no_sync_row = bytes(bus.osd_chars[32:48]).split(b"\0")[0].decode("ascii").strip()
+                if no_sync_row == "S : NO SYNC" and not self.no_sync_seen:
+                    self.no_sync_seen = True
+                    raster = fast_session.rgb_preview((0, 0, 255), (), 0, 0, 0)
+                    self.no_sync_frame = model["composite_guest_osd"](raster, bus, 640, 448)
+            if (self.meter_view is None and bus.has_guest_osd() and
+                    bus.osd_lmask & (1 << 6) and bus.osd_rmask & (1 << 6) and
+                    bus.osd_rmask & (1 << 5)):
+                def row_text(row, section):
+                    start = row * 32 + section * 16
+                    return bytes(bus.osd_chars[start:start + 16]).split(b"\0")[0].decode("ascii").strip()
+                self.meter_view = {
+                    "r_voltage": row_text(3, 0), "r_adc": row_text(3, 1),
+                    "g_voltage": row_text(4, 0), "g_adc": row_text(4, 1),
+                    "b_voltage": row_text(5, 0), "b_adc": row_text(5, 1),
+                    "s_width": row_text(6, 0), "s_lock": row_text(6, 1),
+                }
+                # Render the just-observed OSD register state. The live preview
+                # callback may still hold the previous frame at this poll.
+                raster = fast_session.rgb_preview((0, 0, 255), (), 0, 0, 0)
+                self.meter_frame = model["composite_guest_osd"](raster, bus, 640, 448)
+            if self.meter_view is not None and not bus.has_guest_osd():
+                self.status_hidden = True
+            if not self.started and bus.boot_screen_seen and self.status_hidden:
+                self.started = True
+                # Home -> AES wide sync -> home -> CRT looks -> LCD BGR.
+                for key in ([menu] + [down] * 5 + [ok, down, ok, back] +
+                            [up] * 2 + [ok, ok] + [down] * 6 + [ok]):
+                    self.remote.put(key)
+            return super().poll(bus, cycle, remote_ready, log)
+
+        def frame(self, ppm, width, height, overlay_pixels):
+            super().frame(ppm, width, height, overlay_pixels)
+            self.last_frame = ppm
+
+    controls = Controls()
+    session = output / "navigation"
+    session.mkdir(exist_ok=True)
+    performance = run_fast(firmware, controls, session, frames=1000)
+    bus = controls.last_bus
+    register = bus.chips["TVP7002"].registers.get((0, 0x3D))
+    words = list(bus.shadow_mask_ram[:3])
+    actions = {
+        "aes_wide_sync": any(lcd[0].strip() == "<AES wide sync>" and
+                             lcd[1].strip() == "Done" for lcd in controls.visited),
+        "lcd_bgr": any(lcd[0].strip() == "<LCD BGR>" and
+                       lcd[1].strip() == "Done" for lcd in controls.visited),
+    }
+    checks = {
+        "menu_visible": performance["menu_visible"],
+        "menu_actions": all(actions.values()),
+        "english_lcd": all(row.isascii() for lcd in controls.visited for row in lcd),
+        "wide_tolerance_register": register == 96,
+        "bgr_mask_words": words == [0x10C, 0x20C, 0x40C],
+        "mask_enabled": bool(bus.scan_regs[11] & 0x8000),
+        "meter_estimate": controls.meter_view is not None and
+                          [controls.meter_view[key] for key in
+                           ("r_voltage", "g_voltage", "b_voltage")] ==
+                          ["R : ~698 mVpp", "G : ~351 mVpp", "B : ~175 mVpp"],
+        "meter_adc_and_edge": controls.meter_view is not None and
+                              [controls.meter_view[key] for key in
+                               ("r_adc", "g_adc", "b_adc")] ==
+                              ["ADC 255!", "ADC 128", "ADC 064"],
+        "sync_label_and_width": controls.meter_view is not None and
+                                controls.meter_view["s_width"] == "S : 4.63 us" and
+                                controls.meter_view["s_lock"] == "LOCK 125 clk",
+        "sync_no_signal_label": controls.no_sync_seen,
+        "meter_temporary": controls.status_hidden,
+    }
+    if controls.last_frame is not None:
+        (session / "last_preview.ppm").write_bytes(controls.last_frame)
+    if controls.meter_frame is not None:
+        (session / "meter_preview.ppm").write_bytes(controls.meter_frame)
+    if controls.no_sync_frame is not None:
+        (session / "no_sync_preview.ppm").write_bytes(controls.no_sync_frame)
+    result = {"checks": checks, "actions": actions, "tvp7002_register_3d": register,
+              "bgr_mask_words": words, "lcd_final": performance["lcd"],
+              "meter_view": controls.meter_view,
+              "meter_status_hidden": controls.status_hidden,
+              "sync_no_signal_seen": controls.no_sync_seen,
+              "frames": performance["frames"],
+              "preview": "navigation/last_preview.ppm",
+              "meter_preview": "navigation/meter_preview.ppm",
+              "no_sync_preview": "navigation/no_sync_preview.ppm"}
+    (session / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("firmware", type=Path, help="Complete n3aes OSSC update BIN")
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--cache", type=Path, help="Reusable NeoOSSC emulator cache")
+    args = parser.parse_args()
+    firmware = args.firmware.resolve()
+    output = args.output.resolve()
+    cache = (args.cache or output / "cache").resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    if not firmware.is_file():
+        parser.error(f"Firmware image missing: {firmware}")
+    environment = os.environ.copy()
+    report = {"schema": 1, "firmware_sha256": hashlib.sha256(firmware.read_bytes()).hexdigest(),
+              "scope": "Host C and digital RTL; CPU and modeled peripherals; no analog/HDMI hardware",
+              "stages": []}
+    for name, script in STAGES:
+        extra = ("--output", str(output / "display_preview.png")) if name == "display_preview" else ()
+        stage = run_stage(name, script, output, environment, extra)
+        report["stages"].append(stage)
+        print(("PASS " if stage["passed"] else "FAIL ") + name, flush=True)
+    previews = [output / name for name in ("display_preview.png", "menu_preview.png",
+                                         "color_preview.png")]
+    report["display_preview"] = {
+        "passed": all(path.is_file() and path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+                      for path in previews),
+        "paths": [str(path) for path in previews],
+        "bytes": [path.stat().st_size if path.is_file() else 0 for path in previews],
+    }
+    cache.mkdir(parents=True, exist_ok=True)
+    before = set(cache.glob("diagnostics-firmware/*/diagnostic.json"))
+    command = [sys.executable, str(ROOT / "NeoOSSC_Windows11.pyw"),
+               "--verifier-rom", str(firmware), "--cache", str(cache)]
+    with (output / "firmware_boot.log").open("w") as log:
+        try:
+            boot = subprocess.run(command, cwd=ROOT, stdout=log,
+                                  stderr=subprocess.STDOUT, timeout=180)
+            boot_code = boot.returncode
+        except subprocess.TimeoutExpired:
+            log.write("Firmware verifier timed out after 180 seconds\n")
+            boot_code = 124
+    diagnostics = set(cache.glob("diagnostics-firmware/*/diagnostic.json")) - before
+    diagnostic = json.loads(next(iter(diagnostics)).read_text()) if len(diagnostics) == 1 else {}
+    report["boot"] = {"passed": boot_code == 0 and
+                      diagnostic.get("status") == "pass" and
+                      diagnostic.get("image", {}).get("suffix") == "n3aes",
+                      "exit_code": boot_code,
+                      "diagnostic": str(next(iter(diagnostics))) if len(diagnostics) == 1 else None}
+    print(("PASS " if report["boot"]["passed"] else "FAIL ") + "firmware_boot", flush=True)
+    if report["boot"]["passed"]:
+        try:
+            report["navigation"] = navigate(firmware, cache, output)
+        except (OSError, RuntimeError, ValueError, ImportError) as exc:
+            report["navigation"] = {"checks": {"navigation": False}, "error": str(exc)}
+    report["all_passed"] = (all(stage["passed"] for stage in report["stages"])
+                            and report["display_preview"]["passed"]
+                            and report["boot"]["passed"]
+                            and all(report.get("navigation", {}).get("checks", {}).values()))
+    report["flash_release_allowed"] = False
+    (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(("PASS" if report["all_passed"] else "FAIL") + " AES 240p smoke bench", flush=True)
+    return 0 if report["all_passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

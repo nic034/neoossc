@@ -1,5 +1,17 @@
 # Qualification OSSC classique 1.8 — lot 003
 
+**Mise à jour `1.22n3aes` :** les sept étapes C/RTL du banc courant passent.
+Le build Quartus 24.1 Cyclone IV/RISC-V complet réussit le placement, les
+contraintes temporelles, l'empaquetage et le démarrage dans le modèle Unicorn
+des périphériques. Le RBF est identique à celui du précédent candidat
+1.22n3r ; les changements AES sont dans le contrôleur. Le banc réduit confirme
+les aperçus vidéo, la synchro simulée et les menus « AES wide sync » et
+« LCD BGR », qui pilotent le registre TVP7002 3Dh et la RAM du masque
+simulés. Il ne valide pas la carte physique. Voir les [mesures de build et du
+banc](N3AES_BUILD_AND_SMOKE_2026-12-20.md) et l'[analyse 1.99.30](VIDEOREF_199300_ANALYSIS.md).
+
+Les sections « lot 003 » ci-dessous décrivent les contrôles historiques.
+
 Le résultat visé est un firmware utilisable et récupérable sans JTAG. Ce lot
 ajoute des contrôles reproductibles, mais ne livre pas de binaire à flasher.
 La réussite d'un banc numérique n'est pas une validation du démarrage complet.
@@ -66,9 +78,15 @@ La note officielle confirme un mode
 Wide Tolerance pour les sources à synchro difficile, dont Neo Geo. Les
 notes expérimentales
 mentionnent aussi des ajustements de détection des trames. Elles ne donnent
-pas son algorithme. La présence de cette fonction est établie ; son code et son
-équivalence OSSC ne le sont pas. Aucun mode Wide Tolerance ni activation
-automatique de ce mode n'est revendiqué dans NeoOSSC.
+pas son algorithme. L'[analyse du paquet 1.99.30](VIDEOREF_199300_ANALYSIS.md)
+n'a pas récupéré cette fonction.
+
+Le dossier de travail NeoOSSC ajoute un **préréglage AES wide sync** sur le
+registre de tolérance horizontale du TVP7002 : 96, contre 65 pour le
+préréglage AES de départ. La valeur est bornée à 127 par le menu, conformément
+à la [fiche TI](https://www.ti.com/lit/ds/symlink/tvp7002.pdf). Le mode est
+manuel, réversible et propre à l'OSSC. Il ne reproduit pas l'algorithme VIDEOREF
+et ne qualifie pas encore la stabilité sur l'AES physique.
 
 ## Mise à jour et récupération
 
@@ -105,17 +123,17 @@ amont ; elles ne le modifient pas et ne garantissent pas l'exécution du contenu
 | Condition | État |
 |---|---|
 | Tests C et simulations des blocs numériques | Exécutables dans ce lot |
-| Construction RISC-V complète et tailles ROM/RAM/BRAM | À effectuer |
-| Synthèse Quartus, placement et timing OSSC 1.8 | À effectuer |
+| Construction RISC-V complète et tailles ROM/RAM/BRAM | CPU lié ; fit FPGA réussi, 55/56 M9K |
+| Synthèse Quartus, placement et timing OSSC 1.8 | Réussis en numérique ; validation physique à effectuer |
 | ADC, PLL, tampon et HDMI sur acquisition AES | À qualifier |
 | Adressage CPU et image secondaire réellement amorçable | À démontrer |
 | Image de secours conservée et sélection indépendante de l'image testée | À concevoir/valider |
 | Retour après échec de boot et interruption de mise à jour | À tester sur matériel de développement |
 
-Une émulation du système entier demanderait aussi le CPU, les bus, les IP
-mémoire et de reconfiguration et les périphériques. Les bancs actuels ne sont
-pas cet émulateur. Aucun fichier JIC ni binaire expérimental flashable n'est
-livré sous couvert de ces résultats.
+L'émulateur fonctionnel actuel exécute le CPU et modélise des bus et
+périphériques, mais ne simule pas le FPGA complet ni les signaux
+analogiques. Aucun fichier JIC ni binaire destiné au flash n'est livré sous
+couvert de ces résultats.
 
 ## Reprise après maintenance de l'espace de travail
 

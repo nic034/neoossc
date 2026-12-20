@@ -295,7 +295,7 @@ def build(args, run):
     patch = args.patch
     if patch is None and not (args.gamma_rom_study or args.without_repository_patch):
         bundled_patch = project / REPOSITORY_PATCH
-        if bundled_patch.is_file() and source_suffix(project, args.suffix) == "n3r":
+        if bundled_patch.is_file() and source_suffix(project, args.suffix) in ("n3r", "n3aes"):
             patch = bundled_patch
     if patch is not None:
         patch = required_file(patch.resolve())

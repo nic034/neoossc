@@ -34,7 +34,8 @@ enum {
     SHMASK_NG_RGB = 10,
     SHMASK_NG_SLOT = 11,
     SHMASK_NG_SHADOW = 12,
-    SHMASK_BALANCED_RGB = 13
+    SHMASK_BALANCED_RGB = 13,
+    SHMASK_NG_BGR = 14
 };
 #define SL_HYBRIDSTR_MAX    28
 #define H_MASK_MAX          255

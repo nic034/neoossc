@@ -1,5 +1,10 @@
 # Portage vidéo Videoref → NeoOSSC — lot 002, 14 novembre 2026
 
+> État actuel : le paquet VIDEOREF **1.99.30** et les adaptations AES 240p du
+> dossier de travail `1.22n3aes` sont décrits dans
+> [l'analyse récente](docs/VIDEOREF_199300_ANALYSIS.md). Le reste de ce document
+> conserve les résultats historiques du lot 002.
+
 Objectif : porter les traitements vidéo et effets d'écran utiles à la Neo Geo
 sur OSSC classique 1.8. Le lot reprend le dépôt `nic034/neoossc` au commit
 `15288e67872db3fb2de2af9744defe2607e14ac9`, dont l'arbre local a été comparé
@@ -96,7 +101,9 @@ Le workflow GitHub reprend ces trois commandes ; son résultat distant doit
    avec mires, paramètres extrêmes et changements de mode. Le scanconverter
    constitue désormais une référence simulable côté OSSC.
 4. Construire la cible Quartus/RISC-V, vérifier l'occupation et les contraintes
-   temporelles, puis essayer une vraie Neo Geo sur un OSSC identifié.
+   temporelles, puis essayer une vraie Neo Geo sur un OSSC identifié. La
+   [construction `1.22n3aes`](docs/N3AES_BUILD_AND_SMOKE_2026-12-20.md)
+   passe ; l'essai sur matériel reste à effectuer.
 
 État livré : banc vidéo et transcription de deux tables brutes vérifiés.
 Aucun effet VIDEOREF, firmware flashable, pinout Videoref, capture analogique,
