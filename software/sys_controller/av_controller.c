@@ -395,11 +395,17 @@ void set_lpf(alt_u8 lpf)
     }
 }
 
-inline int check_linecnt(alt_u8 progressive, alt_u32 totlines) {
+static inline int check_linecnt(alt_u8 progressive, alt_u32 totlines) {
     if (progressive)
         return (totlines >= MIN_LINES_PROGRESSIVE);
     else
         return (totlines >= MIN_LINES_INTERLACED);
+}
+
+static int neogeo_mode_active(void)
+{
+    return cm.sync_active && neogeo_aes_signal_supported(cm.avinput, cm.progressive,
+                                                       cm.totlines, cm.clkcnt, TVP_EXTCLK_HZ);
 }
 
 // Check if input video status / target configuration has changed
@@ -423,10 +429,7 @@ status_t get_status(tvp_sync_input_t syncinput)
     pcnt_field = (unsigned long)sc->fe_status2.pcnt_field;
     hsync_width = (unsigned long)sc->fe_status2.hsync_width;
 
-    clkcnt = (totlines >> !progressive) ? pcnt_field/(totlines>>!progressive) : 0;
-    /* Neo Geo 240p RGBS only. Keep real field detection so 480i is rejected. */
-    valid_mode = neogeo_aes_signal_supported(cm.avinput, progressive,
-                                             totlines, clkcnt, TVP_EXTCLK_HZ);
+    valid_mode = pcnt_field > 0 && check_linecnt(progressive, totlines);
 
     // Check sync activity
     if (!cm.sync_active && sync_active && valid_mode) {
@@ -438,6 +441,7 @@ status_t get_status(tvp_sync_input_t syncinput)
     }
 
     if (sync_active && valid_mode) {
+        clkcnt = pcnt_field / (totlines >> !progressive);
         if ((totlines != cm.totlines) ||
             (progressive != cm.progressive) ||
             (pcnt_field < (cm.pcnt_field - PCNT_TOLERANCE)) ||
@@ -588,9 +592,7 @@ void update_sc_config()
     misc_config.shmask_iv_y = shmask.iv_y;
     misc_config.lumacode_mode = 0;
     misc_config.panasonic_hack = avconfig->panasonic_hack;
-    misc_config.neogeo_effect = neogeo_effect_config(avconfig,
-        cm.sync_active && cm.progressive &&
-        (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs));
+    misc_config.neogeo_effect = neogeo_effect_config(avconfig, neogeo_mode_active());
     /*misc_config.lm_deint_mode = 0;
     misc_config.nir_even_offset = 0;*/
 
@@ -671,8 +673,7 @@ void update_sc_config()
 int neogeo_toggle_mask_ab(void)
 {
     misc_config_reg config;
-    if (!cm.sync_active || !cm.progressive ||
-        (cm.avinput != AV1_RGBs && cm.avinput != AV3_RGBs) ||
+    if (!neogeo_mode_active() ||
         !tc.shmask_mode || tc.shmask_mode >= SHMASKS_SIZE ||
         tc.shmask_mode != cm.cc.shmask_mode ||
         tc.shmask_mode != shmask_loaded_array ||
@@ -727,7 +728,7 @@ void program_mode()
     sniprintf(row2, LCD_ROW_LEN+1, "%u.%.2ukHz %u.%.2uHz", (unsigned)(h_hz/1000), (unsigned)((h_hz%1000)/10), (unsigned)(vmode_in.timings.v_hz_x100/100), (unsigned)(vmode_in.timings.v_hz_x100%100));
     ui_disp_status(1);
 
-    retval = get_pure_lm_mode(&cm.cc, &vmode_in, &vmode_out, &vm_conf);
+    retval = get_pure_lm_mode(&cm.cc, &vmode_in, &vmode_out, &vm_conf, neogeo_mode_active());
 
     if (retval == -1) {
         printf ("ERROR: no suitable mode preset found\n");
