@@ -5,7 +5,7 @@
 The current NeoOSSC source targets **OSSC Classic PCB 1.8.x** and Neo Geo
 AES RGBS through AV1 SCART or AV3 RGBS. A fresh profile uses Line2x,
 320 × 224 active pixels, 384 samples per line and 264 lines per frame.
-The input gate accepts progressive 260–266-line signals at 14–17 kHz.
+The Neo Geo timing is selected for progressive 260–266-line signals at 14–17 kHz. PAL 288p, 525i and 625i use the official mode selector. The **Line multiply** menu exposes passthrough and scaling for the interlaced modes.
 The 304-pixel framing action crops eight source pixels per side. Line2x–6x
 and native 240p passthrough all select the AES 320-column timing. The
 **RGBS settings** menu offers AES default and the experimental **AES wide
@@ -33,11 +33,11 @@ The lab build preserves the original integer level and gamma mapping through a L
 
 Launch [NeoOSSC_Windows11.pyw](../NeoOSSC_Windows11.pyw) with Python 3.11+ and Tkinter. The fast engine uses Unicorn on x64 Windows or Linux. Select the full BIN using **Choisir la ROM**, click **OFF**, then use **M**, the arrow keys, **Enter** and **Esc**. The **?** buttons display help. The RGBS picker supplies blue or green with Neo Geo timings. Compare raw and processed previews with the same OSD. The older 1.22n3r lab BIN does **not** contain the source changes described above.
 
-The current `n3aes` source now passes a full Quartus/CPU build. Its FPGA RBF is byte-identical to the old `1.22n3r` lab RBF; the AES changes are in the controller. The complete candidate boots to the English Neo Geo menu in the functional emulator. Remote navigation selects **AES wide sync**, setting modeled TVP7002 register 3Dh to 96. It then selects **LCD BGR**; mask RAM holds `0x10c`, `0x20c`, `0x40c` after strength scaling, and mask enable is set. The [small AES smoke bench](../tests/aes_smoke/README.md) also produces [display, color and menu previews](N3AES_BUILD_AND_SMOKE_2026-12-20.md). These are modeled peripheral and digital video checks, not physical video evidence. The candidate is **not a flashable release**.
+The earlier complete Quartus build passed the [AES smoke bench](../tests/aes_smoke/README.md), including the **AES wide sync** and **LCD BGR** menu actions. The updated controller has its own boot, PAL and interlaced tests. A full FPGA rebuild and a physical HDMI check remain pending. [Current qualification](OSSC18_FW122_QUALIFICATION.md) · [Earlier display, color and menu previews](N3AES_BUILD_AND_SMOKE_2026-12-20.md)
 
 ```sh
 python NeoOSSC_Windows11.pyw --verifier-rom image.bin
-python NeoOSSC_Windows11.pyw --verifier-installation image.bin --pcb classic-1.8 --firmware-installe 1.12
+python NeoOSSC_Windows11.pyw --verifier-installation image.bin --pcb classic-1.8 --firmware-installe 1.22
 python tools/neoossc_qa.py performance --output validation-local/performance
 python tools/neoossc_qa.py bugs --output validation-local/bugs
 ```

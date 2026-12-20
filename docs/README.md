@@ -8,11 +8,9 @@
 | Review the complete 1.22n3aes build and AES smoke results | [Current AES build and smoke evidence](AES_ACQUISITION_METER.md), [earlier checkpoint](N3AES_BUILD_AND_SMOKE_2026-12-20.md) |
 | Review the current AES 240p source and emulator checks | [Video and emulator](VIDEO_AND_EMULATOR.md), [supported RGBS modes](../firmware/neoossc-v1.22/NEOGEO_240P_SLIM.md) |
 | Interpret the temporary RGB acquisition readout | [AES acquisition meter](AES_ACQUISITION_METER.md) |
-| Review the stock 1.12 SD and profile migration preflight | [Stock 1.12 compatibility model](STOCK112_SD_COMPATIBILITY_MODEL.md) |
+| Review PAL, 525i and return to the official 1.22 | [OSSC 1.8 qualification](OSSC18_FW122_QUALIFICATION.md) |
 | Inspect the supplied RT4K 1.99.30 firmware evidence | [RT4K package analysis](RT4K_199300_ANALYSIS.md) |
-| Check update-image layout and firmware 1.12 compatibility | [1.12 updater compatibility](OSSC18_FW112_COMPATIBILITY.md) |
-| Track the outstanding hardware checks | [Bitfunx PCB 1.8 qualification](BITFUNX_18_FW112_VALIDATION.md) |
 | Reproduce the successful Quartus timing run | [Quartus timing report](../tools/firstfit/BUILD-1.22n3r-2026-11-29.md) |
 | Trace the fixed sources and official firmware references | [Firmware references](../firmware/README.md) |
 
-Historical bench checkpoints, research notes and validation records retain their original wording. [Firmware reconstruction history](../firmware/neoossc-v1.22/RECONSTRUCTION_N3.md) · [FirstFit history](../tools/firstfit/README.md) · [CRT research](../PORTAGE_RT4K.md)
+Historical bench checkpoints, research notes and validation records retain their original wording. [Archived stock 1.12 workflow](https://github.com/nic034/neoossc/tree/neoossc-archive-stock112) · [Firmware reconstruction history](../firmware/neoossc-v1.22/RECONSTRUCTION_N3.md) · [FirstFit history](../tools/firstfit/README.md) · [CRT research](../PORTAGE_RT4K.md)

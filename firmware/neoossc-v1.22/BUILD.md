@@ -44,10 +44,10 @@ The default output for this invocation is the sibling directory `neoossc-builds/
 Each run contains `build.json` and stage logs. The bench writes the candidate only after the required fitter, TimeQuest, bitstream, RISC-V and container checks have passed. With `--verify-boot` it also checks the CPU boot and menu. Inspect the final JSON report for the timing margins, sizes and SHA-256 values. You can recheck a complete image without accessing the board.
 
 ```sh
-python3 tools/check_update_image.py image.bin --source-firmware 1.12
+python3 tools/check_update_image.py image.bin --source-firmware 1.22
 python3 -m unittest discover -s tests/update_image -p 'test_*.py'
 ```
 
-The tests exercise the real packer with synthetic FPGA and CPU outputs. See the [lab candidate measurements](candidates/1.22n3r/README.md) and the [physical qualification record](../../docs/BITFUNX_18_FW112_VALIDATION.md) for the status of the hardware checks.
+The tests exercise the real packer with synthetic FPGA and CPU outputs. See the [lab candidate measurements](candidates/1.22n3r/README.md) and the [physical qualification record](../../docs/OSSC18_FW122_QUALIFICATION.md) for the status of the hardware checks.
 
 Run the [AES smoke bench](../../tests/aes_smoke/README.md) on the generated complete image to check video previews, sync RTL and menu actions together. Its output is digital and emulated evidence; it does not authorize flashing the board.
