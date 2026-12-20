@@ -17,14 +17,20 @@ directory is not the stock 1.12 update medium; this updater reads a raw image
 starting at SD block 0.
 
 The current candidate has SHA-256
-`d0045b3b06cb0b2881f9ef1e6e28f065283a2eccf064820fbe8bd06be3df4154`.
+`a33021c41f1f50bb70b14ee0aae709bbad9d256d86a7de5a1a295b4711929e6c`.
 The [copy-loop model](../tools/model_stock112_sd_update.py) ran on this exact
 image, with an **assumed** 2 MiB flash. Its
-[report](../validation/n3aes-stock112-protect-2026-12-20/stock112-model.json)
-records six sector erases, ending at `0x60000` (393,216 bytes), and 388,412
+[report](../validation/n3aes-stock112-menu-2026-12-20/stock112-model.json)
+records six sector erases, ending at `0x60000` (393,216 bytes), and 388,524
 payload bytes. Bit-reversed readback matched the payload. The model's
 profile region, starting at `0x100000`, remained untouched. These are
 in-memory results, not a readback from Nicolas's board.
+
+The new firmware sets `flashctrl_dev.flash_size` to `0x200000` in
+[`av_controller.c`](../software/sys_controller/av_controller.c), and the image
+preflight rejects smaller flash sizes. The exact chip on the Bitfunx board
+must be identified before treating the modeled profile addresses as physical
+addresses.
 
 ## Existing profile format
 
@@ -34,9 +40,11 @@ The current 1.22 [header](../software/sys_controller/inc/userdata.h) instead
 contains a name, type and item count, followed by tagged items. Reading a
 stock sector as a 1.22 header can misinterpret its data. NeoOSSC now rejects
 recognized 1.12 headers in either byte order and refuses to erase that sector
-during a profile save. The host checks and the
-[guest menu guard](../validation/n3aes-stock112-protect-2026-12-20/legacy-save-guard.json)
-passed on the current candidate. A
+during a profile save. The English menu identifies such slots as
+`<1.12 saved>`, reports `1.12 slot kept` if a save is attempted, and reports
+`1.12 not loaded` if loading is attempted. The host checks and the
+[guest menu guard](../validation/n3aes-stock112-menu-2026-12-20/legacy-menu-guard.json)
+passed for both profile actions and both byte orders. A
 [negative-control run](../validation/n3aes-stock112-protect-2026-12-20/legacy-guard-negative-control.json)
 against the preceding candidate attempted a modeled flash command, confirming
 that the guard changes the controller path.
@@ -49,8 +57,8 @@ formats and the actual bytes on the Bitfunx have not been examined.
 
 ## Hardware release still blocked
 
-The [full build](../validation/n3aes-stock112-protect-2026-12-20/build.json)
-and [AES smoke bench](../validation/n3aes-stock112-protect-2026-12-20/smoke-report.json)
+The [full build](../validation/n3aes-stock112-menu-2026-12-20/build.json)
+and [AES smoke bench](../validation/n3aes-stock112-menu-2026-12-20/smoke-report.json)
 pass, but both retain `flash_release_allowed: false`. Before a user-facing SD
 image can be qualified, identify the board and flash component, verify the
 installed firmware and a recovery path that Nicolas can actually use, and

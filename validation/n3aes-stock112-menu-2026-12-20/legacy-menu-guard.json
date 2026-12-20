@@ -1,0 +1,14 @@
+{
+  "scope": "Synthetic legacy sectors; production CPU with modeled read-only flash",
+  "firmware_sha256": "a33021c41f1f50bb70b14ee0aae709bbad9d256d86a7de5a1a295b4711929e6c",
+  "checks": {
+    "plain_header_save": true,
+    "plain_header_load": true,
+    "bit_reversed_header_save": true,
+    "bit_reversed_header_load": true
+  },
+  "all_passed": true,
+  "profile_migration_validated": false,
+  "physical_flash_write_validated": false,
+  "flash_release_allowed": false
+}
