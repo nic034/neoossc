@@ -3,3 +3,4 @@
 /tools/bin2hex.c -text
 # Keep raw Quartus and tool logs byte-for-byte; generated output has trailing spaces.
 /validation/n3aes-rgbs-*/logs/*.log -text -diff
+/validation/n3aes-stock112-protect-*/logs/*.log -text -diff

@@ -1,0 +1,8 @@
+{
+  "scope": "Negative control on preceding CPU; modeled peripherals only",
+  "preceding_firmware_sha256": "0160b3ff973c08dabb1af61cc856f82107f4f5a0514f8f292f12951b5f257852",
+  "negative_control_exit_code": 1,
+  "observed_fault": "Unsupported OSSC 1.22 flash CSR at 0x00020128",
+  "flash_release_allowed": false,
+  "guard_changed_observed_behavior": true
+}

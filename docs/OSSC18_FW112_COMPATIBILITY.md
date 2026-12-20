@@ -12,4 +12,8 @@ python3 tools/check_update_image.py image.bin --source-firmware 1.12
 
 The checker verifies the container, CRCs, image magic and conservative primary-slot bounds. It derives the media type from the declared installed firmware. Its pass applies to file inspection. A completed FPGA timing run and successful CPU emulation are recorded separately in the build report. [Lab build evidence](../firmware/neoossc-v1.22/candidates/1.22n3r/README.md)
 
-The current NeoOSSC development line uses an OSSC 1.22 code base. Physical migration from 1.12, profile handling and recovery remain open. Follow the [hardware qualification record](BITFUNX_18_FW112_VALIDATION.md) before any hardware release.
+The current NeoOSSC development line uses an OSSC 1.22 code base. The [stock
+1.12 SD copy model and legacy profile guard](STOCK112_SD_COMPATIBILITY_MODEL.md)
+provide bounded software evidence; they do not establish profile migration,
+physical boot or recovery. Follow the [hardware qualification record](BITFUNX_18_FW112_VALIDATION.md)
+before any hardware release.

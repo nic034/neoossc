@@ -1,0 +1,24 @@
+{
+  "scope": "Stock v1.12 copy loop modeled in memory; no EPCQ/FPGA/board execution",
+  "stock_source_commit": "429b0f720178f98e96b7ab63ff79934ed6026536",
+  "image_sha256": "d0045b3b06cb0b2881f9ef1e6e28f065283a2eccf064820fbe8bd06be3df4154",
+  "payload_bytes": 388412,
+  "erase_starts": [
+    0,
+    65536,
+    131072,
+    196608,
+    262144,
+    327680
+  ],
+  "erased_end_exclusive": 393216,
+  "programmed_end_exclusive": 388412,
+  "readback_crc32": "2a998a76",
+  "readback_matches_payload": true,
+  "outside_erased_unchanged": true,
+  "profile_area_start": 1048576,
+  "profile_area_unchanged": true,
+  "modeled_flash_bytes": 2097152,
+  "hardware_qualified": false,
+  "flash_release_allowed": false
+}
