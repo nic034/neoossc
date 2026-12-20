@@ -16,7 +16,7 @@ Program a classic OSSC hardware revision 1.8 through USB-Blaster I (`09FB:6001`)
 
 | File | Choose it to | Checks before it is accepted |
 | --- | --- | --- |
-| OSSC SD firmware `.bin` | Update the firmware region and preserve settings and profiles | `OSSC` header, version `1.xx`, exact payload length and CRC-32 of the header and payload |
+| OSSC SD firmware `.bin` or `.img` | Update the firmware region and preserve settings and profiles | `OSSC` header, version `1.xx`, exact payload length and CRC-32 of the header and payload |
 | JTAG image `.jic` | Program all 2 MiB from a JIC made for the classic OSSC 1.8 | Container layout, EP4CE15/EPCS16 target, CRC-16 and a complete image at address zero |
 | Backup `.dump` or older `.osscbak` | Restore all 2 MiB from a backup of this board | ZIP structure and CRCs, 2 MiB physical image, manifest, SHA-256 and JEDEC match before programming |
 
@@ -32,6 +32,8 @@ The application recognizes each format by its contents. A `.dump` contains the e
 | `9D6015` | ISSI IS25LP016D, 16 Mbit |
 
 The application rechecks the Windows driver, cable instance, JTAG IDCODE, flash identity and status before writing. The bundled engine has an explicit `9D6015` profile. The ISSI path checks the function register and requires its block protection bits to be clear. Programming requires both the engine verification and a separate readback of all 2 MiB. The progress bar shows the current phase and uses the engine’s counters when available. It reaches 100% after the requested operation and its final checks pass. [Linux SPI NOR identification](https://github.com/torvalds/linux/blob/master/drivers/mtd/spi-nor/issi.c) · [Flashrom ISSI flash parameters](https://github.com/flashrom/flashrom/blob/main/flashchips/issi.c)
+
+On Windows, two short beeps signal a successful backup, flash comparison or completed program-and-verify operation.
 
 Use **Save log** if a device or programming check fails. For a clone that enumerates in Windows but reads unstable IDCODEs or blocks, check the board power, ribbon and cable. The two matching reads are required to produce a backup. [Altera community discussion](https://community.altera.com/discussions/quartus-prime/compatibility-issue-or-bad-altera-usb-blasters/325752)
 
