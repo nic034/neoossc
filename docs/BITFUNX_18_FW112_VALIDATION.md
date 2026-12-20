@@ -1,5 +1,7 @@
 # Bitfunx OSSC Classic 1.8 hardware qualification
 
+Historical hardware record from the stock 1.12 period. [Current PCB 1.8 qualification](OSSC18_FW122_QUALIFICATION.md)
+
 The declared device is a Bitfunx OSSC Classic PCB 1.8 with stock `1.12-aud`. The installed image and exact board components have yet to be measured. The public upstream image is a comparison reference.
 
 | Check | Latest known status |

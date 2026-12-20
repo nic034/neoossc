@@ -1,5 +1,7 @@
 # Stock 1.12 SD and profile preflight (20 December 2026)
 
+Historical qualification. The active PCB 1.8 reference is now [official 1.22-aud](OSSC18_FW122_QUALIFICATION.md).
+
 This is a software preflight for the declared Bitfunx OSSC Classic PCB 1.8
 running stock `1.12-aud`. It does not identify the actual flash chip, program
 the board, or prove that the new FPGA image starts on it.
@@ -18,7 +20,7 @@ starting at SD block 0.
 
 The current candidate has SHA-256
 `a33021c41f1f50bb70b14ee0aae709bbad9d256d86a7de5a1a295b4711929e6c`.
-The [copy-loop model](../tools/model_stock112_sd_update.py) ran on this exact
+The [archived copy-loop model](https://github.com/nic034/neoossc/blob/neoossc-archive-stock112/tools/model_stock112_sd_update.py) ran on this exact
 image, with an **assumed** 2 MiB flash. Its
 [report](../validation/n3aes-stock112-menu-2026-12-20/stock112-model.json)
 records six sector erases, ending at `0x60000` (393,216 bytes), and 388,524

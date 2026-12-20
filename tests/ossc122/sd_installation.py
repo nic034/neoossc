@@ -36,7 +36,7 @@ def inspect_installation(path, pcb="unknown", installed=None):
         if blob.startswith(b"JIC\0"):
             result["message"] = "Image JIC pour programmateur. La mise à jour SD attend un BIN OSSC."
             return result
-        info = container_inspector()(blob, source_firmware="1.12" if installed_version == (1, 12) else None)
+        info = container_inspector()(blob, source_firmware="1.22" if installed_version == (1, 22) else None)
         result["image"] = {**info, "sha256": sha256(blob).hexdigest()}
     except (ValueError, OSError) as exc:
         result["message"] = str(exc)
@@ -54,11 +54,6 @@ def inspect_installation(path, pcb="unknown", installed=None):
         return result
     if pcb not in {"classic-1.8", "unknown"}:
         result["message"] = "NeoOSSC cible exclusivement les cartes OSSC Classic PCB 1.8.x."
-        return result
-    if info["image_version"] == "1.12" and result["image"]["sha256"] == model["FW112_SHA256"]:
-        result.update(status="unqualified", reference_verified=True,
-                      message="Référence officielle 1.12-aud reconnue. Le rapport couvre le conteneur "
-                              "et les limites de flash ; le banc CPU 1.22 ne démarre pas ce firmware.")
         return result
     if info["image_version"] not in {"1.20", "1.21", "1.22"}:
         result.update(status="unqualified", message="Ce contrôle couvre les conteneurs Classic v1.20 à v1.22.")
@@ -79,11 +74,6 @@ def inspect_installation(path, pcb="unknown", installed=None):
         return result
 
     result["reference_verified"] = result["image"]["sha256"] == model["FW122_BIN_SHA256"]
-    if installed_version == (1, 12):
-        result.update(status="unqualified", message="Contrôles du fichier réussis pour l’updater 1.12. "
-                      "Il utilise une image microSD brute au bloc 0. La migration 1.12 → 1.22 sur cet OSSC "
-                      "et la récupération sans JTAG restent à qualifier sur la carte.")
-        return result
     if not result["reference_verified"]:
         result.update(status="unqualified", message="CRC, format et démarrage CPU plausibles. "
                       "Cette image FPGA personnalisée reste à qualifier sur une carte réelle.")

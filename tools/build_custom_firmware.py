@@ -148,7 +148,7 @@ class BuildRun:
         self.phase = "Initialisation"
         self.data = {
             "status": "building", "pcb": "classic-1.8", "device": DEVICE,
-            "source_firmware": "1.12-aud", "hardware_qualified": False,
+            "source_firmware": "1.22-aud", "hardware_qualified": False,
             "flash_release_allowed": False, "logs": [],
         }
 
@@ -269,7 +269,7 @@ def verify_container(path, rbf, cpu, suffix):
     if path.stat().st_size != HEADER_BYTES + CPU_OFFSET + len(cpu):
         raise BuildError(f"Taille incohérente du conteneur produit · {path}")
     blob = path.read_bytes()
-    inspection = inspect_image(blob, source_firmware="1.12")
+    inspection = inspect_image(blob, source_firmware="1.22")
     if (inspection["image_version"], inspection["image_suffix"]) != (FW_VERSION, suffix):
         raise BuildError("Version ou suffixe différent des sources dans le conteneur.")
     payload = blob[HEADER_BYTES:]
