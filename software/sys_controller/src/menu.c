@@ -92,7 +92,7 @@ static const char* const rgsb_ypbpr_desc[] = { "RGsB", "YPbPr" };
 static const char* const auto_input_desc[] = { "Off", "Current input", "All inputs" };
 static const char* const mask_color_desc[] = { "Black", "Blue", "Green", "Cyan", "Red", "Magenta", "Yellow", "White" };
 static const char* const av3_alt_rgb_desc[] = { "Off", "AV1", "AV2" };
-static const char* const shmask_mode_desc[] = { "Off", "A-Grille", "TV", "PVM", "PVM-2530", "XC-3315C", "C-1084", "JVC", "VGA", c_shmask.name, "NG RGB grille", "NG slot mask", "NG shadow mask", "Balanced RGB" };
+static const char* const shmask_mode_desc[] = { "Off", "A-Grille", "TV", "PVM", "PVM-2530", "XC-3315C", "C-1084", "JVC", "VGA", c_shmask.name, "NG RGB grille", "NG slot mask", "NG shadow mask", "Balanced RGB", "NG BGR stripe" };
 static const char* const adc_pll_bw_desc[] = { "High", "Medium", "Low", "Ultra low" };
 static const char* const fpga_pll_bw_desc[] = { "High", "Low" };
 
@@ -118,7 +118,6 @@ static void alc_h_filter_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, LN
 void sampler_phase_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, "%d deg", (v*11250)/1000); }
 //static void coarse_gain_disp(alt_u8 v) { sniprintf(menu_row2, LCD_ROW_LEN+1, "%u.%u", ((v*10)+50)/100, (((v*10)+50)%100)/10); }
 
-static arg_info_t vm_arg_info = {&vm_sel, 0, vm_display_name};
 static const arg_info_t profile_arg_info = {&profile_sel_menu, MAX_PROFILE, profile_disp};
 static const arg_info_t sd_profile_arg_info = {&sd_profile_sel_menu, MAX_SD_PROFILE, sd_profile_disp};
 
@@ -157,12 +156,12 @@ MENU(menu_cust_sl, P99_PROTECT({ \
 
 MENU(menu_vinput_opt, P99_PROTECT({ \
     { LNG("Video LPF","ﾋﾞﾃﾞｵ LPF"),             OPT_AVCONFIG_SELECTION, { .sel = { &tc.video_lpf,     OPT_WRAP,   SETTING_ITEM(video_lpf_desc) } } },
-    { LNG("R/Pr offset","R/Pr ｵﾌｾｯﾄ"),          OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.col.r_f_off,   OPT_NOWRAP, 0, 0xFF, value_disp } } },
-    { LNG("G/Y offset","G/Y ｵﾌｾｯﾄ"),            OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.col.g_f_off,   OPT_NOWRAP, 0, 0xFF, value_disp } } },
-    { LNG("B/Pb offset","B/Pb ｵﾌｾｯﾄ"),          OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.col.b_f_off,   OPT_NOWRAP, 0, 0xFF, value_disp } } },
-    { LNG("R/Pr gain","R/Pr ｹﾞｲﾝ"),             OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.col.r_f_gain,  OPT_NOWRAP, 0, 0xFF, value_disp } } },
-    { LNG("G/Y gain","G/Y ｹﾞｲﾝ"),               OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.col.g_f_gain,  OPT_NOWRAP, 0, 0xFF, value_disp } } },
-    { LNG("B/Pb gain","B/Pb ｹﾞｲﾝ"),             OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.col.b_f_gain,  OPT_NOWRAP, 0, 0xFF, value_disp } } },
+    { "R offset", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.col.r_f_off, OPT_NOWRAP, 0, 0xFF, value_disp } } },
+    { "G offset", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.col.g_f_off, OPT_NOWRAP, 0, 0xFF, value_disp } } },
+    { "B offset", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.col.b_f_off, OPT_NOWRAP, 0, 0xFF, value_disp } } },
+    { "R gain", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.col.r_f_gain, OPT_NOWRAP, 0, 0xFF, value_disp } } },
+    { "G gain", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.col.g_f_gain, OPT_NOWRAP, 0, 0xFF, value_disp } } },
+    { "B gain", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.col.b_f_gain, OPT_NOWRAP, 0, 0xFF, value_disp } } },
     { LNG("Pre-ADC Gain","Pre-ADC Gain"),       OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.col.c_gain,    OPT_NOWRAP, 0, COARSE_GAIN_MAX, value_disp } } },
     { "Clamp/ALC offset",                       OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.clamp_offset,  OPT_NOWRAP, CLAMP_OFFSET_MIN, CLAMP_OFFSET_MAX, signed_disp } } },
     { "ALC V filter",                           OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.alc_v_filter,  OPT_NOWRAP, 0, ALC_V_FILTER_MAX, alc_v_filter_disp } } },
@@ -173,7 +172,7 @@ MENU(menu_sync, P99_PROTECT({ \
     { LNG("Analog sync LPF","ｱﾅﾛｸﾞﾄﾞｳｷ LPF"),    OPT_AVCONFIG_SELECTION, { .sel = { &tc.sync_lpf,    OPT_WRAP,   SETTING_ITEM(sync_lpf_desc) } } },
     { "Analog STC LPF",                         OPT_AVCONFIG_SELECTION, { .sel = { &tc.stc_lpf,    OPT_WRAP,   SETTING_ITEM(stc_lpf_desc) } } },
     { LNG("Analog sync Vth","ｱﾅﾛｸﾞﾄﾞｳｷ Vth"),    OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.sync_vth,    OPT_NOWRAP, 0, SYNC_VTH_MAX, sync_vth_disp } } },
-    { LNG("Hsync tolerance","Hsyncｺｳｻ"),        OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.linelen_tol, OPT_NOWRAP, 0, 0xFF, intclks_to_time_disp } } },
+    { LNG("Hsync tolerance","Hsyncｺｳｻ"),        OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.linelen_tol, OPT_NOWRAP, 0, 0x7F, value_disp } } },
     { LNG("Vsync threshold","Vsyncｼｷｲﾁ"),       OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.vsync_thold, OPT_NOWRAP, VSYNC_THOLD_MIN, VSYNC_THOLD_MAX, intclks_to_time_disp } } },
     { "H-PLL Pre-Coast",                        OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.pre_coast,   OPT_NOWRAP, 0, PLL_COAST_MAX, lines_disp } } },
     { "H-PLL Post-Coast",                       OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.post_coast,  OPT_NOWRAP, 0, PLL_COAST_MAX, lines_disp } } },
@@ -181,26 +180,31 @@ MENU(menu_sync, P99_PROTECT({ \
     { "FPGA PLL BW",                            OPT_AVCONFIG_SELECTION, { .sel = { &tc.fpga_pll_bw, OPT_WRAP,   SETTING_ITEM(fpga_pll_bw_desc) } } },
 }))
 
+/* Present only the AES 320-column timing controls. Other table slots remain
+ * in storage for profile layout compatibility. */
+static void n3_select_aes_timing(void)
+{
+    for (int i = 0; i < num_video_modes_plm; ++i) {
+        if (video_modes_plm[i].group == GROUP_240P &&
+            (video_modes_plm[i].flags & MODE_L2_320_COL)) {
+            vm_sel = i;
+            vm_select();
+            return;
+        }
+    }
+}
+
 MENU(menu_lm, P99_PROTECT({ \
     { "240p processing",     OPT_AVCONFIG_SELECTION, { .sel = { &tc.pm_240p,         OPT_WRAP, SETTING_ITEM(pm_240p_desc) } } },
-    { "480p processing",     OPT_AVCONFIG_SELECTION, { .sel = { &tc.pm_480p,         OPT_WRAP, SETTING_ITEM(pm_480p_desc) } } },
-    { "480p sampling",     OPT_AVCONFIG_SELECTION, { .sel = { &tc.s480p_mode,     OPT_WRAP, SETTING_ITEM(s480p_mode_desc) } } },
-    { "Passthru mode",                         OPT_AVCONFIG_SELECTION, { .sel = { &tc.pt_mode,         OPT_WRAP,  SETTING_ITEM(pt_mode_desc) } } },
-    { LNG("Line2x mode","Line2xﾓｰﾄﾞ"),          OPT_AVCONFIG_SELECTION, { .sel = { &tc.l2_mode,         OPT_WRAP, SETTING_ITEM(l2l4l5l6_mode_desc) } } },
-    { LNG("Line3x mode","Line3xﾓｰﾄﾞ"),          OPT_AVCONFIG_SELECTION, { .sel = { &tc.l3_mode,         OPT_WRAP, SETTING_ITEM(l3_mode_desc) } } },
-    { LNG("Line4x mode","Line4xﾓｰﾄﾞ"),          OPT_AVCONFIG_SELECTION, { .sel = { &tc.l4_mode,         OPT_WRAP, SETTING_ITEM(l2l4l5l6_mode_desc) } } },
-    { LNG("Line5x mode","Line5xﾓｰﾄﾞ"),          OPT_AVCONFIG_SELECTION, { .sel = { &tc.l5_mode,         OPT_WRAP, SETTING_ITEM(l2l4l5l6_mode_desc) } } },
-    { LNG("Line6x mode","Line6xﾓｰﾄﾞ"),          OPT_AVCONFIG_SELECTION, { .sel = { &tc.l6_mode,         OPT_WRAP, SETTING_ITEM(l2l4l5l6_mode_desc) } } },
     { LNG("Line5x format","Line5xｹｲｼｷ"),        OPT_AVCONFIG_SELECTION, { .sel = { &tc.l5_fmt,          OPT_WRAP, SETTING_ITEM(l5_fmt_desc) } } },
-    { LNG("Allow upsample2x","ｱｯﾌﾟｻﾝﾌﾟﾙ2xｷｮﾖｳ"), OPT_AVCONFIG_SELECTION, { .sel = { &tc.upsample2x,      OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
-    { LNG("<Adv. timing   >","<ｶｸｼｭﾀｲﾐﾝｸﾞ>"),    OPT_SUBMENU,            { .sub = { &menu_advtiming,     &vm_arg_info, vm_select } } },
+    { "AES timing >", OPT_SUBMENU, { .sub = { &menu_advtiming, NULL, n3_select_aes_timing } } },
 }))
 
 MENU(menu_output, P99_PROTECT({ \
     { LNG("TX mode","TXﾓｰﾄﾞ"),                  OPT_AVCONFIG_SELECTION, { .sel = { &tc.tx_mode,         OPT_WRAP, SETTING_ITEM(tx_mode_desc) } } },
     { "HDMI ITC",                              OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_itc,        OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "HDMI Aspect flag",                      OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_ar,         OPT_WRAP, SETTING_ITEM(hdmi_ar_desc) } } },
-    { "480p pbox",                        OPT_AVCONFIG_SELECTION, { .sel = { &tc.o480p_pbox,       OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
+    { "Line2x pbox",                       OPT_AVCONFIG_SELECTION, { .sel = { &tc.o480p_pbox,       OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
 }))
 
 MENU(menu_scanlines, P99_PROTECT({ \
@@ -217,19 +221,9 @@ MENU(menu_scanlines, P99_PROTECT({ \
 MENU(menu_postproc, P99_PROTECT({ \
     { "Shadow mask",                             OPT_AVCONFIG_SELECTION, { .sel = { &tc.shmask_mode, OPT_WRAP,   SETTING_ITEM(shmask_mode_desc) } } },
     { "<Custom shmask>",                         OPT_CUSTOMMENU,         { .cstm = { &cstm_shmask_load } } },
-    { "Sh. mask strength",                       OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.shmask_str,  OPT_NOWRAP, 0, SCANLINESTR_MAX, sl_str_disp } } },
+    { "Mask strength",                          OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.shmask_str,  OPT_NOWRAP, 0, SCANLINESTR_MAX, sl_str_disp } } },
     { "Border color",                            OPT_AVCONFIG_SELECTION, { .sel = { &tc.mask_color,  OPT_NOWRAP,   SETTING_ITEM(mask_color_desc) } } },
     { LNG("Border brightn.","ﾏｽｸｱｶﾙｻ"),           OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.mask_br,     OPT_NOWRAP, 0, HV_MASK_MAX_BR, value_disp } } },
-}))
-
-MENU(menu_compatibility, P99_PROTECT({ \
-    { LNG("Full TX setup","ﾌﾙTXｾｯﾄｱｯﾌﾟ"),         OPT_AVCONFIG_SELECTION, { .sel = { &tc.full_tx_setup,    OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
-    { LNG("Allow TVP HPLL2x","TVP HPLL2xｷｮﾖｳ"), OPT_AVCONFIG_SELECTION, { .sel = { &tc.tvp_hpll2x,   OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
-    { "AV3 use alt. RGB",                        OPT_AVCONFIG_SELECTION, { .sel = { &tc.av3_alt_rgb,     OPT_WRAP, SETTING_ITEM(av3_alt_rgb_desc) } } },
-    { "Full VSYNC bypas",                       OPT_AVCONFIG_SELECTION, { .sel = { &tc.full_vs_bypass,   OPT_WRAP,   SETTING_ITEM(off_on_desc) } } },
-    { "Default HDMI VIC",                       OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.default_vic,     OPT_NOWRAP, 0, HDMI_1080p50, value_disp } } },
-    { "Panasonic hack",                        OPT_AVCONFIG_SELECTION, { .sel = { &tc.panasonic_hack,   OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
-    { "Disable PR2x",                          OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_pr2x_disable, OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
 }))
 
 MENU(menu_audio, P99_PROTECT({ \
@@ -248,15 +242,15 @@ MENU(menu_settings, P99_PROTECT({ \
     { "OSD status disp.",                       OPT_AVCONFIG_SELECTION, { .sel = { &ts.osd_status_timeout,   OPT_WRAP,   SETTING_ITEM(osd_status_desc) } } },
     { "OSD cursor color",                       OPT_AVCONFIG_SELECTION, { .sel = { &ts.osd_highlight_color,   OPT_WRAP,   SETTING_ITEM(osd_color_desc) } } },
     { "Phase hotkey",                           OPT_AVCONFIG_SELECTION, { .sel = { &ts.phase_hotkey_enable,  OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
+    AUDIO_MENU
     { LNG("<Load profile >","<ﾌﾟﾛﾌｧｲﾙﾛｰﾄﾞ    >"),   OPT_FUNC_CALL,         { .fun = { load_profile, &profile_arg_info } } },
     { LNG("<Save profile >","<ﾌﾟﾛﾌｧｲﾙｾｰﾌﾞ    >"),  OPT_FUNC_CALL,          { .fun = { save_profile, &profile_arg_info } } },
-    { "<SD Load profile>" ,                      OPT_FUNC_CALL,          { .fun = { load_profile_sd, &sd_profile_arg_info } } },
-    { "<SD Save profile>" ,                      OPT_FUNC_CALL,          { .fun = { save_profile_sd, &sd_profile_arg_info } } },
+    { "<SD load prof>" ,                         OPT_FUNC_CALL,          { .fun = { load_profile_sd, &sd_profile_arg_info } } },
+    { "<SD save prof>" ,                         OPT_FUNC_CALL,          { .fun = { save_profile_sd, &sd_profile_arg_info } } },
     { LNG("<Reset profile>","<ｾｯﾃｲｦｼｮｷｶ    >"),  OPT_FUNC_CALL,          { .fun = { reset_profile, NULL } } },
     //{ LNG("<Import sett.  >","<ｾｯﾃｲﾖﾐｺﾐ      >"), OPT_FUNC_CALL,        { .fun = { import_userdata, NULL } } },
     //{ LNG("<Export sett.  >","<ｾｯﾃｲｶｷｺﾐ      >"), OPT_FUNC_CALL,        { .fun = { export_userdata, NULL } } },
     { LNG("<Fw. update    >","<ﾌｧｰﾑｳｪｱｱｯﾌﾟﾃﾞｰﾄ>"), OPT_CUSTOMMENU,         { .cstm = { &cstm_fw_update } } },
-    { "<Launch 2nd FW >",                        OPT_FUNC_CALL,        { .fun = { fw_init_secondary, NULL } } },
 }))
 
 
@@ -294,22 +288,7 @@ MENU(menu_neogeo_color, P99_PROTECT({ \
     { "H softening", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_soften, OPT_WRAP, SETTING_ITEM(ng_soften_desc) } } },
 }))
 
-MENU(menu_advanced, P99_PROTECT({ \
-    { "Neo Geo color  >", OPT_SUBMENU, { .sub = { &menu_neogeo_color, NULL, NULL } } },
-    { "Neo Geo CRT    >",                     OPT_SUBMENU,            { .sub = { &menu_neogeo_crt, NULL, NULL } } },
-    { "Neo Geo frame  >",                     OPT_SUBMENU,            { .sub = { &menu_neogeo_frame, NULL, NULL } } },
-    { LNG("Video in opt.  >","ﾀｲｵｳｴｲｿﾞｳ     >"),  OPT_SUBMENU,            { .sub = { &menu_vinput_opt, NULL, NULL } } },
-    { LNG("Sync opt.      >","ﾄﾞｳｷｵﾌﾟｼｮﾝ    >"),  OPT_SUBMENU,            { .sub = { &menu_sync, NULL, NULL } } },
-    {     "Line mult opt. >",                   OPT_SUBMENU,            { .sub = { &menu_lm, NULL, NULL } } },
-    { LNG("Output opt.    >","ｼｭﾂﾘｮｸｵﾌﾟｼｮﾝ  >"),  OPT_SUBMENU,            { .sub = { &menu_output, NULL, NULL } } },
-    { LNG("Scanline opt.  >","ｽｷｬﾝﾗｲﾝｵﾌﾟｼｮﾝ >"),  OPT_SUBMENU,            { .sub = { &menu_scanlines, NULL, NULL } } },
-    { LNG("Post-proc.     >","ｱﾄｼｮﾘ         >"),  OPT_SUBMENU,            { .sub = { &menu_postproc, NULL, NULL } } },
-    { LNG("Compatibility  >","ｺﾞｶﾝｾｲ        >"),  OPT_SUBMENU,            { .sub = { &menu_compatibility, NULL, NULL } } },
-    AUDIO_MENU
-    { LNG("Settings opt   >","ｾｯﾃｲｶﾝﾘ       >"),  OPT_SUBMENU,            { .sub = { &menu_settings, NULL, NULL } } },
-}))
-
-/* n3r: English RGBS home, explicit profiles, no new persisted fields. */
+/* n3aes: English RGBS home, explicit profiles, no new persisted fields. */
 static avinput_t n3_input_request = AV_LAST;
 avinput_t neogeo_take_input_request(void)
 {
@@ -319,8 +298,8 @@ avinput_t neogeo_take_input_request(void)
 }
 static int n3_av1(void) { n3_input_request = AV1_RGBs; return 0; }
 static int n3_av3(void) { n3_input_request = AV3_RGBs; return 0; }
-static int n3_sync_aes(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_AES_CD); }
-static int n3_sync_mvs(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_MVS); }
+static int n3_sync_aes(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_AES); }
+static int n3_sync_wide(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_AES_WIDE); }
 static int n3_sync_stock(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_STANDARD); }
 
 static int n3_display(unsigned width, unsigned mask)
@@ -340,7 +319,6 @@ static int n3_display(unsigned width, unsigned mask)
         return 1;
     }
     tc.pm_240p = 1;
-    tc.l2_mode = 3;
     neogeo_crt_apply(&tc, mask ? NEOGEO_CRT_ARCADE : NEOGEO_CRT_PIXELS);
     tc.shmask_mode = mask;
     neogeo_reset_mask_ab();
@@ -359,19 +337,10 @@ static int n3_display(unsigned width, unsigned mask)
     }
     return 0;
 }
-static int n3_cps2(void)
-{
-    /* Start with the OSSC 384-column RGBS timing on either input. */
-    tc.pm_240p = 1;
-    tc.l2_mode = 2;
-    update_cur_vm = 1;
-    return 0;
-}
-
 static int n3_lcd(void) { return n3_display(320, 0); }
-static int n3_rgb(void) { return n3_display(304, 10); }
-static int n3_slot(void) { return n3_display(320, 11); }
-static int n3_dots(void) { return n3_display(320, 12); }
+static int n3_rgb(void) { return n3_display(304, SHMASK_NG_RGB); }
+static int n3_slot(void) { return n3_display(320, SHMASK_NG_SLOT); }
+static int n3_dots(void) { return n3_display(320, SHMASK_NG_SHADOW); }
 
 static int n3_mask(unsigned mode)
 {
@@ -380,10 +349,11 @@ static int n3_mask(unsigned mode)
     return 0;
 }
 static int n3_mask_off(void) { return n3_mask(0); }
-static int n3_mask_rgb(void) { return n3_mask(10); }
-static int n3_mask_slot(void) { return n3_mask(11); }
-static int n3_mask_dots(void) { return n3_mask(12); }
+static int n3_mask_rgb(void) { return n3_mask(SHMASK_NG_RGB); }
+static int n3_mask_slot(void) { return n3_mask(SHMASK_NG_SLOT); }
+static int n3_mask_dots(void) { return n3_mask(SHMASK_NG_SHADOW); }
 static int n3_mask_balanced(void) { return n3_mask(SHMASK_BALANCED_RGB); }
+static int n3_mask_bgr(void) { return n3_mask(SHMASK_NG_BGR); }
 static int n3_mask_ab(void)
 {
     int state = neogeo_toggle_mask_ab();
@@ -394,18 +364,17 @@ static int n3_mask_ab(void)
 MENU(menu_n3_source, P99_PROTECT({ \
     { "AV1 SCART", OPT_FUNC_CALL, { .fun = { n3_av1, NULL } } },
     { "AV3 RGBS", OPT_FUNC_CALL, { .fun = { n3_av3, NULL } } },
+    { "AV3 RGB wiring", OPT_AVCONFIG_SELECTION, { .sel = { &tc.av3_alt_rgb, OPT_WRAP, SETTING_ITEM(av3_alt_rgb_desc) } } },
 }))
 MENU(menu_n3_displays, P99_PROTECT({ \
     { "<LCD 320>", OPT_FUNC_CALL, { .fun = { n3_lcd, NULL } } },
     { "<CRT RGB 304>", OPT_FUNC_CALL, { .fun = { n3_rgb, NULL } } },
     { "<CRT slot 320>", OPT_FUNC_CALL, { .fun = { n3_slot, NULL } } },
     { "<CRT dots 320>", OPT_FUNC_CALL, { .fun = { n3_dots, NULL } } },
-    { "<CPS2 384>", OPT_FUNC_CALL, { .fun = { n3_cps2, NULL } } },\
 }))
 MENU(menu_n3_presets, P99_PROTECT({ \
     { "240p displays >", OPT_SUBMENU, { .sub = { &menu_n3_displays, NULL, NULL } } },
     { "Profiles/setup >", OPT_SUBMENU, { .sub = { &menu_settings, NULL, NULL } } },
-    { "Advanced >", OPT_SUBMENU, { .sub = { &menu_advanced, NULL, NULL } } },
 }))
 MENU(menu_n3_format, P99_PROTECT({ \
     { "Visible area >", OPT_SUBMENU, { .sub = { &menu_neogeo_frame, NULL, NULL } } },
@@ -418,19 +387,22 @@ MENU(menu_n3_masks, P99_PROTECT({ \
     { "Slot mask", OPT_FUNC_CALL, { .fun = { n3_mask_slot, NULL } } },
     { "Shadow mask", OPT_FUNC_CALL, { .fun = { n3_mask_dots, NULL } } },
     { "Balanced RGB", OPT_FUNC_CALL, { .fun = { n3_mask_balanced, NULL } } },
+    { "BGR stripe", OPT_FUNC_CALL, { .fun = { n3_mask_bgr, NULL } } },
     { "Strength", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.shmask_str, OPT_NOWRAP, 0, SCANLINESTR_MAX, sl_str_disp } } },
     { "<Mask A/B>", OPT_FUNC_CALL, { .fun = { n3_mask_ab, NULL } } },
 }))
 MENU(menu_n3_look, P99_PROTECT({ \
     { "Quick looks >", OPT_SUBMENU, { .sub = { &menu_neogeo_crt, NULL, NULL } } },
     { "CRT masks >", OPT_SUBMENU, { .sub = { &menu_n3_masks, NULL, NULL } } },
+    { "Advanced masks >", OPT_SUBMENU, { .sub = { &menu_postproc, NULL, NULL } } },
     { "Scanlines >", OPT_SUBMENU, { .sub = { &menu_scanlines, NULL, NULL } } },
     { "<Mask A/B>", OPT_FUNC_CALL, { .fun = { n3_mask_ab, NULL } } },
 }))
 MENU(menu_n3_sync, P99_PROTECT({ \
-    { "<AES / CD>", OPT_FUNC_CALL, { .fun = { n3_sync_aes, NULL } } },
-    { "<MVS>", OPT_FUNC_CALL, { .fun = { n3_sync_mvs, NULL } } },
+    { "<AES default>", OPT_FUNC_CALL, { .fun = { n3_sync_aes, NULL } } },
+    { "<AES wide sync>", OPT_FUNC_CALL, { .fun = { n3_sync_wide, NULL } } },
     { "<OSSC standard>", OPT_FUNC_CALL, { .fun = { n3_sync_stock, NULL } } },
+    { "Analog video >", OPT_SUBMENU, { .sub = { &menu_vinput_opt, NULL, NULL } } },
     { "Sync options >", OPT_SUBMENU, { .sub = { &menu_sync, NULL, NULL } } },
 }))
 MENU(menu_main, P99_PROTECT({ \
@@ -442,7 +414,7 @@ MENU(menu_main, P99_PROTECT({ \
     { "RGBS settings >", OPT_SUBMENU, { .sub = { &menu_n3_sync, NULL, NULL } } },
 }))
 
-// Five levels: home -> presets -> advanced -> legacy -> detail.
+// Five slots leave room for nested Neo Geo settings and custom menus.
 menunavi navi[] = {{&menu_main, 0}, {NULL, 0}, {NULL, 0}, {NULL, 0}, {NULL, 0}};
 alt_u8 navlvl = 0;
 
@@ -457,9 +429,6 @@ menunavi* get_current_menunavi() {
 }
 
 void init_menu() {
-    // Set max ids for adv timing
-    vm_arg_info.max = num_video_modes_plm-1;
-
     // Setup OSD
     osd->osd_config.x_size = 0;
     osd->osd_config.y_size = 0;

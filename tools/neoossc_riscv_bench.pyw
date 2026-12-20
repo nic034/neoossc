@@ -1384,6 +1384,9 @@ class Ossc112Bus(RiscvBus):
         self.scan_writes = 0
         # No acquired RGBS cycles yet: input front-end status remains zero.
         self.scan_status = [0, 0, 0]
+        # Optional read-only RGB meter word at SC register 15. Tests must
+        # explicitly inject digital ADC values; no analog voltage is modeled.
+        self.scan_meter = 0
         self.remote_code = 0
         self.remote_ticks = 0
         self.pio_output = 0
@@ -1614,18 +1617,18 @@ class Ossc112Bus(RiscvBus):
                              address='0x%08x'%address, value=None if write is None else '0x%08x'%rv_u32(write),
                              fidelity='RTL_REGISTER_SUBSET'))
             return result
-        # Scanconverter: Avalon word indices 0..2 status inputs;
-        # indices 3..14 write-only configuration; readback = 0 in RTL.
+        # Scanconverter: 0..2 status, 3..14 write-only configuration,
+        # 15 optional read-only RGB meter. No analog conversion is modeled.
         if 0x22000 <= address and address + count <= 0x22040:
             idx = (address-0x22000)//4
-            if idx >= 15:
+            if idx >= 16:
                 raise RiscvFault('Unimplemented scanconverter register 0x%08x' % address)
             if write is None:
-                value = self.scan_status[idx] if idx < 3 else 0
+                value = self.scan_status[idx] if idx < 3 else self.scan_meter if idx == 15 else 0
                 result = (value >> ((address%4)*8)) & ((1 << (8*count))-1)
             else:
-                if idx < 3:
-                    # RTL ignores writes to status regs; this model does the same.
+                if idx < 3 or idx == 15:
+                    # RTL ignores writes to read-only status/meter registers.
                     result = None
                 else:
                     self.scan_regs[idx] = self._byte_merge(self.scan_regs[idx], address, count, write)
@@ -2909,7 +2912,7 @@ class Ossc122Bus(Ossc112Bus):
     JTAG_UART_BASE = 0x20040
     REUSED_REGISTERS = ((0x20040, 0x20048), (0x21020, 0x21034), (0x21040, 0x21054),
                         (0x210d0, 0x210d4), (0x210e0, 0x210e4),
-                        (0x22000, 0x2203c), (0x24000, 0x243d0))
+                        (0x22000, 0x22040), (0x24000, 0x243d0))
     REUSED_REGISTER_END = {address: end for start, end in REUSED_REGISTERS for address in range(start, end)}
 
     def __init__(self, flash, timer_scale, *, app_length=FW122_APP_LENGTH, boot_lcd=FW122_STOCK_LCD):

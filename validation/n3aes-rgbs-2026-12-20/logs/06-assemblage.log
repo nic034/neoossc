@@ -1,0 +1,5 @@
+$ /workspace/work/neoossc-full-rgbs-build-2026-12-20/build-yp972azm/assemblage-185ldr9x/create_fw_img /workspace/work/neoossc-full-rgbs-build-2026-12-20/build-yp972azm/sources/output_files/ossc.rbf /workspace/work/neoossc-full-rgbs-build-2026-12-20/build-yp972azm/sources/software/sys_controller/mem_init/flash.bin 0x50000 1.22 n3aes
+version 1.22-n3aes: 387956 bytes
+Header CRC32: 8bc4081f
+Data CRC32: 862db57f
+Firmware image written to ossc_1.22-n3aes.bin

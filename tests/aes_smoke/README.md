@@ -1,0 +1,24 @@
+# AES 240p smoke bench
+
+Run against a newly built `n3aes` update image. This checks native framing and
+menu callbacks in production C, the scanconverter and sync frontend in digital
+RTL simulation, CPU boot, English menu navigation, the TVP7002 wide tolerance
+register and the LCD BGR mask in the fast peripheral model. It also injects
+**digital ADC codes only** into the model to check the temporary RGB voltage
+estimate, raw ADC readout, edge marker and automatic status timeout. It saves logs, a JSON report and a
+modeled video preview.
+The status checks also verify separate `R :`, `G :`, `B :` estimate and ADC
+lines, followed by `S :` HSYNC pulse width in `us` or `S : NO SYNC`. The `S`
+value is timing measured from the 27 MHz clock, not a voltage measurement.
+
+```sh
+VERILATOR='python3 -m verilator' python3 tests/aes_smoke/run.py \
+  /path/to/NeoOSSC_1.22n3aes_PCB18_candidat.bin \
+  --output /path/to/aes-smoke-report
+```
+
+Verilator must be installed and importable by the selected Python. The emulator
+prepares its Unicorn dependency in the output cache. A passing result does not
+measure analog AES acquisition, physical HDMI output, profile migration or safe
+recovery from 1.12. The candidate must not be flashed on the Bitfunx board
+until those hardware checks are completed.

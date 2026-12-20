@@ -1,23 +1,27 @@
 # NeoOSSC
 
-NeoOSSC is a custom firmware and development bench for **OSSC Classic PCB 1.8.x**. Its video path focuses on progressive 240p and 480p RGBS from Neo Geo and arcade systems such as CPS2. The firmware menu is in English. The hardware reference is a Bitfunx OSSC Classic 1.8 with stock `1.12-aud`.
+NeoOSSC is a custom firmware and development bench for **OSSC Classic PCB 1.8.x**. The current `1.22n3aes` source focuses on Neo Geo AES progressive 240p RGBS, with English-only menus. The hardware reference is a Bitfunx OSSC Classic 1.8 with stock `1.12-aud`.
 
-## Download 1.22n3r
+## Current AES development
 
-[Download the full 1.22n3r lab BIN](firmware/neoossc-v1.22/candidates/1.22n3r/NeoOSSC_1.22n3r_PCB18_lab-candidate.bin?raw=1) · [Build evidence and SHA-256](firmware/neoossc-v1.22/candidates/1.22n3r/README.md)
+The source selects native 384 × 264 / 320 × 224 timing through AV1 SCART or AV3 RGBS. Passthrough and Line2x–6x use its 320-column mode. The AES sync menu has default and experimental wide tolerance settings for the TVP7002. Seven visual looks include CRT beams and LCD RGB/BGR masks. The 1.99.30 RetroTINK package has been [analyzed](docs/RT4K_199300_ANALYSIS.md); no RT4K algorithm has been claimed as recovered.
 
-The 390,292-byte image contains the Cyclone IV E bitstream and the RISC-V controller program. It passed Quartus TimeQuest, the image and CRC checks, and the CPU emulator boot and menu checks. **Use this candidate in the lab or emulator. Hardware migration from 1.12-aud, profile handling, cold boot, and recovery on the Bitfunx still need qualification.**
+The seven host C/digital RTL checks pass. A full Quartus 24.1 Cyclone IV fit and RV32EMC build now pass, and the complete `1.22n3aes` image boots in the functional emulator. The small AES smoke bench checks display previews, sync RTL, the temporary RGB acquisition readout and menu navigation to AES wide sync and LCD BGR; the modeled TVP7002 and mask registers receive the expected values. The RBF is byte-identical to the earlier `1.22n3r` lab RBF because the new AES changes are in controller code. [Current build and smoke evidence](docs/AES_ACQUISITION_METER.md). The resulting candidate is **not a flashable release**: physical AES lock, cold boot, HDMI output, profile behavior and recovery from 1.12 remain unqualified.
+
+## Historical 1.22n3r lab image
+
+[Earlier 1.22n3r candidate and build evidence](firmware/neoossc-v1.22/candidates/1.22n3r/README.md) passed its own TimeQuest, CRC and emulated boot checks. It does not contain the AES-only modes, wide sync menu or LCD BGR mask described here. Use it only as a historical lab/emulator artifact; hardware migration from 1.12-aud remains unqualified.
 
 ## Build from GitHub
 
-- **Windows 11 x64.** Run [NeoOSSC_Bench.pyw](tools/windows-build-bench/NeoOSSC_Bench.pyw), select [nic034/neoossc](https://github.com/nic034/neoossc), and click **Compiler**. The bench fetches the current `main` commit, uses a persistent Debian WSL2 environment, and exports the candidate and reports once the checks pass. [Windows bench guide](tools/windows-build-bench/README.md)
-- **Linux or WSL2.** Clone the repository, initialize the recursive submodules and run `tools/build_custom_firmware.py` with Quartus Prime Lite 24.1 and Cyclone IV support. The build applies the checked-in 1.22n3r timing patch to its source copy. [Build guide](firmware/neoossc-v1.22/BUILD.md)
+- **Windows 11 x64.** The [Windows Build Bench](tools/windows-build-bench/README.md) fetches GitHub `main` and builds the published AES source as a local candidate. Its output still requires physical qualification before flashing.
+- **Linux or WSL2.** Build this local source with `tools/build_custom_firmware.py`, Quartus Prime Lite 24.1 and Cyclone IV support. The build applies the checked-in CRT timing patch to its isolated copy. [Build guide](firmware/neoossc-v1.22/BUILD.md)
 
 ## Firmware and emulator
 
-Fresh settings select AV1 SCART. The FPGA test pattern runs during acquisition. The green lock OSD shows a TV icon, input number and signal information. **RGBS settings** includes Neo Geo AES/CD and MVS options. **CPS2 384** selects 384-column sampling. **CRT rendering** includes scanlines, an A/B shadow-mask toggle, RGB level and gamma controls, and a horizontal Beam filter.
+Fresh settings select AV1 SCART and the native AES 240p timing. The FPGA test pattern runs during acquisition. The green lock OSD shows the input and sync information, plus a temporary [RGB ADC and estimated TVP-input voltage readout](docs/AES_ACQUISITION_METER.md). **RGBS settings** offers AES default/wide sync and analog RGB calibration. **CRT rendering** offers scanlines, mask A/B, beam with grille or slot, and LCD RGB/BGR looks. **Color** contains RGB level and gamma controls.
 
-Open [NeoOSSC_Windows11.pyw](NeoOSSC_Windows11.pyw) with Python 3.11+ and Tkinter. Select the BIN in **Choisir la ROM**, click **OFF** to power on the virtual board, and press **M** for the menu. The fast engine runs the custom 1.22 CPU image and supplies a modeled RGBS signal. The native RTL engine co-simulates the supported upstream reference. [Emulator and video guide](docs/VIDEO_AND_EMULATOR.md)
+Open [NeoOSSC_Windows11.pyw](NeoOSSC_Windows11.pyw) with Python 3.11+ and Tkinter to inspect a local lab image. Select the image in **Choisir la ROM**, click **OFF** to power on the virtual board, and press **M** for the menu. The complete current candidate passed the functional CPU/menu emulator check; the emulator does not model analog input or a physical HDMI sink. [Emulator and video guide](docs/VIDEO_AND_EMULATOR.md)
 
 ## Tools
 
@@ -28,6 +32,7 @@ Open [NeoOSSC_Windows11.pyw](NeoOSSC_Windows11.pyw) with Python 3.11+ and Tkinte
 | Inspect image structure, CRCs and flash bounds | [Image checker](tools/check_update_image.py) |
 | Compare Quartus utilization and timing | [Quartus report parser](tools/quartus_resources.py), [FirstFit experiments](tools/firstfit/README.md) |
 | Run emulator performance and loading regressions | [QA runner](tools/neoossc_qa.py) |
+| Check AES 240p display, sync, boot and menu together | [AES smoke bench](tests/aes_smoke/README.md) |
 | Review the physical 1.12-aud upgrade and recovery gates | [Bitfunx qualification](docs/BITFUNX_18_FW112_VALIDATION.md) |
 
 [Documentation index](docs/README.md) · [Firmware references](firmware/README.md) · [License](LICENSE) · [Credits](CREDITS)

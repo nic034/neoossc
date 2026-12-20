@@ -5,15 +5,15 @@
 #include "av_controller.h"
 #include "menu.h"
 #include "neogeo_video.h"
+#include "neogeo_presets.h"
 extern mode_data_t video_modes_plm[];
 extern const int num_video_modes_plm;
 extern const menu_t menu_neogeo_frame;
-extern const menu_t menu_main,menu_neogeo_color,menu_n3_masks;
+extern const menu_t menu_main,menu_neogeo_color,menu_n3_masks,menu_n3_displays,menu_n3_sync,menu_lm;
 extern avmode_t cm;
 extern avconfig_t tc;
-extern int n3_cps2(void);
 extern alt_u8 update_cur_vm,vm_edit;
-extern alt_u16 tc_h_mask;
+extern alt_u16 tc_h_mask,tc_h_samplerate,tc_h_active,tc_v_active;
 extern unsigned test_mask_count;
 extern void load_mask(unsigned, unsigned, shmask_array *, unsigned *, unsigned *);
 
@@ -26,7 +26,7 @@ static unsigned check_masks(void)
         0x055883d9
     };
     unsigned checked = 0;
-    assert(test_mask_count == SHMASK_BALANCED_RGB + 1);
+    assert(test_mask_count == SHMASK_NG_BGR + 1);
     for (unsigned id = 1; id < SHMASK_BALANCED_RGB; ++id) {
         shmask_array full = {0};
         unsigned iv_x, iv_y;
@@ -72,6 +72,23 @@ static unsigned check_masks(void)
             action = &menu_n3_masks.items[i];
     assert(action && action->type == OPT_FUNC_CALL && action->fun.f() == 0);
     assert(tc.shmask_mode == SHMASK_BALANCED_RGB);
+
+    action = NULL;
+    for (unsigned i = 0; i < menu_n3_masks.num_items; ++i)
+        if (strcmp(menu_n3_masks.items[i].name, "BGR stripe") == 0)
+            action = &menu_n3_masks.items[i];
+    assert(action && action->type == OPT_FUNC_CALL && action->fun.f() == 0);
+    assert(tc.shmask_mode == SHMASK_NG_BGR);
+    for (unsigned strength = 0; strength < 16; ++strength) {
+        shmask_array bgr = {0}, rgb = {0};
+        unsigned bgr_x, bgr_y, rgb_x, rgb_y;
+        load_mask(SHMASK_NG_BGR, strength, &bgr, &bgr_x, &bgr_y);
+        load_mask(SHMASK_NG_RGB, strength, &rgb, &rgb_x, &rgb_y);
+        assert(bgr_x == 2 && bgr_y == 0 && rgb_x == bgr_x && rgb_y == bgr_y);
+        for (unsigned x = 0; x < 3; ++x)
+            assert(bgr.data[0][x] == rgb.data[0][2-x]);
+        checked += 3;
+    }
 
     for (unsigned strength = 0; strength < 16; ++strength) {
         shmask_array actual = {0};
@@ -128,9 +145,9 @@ static void check_beam(void)
 
 int main(int argc,char**argv) {
  unsigned applications=0,engine_cases=0;
- for(unsigned seed=0;seed<256;seed++)for(unsigned group=1;group<=2;group++){
+ for(unsigned seed=0;seed<256;seed++){
   mode_data_t m,before,expected;memset(&m,seed,sizeof(m));
-  m.timings.h_active=320;m.timings.interlaced=0;m.group=group;m.flags=MODE_L2_320_COL;
+  m.timings.h_active=320;m.timings.interlaced=0;m.group=GROUP_240P;m.flags=MODE_L2_320_COL;
   before=m;expected=m;expected.mask.h=8;
   assert(neogeo_frame_apply(&m,304)==0);assert(!memcmp(&m,&expected,sizeof(m)));
   assert(neogeo_frame_apply(&m,304)==0);assert(!memcmp(&m,&expected,sizeof(m)));
@@ -141,14 +158,41 @@ int main(int argc,char**argv) {
  for(unsigned width=304;width<=320;width+=16) {
   mode_data_t m={0};m.group=GROUP_240P;m.flags=MODE_L2_320_COL;m.timings.h_active=320;
   assert(neogeo_display_apply(&m,width)==0);
-  assert(m.timings.h_total==384&&m.timings.v_total==264&&m.timings.v_active==224);
+  assert(m.timings.h_total==384&&m.timings.v_total==264&&m.timings.v_active==224&&m.timings.v_hz_x100==5960);
   assert(m.mask.h==(320-width)/2&&m.timings.h_active==320);
+  m.timings.h_active=319;
+  assert(neogeo_display_apply(&m,width)==0 && m.timings.h_active==320);
   mode_data_t before=m;assert(neogeo_display_apply(&m,305)<0);
   assert(!memcmp(&m,&before,sizeof(m)));
   m.group=GROUP_288P;before=m;assert(neogeo_display_apply(&m,width)<0);
   assert(!memcmp(&m,&before,sizeof(m)));
  }
  assert(neogeo_effect_config(NULL,1)==0);
+ for(unsigned input=0;input<AV_LAST;input++)
+  for(unsigned lines=257;lines<=269;lines++)
+   for(unsigned progressive=0;progressive<=1;progressive++) {
+    const unsigned expected=(input==AV1_RGBs || input==AV3_RGBs) && progressive && lines>=260 && lines<=266;
+    assert(!!neogeo_aes_signal_supported(input,progressive,lines,1716,27000000)==expected);
+   }
+ assert(!neogeo_aes_signal_supported(AV1_RGBs,1,264,1500,27000000));
+ assert(!neogeo_aes_signal_supported(AV1_RGBs,1,264,2000,27000000));
+ assert(!neogeo_aes_signal_supported(AV1_RGBs,1,264,1716,0));
+ assert(strcmp(LNG("English", "Japanese"), "English")==0);
+ set_default_vm_table();
+ {int aes=-1;
+  for(int i=0;i<num_video_modes_plm;i++)
+   if(video_modes_plm[i].group==GROUP_240P &&
+      (video_modes_plm[i].flags&MODE_L2_320_COL) &&
+      video_modes_plm[i].timings.h_active==320) aes=i;
+  assert(aes>=0 && video_modes_plm[aes].timings.h_total==384);
+  assert(video_modes_plm[aes].timings.v_total==264 && video_modes_plm[aes].timings.v_active==224);
+  assert(video_modes_plm[aes].timings.v_hz_x100==5960);
+  assert(video_modes_plm[aes].flags&MODE_PT);
+  assert(menu_lm.num_items==3 && strcmp(menu_lm.items[2].name,"AES timing >")==0);
+  assert(menu_lm.items[2].type==OPT_SUBMENU && menu_lm.items[2].sub.arg_info==NULL);
+  vm_edit=255;menu_lm.items[2].sub.arg_f();
+  assert(vm_edit==aes && tc_h_samplerate==384 && tc_h_active==320 && tc_v_active==224);
+ }
  for(unsigned seed=0;seed<256;seed++){
   avconfig_t c={0};c.ng_gamma=seed;c.ng_levels=seed^1;c.ng_soften=seed^2;
   unsigned expected=(c.ng_gamma<=3?c.ng_gamma:0)|((c.ng_levels<=3?c.ng_levels:0)<<2)|((c.ng_soften<=3?c.ng_soften:0)<<4);
@@ -184,34 +228,48 @@ int main(int argc,char**argv) {
   cm.id=num_video_modes_plm;assert(menu_neogeo_frame.items[0].fun.f()==1);
   engine_cases++;
  }
- /* Exercise preserved 480p with different 240p selector values. */
- for(unsigned mult=0;mult<3;mult++)for(unsigned sampling=0;sampling<3;sampling++){
-  set_default_vm_table();avconfig_t c={0};c.pm_480p=mult;c.s480p_mode=sampling;
-  c.l2_mode=3;c.l3_mode=4;
-  mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
-  in.timings.v_total=525;in.timings.v_hz_x100=5994;in.timings.h_synclen=sampling==2?96:62;
-  int id=get_pure_lm_mode(&c,&in,&out,&cfg);
-  assert(id>=0 && in.group==GROUP_480P && in.timings.v_active==480);
-  assert(!out.timings.interlaced && cfg.y_rpt==mult);
-  if(mult<2 && sampling==1)assert(in.vic==HDMI_480p60);
-  if(mult<2 && sampling==2)assert(in.vic==HDMI_640x480p60);
-  engine_cases++;
+ {avconfig_t c={0};mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
+  memset(in.name,'X',sizeof(in.name));
+  in.timings.v_total=264;in.timings.v_hz_x100=5960;
+  assert(get_pure_lm_mode(&c,&in,&out,&cfg)>=0);
+  assert(in.timings.h_active==320 && in.timings.v_active==224 && in.timings.h_total==384);
+  assert(in.name[10]=='\0');
+  assert(cfg.y_rpt==0);
  }
- /* CPS2 sampling selects the existing 384-column mode at 262 lines. */
- {
-  mode_data_t in={0},out={0};
-  vm_proc_config_t cfg={0};
+ /* The production RGBS menu applies both AES sync profiles. */
+ assert(menu_n3_sync.num_items==5);
+ assert(strcmp(menu_n3_sync.items[0].name,"<AES default>")==0);
+ assert(strcmp(menu_n3_sync.items[1].name,"<AES wide sync>")==0);
+ for(unsigned p=0;p<2;p++){
   tc=(avconfig_t){0};
-  tc.shmask_mode=SHMASK_BALANCED_RGB;
-  assert(n3_cps2()==0 && tc.shmask_mode==SHMASK_BALANCED_RGB);
-  in.timings.v_total=262;
-  in.timings.v_hz_x100=5964;
-  assert(get_pure_lm_mode(&tc,&in,&out,&cfg)>=0);
-  assert(in.timings.h_active==384 && in.timings.h_total==512 && cfg.y_rpt==1);
+  const menuitem_t *item=&menu_n3_sync.items[p];
+  assert(strlen(item->name)<=16 && item->type==OPT_FUNC_CALL);
+  assert(item->fun.f()==0);
+  assert(tc.linelen_tol==(p?96:65) && tc.pre_coast==3 && tc.post_coast==3);
+ }
+ /* The actual display menu selects Neo Geo timing, crop and CRT mask. */
+ assert(menu_n3_displays.num_items==4);
+ const unsigned widths[]={320,304,320,320};
+ const unsigned masks[]={0,SHMASK_NG_RGB,SHMASK_NG_SLOT,SHMASK_NG_SHADOW};
+ for(unsigned p=0;p<4;p++){
+  set_default_vm_table();tc=(avconfig_t){0};
+  cm.sync_active=1;cm.progressive=1;cm.avinput=AV1_RGBs;cm.totlines=264;
+  vm_edit=255;update_cur_vm=0;
+  const menuitem_t *item=&menu_n3_displays.items[p];
+  assert(strlen(item->name)<=16 && item->type==OPT_FUNC_CALL);
+  assert(item->fun.f()==0 && update_cur_vm==1);
+  assert(tc.pm_240p==1 && tc.shmask_mode==masks[p]);
+  mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
+  in.timings.v_total=264;in.timings.v_hz_x100=5960;
+  int id=get_pure_lm_mode(&tc,&in,&out,&cfg);
+  assert(id>=0 && in.timings.h_active==320 && in.timings.v_active==224);
+  assert(in.mask.h==(320-widths[p])/2 && in.timings.h_total==384);
   ++engine_cases;
  }
+ cm.totlines=525;update_cur_vm=0;
+ assert(menu_n3_displays.items[0].fun.f()==1 && update_cur_vm==0);
  /* Rejected families and malformed legacy selectors must not be reinterpreted. */
- const unsigned denied[]={0,312,449,625,750,1125};
+ const unsigned denied[]={0,250,259,267,270,312,449,625,750,1125};
  for(unsigned i=0;i<sizeof(denied)/sizeof(denied[0]);i++){
   avconfig_t c={0};mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
   in.timings.v_total=denied[i];in.timings.v_hz_x100=6000;
@@ -227,6 +285,7 @@ int main(int argc,char**argv) {
  bad.timings.h_active=384;assert(neogeo_frame_apply(&bad,304)<0);
  bad.timings.h_active=320;bad.timings.interlaced=1;assert(neogeo_frame_apply(&bad,304)<0);
  bad.timings.interlaced=0;bad.group=GROUP_480P;assert(neogeo_frame_apply(&bad,304)<0);
+ bad.group=GROUP_288P;assert(neogeo_frame_apply(&bad,304)<0);
  const unsigned mask_words = check_masks();
  check_beam();
  for(unsigned i=0;i<menu_neogeo_frame.num_items;i++)assert(strlen(menu_neogeo_frame.items[i].name)<=16);

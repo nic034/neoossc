@@ -26,11 +26,7 @@
 #define FW_VER_MAJOR            1
 #define FW_VER_MINOR            22
 
-#ifdef OSDLANG_JP
-#define FW_SUFFIX              "n3rj"
-#else
-#define FW_SUFFIX              "n3r"
-#endif
+#define FW_SUFFIX              "n3aes"
 
 typedef struct {
     char fw_key[4];
