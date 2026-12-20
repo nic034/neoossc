@@ -12,7 +12,7 @@ from time import sleep
 from tkinter import filedialog, messagebox, ttk
 
 from images_flash import Problem, open_image
-from programmer import CABLE_ID, find_tools, inspect_drivers, operate, scan
+from programmer import CABLE_ID, SUPPORTED_PCB_REVISION, find_tools, inspect_drivers, operate, scan, setup_winusb
 
 PAPER = "#f4f6f5"
 INK = "#19302f"
@@ -49,12 +49,14 @@ class App:
         self.cables = []
         self.tools = find_tools()
         self.cable_name = tk.StringVar()
+        self.pcb_revision = tk.StringVar(value="Select PCB revision")
         self.target = tk.StringVar(value="Waiting for connection check")
         self.file_title = tk.StringVar(value="No file selected")
         self.file_detail = tk.StringVar(value="OSSC SD firmware, JIC image or flash backup")
         self.state = tk.StringVar(value="Check the connection or open an image to simulate programming.")
         self.tool_label = tk.StringVar(value="")
         self.driver_state = tk.StringVar(value="Connect the USB-Blaster I and check its Windows driver.")
+        self.driver_setup_needed = False
         self.zadig = self.tools.exe.parent.parent.parent / "WinUSB-driver" / "zadig-2.9.exe"
 
         style = ttk.Style(root)
@@ -107,6 +109,11 @@ class App:
         self.scan_btn.pack(side="left", padx=(0, 8))
         self.identify_btn = ttk.Button(checks, text="Identify flash", command=self.identify_flash)
         self.identify_btn.pack(side="left")
+        self.label(conn, "Classic OSSC PCB marking", 10, INK).pack(anchor="w", pady=(10, 3))
+        self.pcb_combo = ttk.Combobox(conn, textvariable=self.pcb_revision, state="readonly",
+                                     values=(SUPPORTED_PCB_REVISION, "Earlier than 1.8", "Other or unknown"))
+        self.pcb_combo.pack(fill="x")
+        self.pcb_combo.bind("<<ComboboxSelected>>", self.on_select_revision)
         self.label(firmware, "Firmware or Backup", 14, INK, bold=True).pack(anchor="w")
         selected_file = self.label(firmware, self.file_title, 11, INK, bold=True)
         selected_file.configure(wraplength=345, justify="left")
@@ -150,6 +157,8 @@ class App:
         self.update_buttons()
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(70, self.poll)
+        if os.name == "nt":
+            root.after_idle(self.check_driver)
 
     def build_driver_tab(self, tab):
         body = tk.Frame(tab, bg=PAPER)
@@ -162,7 +171,7 @@ class App:
         buttons.pack(anchor="w", pady=(0, 12))
         self.driver_btn = ttk.Button(buttons, text="Check WinUSB driver", command=self.check_driver)
         self.driver_btn.pack(side="left", padx=(0, 8))
-        self.zadig_btn = ttk.Button(buttons, text="Open Zadig…", command=self.open_zadig)
+        self.zadig_btn = ttk.Button(buttons, text="Set up WinUSB…", command=self.install_driver)
         self.zadig_btn.pack(side="left")
         self.driver_table = ttk.Treeview(body, columns=("device", "usb", "service", "pnp"), show="headings", height=7)
         for column, heading, width in (("device", "Device", 200), ("usb", "USB hardware ID", 180),
@@ -170,6 +179,10 @@ class App:
             self.driver_table.heading(column, text=heading)
             self.driver_table.column(column, width=width)
         self.driver_table.pack(fill="x")
+        instructions = self.label(body, "WinUSB setup opens Zadig. Select USB ID 09FB:6001, then install WinUSB.",
+                                  10, SOFT)
+        instructions.configure(wraplength=720, justify="left")
+        instructions.pack(anchor="w", pady=(12, 0))
 
     def check_driver(self):
         self.driver_table.delete(*self.driver_table.get_children())
@@ -177,6 +190,9 @@ class App:
         self.start("driver", lambda log, _: inspect_drivers(log), "Checking the Windows USB driver…")
 
     def show_drivers(self, devices):
+        self.driver_table.delete(*self.driver_table.get_children())
+        self.driver_setup_needed = bool(len(devices) == 1 and CABLE_ID.match(devices[0].instance)
+                                        and not devices[0].winusb_ready)
         for dev in devices:
             usb_id = dev.instance.split("\\")[1]
             state = "Started" if dev.ready else f"Problem code {dev.problem} · 0x{dev.flags:08X}"
@@ -188,19 +204,17 @@ class App:
         elif not CABLE_ID.match(devices[0].instance):
             result = "The programmer requires USB-Blaster I with USB ID 09FB:6001."
         elif not devices[0].ready:
-            result = f"The cable driver is not ready. Windows problem code: {devices[0].problem}."
-        elif devices[0].service.lower() == "winusb":
+            result = f"Cable driver unavailable (Windows code {devices[0].problem}). Open WinUSB Driver for setup."
+        elif devices[0].winusb_ready:
             result = "WinUSB is active for this cable. Use Check connection in the Programmer tab to test JTAG."
         else:
             result = f"Windows reports {devices[0].service} as the active cable driver. WinUSB is recommended."
         self.driver_state.set(result)
         return result
 
-    def open_zadig(self):
-        try:
-            os.startfile(str(self.zadig))
-        except OSError as exc:
-            messagebox.showerror("Zadig", str(exc), parent=self.root)
+    def install_driver(self):
+        self.driver_state.set("Approve Windows elevation for Zadig if prompted. Select 09FB:6001 and install WinUSB.")
+        self.start("driver_setup", lambda log, _: setup_winusb(self.zadig, log), "Checking WinUSB before setup…")
 
     def label(self, parent, value, size, color, bold=False):
         param = {"textvariable": value} if isinstance(value, tk.Variable) else {"text": value}
@@ -230,14 +244,24 @@ class App:
     def update_buttons(self):
         name = self.cable_name.get()
         matches = [c for c in self.cables if c.name == name]
-        target_ok = len(matches) == 1 and matches[0].ready
+        target_ok = len(matches) == 1 and matches[0].ready and self.pcb_revision.get() == SUPPORTED_PCB_REVISION
+        offer_setup = os.name == "nt" and self.driver_setup_needed and self.zadig.is_file()
         for button, enabled in ((self.scan_btn, True), (self.identify_btn, target_ok),
-                                (self.driver_btn, True), (self.zadig_btn, os.name == "nt" and self.zadig.is_file()),
+                                (self.driver_btn, True), (self.zadig_btn, offer_setup),
                                 (self.file_btn, True), (self.sim_btn, self.image),
                                 (self.backup_btn, target_ok), (self.verify_btn, target_ok and self.image),
                                 (self.write_btn, target_ok and self.image)):
             button.configure(state="normal" if enabled and not self.busy else "disabled")
         self.combo.configure(state="readonly" if self.cables and not self.busy else "disabled")
+        self.pcb_combo.configure(state="disabled" if self.busy else "readonly")
+
+    def on_select_revision(self, _event=None):
+        if self.pcb_revision.get() == SUPPORTED_PCB_REVISION:
+            self.state.set("Classic OSSC 1.8 PCB marking confirmed.")
+            self.append(self.state.get())
+        else:
+            self.state.set("Flash access requires a Classic OSSC marked 1.8.")
+        self.update_buttons()
 
     def set_cables(self, cables, previous=""):
         self.cables = cables
@@ -318,7 +342,9 @@ class App:
 
     def identify_flash(self):
         name = self.cable_name.get()
-        self.start("identify", lambda log, _: operate("identify", self.tools, name, None, None, log),
+        revision = self.pcb_revision.get()
+        self.start("identify", lambda log, _: operate("identify", self.tools, name, None, None, log,
+                                                      pcb_revision=revision),
                    "Reading the JEDEC ID and status register. Video output may pause…")
 
     def action(self, mode):
@@ -328,6 +354,7 @@ class App:
         if mode == "simulate":
             self.start(mode, lambda log, _: operate(mode, self.tools, "", image, None, log), "Running the offline simulation…")
             return
+        revision = self.pcb_revision.get()
         if mode == "backup":
             path = filedialog.asksaveasfilename(parent=self.root, title="Create a new flash backup",
                                                 defaultextension=".dump", filetypes=[("OSSC flash dump", "*.dump")],
@@ -359,7 +386,8 @@ class App:
         if messagebox.askyesno(title, summary, default=messagebox.NO, parent=self.root):
             message = {"backup": "Reading and checking the backup…", "verify": "Verifying flash…",
                        "write": "Programming and verifying flash…"}[mode]
-            self.start(mode, lambda log, progress: operate(mode, self.tools, name, image, destination, log, progress),
+            self.start(mode, lambda log, progress: operate(mode, self.tools, name, image, destination, log, progress,
+                                                          pcb_revision=revision),
                        message)
 
     def poll(self):
@@ -383,11 +411,20 @@ class App:
                 self.status_label.configure(fg="#a03426")
                 self.state.set("Operation failed. Check the log and scan again.")
                 self.append(result)
-                if mode == "driver":
+                if mode in ("driver", "driver_setup"):
+                    self.driver_setup_needed = False
                     self.driver_state.set(result)
-                messagebox.showerror("Operation failed", result, parent=self.root)
+                else:
+                    messagebox.showerror("Operation failed", result, parent=self.root)
             elif mode == "driver":
                 self.state.set(self.show_drivers(result))
+            elif mode == "driver_setup":
+                devices, message = result
+                self.set_cables([])
+                self.show_drivers(devices)
+                self.driver_state.set(message)
+                self.state.set(message)
+                self.append(message)
             elif mode == "scan":
                 cables, previous = result
                 self.set_cables(cables, previous)
@@ -397,6 +434,8 @@ class App:
                     self.state.set("USB cable detected. Check the driver and JTAG details in the log.")
                 elif not self.cable_name.get():
                     self.state.set("Multiple cables detected. Connect one cable and scan again.")
+                elif self.pcb_revision.get() != SUPPORTED_PCB_REVISION:
+                    self.state.set("JTAG connection confirmed. Select the Classic OSSC 1.8 PCB marking for flash access.")
                 else:
                     self.state.set("Connection check complete")
                 self.append(self.state.get())
