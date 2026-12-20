@@ -49,22 +49,24 @@ for `EP4CE15E22C8` (setup +0.162 ns, hold +0.101 ns), RISC-V compilation,
 container checks for the declared stock 1.12 updater, and functional emulator
 boot. The FPGA RBF remained byte-identical to the previous lab build; the
 readout changes are in the controller. The complete candidate's SHA-256 is
-`0160b3ff973c08dabb1af61cc856f82107f4f5a0514f8f292f12951b5f257852`.
+`d0045b3b06cb0b2881f9ef1e6e28f065283a2eccf064820fbe8bd06be3df4154`.
 
 The seven C/RTL stages and RGB capture/mailbox RTL simulation passed at the
-preceding meter checkpoint. The current [AES smoke report](../validation/n3aes-rgbs-units-2026-12-20/smoke-report.json)
+preceding meter checkpoint. The current [AES smoke report](../validation/n3aes-stock112-protect-2026-12-20/smoke-report.json)
 uses injected **digital** samples `255/128/64` and verifies the displayed
 separate `R : ~698 mVpp`, `G : ~351 mVpp`, `B : ~175 mVpp` estimates and
 per-channel ADC codes, `S : 4.63 us` with `LOCK 125 clk`, `S : NO SYNC`
 on loss of lock, automatic status timeout, English
 menu navigation, AES wide sync and LCD BGR. Inspect the modeled
-[locked status](../validation/n3aes-rgbs-units-2026-12-20/rgb-sync-status.png),
-[no-sync status](../validation/n3aes-rgbs-units-2026-12-20/no-sync-status.png) and
-[English menu preview](../validation/n3aes-rgbs-units-2026-12-20/menu_preview.png).
-The [full build report](../validation/n3aes-rgbs-units-2026-12-20/build.json) has
+[locked status](../validation/n3aes-stock112-protect-2026-12-20/rgb-sync-status.png),
+[no-sync status](../validation/n3aes-stock112-protect-2026-12-20/no-sync-status.png) and
+[English menu preview](../validation/n3aes-stock112-protect-2026-12-20/menu_preview.png).
+The [full build report](../validation/n3aes-stock112-protect-2026-12-20/build.json) has
 its phase logs alongside it. The prior
 [seven-stage report](../validation/n3aes-meter-2026-12-20/bug-bench.json) and
 [RGB meter RTL log](../validation/n3aes-meter-2026-12-20/rgb-meter-rtl.log)
 cover the unchanged rendering and capture logic.
+The [stock 1.12 SD and profile preflight](STOCK112_SD_COMPATIBILITY_MODEL.md)
+records separate modeled copy and legacy-sector guard checks on this same BIN.
 The candidate is kept out of the repository; `flash_release_allowed` remains
 false until physical qualification and recovery from 1.12-aud are established.

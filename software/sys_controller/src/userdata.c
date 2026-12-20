@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include "system.h"
 #include "userdata.h"
+#include "neogeo_userdata.h"
 #include "flash.h"
 #include "sdcard.h"
 #include "firmware.h"
@@ -150,6 +151,7 @@ const ude_item_map ude_profile_items[] = {
 
 int write_userdata(uint8_t entry) {
     ude_hdr hdr;
+    ude_hdr existing_hdr;
     FIL name_file;
     char p_filename[14];
     const ude_item_map *target_map;
@@ -200,6 +202,17 @@ int write_userdata(uint8_t entry) {
 
     flash_addr = flashctrl_dev.flash_size - (16-entry)*FLASH_SECTOR_SIZE;
 
+    /* A stock 1.12 sector is needed for rollback and has a different layout.
+     * Do not erase it as a side effect of a NeoOSSC profile save. */
+    memcpy(&existing_hdr,
+           (uint32_t*)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr),
+           sizeof(existing_hdr));
+    if (neogeo_userdata_header_status(&existing_hdr, hdr.type) ==
+        NEOGEO_USERDATA_STOCK112) {
+        printf("Stock 1.12 userdata on entry %u is write-protected\n", entry);
+        return NEOGEO_USERDATA_STOCK112;
+    }
+
     // Disable flash write protect and erase sector
     flash_write_protect(&flashctrl_dev, 0);
     flash_sector_erase(&flashctrl_dev, flash_addr);
@@ -227,7 +240,7 @@ int read_userdata(uint8_t entry, int dry_run) {
     ude_item_hdr item_hdr;
     const ude_item_map *target_map;
     uint32_t flash_addr, bytes_read;
-    int i, j, target_map_items;
+    int i, j, target_map_items, hdr_status;
 
     if (entry > MAX_USERDATA_ENTRY) {
         printf("invalid entry\n");
@@ -238,9 +251,14 @@ int read_userdata(uint8_t entry, int dry_run) {
     memcpy(&hdr, (uint32_t*)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr), sizeof(ude_hdr));
     bytes_read = sizeof(ude_hdr);
 
-    if (strncmp(hdr.userdata_key, "USRDATA", 8)) {
-        printf("No userdata found on entry %u\n", entry);
-        return -2;
+    hdr_status = neogeo_userdata_header_status(
+        &hdr, entry == INIT_CONFIG_SLOT ? UDE_INITCFG : UDE_PROFILE);
+    if (hdr_status != 0) {
+        if (hdr_status == NEOGEO_USERDATA_STOCK112)
+            printf("Stock 1.12 userdata on entry %u ignored, not migrated\n", entry);
+        else
+            printf("No compatible userdata found on entry %u\n", entry);
+        return hdr_status;
     }
 
     strlcpy(target_profile_name, hdr.name, USERDATA_NAME_LEN+1);
@@ -254,8 +272,16 @@ int read_userdata(uint8_t entry, int dry_run) {
     target_map_items = (hdr.type == UDE_INITCFG) ? sizeof(ude_initcfg_items)/sizeof(ude_item_map) : sizeof(ude_profile_items)/sizeof(ude_item_map);
 
     for (i=0; i<hdr.num_items; i++) {
+        if (bytes_read > FLASH_SECTOR_SIZE - sizeof(ude_item_hdr)) {
+            printf("userdata entry %u header exceeds sector\n", entry);
+            return -1;
+        }
         memcpy(&item_hdr, (uint32_t*)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr + bytes_read), sizeof(ude_item_hdr));
         bytes_read += sizeof(ude_item_hdr);
+        if (item_hdr.data_size > FLASH_SECTOR_SIZE - bytes_read) {
+            printf("userdata entry %u item exceeds sector\n", entry);
+            return -1;
+        }
         for (j=0; j<target_map_items; j++) {
             if (!memcmp(&item_hdr, &target_map[j].hdr, sizeof(ude_item_hdr))) {
                 memcpy(target_map[j].data, (uint32_t*)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr + bytes_read), item_hdr.data_size);
@@ -389,7 +415,7 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
     const ude_item_map *target_map;
     unsigned int bytes_read, bytes_read_tot;
     char p_filename[14];
-    int i, j, target_map_items, retval=0;
+    int i, j, target_map_items, retval=0, hdr_status;
 
     if (entry == SD_INIT_CONFIG_SLOT)
         sniprintf(p_filename, 14, "settings.bin");
@@ -420,9 +446,11 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
     }
     bytes_read_tot = bytes_read;
 
-    if (strncmp(hdr.userdata_key, "USRDATA", 8)) {
-        printf("No userdata found on file\n");
-        retval = -5;
+    hdr_status = neogeo_userdata_header_status(
+        &hdr, entry == SD_INIT_CONFIG_SLOT ? UDE_INITCFG : UDE_PROFILE);
+    if (hdr_status != 0) {
+        printf("No compatible userdata found on file\n");
+        retval = hdr_status == NEOGEO_USERDATA_STOCK112 ? -8 : -5;
         goto close_file;
     }
 

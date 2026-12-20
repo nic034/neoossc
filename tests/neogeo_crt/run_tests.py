@@ -37,6 +37,14 @@ def run():
             env["UBSAN_OPTIONS"] = "halt_on_error=1"
             subprocess.run([output], check=True, env=env)
 
+            header_output = str(Path(tmp) / (name + "-userdata-header"))
+            header_command = [CC, *FLAGS, *opts]
+            header_command += ["-I" + str(p) for p in INCLUDES]
+            header_command += [str(ROOT / "tests/neogeo_crt/test_userdata_header.c"),
+                               "-o", header_output]
+            subprocess.run(header_command, check=True)
+            subprocess.run([header_output], check=True, env=env)
+
     # Guard the integration contracts, not just the standalone preset helper.
     menu = (APP / "src/menu.c").read_text()
     main_menu = menu.split("MENU(menu_n3_look,", 1)[1].split("// Five levels", 1)[0]

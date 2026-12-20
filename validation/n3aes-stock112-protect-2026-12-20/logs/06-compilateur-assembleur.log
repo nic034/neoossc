@@ -1,0 +1,1 @@
+$ /usr/bin/gcc -std=gnu11 -O2 /workspace/work/neoossc-full-stock112-protect-build-2026-12-20/build-iyw0sqbs/sources/tools/create_fw_img.c -o /workspace/work/neoossc-full-stock112-protect-build-2026-12-20/build-iyw0sqbs/assemblage-d3hc2rlq/create_fw_img

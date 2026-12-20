@@ -1,0 +1,5 @@
+$ /workspace/work/neoossc-full-stock112-protect-build-2026-12-20/build-iyw0sqbs/assemblage-d3hc2rlq/create_fw_img /workspace/work/neoossc-full-stock112-protect-build-2026-12-20/build-iyw0sqbs/sources/output_files/ossc.rbf /workspace/work/neoossc-full-stock112-protect-build-2026-12-20/build-iyw0sqbs/sources/software/sys_controller/mem_init/flash.bin 0x50000 1.22 n3aes
+version 1.22-n3aes: 388412 bytes
+Header CRC32: d1f69a63
+Data CRC32: 2a998a76
+Firmware image written to ossc_1.22-n3aes.bin

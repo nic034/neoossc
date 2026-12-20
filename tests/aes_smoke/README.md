@@ -22,3 +22,12 @@ prepares its Unicorn dependency in the output cache. A passing result does not
 measure analog AES acquisition, physical HDMI output, profile migration or safe
 recovery from 1.12. The candidate must not be flashed on the Bitfunx board
 until those hardware checks are completed.
+
+The separate stock 1.12 legacy-sector guard check runs the same built CPU
+through the menu's Save profile action with synthetic legacy headers. It
+expects `Failed (-3)` before any modeled flash write:
+
+```sh
+python3 tests/aes_smoke/legacy_save_guard.py /path/to/candidate.bin \
+  --cache /path/to/emulator-cache --output /path/to/legacy-guard-report
+```

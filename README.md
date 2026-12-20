@@ -6,7 +6,7 @@ NeoOSSC is a custom firmware and development bench for **OSSC Classic PCB 1.8.x*
 
 The source selects native 384 × 264 / 320 × 224 timing through AV1 SCART or AV3 RGBS. Passthrough and Line2x–6x use its 320-column mode. The AES sync menu has default and experimental wide tolerance settings for the TVP7002. Seven visual looks include CRT beams and LCD RGB/BGR masks. The 1.99.30 Videoref package has been [analyzed](docs/VIDEOREF_199300_ANALYSIS.md); no VIDEOREF algorithm has been claimed as recovered.
 
-The seven host C/digital RTL checks pass. A full Quartus 24.1 Cyclone IV fit and RV32EMC build now pass, and the complete `1.22n3aes` image boots in the functional emulator. The small AES smoke bench checks display previews, sync RTL, the temporary RGB acquisition readout and menu navigation to AES wide sync and LCD BGR; the modeled TVP7002 and mask registers receive the expected values. The RBF is byte-identical to the earlier `1.22n3r` lab RBF because the new AES changes are in controller code. [Current build and smoke evidence](docs/AES_ACQUISITION_METER.md). The resulting candidate is **not a flashable release**: physical AES lock, cold boot, HDMI output, profile behavior and recovery from 1.12 remain unqualified.
+The seven host C/digital RTL checks pass. A full Quartus 24.1 Cyclone IV fit and RV32EMC build now pass, and the complete `1.22n3aes` image boots in the functional emulator. The small AES smoke bench checks display previews, sync RTL, the temporary RGB acquisition readout and menu navigation to AES wide sync and LCD BGR; the modeled TVP7002 and mask registers receive the expected values. The RBF is byte-identical to the earlier `1.22n3r` lab RBF because the new AES changes are in controller code. [Current build and smoke evidence](docs/AES_ACQUISITION_METER.md). The [stock 1.12 SD and profile preflight](docs/STOCK112_SD_COMPATIBILITY_MODEL.md) models the updater copy and blocks overwriting recognized legacy profile sectors. The resulting candidate is **not a flashable release**: physical AES lock, cold boot, HDMI output, profile migration and recovery from 1.12 remain unqualified.
 
 ## Historical 1.22n3r lab image
 
@@ -30,6 +30,7 @@ Open [NeoOSSC_Windows11.pyw](NeoOSSC_Windows11.pyw) with Python 3.11+ and Tkinte
 | Fetch and build `main` under Windows and WSL2 | [Windows Build Bench](tools/windows-build-bench/README.md) |
 | Build the RISC-V CPU, FPGA bitstream and full BIN | [Linux/WSL build guide](firmware/neoossc-v1.22/BUILD.md) |
 | Inspect image structure, CRCs and flash bounds | [Image checker](tools/check_update_image.py) |
+| Model the stock 1.12 SD copy and profile-sector bounds | [Stock updater copy model](tools/model_stock112_sd_update.py) |
 | Compare Quartus utilization and timing | [Quartus report parser](tools/quartus_resources.py), [FirstFit experiments](tools/firstfit/README.md) |
 | Run emulator performance and loading regressions | [QA runner](tools/neoossc_qa.py) |
 | Check AES 240p display, sync, boot and menu together | [AES smoke bench](tests/aes_smoke/README.md) |
