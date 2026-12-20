@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Exercise the NeoOSSC save menu with synthetic stock 1.12 profile sectors.
+"""Exercise NeoOSSC profile menus with synthetic stock 1.12 sectors.
 
 The functional CPU runs production code; modeled flash rejects write commands.
 This checks that the legacy guard returns a menu error before any flash write.
@@ -49,9 +49,10 @@ def main():
 
     menu, ok, down = 0x3E4D, 0x3E1D, 0x3ECD
 
-    class SaveControls(fast_session.LiveControls):
-        def __init__(self):
+    class LegacyControls(fast_session.LiveControls):
+        def __init__(self, item_index):
             super().__init__(self.observe, pace=False)
+            self.item_index = item_index
             self.started = False
             self.visited = []
 
@@ -64,8 +65,9 @@ def main():
         def poll(self, bus, cycle, remote_ready, log):
             if not self.started and bus.boot_screen_seen:
                 self.started = True
-                # Home -> Neo Geo presets -> Profiles/setup -> Save profile 0.
-                for key in ([menu, down, ok, down, ok] + [down] * 9 + [ok]):
+                # Home -> Neo Geo presets -> Profiles/setup -> profile 0.
+                for key in ([menu, down, ok, down, ok] +
+                            [down] * self.item_index + [ok]):
                     self.remote.put(key)
             return super().poll(bus, cycle, remote_ready, log)
 
@@ -77,18 +79,23 @@ def main():
         scenario_flash = bytearray(flash)
         scenario_flash[0x100000:0x100018] = stock_header(12, 1, reverse)
         scenario_flash[0x1f0000:0x1f0018] = stock_header(0, 0, reverse)
-        cpu_image = model["Ossc122CPU"](
-            bytes(scenario_flash), metadata,
-            timer_scale=model["FW122_GUI_TIMER_SCALE"])
-        controls = SaveControls()
-        directory = output / label
-        directory.mkdir(exist_ok=True)
-        result = fast_session.run_fast(firmware, controls, directory,
-                                       frames=400, cpu_image=cpu_image)
-        checks[label] = bool(
-            result["menu_visible"] and
-            any(lcd[0].strip() == "<Save profile >" and
-                lcd[1].strip() == "Failed (-3)" for lcd in controls.visited))
+        for action, item_index, expected_message in (
+                ("save", 9, "1.12 slot kept"),
+                ("load", 8, "1.12 not loaded")):
+            cpu_image = model["Ossc122CPU"](
+                bytes(scenario_flash), metadata,
+                timer_scale=model["FW122_GUI_TIMER_SCALE"])
+            controls = LegacyControls(item_index)
+            directory = output / f"{label}_{action}"
+            directory.mkdir(exist_ok=True)
+            result = fast_session.run_fast(firmware, controls, directory,
+                                           frames=400, cpu_image=cpu_image)
+            checks[f"{label}_{action}"] = bool(
+                result["menu_visible"] and
+                any("<1.12 saved>" in lcd[1] for lcd in controls.visited) and
+                any(lcd[0].strip() == f"<{action.capitalize()} profile >" and
+                    lcd[1].strip() == expected_message
+                    for lcd in controls.visited))
 
     report = {
         "scope": "Synthetic legacy sectors; production CPU with modeled read-only flash",

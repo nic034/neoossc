@@ -38,6 +38,7 @@
 #include "neogeo_meter.h"
 #include "firmware.h"
 #include "userdata.h"
+#include "neogeo_userdata.h"
 #include "it6613.h"
 #include "it6613_sys.h"
 #include "HDMI_TX.h"
@@ -846,6 +847,10 @@ int load_profile() {
     int retval;
 
     retval = read_userdata(profile_sel_menu, 0);
+    if (retval == NEOGEO_USERDATA_STOCK112) {
+        set_func_ret_msg("1.12 not loaded");
+        return 1;
+    }
     if (retval == 0) {
         profile_sel = profile_sel_menu;
 
@@ -865,6 +870,10 @@ int save_profile() {
     int retval;
 
     retval = write_userdata(profile_sel_menu);
+    if (retval == NEOGEO_USERDATA_STOCK112) {
+        set_func_ret_msg("1.12 slot kept");
+        return 1;
+    }
     if (retval == 0) {
         profile_sel = profile_sel_menu;
 

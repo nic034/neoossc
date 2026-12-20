@@ -1,0 +1,174 @@
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:25,
+                 from /tmp/neoossc-framing-b2pp7mow/fixture.c:3:
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:117:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  117 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:146:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  146 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:26:
+/workspace/neoossc/ip/osd_generator/inc/osd_generator_regs.h:42:5: note: offset of packed bit-field ‘border_color’ has changed in GCC 4.4
+   42 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:25,
+                 from /workspace/neoossc/software/sys_controller/src/video_modes.c:27:
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:117:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  117 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:146:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  146 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:26:
+/workspace/neoossc/ip/osd_generator/inc/osd_generator_regs.h:42:5: note: offset of packed bit-field ‘border_color’ has changed in GCC 4.4
+   42 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:25,
+                 from /workspace/neoossc/tests/neogeo_crt/test_framing.c:5:
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:117:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  117 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:146:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  146 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:26:
+/workspace/neoossc/ip/osd_generator/inc/osd_generator_regs.h:42:5: note: offset of packed bit-field ‘border_color’ has changed in GCC 4.4
+   42 |     } __attribute__((packed, __may_alias__));
+      |     ^
+PASS: 160 beam scanline configurations and passthrough bypass
+PASS: 256 isolated frame configurations, 9 actual mode-engine/UI cases, 7024 production mask words
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:25,
+                 from /tmp/neoossc-framing-b2pp7mow/fixture.c:3:
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:117:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  117 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:146:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  146 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:26:
+/workspace/neoossc/ip/osd_generator/inc/osd_generator_regs.h:42:5: note: offset of packed bit-field ‘border_color’ has changed in GCC 4.4
+   42 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:25,
+                 from /workspace/neoossc/software/sys_controller/src/video_modes.c:27:
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:117:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  117 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:146:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  146 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:26:
+/workspace/neoossc/ip/osd_generator/inc/osd_generator_regs.h:42:5: note: offset of packed bit-field ‘border_color’ has changed in GCC 4.4
+   42 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:25,
+                 from /workspace/neoossc/tests/neogeo_crt/test_framing.c:5:
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:117:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  117 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:146:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  146 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:26:
+/workspace/neoossc/ip/osd_generator/inc/osd_generator_regs.h:42:5: note: offset of packed bit-field ‘border_color’ has changed in GCC 4.4
+   42 |     } __attribute__((packed, __may_alias__));
+      |     ^
+PASS: 160 beam scanline configurations and passthrough bypass
+PASS: 256 isolated frame configurations, 9 actual mode-engine/UI cases, 7024 production mask words
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:25,
+                 from /tmp/neoossc-framing-b2pp7mow/fixture.c:3:
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:117:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  117 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:146:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  146 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:26:
+/workspace/neoossc/ip/osd_generator/inc/osd_generator_regs.h:42:5: note: offset of packed bit-field ‘border_color’ has changed in GCC 4.4
+   42 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:25,
+                 from /workspace/neoossc/software/sys_controller/src/video_modes.c:27:
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:117:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  117 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:146:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  146 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:26:
+/workspace/neoossc/ip/osd_generator/inc/osd_generator_regs.h:42:5: note: offset of packed bit-field ‘border_color’ has changed in GCC 4.4
+   42 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:25,
+                 from /workspace/neoossc/tests/neogeo_crt/test_framing.c:5:
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:41:5: note: offset of packed bit-field ‘hsync_width’ has changed in GCC 4.4
+   41 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:101:5: note: offset of packed bit-field ‘x_start_lb’ has changed in GCC 4.4
+  101 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:117:5: note: offset of packed bit-field ‘reverse_lpf’ has changed in GCC 4.4
+  117 |     } __attribute__((packed, __may_alias__));
+      |     ^
+/workspace/neoossc/ip/sc_config/inc/sc_config_regs.h:146:5: note: offset of packed bit-field ‘sl_iv_x’ has changed in GCC 4.4
+  146 |     } __attribute__((packed, __may_alias__));
+      |     ^
+In file included from /workspace/neoossc/software/sys_controller/inc/av_controller.h:26:
+/workspace/neoossc/ip/osd_generator/inc/osd_generator_regs.h:42:5: note: offset of packed bit-field ‘border_color’ has changed in GCC 4.4
+   42 |     } __attribute__((packed, __may_alias__));
+      |     ^
+PASS: 160 beam scanline configurations and passthrough bypass
+PASS: 256 isolated frame configurations, 9 actual mode-engine/UI cases, 7024 production mask words
+PASS: actual home/color tables, bounded navigation graph and guard
+PASS: color profile map, older-profile bypass reset, RGBS gate and FPGA source list
+PASS: mask IDs appended, framing root entry and source integration
+Verilator build passed; warnings: {'TIMESCALEMOD': 3, 'WIDTHEXPAND': 54, 'WIDTHTRUNC': 2}
+PASS settled-pixel mask preview: 245760 actual RTL pixels checked
+PASS new pixel-block preview: 245760 RGB pixels checked

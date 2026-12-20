@@ -1,0 +1,10 @@
+Frontend compiled with Verilator; synthesis/timing closure not checked
+PASS AES_NTSC nominal: vtotal=264 field_ticks=453024 hs_ticks=125
+OBSERVED AES_NTSC synthetic_glitch_1: vtotal=264 active=1
+OBSERVED AES_NTSC synthetic_glitch_2: vtotal=264 active=1
+PASS AES_NTSC loss/reacquisition
+PASS AES_PAL nominal: vtotal=312 field_ticks=535392 hs_ticks=125
+OBSERVED AES_PAL synthetic_glitch_1: vtotal=312 active=1
+OBSERVED AES_PAL synthetic_glitch_2: vtotal=312 active=1
+PASS AES_PAL loss/reacquisition
+SCOPE: digital ADC-output stimulus; analog slicing, PLL, physical CSYNC and boot not modeled

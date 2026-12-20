@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "firmware_sha256": "a33021c41f1f50bb70b14ee0aae709bbad9d256d86a7de5a1a295b4711929e6c",
+  "scope": "Host C and digital RTL; CPU and modeled peripherals; no analog/HDMI hardware",
+  "stages": [
+    {
+      "name": "display_preview",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "name": "sync_rtl",
+      "passed": true,
+      "exit_code": 0
+    }
+  ],
+  "display_preview": {
+    "passed": true,
+    "paths": [
+      "display_preview.png",
+      "menu_preview.png",
+      "color_preview.png"
+    ],
+    "bytes": [
+      20275,
+      28931,
+      11647
+    ]
+  },
+  "boot": {
+    "passed": true,
+    "exit_code": 0,
+    "diagnostic": "diagnostic.json"
+  },
+  "navigation": {
+    "checks": {
+      "menu_visible": true,
+      "menu_actions": true,
+      "english_lcd": true,
+      "wide_tolerance_register": true,
+      "bgr_mask_words": true,
+      "mask_enabled": true,
+      "meter_estimate": true,
+      "meter_adc_and_edge": true,
+      "sync_label_and_width": true,
+      "sync_no_signal_label": true,
+      "meter_temporary": true
+    },
+    "actions": {
+      "aes_wide_sync": true,
+      "lcd_bgr": true
+    },
+    "tvp7002_register_3d": 96,
+    "bgr_mask_words": [
+      268,
+      524,
+      1036
+    ],
+    "lcd_final": [
+      "<LCD BGR>       ",
+      "Done            "
+    ],
+    "meter_view": {
+      "r_voltage": "R : ~698 mVpp",
+      "r_adc": "ADC 255!",
+      "g_voltage": "G : ~351 mVpp",
+      "g_adc": "ADC 128",
+      "b_voltage": "B : ~175 mVpp",
+      "b_adc": "ADC 064",
+      "s_width": "S : 4.63 us",
+      "s_lock": "LOCK 125 clk"
+    },
+    "meter_status_hidden": true,
+    "sync_no_signal_seen": true,
+    "frames": 1000,
+    "preview": "last-preview.png",
+    "meter_preview": "rgb-sync-status.png",
+    "no_sync_preview": "no-sync-status.png"
+  },
+  "all_passed": true,
+  "flash_release_allowed": false
+}

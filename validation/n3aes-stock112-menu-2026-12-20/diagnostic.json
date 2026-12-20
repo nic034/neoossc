@@ -1,0 +1,73 @@
+{
+  "status": "pass",
+  "stage": "guest-boot-menu",
+  "message": "Image conforme au simulateur. Démarrage et menu confirmés.",
+  "filename": "NeoOSSC_1.22n3aes_PCB18_candidat.bin",
+  "sd_installation": {
+    "status": "unqualified",
+    "filename": "NeoOSSC_1.22n3aes_PCB18_candidat.bin",
+    "pcb": "classic-1.8",
+    "installed": "1.12",
+    "written_to_device": false,
+    "image": {
+      "source_firmware_declared": "1.12",
+      "image_version": "1.22",
+      "image_suffix": "n3aes",
+      "update_media": "raw_sd_image_at_block_0",
+      "migration_boot_validated": false,
+      "profile_migration_validated": false,
+      "container_valid": true,
+      "target_slot": "primary",
+      "flash_bytes_assumed": 2097152,
+      "erase_start": 0,
+      "erase_end_exclusive": 393216,
+      "payload_bytes": 388524,
+      "trailing_word_padding_bytes": 0,
+      "programmed_end_exclusive": 388524,
+      "profile_area_start": 1048576,
+      "cpu_relocation_validated": false,
+      "fpga_boot_validated": false,
+      "automatic_rollback_validated": false,
+      "flash_release_allowed": false,
+      "sha256": "a33021c41f1f50bb70b14ee0aae709bbad9d256d86a7de5a1a295b4711929e6c"
+    },
+    "reset_target": 33882256,
+    "reference_verified": false,
+    "message": "Contrôles du fichier réussis pour l’updater 1.12. Il utilise une image microSD brute au bloc 0. La migration 1.12 → 1.22 sur cet OSSC et la récupération sans JTAG restent à qualifier sur la carte."
+  },
+  "image": {
+    "format": "OSSC 1.22 SD updater; FPGA plus CPU flash image",
+    "version": "1.22",
+    "suffix": "n3aes",
+    "size": 389036,
+    "payload_size": 388524,
+    "crc_header": "51d5b451",
+    "crc_payload": "56e121ed",
+    "sha256": "a33021c41f1f50bb70b14ee0aae709bbad9d256d86a7de5a1a295b4711929e6c",
+    "sha256_known_112": false,
+    "integrity": "PASS",
+    "rv32e_image_extracted": true,
+    "firmware_booted": false,
+    "full_hardware_qualification": false,
+    "flash_permission": false,
+    "custom_update": true,
+    "authenticity_verified": false,
+    "cpu_image_extracted": true,
+    "app_bytes": 60844,
+    "app_sha256": "6114adeb47270d9cfac744af2166382d816e18434a7d0f80f80019240e4dcd97",
+    "entry": 33882240,
+    "reset_target": 33882256
+  },
+  "lcd_demarrage": [
+    "OSSC fw. 1.22n3a",
+    "2014-2026  marqs"
+  ],
+  "lcd_menu": [
+    "                ",
+    "                "
+  ],
+  "lcd_final": [
+    "RGBS source >   ",
+    "Neo Geo 1/6     "
+  ]
+}
