@@ -8,6 +8,7 @@ import threading
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
+from time import sleep
 from tkinter import filedialog, messagebox, ttk
 
 from images_flash import Problem, open_image
@@ -19,6 +20,20 @@ SOFT = "#50665f"
 TEAL = "#006954"
 WHITE = "#ffffff"
 DARK = "#122e2b"
+
+
+def play_completion_beeps():
+    if sys.platform != "win32":
+        return
+    import winsound
+
+    try:
+        winsound.Beep(1100, 100)
+        sleep(0.10)
+        winsound.Beep(1100, 100)
+    except RuntimeError:
+        # Audio availability does not affect a completed flash operation.
+        pass
 
 
 class App:
@@ -242,8 +257,8 @@ class App:
 
     def choose_image(self):
         path = filedialog.askopenfilename(parent=self.root, title="Open an OSSC 1.8 firmware image or backup",
-                                          filetypes=[("OSSC images and backups", "*.bin *.jic *.dump *.osscbak"),
-                                                     ("OSSC SD firmware", "*.bin"), ("JTAG image", "*.jic"),
+                                          filetypes=[("OSSC images and backups", "*.bin *.img *.jic *.dump *.osscbak"),
+                                                     ("OSSC SD firmware", "*.bin *.img"), ("JTAG image", "*.jic"),
                                                      ("Flash backup", "*.dump *.osscbak"), ("All files", "*")])
         if path:
             try:
@@ -397,6 +412,7 @@ class App:
                 self.append(self.state.get())
                 if mode != "simulate":
                     self.progress["value"] = 100
+                    threading.Thread(target=play_completion_beeps, daemon=True).start()
                     self.append("Power off the OSSC before removing the JTAG cable, then restart the board.")
             self.update_buttons()
         self.root.after(70, self.poll)
