@@ -77,7 +77,54 @@ class Workflow(unittest.TestCase):
         return "Done"
 
     def run_job(self, mode, dest=None, progress=None):
-        return pg.operate(mode, self.tools, INSTANCE, self.image, dest, lambda msg: None, progress)
+        return pg.operate(mode, self.tools, INSTANCE, self.image, dest, lambda msg: None, progress,
+                          pcb_revision="1.8")
+
+    def test_flash_operations_require_confirmed_pcb_18(self):
+        for revision in (None, "1.6", "1.7", "Earlier than 1.8", "Other or unknown"):
+            for mode in ("identify", "backup", "verify", "write"):
+                with self.subTest(revision=revision, mode=mode), self.assertRaisesRegex(Problem, "marked 1.8"):
+                    pg.operate(mode, self.tools, INSTANCE, self.image, None, lambda msg: None,
+                               pcb_revision=revision)
+        self.driver.assert_not_called()
+        self.invoke.assert_not_called()
+
+    def test_winusb_setup_requires_a_single_cable_and_needed_driver(self):
+        other = Driver(INSTANCE.replace("6001", "6010"), "USB-Blaster II", "WinUSB", 8, 0)
+        with patch.object(pg, "run_elevated_zadig") as launch:
+            for devices in ([], [other], [OK, OK]):
+                self.driver.return_value = devices
+                with self.assertRaisesRegex(Problem, "single USB-Blaster I"):
+                    pg.setup_winusb(self.root / "zadig.exe", lambda msg: None)
+            self.driver.return_value = [OK]
+            devices, message = pg.setup_winusb(self.root / "zadig.exe", lambda msg: None)
+            self.assertEqual(devices, [OK])
+            self.assertIn("already active", message)
+            launch.assert_not_called()
+
+    def test_winusb_setup_validates_installer_and_rechecks_after_uac(self):
+        missing = Driver(INSTANCE, "USB-Blaster", "", 0, 28)
+        installer = self.root / "zadig.exe"
+        installer.write_bytes(b"fixture")
+        self.driver.return_value = [missing]
+        with patch.object(pg, "run_elevated_zadig") as launch:
+            with self.assertRaisesRegex(Problem, "missing or damaged"):
+                pg.setup_winusb(installer, lambda msg: None)
+            launch.assert_not_called()
+            with patch.object(pg, "ZADIG_SHA256", sha(b"fixture")):
+                launch.return_value = None
+                devices, message = pg.setup_winusb(installer, lambda msg: None)
+                self.assertEqual(devices, [missing])
+                self.assertIn("cancelled", message)
+                launch.return_value = 0
+                self.driver.side_effect = [[missing], [missing]]
+                devices, message = pg.setup_winusb(installer, lambda msg: None)
+                self.assertEqual(devices, [missing])
+                self.assertIn("hasn't confirmed WinUSB", message)
+                self.driver.side_effect = [[missing], [OK]]
+                devices, message = pg.setup_winusb(installer, lambda msg: None)
+                self.assertEqual(devices, [OK])
+                self.assertIn("WinUSB is active", message)
 
     def test_jic_payload_and_bit_order(self):
         self.assertEqual(parse_jic(sample_jic(self.raw)), self.raw)
@@ -119,7 +166,8 @@ class Workflow(unittest.TestCase):
             with self.subTest(jedec=f"{jedec:06X}"):
                 self.ops.clear()
                 messages = []
-                result = pg.operate("identify", self.tools, INSTANCE, None, None, messages.append)
+                result = pg.operate("identify", self.tools, INSTANCE, None, None, messages.append,
+                                    pcb_revision="1.8")
                 self.assertEqual((result.jedec, result.status), (jedec, 0))
                 self.assertIn(model, result.summary)
                 self.assertIn(result.summary, messages)
@@ -129,7 +177,7 @@ class Workflow(unittest.TestCase):
         self.flash = ISSI
         self.stored = self.raw
         path = self.root / "issi.dump"
-        pg.operate("backup", self.tools, INSTANCE, None, path, lambda msg: None)
+        pg.operate("backup", self.tools, INSTANCE, None, path, lambda msg: None, pcb_revision="1.8")
         self.assertEqual(sum("--dump-flash" in op for op in self.ops), 2)
         self.assertEqual(open_image(path).raw, self.raw)
         with ZipFile(path) as archive:

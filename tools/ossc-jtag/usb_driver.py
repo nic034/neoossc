@@ -25,6 +25,10 @@ class Driver:
         return bool(self.service and self.flags & 0x8 and not self.flags & 0x400 and self.problem == 0)
 
     @property
+    def winusb_ready(self):
+        return self.ready and self.service.lower() == "winusb"
+
+    @property
     def summary(self):
         state = "started" if self.ready else f"unavailable (PnP code {self.problem}, flags 0x{self.flags:08X})"
         return f"{self.name} · driver {self.service or 'missing'} · {state}"
@@ -33,6 +37,61 @@ class Driver:
 class DevInfo(ctypes.Structure):
     _fields_ = [("cbSize", wintypes.DWORD), ("ClassGuid", ctypes.c_byte * 16),
                 ("DevInst", wintypes.DWORD), ("Reserved", ctypes.c_size_t)]
+
+
+class ShellExecuteInfo(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", wintypes.DWORD), ("fMask", wintypes.ULONG), ("hwnd", wintypes.HWND),
+        ("lpVerb", wintypes.LPCWSTR), ("lpFile", wintypes.LPCWSTR), ("lpParameters", wintypes.LPCWSTR),
+        ("lpDirectory", wintypes.LPCWSTR), ("nShow", ctypes.c_int), ("hInstApp", wintypes.HINSTANCE),
+        ("lpIDList", ctypes.c_void_p), ("lpClass", wintypes.LPCWSTR), ("hkeyClass", wintypes.HKEY),
+        ("dwHotKey", wintypes.DWORD), ("hIconOrMonitor", wintypes.HANDLE), ("hProcess", wintypes.HANDLE),
+    ]
+
+
+def run_elevated_zadig(executable) -> int | None:
+    """Launch Zadig using the Windows UAC prompt and wait for it to close."""
+    if os.name != "nt":
+        raise OSError("WinUSB setup requires Windows.")
+    shell = ctypes.WinDLL("shell32", use_last_error=True)
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    launch = shell.ShellExecuteExW
+    launch.argtypes = [ctypes.POINTER(ShellExecuteInfo)]
+    launch.restype = wintypes.BOOL
+    wait = kernel.WaitForSingleObject
+    wait.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    wait.restype = wintypes.DWORD
+    get_exit_code = kernel.GetExitCodeProcess
+    get_exit_code.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    get_exit_code.restype = wintypes.BOOL
+    close = kernel.CloseHandle
+    close.argtypes = [wintypes.HANDLE]
+    close.restype = wintypes.BOOL
+
+    executable = executable.resolve()
+    info = ShellExecuteInfo()
+    info.cbSize = ctypes.sizeof(info)
+    info.fMask = 0x00000040 | 0x00000100  # SEE_MASK_NOCLOSEPROCESS, SEE_MASK_NOASYNC
+    info.lpVerb = "runas"
+    info.lpFile = str(executable)
+    info.lpDirectory = str(executable.parent)
+    info.nShow = 1  # SW_SHOWNORMAL
+    if not launch(ctypes.byref(info)):
+        error = ctypes.get_last_error()
+        if error == 1223:  # ERROR_CANCELLED
+            return None
+        raise ctypes.WinError(error)
+    if not info.hProcess:
+        raise OSError("Windows did not return a handle for Zadig.")
+    try:
+        if wait(info.hProcess, 0xFFFFFFFF) != 0:  # INFINITE, WAIT_OBJECT_0
+            raise ctypes.WinError(ctypes.get_last_error())
+        code = wintypes.DWORD()
+        if not get_exit_code(info.hProcess, ctypes.byref(code)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return code.value
+    finally:
+        close(info.hProcess)
 
 
 def present_drivers() -> list[Driver]:

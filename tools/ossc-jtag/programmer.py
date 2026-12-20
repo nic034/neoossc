@@ -13,11 +13,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from images_flash import DUMP_SUFFIXES, Problem, SIZE, compare, make_backup, open_image, sha, simulate
-from usb_driver import present_drivers
+from usb_driver import present_drivers, run_elevated_zadig
 
 IDCODE = 0x020F20DD
+SUPPORTED_PCB_REVISION = "1.8"
 ISSI_JEDEC = 0x9D6015
 CABLE_ID = re.compile(r"USB\\VID_09FB&PID_6001(?:&|\\)", re.I)
+ZADIG_SHA256 = "4ecaa95df3da3621486a043aef8b3050b8bafe7c901402871e816229ef82039b"
 BRIDGE = "ossc-ep4ce15e22.rbf"
 ANSI = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
 PROGRESS_SAMPLE = re.compile(r"(?P<stage>[^:]+):\s*\[[= ]*\]\s*(?P<percent>\d+(?:\.\d+)?)%")
@@ -175,6 +177,29 @@ def inspect_drivers(log):
     return devices
 
 
+def setup_winusb(zadig, log):
+    with cable_lock():
+        devices = inspect_drivers(log)
+        if len(devices) != 1 or not CABLE_ID.match(devices[0].instance):
+            raise Problem("Connect a single USB-Blaster I (09FB:6001) before starting WinUSB setup.")
+        cable = devices[0]
+        if cable.winusb_ready:
+            return devices, "WinUSB is already active. Setup is unnecessary."
+        if not zadig.is_file() or sha(zadig.read_bytes()) != ZADIG_SHA256:
+            raise Problem("The original Zadig installer is missing or damaged. Extract the complete release again.")
+        log("Opening Zadig with the Windows administrator prompt. Select USB ID 09FB:6001 and install WinUSB.")
+        exit_code = run_elevated_zadig(zadig)
+        devices = inspect_drivers(log)
+        if exit_code is None:
+            return devices, "WinUSB setup was cancelled at the Windows administrator prompt."
+        if (len(devices) == 1 and devices[0].instance.casefold() == cable.instance.casefold()
+                and devices[0].winusb_ready):
+            return devices, "WinUSB is active for this cable. Check the JTAG connection before using the programmer."
+        if exit_code:
+            log(f"Zadig exited with code {exit_code}.")
+        return devices, "Zadig closed. Windows hasn't confirmed WinUSB on the original cable. Check the driver again."
+
+
 def scan(tools, log):
     devices = inspect_drivers(log)
     results = []
@@ -308,7 +333,7 @@ def save_backup(path, data, ident):
             os.link(staged, path)
 
 
-def operate(mode, tools, cable, image, destination, log, progress=None):
+def operate(mode, tools, cable, image, destination, log, progress=None, *, pcb_revision=None):
     if mode == "simulate":
         if image is None:
             raise Problem("Select an OSSC firmware image or backup.")
@@ -316,6 +341,8 @@ def operate(mode, tools, cable, image, destination, log, progress=None):
         return
     if mode not in ("identify", "backup", "verify", "write"):
         raise ValueError(mode)
+    if pcb_revision != SUPPORTED_PCB_REVISION:
+        raise Problem("Select the confirmed PCB revision. Flash access requires a Classic OSSC marked 1.8.")
     if mode in ("verify", "write") and image is None:
         raise Problem("Select an OSSC firmware image or backup.")
     if mode == "backup" and (not destination or destination.exists() or destination.suffix.lower() not in DUMP_SUFFIXES):
