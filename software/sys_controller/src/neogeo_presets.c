@@ -49,3 +49,14 @@ int neogeo_sync_apply(avconfig_t *config, neogeo_sync_preset_t preset)
     config->ng_wide_sync = (preset == NEOGEO_SYNC_AES_WIDE);
     return 0;
 }
+
+/* Profiles written before the wide setting existed have no explicit choice.
+ * Upgrade only the old AES defaults; retain manually tuned analog profiles. */
+void neogeo_sync_upgrade_legacy(avconfig_t *config, int wide_field_present)
+{
+    if (!config || wide_field_present || config->linelen_tol != 65 ||
+        config->pre_coast != 3 || config->post_coast != 3)
+        return;
+    config->linelen_tol = 96;
+    config->ng_wide_sync = 1;
+}
