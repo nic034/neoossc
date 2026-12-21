@@ -15,6 +15,22 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT/'tools'))
 from gamma_rom_study import prepare as prepare_gamma_study
 
+def run_status_osd(verilator, tmp):
+    ip = ROOT / 'ip/osd_generator'
+    font = (ip / 'bin/char_rom.hex').read_text(encoding='ascii').splitlines()[:-1]
+    font_mem = tmp / 'osd-font.mem'
+    font_mem.write_text(''.join(f'{record[9:-2]}\n' for record in font), encoding='ascii')
+    obj = tmp / 'osd_obj'
+    command = verilator + [
+        '--cc', '--exe', '--build', '-j', '2', '--top-module', 'osd_generator_top',
+        '--Mdir', str(obj), '-Wno-fatal', str(ip / 'osd_generator_top.sv'),
+        str(HERE.parent / 'ossc122/osd_memory.sv'), str(HERE / 'test_status_osd.cpp')]
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if result.returncode:
+        print(result.stdout)
+        raise SystemExit(result.returncode)
+    subprocess.run([str(obj / 'Vosd_generator_top'), f'+neoossc_osd_font={font_mem}'], check=True)
+
 def run():
     verilator = shlex.split(os.environ.get('VERILATOR', 'verilator'))
     header = (ROOT/'software/sys_controller/inc/avconfig.h').read_text()
@@ -49,6 +65,12 @@ def run():
             folder=Path(os.environ['NEOOSSC_MASK_PREVIEW']).resolve()
             args=['--mask-preview',str(folder/'masks.txt'),str(folder/'masks.ppm')]
         subprocess.run([str(tmp/'obj/Vscanconverter'),*args], check=True, cwd=tmp if study else None)
+        if os.environ.get('NEOOSSC_NO_SIGNAL_PREVIEW'):
+            file = Path(os.environ['NEOOSSC_NO_SIGNAL_PREVIEW']).resolve()
+            subprocess.run([str(tmp/'obj/Vscanconverter'), '--no-signal-preview', str(file)],
+                           check=True, cwd=tmp if study else None)
+        if not study and not args:
+            run_status_osd(verilator, tmp)
         if study: print('PASS P2 scaler study (external source/model LPM; not hardware)')
 if __name__ == '__main__':
     run()

@@ -1,0 +1,67 @@
+# AES wide sync on OSSC Classic 1.8
+
+Select **AES wide sync** in the AES sync menu for a Neo Geo AES on AV1 SCART
+or AV3 RGBS. Select **AES default** to return to the ordinary detector with
+the AES analog settings. The wide setting is saved with the profile. Older
+profiles load with digital recovery disabled until the preset is selected.
+
+## Videoref reference
+
+Videoref-4K introduced **Wide Tolerance** as an opt-in Video ADC setting
+for difficult sources such as Neo Geo and Atari 2600/7800. Version 1.9.9.6
+also changed field detection in that mode. The official 1.99.30 archive
+matched the published SHA-256. Its `videorefup.bin` has the VIDEOREF Pro update
+header and the other members are FPGA configuration files. No identifiable
+Wide Tolerance function was recovered. NeoOSSC's implementation is derived
+from the published behavior and the OSSC video path.
+Videoref release notes
+· [Package analysis](VIDEOREF_199300_ANALYSIS.md)
+
+## How it works
+
+- **Analog acquisition.** The TVP7002 line-length tolerance is 96 with
+  3/3 horizontal PLL coast. AES default uses 65 with the same coast.
+  [TI TVP7002 data sheet](https://www.ti.com/lit/ds/symlink/tvp7002.pdf)
+- **Cadence measurement.** The FPGA filters horizontal edges on the fixed
+  27 MHz reference and estimates the line period with fractional precision.
+  It qualifies two successive vertical periods within a quarter line of
+  the measured 264-line cadence. A brief vertical pulse is rejected. Two
+  competing substantial vertical marks prevent initial lock.
+- **Capture recovery.** The ADC pixel-clock domain rejects early H edges
+  and inserts at most one successive
+  missing H edge using the configured sample period. Early vertical edges
+  are ignored once the 264-line cadence is established. Recovery releases
+  when the next valid V edge is overdue or no qualified H edge has arrived
+  for about 1.2 ms.
+- **Status.** The output presents the 480p color-bar card at startup and
+  on loss of sync. The acquired-input overlay shows the input and measured
+  timing on an opaque black panel. **SYNC LOCKED** indicates ordinary
+  acquisition. **SYNC WIDE** indicates qualified wide acquisition.
+  **SYNC RECOVERED** stays visible for up to about a second after edge
+  recovery. The OSD timeout still applies.
+
+Digital recovery is scoped to the 264-line Neo Geo cadence. The stock
+detector continues in parallel so other timings can use the 1.22 selection
+path. As on the standard OSSC, the video path uses line buffers and depends
+on the ADC supplying a usable pixel clock. Continuous input loss returns
+to the acquisition card.
+
+## Verification
+
+`tests/sync_rtl/run_tests.py` drives the production frontend with independent
+measurement and pixel clocks. It checks cold acquisition, horizontal
+jitter, extra H and V edges, one missing H edge, captured H pulses per
+frame, ambiguous startup V, loss, re-acquisition and switching PAL ↔ AES.
+With Wide enabled, 262p, 263p, 265p, PAL progressive, 525i and 625i all
+match the ordinary detector.
+
+`tests/video_rtl/run_tests.py` checks the full 720 × 480 scanconverter
+raster, the card's free-running timing during ADC strobes, and the black
+status background in the production OSD. The RISC-V controller and five
+RGBS input modes were exercised in the CPU bench. The official 1.22
+restoration and a matching full 2 MiB image were verified in memory.
+[Qualification record and test commands](OSSC18_FW122_QUALIFICATION.md)
+
+This is a LAB revision. A fresh Cyclone IV fit and timing
+run, physical cold boot, AES acquisition, HDMI output and recovery on
+the OSSC 1.8 are pending.

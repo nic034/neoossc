@@ -247,6 +247,7 @@ int main(int argc,char**argv) {
   assert(strlen(item->name)<=16 && item->type==OPT_FUNC_CALL);
   assert(item->fun.f()==0);
   assert(tc.linelen_tol==(p?96:65) && tc.pre_coast==3 && tc.post_coast==3);
+  assert(tc.ng_wide_sync==p);
  }
  /* The actual display menu selects Neo Geo timing, crop and CRT mask. */
  assert(menu_n3_displays.num_items==4);

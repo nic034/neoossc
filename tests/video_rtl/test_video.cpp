@@ -72,8 +72,75 @@ static void preview(Vscanconverter& d,const char* source,const char* destination
  if(!out)throw std::runtime_error("preview write failed");
  std::cout<<"PASS settled-pixel mask preview: 245760 actual RTL pixels checked\n";
 }
+
+static void check_no_signal_card(const char* destination)
+{
+ constexpr unsigned width = 720, height = 480, frame_clocks = 858 * 525;
+ Vscanconverter d;
+ d.reset_n = 1;
+ d.hv_out_config = 858u | (width << 12) | (62u << 24);
+ d.hv_out_config2 = 60u | (525u << 9) | (height << 20);
+ d.hv_out_config3 = 6u | (30u << 4);
+ d.xy_out_config = 4095u | (2047u << 12);
+ d.testpattern_enable = 1;
+ std::vector<RGB> pixels;
+ pixels.reserve(width * height);
+ unsigned frame_starts = 0, last_start = 0;
+ bool old_vsync = false;
+ for (unsigned clock = 0; clock < 4 * frame_clocks; ++clock) {
+  // An old ADC frame strobe must not reset the free-running card.
+  d.frame_change_i = clock % 12345 == 10;
+  tick(d);
+  if (old_vsync && !d.VSYNC_o) {
+   ++frame_starts;
+   if (frame_starts >= 3 && clock - last_start != frame_clocks)
+    throw std::runtime_error("no-signal 480p timing changed");
+   if (frame_starts == 3)
+    break;
+   last_start = clock;
+  }
+  old_vsync = d.VSYNC_o;
+  if (frame_starts == 2 && d.DE_o)
+   pixels.push_back(read(d));
+ }
+ if (frame_starts != 3 || pixels.size() != width * height)
+  throw std::runtime_error("no-signal raster did not produce 720x480 active pixels");
+
+ constexpr RGB bars[] = {{191,191,191}, {191,191,0}, {0,191,191}, {0,191,0},
+                         {191,0,191}, {191,0,0}, {0,0,191}, {0,0,0}};
+ unsigned title_pixels = 0;
+ for (unsigned y = 0; y < height; ++y) {
+  for (unsigned x = 0; x < width; ++x) {
+   const auto& pixel = pixels[y * width + x];
+   const bool panel = x >= 72 && x < 648 && y >= 184 && y < 296;
+   const bool title = x >= 144 && x < 576 && y >= 220 && y < 260;
+   if (title && pixel == RGB{255,255,255})
+    ++title_pixels;
+   else if (pixel != (panel ? RGB{0,0,0} : bars[x/90]))
+    throw std::runtime_error("incorrect no-signal raster at " + std::to_string(x) + "," + std::to_string(y));
+  }
+ }
+ if (title_pixels < 4000)
+  throw std::runtime_error("no-signal title missing");
+ if (destination) {
+  std::ofstream out(destination, std::ios::binary);
+  out << "P6\n720 480\n255\n";
+  for (const auto& pixel : pixels)
+   for (const auto color : pixel)
+    out.put(static_cast<char>(color));
+  if (!out)
+   throw std::runtime_error("no-signal preview write failed");
+ }
+ std::cout << "PASS 720x480 free-running no-signal card, eight bars and centered title\n";
+}
+
 int main(int argc,char** argv){
- Verilated::commandArgs(argc,argv); Vscanconverter d;
+ Verilated::commandArgs(argc,argv);
+ if (argc == 3 && std::string(argv[1]) == "--no-signal-preview") {
+  check_no_signal_card(argv[2]);
+  return 0;
+ }
+ Vscanconverter d;
  d.ext_sync_mode=1; d.reset_n=1;
  d.hv_out_config=64 | (32<<12) | (4<<24);
  d.hv_out_config2=4 | (16<<9) | (8<<20);
@@ -170,6 +237,7 @@ int main(int argc,char** argv){
  std::cout<<"PASS integrated color: "<<color_stream<<" streaming pixels, 16 gamma/level combinations before masks and scanlines\n";
  std::cout<<"PASS production scanconverter: "<<steady<<" steady cases, "<<stream
  <<" streaming pixels; external RGB -> output latency 8 clocks\n";
+ check_no_signal_card(nullptr);
  std::cout<<"SCOPE: modeled LPM, external source; capture/linebuffer/HDMI/board excluded\n";
 }
 

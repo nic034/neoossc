@@ -110,7 +110,7 @@ int main(void)
         check_unowned(&before, &tc);
     }
     puts("PASS: all seven production menu actions call the intended presets");
-    /* Sync presets must change exactly three bytes, and reject invalid IDs. */
+    /* Each preset owns three ADC settings and one FPGA recovery setting. */
     const unsigned char triples[NEOGEO_SYNC_COUNT][3] = {{6,1,0},{65,3,3},{96,3,3}};
     for (unsigned seed=0; seed<256; ++seed) {
         memset(&before, seed, sizeof(before));
@@ -119,6 +119,7 @@ int main(void)
             twice.linelen_tol=triples[p][0];
             twice.pre_coast=triples[p][1];
             twice.post_coast=triples[p][2];
+            twice.ng_wide_sync=(p==NEOGEO_SYNC_AES_WIDE);
             assert(neogeo_sync_apply(&result,(neogeo_sync_preset_t)p)==0);
             assert(!memcmp(&result,&twice,sizeof(result)));
         }
