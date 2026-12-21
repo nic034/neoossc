@@ -1262,7 +1262,8 @@ int main(int argc, char **argv, char **envp)
         update_settings(0);
 
         if (cm.avinput != AV_TESTPAT) {
-            const uint32_t wide_sync = tc.ng_wide_sync == 1 ? NG_WIDE_SYNC : 0;
+            const uint32_t wide_sync = (tc.ng_wide_sync == 1 &&
+                (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs)) ? NG_WIDE_SYNC : 0;
             if ((sys_ctrl & NG_WIDE_SYNC) != wide_sync) {
                 sys_ctrl = (sys_ctrl & ~NG_WIDE_SYNC) | wide_sync;
                 IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);

@@ -8,11 +8,11 @@
 
 namespace {
 constexpr unsigned samples_per_line = 384;
-constexpr unsigned pixel_hz = 6039457;
+constexpr unsigned nominal_pixel_hz = 6041957; // 24.167828 MHz / 4
 constexpr unsigned reference_hz = 27000000;
 
 enum class Signal {
-    normal, early_h, late_h, missing_h, jitter_h, short_v, extra_v,
+    normal, early_h, late_h, missing_h, jitter_h, top_early_h, short_v, extra_v,
     missing_v, missing_h_all, disconnected
 };
 
@@ -25,14 +25,15 @@ void require(bool condition, const char* message)
 struct Fixture {
     Vtvp7002_frontend dut;
     unsigned x = 0, y = 0, frames = 0;
-    unsigned lines, capture_lines = 0, last_capture_lines = 0;
+    unsigned lines, pixel_hz, capture_lines = 0, last_capture_lines = 0;
     unsigned capture_fields = 0;
     uint32_t phase = 0;
     bool previous_h = true, previous_output_h = true, previous_frame = false;
     bool interlaced;
 
-    Fixture(unsigned total, bool wide, bool fields = false, bool separated = false)
-        : lines(total), interlaced(fields)
+    Fixture(unsigned total, bool wide, bool fields = false, bool separated = false,
+            unsigned clock_hz = nominal_pixel_hz)
+        : lines(total), pixel_hz(clock_hz), interlaced(fields)
     {
         dut.reset_n = 0;
         dut.misc_config = wide ? (1u << 31) : 0;
@@ -65,6 +66,8 @@ struct Fixture {
             if (signal == Signal::short_v && x >= 60 && x < 67)
                 v = false;
         }
+        if (signal == Signal::top_early_h && y >= 8 && y < 14 && x == 40)
+            h = false;
         if (signal == Signal::extra_v && y >= 105 && y < 108)
             v = false;
         if (signal == Signal::missing_h_all || signal == Signal::disconnected)
@@ -118,7 +121,7 @@ void check_aes(Fixture& f)
 {
     require(f.dut.sync_active && f.dut.wide_sync_locked, "wide acquisition failed");
     require(f.dut.vtotal == 264 && !f.dut.interlace_flag, "wide reported the wrong cadence");
-    const double expected = 264. * samples_per_line * reference_hz / pixel_hz;
+    const double expected = 264. * samples_per_line * reference_hz / f.pixel_hz;
     require(std::abs(double(f.dut.pcnt_field) - expected) < 70, "wide field duration wrong");
     require(f.last_capture_lines == 264, "capture pipeline did not produce 264 H pulses per frame");
 }
@@ -173,6 +176,29 @@ void test_wide()
     require(!ambiguous.dut.wide_sync_locked, "multiple vertical marks established an ambiguous lock");
 }
 
+void test_aes_clocks()
+{
+    for (unsigned clock_hz : {6000000u, nominal_pixel_hz}) {
+        Fixture f(264, true, false, true, clock_hz);
+        f.run(6);
+        check_aes(f);
+        f.run(3, Signal::top_early_h);
+        check_aes(f);
+        std::cout << "PASS AES source clock " << clock_hz * 4u
+                  << " Hz: acquisition and top-of-picture H rejection\n";
+    }
+    Fixture changing(264, true, false, true, 6000000u);
+    changing.run(6);
+    check_aes(changing);
+    changing.pixel_hz = nominal_pixel_hz;
+    changing.run(6);
+    check_aes(changing);
+    changing.pixel_hz = 6000000u;
+    changing.run(6);
+    check_aes(changing);
+    std::cout << "PASS AES clock changes without a manual sync preset\n";
+}
+
 void test_bypass(unsigned lines, bool interlaced, const char* name)
 {
     Fixture normal(lines, false, interlaced);
@@ -194,6 +220,7 @@ int main(int argc, char** argv)
 {
     Verilated::commandArgs(argc, argv);
     test_wide();
+    test_aes_clocks();
     test_bypass(262, false, "262p");
     test_bypass(263, false, "263p");
     test_bypass(265, false, "265p");

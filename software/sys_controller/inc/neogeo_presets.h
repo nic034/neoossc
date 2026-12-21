@@ -31,5 +31,6 @@ typedef enum {
     NEOGEO_SYNC_COUNT
 } neogeo_sync_preset_t;
 int neogeo_sync_apply(avconfig_t *config, neogeo_sync_preset_t preset);
+void neogeo_sync_upgrade_legacy(avconfig_t *config, int wide_field_present);
 
 #endif

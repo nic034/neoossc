@@ -41,6 +41,9 @@ associent certains chemins LUT/M10K/DSP de la version 1.9.6. Elles ne
 reconstituent pas encore une fonction applicative de synchro ou de CRT.
 La version 1.99.30 n'apporte ici aucun symbole reliant un registre FPGA à
 « Wide Tolerance ». Aucun algorithme VIDEOREF n'a été transféré dans NeoOSSC.
+Le [banc comparatif ultérieur](VIDEOREF_WIDE_BINARY_PROBE.md) examine aussi les
+versions entourant l'arrivée de Wide Tolerance et la modification de sa
+détection de trame, sans retrouver de code de synchro attribuable.
 
 ## Conséquence pour l'OSSC AES
 
