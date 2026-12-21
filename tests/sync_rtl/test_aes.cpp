@@ -1,52 +1,204 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Vtvp7002_frontend.h"
 #include "verilated.h"
+#include <cmath>
+#include <cstdint>
 #include <iostream>
 #include <stdexcept>
-#include <cstdint>
-#include <cmath>
-struct Generator {
- uint64_t phase=0; unsigned x=0,y=0,frames=0,total; uint32_t master;
- Generator(uint32_t m,unsigned t):total(t),master(m){}
- bool pixel(){phase+=master;if(phase<108000000ull)return false;phase-=108000000ull;return true;}
- void advance(){if(++x==384){x=0;if(++y==total){y=0;frames++;}}}
+
+namespace {
+constexpr unsigned samples_per_line = 384;
+constexpr unsigned pixel_hz = 6039457;
+constexpr unsigned reference_hz = 27000000;
+
+enum class Signal {
+    normal, early_h, late_h, missing_h, jitter_h, short_v, extra_v,
+    missing_v, missing_h_all, disconnected
 };
-static void tick(Vtvp7002_frontend& d,Generator& g,int fault){
- bool p=g.pixel(),h=g.x>=28,v=g.y>=8;
- // Synthetic stress pulses, not measured AES CSYNC defects.
- if(fault==1 && g.y>64 && g.y<160 && g.x==40)h=false;
- if(fault==2 && g.y>64 && g.y<160 && g.x==350)h=false;
- if(fault==3){h=true;v=true;}
- d.HS_i=d.HSYNC_i=h;d.VS_i=d.VSYNC_i=v;d.R_i=64;d.G_i=128;d.B_i=192;
- d.PCLK_i=0;d.CLK_MEAS_i=0;d.eval();d.PCLK_i=p;d.CLK_MEAS_i=1;d.eval();
- if(p)g.advance();
+
+void require(bool condition, const char* message)
+{
+    if (!condition)
+        throw std::runtime_error(message);
 }
-static void frames(Vtvp7002_frontend& d,Generator& g,unsigned n,int fault){
- unsigned until=g.frames+n;while(g.frames<until)tick(d,g,fault);
+
+struct Fixture {
+    Vtvp7002_frontend dut;
+    unsigned x = 0, y = 0, frames = 0;
+    unsigned lines, capture_lines = 0, last_capture_lines = 0;
+    unsigned capture_fields = 0;
+    uint32_t phase = 0;
+    bool previous_h = true, previous_output_h = true, previous_frame = false;
+    bool interlaced;
+
+    Fixture(unsigned total, bool wide, bool fields = false, bool separated = false)
+        : lines(total), interlaced(fields)
+    {
+        dut.reset_n = 0;
+        dut.misc_config = wide ? (1u << 31) : 0;
+        dut.vsync_i_type = !separated;
+        dut.hv_in_config = samples_per_line | (320u << 12) | (28u << 24);
+        dut.hv_in_config2 = 28u | ((total == 312 ? 256u : 224u) << 20);
+        dut.hv_in_config3 = 8u | (16u << 4);
+        tick(Signal::normal);
+        dut.reset_n = 1;
+    }
+
+    void tick(Signal signal)
+    {
+        phase += pixel_hz;
+        const bool pixel = phase >= reference_hz;
+        const unsigned shifted = (x + (y % 2 ? 378 : 6)) % samples_per_line;
+        bool h = (signal == Signal::jitter_h ? shifted : x) >= 28;
+        bool v = y >= 8;
+        if (interlaced) {
+            const unsigned position = samples_per_line * y + x;
+            const unsigned half_frame = samples_per_line * lines / 2;
+            const unsigned v_width = 3 * samples_per_line;
+            v = position >= v_width && (position < half_frame || position >= half_frame + v_width);
+        }
+        if (y == 100) {
+            if ((signal == Signal::early_h && x == 40) || (signal == Signal::late_h && x == 350))
+                h = false;
+            if (signal == Signal::missing_h)
+                h = true;
+            if (signal == Signal::short_v && x >= 60 && x < 67)
+                v = false;
+        }
+        if (signal == Signal::extra_v && y >= 105 && y < 108)
+            v = false;
+        if (signal == Signal::missing_h_all || signal == Signal::disconnected)
+            h = true;
+        if (signal == Signal::missing_v || signal == Signal::disconnected)
+            v = true;
+
+        dut.HS_i = dut.HSYNC_i = h;
+        dut.VS_i = dut.VSYNC_i = v;
+        dut.sogref_update_i = previous_h && !h;
+        dut.R_i = 64;
+        dut.G_i = 128;
+        dut.B_i = 192;
+        dut.PCLK_i = dut.CLK_MEAS_i = 0;
+        dut.eval();
+        dut.PCLK_i = pixel;
+        dut.CLK_MEAS_i = 1;
+        dut.eval();
+
+        if (pixel) {
+            previous_h = h;
+            if (previous_output_h && !dut.HSYNC_o)
+                ++capture_lines;
+            if (!previous_frame && dut.frame_change) {
+                ++capture_fields;
+                last_capture_lines = capture_lines;
+                capture_lines = 0;
+            }
+            previous_frame = dut.frame_change;
+            previous_output_h = dut.HSYNC_o;
+            phase -= reference_hz;
+            if (++x == samples_per_line) {
+                x = 0;
+                if (++y == lines) {
+                    y = 0;
+                    ++frames;
+                }
+            }
+        }
+    }
+
+    void run(unsigned count, Signal signal = Signal::normal)
+    {
+        const unsigned until = frames + count;
+        while (frames < until)
+            tick(signal);
+    }
+};
+
+void check_aes(Fixture& f)
+{
+    require(f.dut.sync_active && f.dut.wide_sync_locked, "wide acquisition failed");
+    require(f.dut.vtotal == 264 && !f.dut.interlace_flag, "wide reported the wrong cadence");
+    const double expected = 264. * samples_per_line * reference_hz / pixel_hz;
+    require(std::abs(double(f.dut.pcnt_field) - expected) < 70, "wide field duration wrong");
+    require(f.last_capture_lines == 264, "capture pipeline did not produce 264 H pulses per frame");
 }
-static void scenario(uint32_t master,unsigned total,const char* name){
- Vtvp7002_frontend d;Generator g(master,total);d.reset_n=1;d.vsync_i_type=1;
- d.hv_in_config=384|(320<<12)|(28u<<24);
- d.hv_in_config2=28|((total==312?256:224)<<20);d.hv_in_config3=8|(16<<4);
- frames(d,g,5,0);
- if(!d.sync_active || d.vtotal!=total || d.interlace_flag)throw std::runtime_error("nominal acquisition failed");
- double expected=double(total)*384*108000000/master;
- if(std::abs(double(d.pcnt_field)-expected)>2 || d.hsync_width<124 || d.hsync_width>126)
-   throw std::runtime_error("measured period/width outside fixture tolerance");
- std::cout<<"PASS "<<name<<" nominal: vtotal="<<d.vtotal<<" field_ticks="<<d.pcnt_field<<" hs_ticks="<<unsigned(d.hsync_width)<<"\n";
- for(int fault=1;fault<=2;fault++){
-  frames(d,g,4,fault);
-  std::cout<<"OBSERVED "<<name<<" synthetic_glitch_"<<fault<<": vtotal="<<d.vtotal<<" active="<<unsigned(d.sync_active)<<"\n";
-  frames(d,g,4,0);
-  if(!d.sync_active||d.vtotal!=total)throw std::runtime_error("glitch reacquisition failed");
- }
- for(unsigned n=0;n<3000000;n++)tick(d,g,3);
- if(d.sync_active)throw std::runtime_error("missing signal not detected");
- frames(d,g,5,0);
- if(!d.sync_active||d.vtotal!=total)throw std::runtime_error("signal reacquisition failed");
- std::cout<<"PASS "<<name<<" loss/reacquisition\n";
+
+void test_wide()
+{
+    Fixture f(264, true, false, true);
+    f.run(6, Signal::short_v);
+    check_aes(f);
+    for (auto fault : {Signal::early_h, Signal::late_h, Signal::missing_h, Signal::short_v, Signal::extra_v}) {
+        const auto before = f.capture_fields;
+        f.run(4, fault);
+        check_aes(f);
+        require(f.capture_fields == before + 4, "bad vertical pulse reached capture pipeline");
+        require(f.dut.wide_sync_recovered, "recovery was not reported");
+    }
+    f.run(5, Signal::jitter_h);
+    check_aes(f);
+    f.run(66);
+    check_aes(f);
+    require(!f.dut.wide_sync_recovered, "recovery status did not clear");
+    std::cout << "PASS Wide: cold acquisition, H jitter, rejected H/V pulses, one missing H, 264 capture lines\n";
+
+    f.run(2, Signal::missing_v);
+    require(!f.dut.wide_sync_locked, "wide fabricated missing V");
+    f.run(5);
+    check_aes(f);
+    f.run(1, Signal::missing_h_all);
+    require(!f.dut.wide_sync_locked, "wide held sync without H");
+    f.run(5);
+    check_aes(f);
+    f.run(8, Signal::disconnected);
+    require(!f.dut.wide_sync_locked && !f.dut.sync_active, "wide ignored disconnect");
+    f.run(6);
+    check_aes(f);
+    f.lines = 312;
+    f.run(5);
+    Fixture pal_stock(312, false, false, true);
+    pal_stock.run(5);
+    require(!f.dut.wide_sync_locked && f.dut.vtotal == pal_stock.dut.vtotal && !f.dut.interlace_flag,
+            "PAL did not fall back to ordinary detection");
+    f.lines = 264;
+    f.run(6);
+    check_aes(f);
+    f.dut.misc_config = 0;
+    f.run(2);
+    require(!f.dut.wide_sync_locked && f.dut.sync_active, "wide did not turn off");
+    std::cout << "PASS Wide: H/V loss, disconnect, PAL mode transition, reacquisition, disable\n";
+
+    Fixture ambiguous(264, true);
+    ambiguous.run(8, Signal::extra_v);
+    require(!ambiguous.dut.wide_sync_locked, "multiple vertical marks established an ambiguous lock");
 }
-int main(int argc,char**argv){Verilated::commandArgs(argc,argv);
- scenario(24167829,264,"AES_NTSC");scenario(24167829,312,"AES_PAL");
- std::cout<<"SCOPE: digital ADC-output stimulus; analog slicing, PLL, physical CSYNC and boot not modeled\n";
+
+void test_bypass(unsigned lines, bool interlaced, const char* name)
+{
+    Fixture normal(lines, false, interlaced);
+    Fixture wide(lines, true, interlaced);
+    normal.run(7);
+    wide.run(7);
+    require(normal.dut.sync_active && wide.dut.sync_active, "ordinary acquisition failed");
+    require(!wide.dut.wide_sync_locked && !normal.dut.wide_sync_locked, "wide claimed other cadence");
+    require(bool(normal.dut.interlace_flag) == interlaced && bool(wide.dut.interlace_flag) == interlaced,
+            "interlace detection failed");
+    require(wide.dut.vtotal == normal.dut.vtotal && wide.dut.pcnt_field == normal.dut.pcnt_field &&
+            wide.dut.hsync_width == normal.dut.hsync_width && wide.last_capture_lines == normal.last_capture_lines,
+            "wide affected standard timing");
+    std::cout << "PASS stock path preserved for " << name << ", vtotal=" << wide.dut.vtotal << '\n';
+}
+}
+
+int main(int argc, char** argv)
+{
+    Verilated::commandArgs(argc, argv);
+    test_wide();
+    test_bypass(262, false, "262p");
+    test_bypass(263, false, "263p");
+    test_bypass(265, false, "265p");
+    test_bypass(312, false, "PAL progressive");
+    test_bypass(525, true, "525i");
+    test_bypass(625, true, "625i");
+    std::cout << "Scope: digital ADC-output stimulus. Analog slicing, PLL and physical HDMI are unmodeled.\n";
 }

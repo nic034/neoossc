@@ -146,6 +146,7 @@ static misc_config_reg neogeo_misc_shadow;
 static uint8_t neogeo_meter_visible;
 static uint32_t neogeo_meter_last;
 static uint32_t neogeo_meter_last_gain;
+static uint8_t neogeo_sync_last;
 
 
 
@@ -153,6 +154,7 @@ void ui_disp_menu(alt_u8 osd_mode)
 {
     uint8_t menu_page;
     neogeo_meter_visible = 0;
+    osd->osd_config.status_black = 0;
     osd->osd_config.highlight_color = 2+ts.osd_highlight_color;
 
     if ((osd_mode == 1) || (ts.osd_enable == 2)) {
@@ -170,6 +172,18 @@ void ui_disp_menu(alt_u8 osd_mode)
     lcd_write((char*)&menu_row1, (char*)&menu_row2);
 }
 
+static void neogeo_update_sync_status(void)
+{
+    const fe_status_reg fe = {.data = sc->fe_status.data};
+    const uint8_t quality = fe.wide_lock ? (fe.wide_recovered ? 2 : 1) : 0;
+    if (quality == neogeo_sync_last)
+        return;
+    neogeo_sync_last = quality;
+    strncpy((char*)osd->osd_array.data[6][1],
+            quality == 2 ? "SYNC RECOVERED" : quality == 1 ? "SYNC WIDE" : "SYNC LOCKED",
+            OSD_CHAR_COLS);
+}
+
 /* Update the observed ADC swing and its approximate TVP input voltage without
  * extending the status timeout. Feature bit is absent in older FPGA images. */
 static void neogeo_update_rgb_meter(void)
@@ -178,6 +192,7 @@ static void neogeo_update_rgb_meter(void)
     unsigned r, g, b;
     if (!neogeo_meter_visible || menu_active || !cm.sync_active)
         return;
+    neogeo_update_sync_status();
     v = (sc->fe_status.data & 0x80000000u) ? sc->rgb_meter : 0;
     gain_key = (uint32_t)cm.cc.col.c_gain |
                ((uint32_t)cm.cc.col.r_f_gain << 8) |
@@ -216,6 +231,7 @@ void ui_disp_status(alt_u8 refresh_osd_timer) {
         if (refresh_osd_timer)
             osd->osd_config.status_refresh = 1;
         osd->osd_sec_enable[1].mask = 0;
+        osd->osd_config.status_black = cm.sync_active;
 
         if (cm.sync_active && (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs)) {
             osd->osd_config.highlight_color = 2; /* green, not a voltage reading */
@@ -228,23 +244,23 @@ void ui_disp_status(alt_u8 refresh_osd_timer) {
                 ((unsigned)cm.hsync_width * 100u + 13u) / (TVP_EXTCLK_HZ / 1000000u);
             sniprintf((char*)osd->osd_array.data[6][0], OSD_CHAR_COLS,
                       "S : %u.%.2u us", hsync_centi_us / 100u, hsync_centi_us % 100u);
-            sniprintf((char*)osd->osd_array.data[6][1], OSD_CHAR_COLS,
-                      "LOCK %u clk", (unsigned)cm.hsync_width);
             osd->osd_row_color.mask = 127;
             osd->osd_sec_enable[0].mask = 127;
             osd->osd_sec_enable[1].mask = 1u<<6;
             neogeo_meter_visible = 1;
+            neogeo_sync_last = 0xff;
             neogeo_meter_last = 0xffffffffu;
             neogeo_update_rgb_meter();
-        } else {
+        } else if (cm.sync_active) {
             neogeo_meter_visible = 0;
             osd->osd_config.highlight_color = 2+ts.osd_highlight_color;
             strncpy((char*)osd->osd_array.data[0][0], row1, OSD_CHAR_COLS);
-            strncpy((char*)osd->osd_array.data[1][0],
-                    (!cm.sync_active && (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs)) ?
-                    "S : NO SYNC" : row2, OSD_CHAR_COLS);
+            strncpy((char*)osd->osd_array.data[1][0], row2, OSD_CHAR_COLS);
             osd->osd_row_color.mask = 0;
             osd->osd_sec_enable[0].mask = 3;
+        } else {
+            neogeo_meter_visible = 0;
+            osd->osd_sec_enable[0].mask = 0;
         }
         lcd_write((char*)&row1, (char*)&row2);
     }
@@ -256,7 +272,7 @@ inline void SetupAudio(tx_mode_t mode)
     DisableAudioOutput();
     EnableAudioInfoFrame(FALSE, NULL);
 
-    if (mode != TX_DVI) {
+    if (mode != TX_DVI && cm.sync_active) {
         EnableAudioOutput4OSSC(cm.pclk_o_hz, tc.audio_dw_sampl, tc.audio_swap_lr);
         HDMITX_SetAudioInfoFrame((BYTE)tc.audio_dw_sampl);
 #ifdef DEBUG
@@ -300,8 +316,9 @@ int pll_reconfigure(uint8_t mult, uint32_t pclk_i_hz, uint8_t bwsel)
 {
     uint8_t id;
     int config_changed = 0;
+    const int capture_enabled = sys_ctrl & VIDGEN_OFF;
 
-    if ((mult > 1) || ((bwsel == 1) && (pclk_i_hz < 40000000UL)) || (cm.avinput == AV_TESTPAT)) {
+    if ((mult > 1) || ((bwsel == 1) && (pclk_i_hz < 40000000UL)) || !capture_enabled) {
         if ((mult == 2) && (pclk_i_hz > 50000000UL))
             id = ((bwsel+1)*7) - 1;
         else
@@ -319,7 +336,7 @@ int pll_reconfigure(uint8_t mult, uint32_t pclk_i_hz, uint8_t bwsel)
             printf("Reconfiguring FPGA PLL to config %u\n", id);
 
             // Try switching to fixed reference clock as otherwise reconfig may hang or corrupt configuration
-            if (cm.avinput != AV_TESTPAT) {
+            if (capture_enabled) {
                 sys_ctrl &= ~VIDGEN_OFF;
                 IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
                 usleep(10);
@@ -338,7 +355,7 @@ int pll_reconfigure(uint8_t mult, uint32_t pclk_i_hz, uint8_t bwsel)
                 usleep(10);
             }
 
-            if (cm.avinput != AV_TESTPAT)
+            if (capture_enabled)
                 sys_ctrl |= VIDGEN_OFF;
 
             config_changed = 1;
@@ -355,6 +372,28 @@ int pll_reconfigure(uint8_t mult, uint32_t pclk_i_hz, uint8_t bwsel)
 
     // TX PLL may occasionally lose lock during switchover, caller should reset it if config was changed
     return config_changed;
+}
+
+static void show_no_signal(void)
+{
+    if (!(sys_ctrl & VIDGEN_OFF))
+        return;
+
+    SetAVMute(TRUE);
+    sys_ctrl &= ~(VIDGEN_OFF | PLL_BYPASS);
+    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+    usleep(10);
+    pll_reconfigure(1, TVP_EXTCLK_HZ, 0);
+
+    get_vmode(VMODE_480p, &vmode_in, &vmode_out, &vm_conf);
+    cm.pclk_o_hz = TVP_EXTCLK_HZ;
+    cm.hdmitx_pclk_level = 0;
+    cm.id = -1;
+    update_osd_size(&vmode_out);
+    update_sc_config();
+    TX_SetPixelRepetition(vm_conf.tx_pixelrep,
+                          (cm.cc.tx_mode != TX_DVI) && (vm_conf.tx_pixelrep == vm_conf.hdmitx_pixr_ifr));
+    TX_enable(cm.cc.tx_mode);
 }
 
 void set_lpf(alt_u8 lpf)
@@ -411,7 +450,7 @@ static int neogeo_mode_active(void)
 // Check if input video status / target configuration has changed
 status_t get_status(tvp_sync_input_t syncinput)
 {
-    alt_u32 totlines, clkcnt, pcnt_field;
+    alt_u32 totlines, clkcnt, pcnt_field, field_tolerance;
     alt_u8 progressive, sync_active, valid_mode, hsync_width;
     status_t status = NO_CHANGE;
     alt_timestamp_type start_ts = alt_timestamp();
@@ -423,11 +462,13 @@ status_t get_status(tvp_sync_input_t syncinput)
     }
 
     // Read sync information from TVP7002 frontend
-    sync_active = sc->fe_status.sync_active;
-    totlines = sc->fe_status.vtotal;
-    progressive = !sc->fe_status.interlace_flag;
-    pcnt_field = (unsigned long)sc->fe_status2.pcnt_field;
-    hsync_width = (unsigned long)sc->fe_status2.hsync_width;
+    const fe_status_reg fe = {.data = sc->fe_status.data};
+    const fe_status2_reg timing = {.data = sc->fe_status2.data};
+    sync_active = fe.sync_active;
+    totlines = fe.vtotal;
+    progressive = !fe.interlace_flag;
+    pcnt_field = timing.pcnt_field;
+    hsync_width = timing.hsync_width;
 
     valid_mode = pcnt_field > 0 && check_linecnt(progressive, totlines);
 
@@ -442,11 +483,11 @@ status_t get_status(tvp_sync_input_t syncinput)
 
     if (sync_active && valid_mode) {
         clkcnt = pcnt_field / (totlines >> !progressive);
+        field_tolerance = fe.wide_lock ? clkcnt/4 : PCNT_TOLERANCE;
         if ((totlines != cm.totlines) ||
             (progressive != cm.progressive) ||
-            (pcnt_field < (cm.pcnt_field - PCNT_TOLERANCE)) ||
-            (pcnt_field > (cm.pcnt_field + PCNT_TOLERANCE)) ||
-            (abs(((int)hsync_width - (int)cm.hsync_width)) > HSYNC_WIDTH_TOLERANCE)) {
+            ((alt_u32)abs((int)pcnt_field - (int)cm.pcnt_field) > field_tolerance) ||
+            (!fe.wide_lock && (abs((int)hsync_width - (int)cm.hsync_width) > HSYNC_WIDTH_TOLERANCE))) {
             printf("totlines: %lu (cur) / %lu (prev), pcnt_field: %lu (cur) / %lu (prev), hsync_width: %lu (cur) / %lu (prev)\n", totlines, cm.totlines, pcnt_field, cm.pcnt_field, hsync_width, cm.hsync_width);
 
             status = (status < MODE_CHANGE) ? MODE_CHANGE : status;
@@ -998,6 +1039,7 @@ void print_vm_stats() {
     neogeo_meter_visible = 0;
 
     if (!menu_active) {
+        osd->osd_config.status_black = 0;
         memset((void*)osd->osd_array.data, 0, sizeof(osd_char_array));
         read_userdata(profile_sel, 1);
 
@@ -1167,6 +1209,9 @@ int main(int argc, char **argv, char **envp)
             neogeo_reset_mask_ab();
             cm.avinput = target_input;
             cm.sync_active = 0;
+            show_no_signal();
+            sys_ctrl &= ~NG_WIDE_SYNC;
+            IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
             last_input = target_input;
             ths_source_sel(target_ths, (cm.cc.video_lpf > 1) ? (VIDEO_LPF_MAX-cm.cc.video_lpf) : THS_LPF_BYPASS);
             tvp_powerdown();
@@ -1217,20 +1262,26 @@ int main(int argc, char **argv, char **envp)
         update_settings(0);
 
         if (cm.avinput != AV_TESTPAT) {
+            const uint32_t wide_sync = tc.ng_wide_sync == 1 ? NG_WIDE_SYNC : 0;
+            if ((sys_ctrl & NG_WIDE_SYNC) != wide_sync) {
+                sys_ctrl = (sys_ctrl & ~NG_WIDE_SYNC) | wide_sync;
+                IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+            }
             status = get_status(target_tvp_sync);
 
             switch (status) {
             case ACTIVITY_CHANGE:
                 if (cm.sync_active) {
                     printf("Sync up\n");
+                    tvp_powerup();
                     sys_ctrl |= VIDGEN_OFF;
                     IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-                    tvp_powerup();
                     program_mode();
                     SetupAudio(cm.cc.tx_mode);
                 } else {
                     printf("Sync lost\n");
                     cm.clkcnt = 0; //TODO: proper invalidate
+                    show_no_signal();
                     tvp_powerdown();
                     //ths_source_sel(THS_STANDBY, 0);
                     strncpy(row1, avinput_str[cm.avinput], LCD_ROW_LEN+1);

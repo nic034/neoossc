@@ -81,12 +81,11 @@ mentionnent aussi des ajustements de détection des trames. Elles ne donnent
 pas son algorithme. L'[analyse du paquet 1.99.30](RT4K_199300_ANALYSIS.md)
 n'a pas récupéré cette fonction.
 
-Le dossier de travail NeoOSSC ajoute un **préréglage AES wide sync** sur le
-registre de tolérance horizontale du TVP7002 : 96, contre 65 pour le
-préréglage AES de départ. La valeur est bornée à 127 par le menu, conformément
-à la [fiche TI](https://www.ti.com/lit/ds/symlink/tvp7002.pdf). Le mode est
-manuel, réversible et propre à l'OSSC. Il ne reproduit pas l'algorithme RT4K
-et ne qualifie pas encore la stabilité sur l'AES physique.
+Le préréglage **AES wide sync** règle la tolérance horizontale du TVP7002
+à 96 et active la récupération numérique de la cadence Neo Geo sur le FPGA.
+Le banc vérifie le rejet d'impulsions et la reconstruction d'une impulsion
+H manquante. Les essais électriques et HDMI restent à réaliser sur la
+carte. [Fonctionnement et validation](AES_WIDE_SYNC.md)
 
 ## Mise à jour et récupération
 

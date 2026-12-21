@@ -7,9 +7,10 @@ register and the LCD BGR mask in the fast peripheral model. It also injects
 **digital ADC codes only** into the model to check the temporary RGB voltage
 estimate, raw ADC readout, edge marker and automatic status timeout. It saves logs, a JSON report and a
 modeled video preview.
-The status checks also verify separate `R :`, `G :`, `B :` estimate and ADC
-lines, followed by `S :` HSYNC pulse width in `us` or `S : NO SYNC`. The `S`
-value is timing measured from the 27 MHz clock, not a voltage measurement.
+The status checks verify the RGB estimates and raw ADC values, HSYNC pulse
+width, the sync status text and its opaque background flag. The startup
+status overlay is hidden while the FPGA renders the test card. Wide sync
+selection must set both the ADC tolerance and the FPGA recovery enable bit.
 
 ```sh
 VERILATOR='python3 -m verilator' python3 tests/aes_smoke/run.py \

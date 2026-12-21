@@ -4,7 +4,7 @@ NeoOSSC is a custom firmware and development bench for **OSSC Classic PCB 1.8.x*
 
 ## RGBS compatibility and AES development
 
-AV1 SCART and AV3 RGBS retain the Neo Geo AES 384 × 264 / 320 × 224 timing. Passthrough and Line2x–6x use its 320-column mode. Other timings use the official 1.22 mode selector, including 288p PAL, 525i and 625i. The AES sync menu offers its normal and wide tolerance settings for the TVP7002. CRT beams and LCD RGB/BGR masks are available in the visual menus. [Video and emulator](docs/VIDEO_AND_EMULATOR.md)
+AV1 SCART and AV3 RGBS retain the Neo Geo AES 384 × 264 / 320 × 224 timing. Passthrough and Line2x–6x use its 320-column mode. Other timings use the official 1.22 mode selector, including 288p PAL, 525i and 625i. The optional **AES wide sync** preset combines TVP7002 tolerance with FPGA cadence recovery. The 480p acquisition card shows **NO SIGNAL** until the OSSC can display the source. [AES wide sync](docs/AES_WIDE_SYNC.md) · [Video and emulator](docs/VIDEO_AND_EMULATOR.md)
 
 The rebuilt controller passes the RGBS CPU and digital video checks. The current LAB still needs a full Quartus build and physical qualification of cold boot, sync acquisition, HDMI output and recovery. [OSSC 1.8 qualification](docs/OSSC18_FW122_QUALIFICATION.md)
 

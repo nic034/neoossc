@@ -66,7 +66,8 @@ def navigate(firmware, cache, output):
             self.meter_frame = None
             self.status_hidden = False
             self.no_sync_seen = False
-            self.no_sync_frame = None
+            self.input_status = None
+            self.signal_loss_card = False
 
         def observe(self, name, value):
             if name == "display":
@@ -80,12 +81,8 @@ def navigate(firmware, cache, output):
                 bus.scan_status[0] |= 0x80000000
                 bus.scan_meter = 0x84000000 | (255 << 16) | (128 << 8) | 64
                 self.meter_injected = True
-            if bus.has_guest_osd() and bus.osd_lmask & (1 << 1):
-                no_sync_row = bytes(bus.osd_chars[32:48]).split(b"\0")[0].decode("ascii").strip()
-                if no_sync_row == "S : NO SYNC" and not self.no_sync_seen:
-                    self.no_sync_seen = True
-                    raster = fast_session.rgb_preview((0, 0, 255), (), 0, 0, 0)
-                    self.no_sync_frame = model["composite_guest_osd"](raster, bus, 640, 448)
+            if bus.boot_screen_seen and not (bus.pio_output & 2) and bus.osd_lmask == bus.osd_rmask == 0:
+                self.no_sync_seen = True
             if (self.meter_view is None and bus.has_guest_osd() and
                     bus.osd_lmask & (1 << 6) and bus.osd_rmask & (1 << 6) and
                     bus.osd_rmask & (1 << 5)):
@@ -97,6 +94,7 @@ def navigate(firmware, cache, output):
                     "g_voltage": row_text(4, 0), "g_adc": row_text(4, 1),
                     "b_voltage": row_text(5, 0), "b_adc": row_text(5, 1),
                     "s_width": row_text(6, 0), "s_lock": row_text(6, 1),
+                    "black_panel": bool(bus.osd_config & (1 << 24)),
                 }
                 # Render the just-observed OSD register state. The live preview
                 # callback may still hold the previous frame at this poll.
@@ -105,6 +103,20 @@ def navigate(firmware, cache, output):
             if self.meter_view is not None and not bus.has_guest_osd():
                 self.status_hidden = True
             if not self.started and bus.boot_screen_seen and self.status_hidden:
+                if self.input_status is None:
+                    self.input_status = bus.scan_status[:]
+                    bus.scan_status[0] &= ~(1 << 12)
+                    bus.scan_status[1] = 0
+                    return super().poll(bus, cycle, remote_ready, log)
+                if not self.signal_loss_card:
+                    width = (bus.scan_regs[6] >> 12) & 4095
+                    height = (bus.scan_regs[7] >> 20) & 2047
+                    if not (bus.pio_output & 2) and (width, height) == (720, 480) and not bus.osd_lmask:
+                        self.signal_loss_card = True
+                        bus.scan_status[:] = self.input_status
+                    return super().poll(bus, cycle, remote_ready, log)
+                if not (bus.pio_output & 2):
+                    return super().poll(bus, cycle, remote_ready, log)
                 self.started = True
                 # Home -> AES wide sync -> home -> CRT looks -> LCD BGR.
                 for key in ([menu] + [down] * 5 + [ok, down, ok, back] +
@@ -134,6 +146,7 @@ def navigate(firmware, cache, output):
         "menu_actions": all(actions.values()),
         "english_lcd": all(row.isascii() for lcd in controls.visited for row in lcd),
         "wide_tolerance_register": register == 96,
+        "wide_recovery_enabled": bool(bus.pio_output & (1 << 11)),
         "bgr_mask_words": words == [0x10C, 0x20C, 0x40C],
         "mask_enabled": bool(bus.scan_regs[11] & 0x8000),
         "meter_estimate": controls.meter_view is not None and
@@ -146,16 +159,17 @@ def navigate(firmware, cache, output):
                               ["ADC 255!", "ADC 128", "ADC 064"],
         "sync_label_and_width": controls.meter_view is not None and
                                 controls.meter_view["s_width"] == "S : 4.63 us" and
-                                controls.meter_view["s_lock"] == "LOCK 125 clk",
-        "sync_no_signal_label": controls.no_sync_seen,
+                                controls.meter_view["s_lock"] == "SYNC LOCKED",
+        "sync_black_panel": controls.meter_view is not None and controls.meter_view["black_panel"],
+        "startup_status_osd_hidden": controls.no_sync_seen,
+        "signal_loss_returns_to_card": controls.signal_loss_card,
+        "signal_reacquired_after_loss": controls.started,
         "meter_temporary": controls.status_hidden,
     }
     if controls.last_frame is not None:
         (session / "last_preview.ppm").write_bytes(controls.last_frame)
     if controls.meter_frame is not None:
         (session / "meter_preview.ppm").write_bytes(controls.meter_frame)
-    if controls.no_sync_frame is not None:
-        (session / "no_sync_preview.ppm").write_bytes(controls.no_sync_frame)
     result = {"checks": checks, "actions": actions, "tvp7002_register_3d": register,
               "bgr_mask_words": words, "lcd_final": performance["lcd"],
               "meter_view": controls.meter_view,
@@ -163,8 +177,7 @@ def navigate(firmware, cache, output):
               "sync_no_signal_seen": controls.no_sync_seen,
               "frames": performance["frames"],
               "preview": "navigation/last_preview.ppm",
-              "meter_preview": "navigation/meter_preview.ppm",
-              "no_sync_preview": "navigation/no_sync_preview.ppm"}
+              "meter_preview": "navigation/meter_preview.ppm"}
     (session / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
 

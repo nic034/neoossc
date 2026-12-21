@@ -379,8 +379,9 @@ linebuf_top #(
 
 videogen vg0 (
     .pclk           (PCLK_OUT_i),
-    .xpos           (xpos_pp[PP_TP_START]),
-    .ypos           (ypos_pp[PP_TP_START]),
+    // The card has two registered stages before the output RGB mux.
+    .xpos           (xpos_pp[PP_TP_START-2]),
+    .ypos           (ypos_pp[PP_TP_START-2]),
     .R_out          (R_vg),
     .G_out          (G_vg),
     .B_out          (B_vg)
@@ -402,7 +403,7 @@ always @(posedge PCLK_OUT_i) begin
         h_cnt <= PP_SRCSEL_START; // compensate pipeline delays
         v_cnt <= 0;
         bfi_frame <= bfi_frame ^ 1'b1;
-    end else if (~ext_sync_mode & frame_change_resync) begin
+    end else if (~ext_sync_mode & ~testpattern_enable & frame_change_resync) begin
         h_cnt <= 0;
         v_cnt <= V_STARTLINE;
         bfi_frame <= 0;
