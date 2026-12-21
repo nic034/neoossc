@@ -24,6 +24,7 @@
 #include "system.h"
 #include "userdata.h"
 #include "neogeo_userdata.h"
+#include "neogeo_presets.h"
 #include "flash.h"
 #include "sdcard.h"
 #include "firmware.h"
@@ -249,7 +250,7 @@ int read_userdata(uint8_t entry, int dry_run) {
     ude_item_hdr item_hdr;
     const ude_item_map *target_map;
     uint32_t flash_addr, bytes_read;
-    int i, j, target_map_items, hdr_status;
+    int i, j, target_map_items, hdr_status, wide_field_present = 0;
 
     if (entry > MAX_USERDATA_ENTRY) {
         printf("invalid entry\n");
@@ -294,6 +295,8 @@ int read_userdata(uint8_t entry, int dry_run) {
         for (j=0; j<target_map_items; j++) {
             if (!memcmp(&item_hdr, &target_map[j].hdr, sizeof(ude_item_hdr))) {
                 memcpy(target_map[j].data, (uint32_t*)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr + bytes_read), item_hdr.data_size);
+                if (hdr.type == UDE_PROFILE && item_hdr.id == 73)
+                    wide_field_present = 1;
                 break;
             }
         }
@@ -306,6 +309,7 @@ int read_userdata(uint8_t entry, int dry_run) {
     }
 
     if (hdr.type == UDE_PROFILE) {
+        neogeo_sync_upgrade_legacy(&tc, wide_field_present);
         /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
          * before exposing the reduced menu or selecting a timing preset. */
         if (tc.s480p_mode > 2) tc.s480p_mode = 0;
@@ -424,7 +428,7 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
     const ude_item_map *target_map;
     unsigned int bytes_read, bytes_read_tot;
     char p_filename[14];
-    int i, j, target_map_items, retval=0, hdr_status;
+    int i, j, target_map_items, retval=0, hdr_status, wide_field_present=0;
 
     if (entry == SD_INIT_CONFIG_SLOT)
         sniprintf(p_filename, 14, "settings.bin");
@@ -487,6 +491,8 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
                     retval = -7;
                     goto close_file;
                 }
+                if (hdr.type == UDE_PROFILE && item_hdr.id == 73)
+                    wide_field_present = 1;
                 break;
             }
         }
@@ -496,6 +502,7 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
     }
 
     if (hdr.type == UDE_PROFILE) {
+        neogeo_sync_upgrade_legacy(&tc, wide_field_present);
         /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
          * before exposing the reduced menu or selecting a timing preset. */
         if (tc.s480p_mode > 2) tc.s480p_mode = 0;

@@ -1,9 +1,12 @@
 # AES wide sync on OSSC Classic 1.8
 
-Select **AES wide sync** in the AES sync menu for a Neo Geo AES on AV1 SCART
-or AV3 RGBS. Select **AES default** to return to the ordinary detector with
-the AES analog settings. The wide setting is saved with the profile. Older
-profiles load with digital recovery disabled until the preset is selected.
+Fresh profiles enable **AES wide sync** automatically on AV1 SCART or AV3
+RGBS. The FPGA measures the source cadence and engages the digital recovery
+only for a qualified 264-line signal. **AES default** returns to the ordinary
+detector with the earlier AES analog settings; explicit saved choices remain
+in force. Legacy profiles without the wide field are upgraded only when their
+analog settings match the old AES defaults (65/3/3). Manually tuned profiles
+keep their settings.
 
 ## RetroTINK reference
 
@@ -12,10 +15,12 @@ for difficult sources such as Neo Geo and Atari 2600/7800. Version 1.9.9.6
 also changed field detection in that mode. The official 1.99.30 archive
 matched the published SHA-256. Its `rt4kup.bin` has the RT4K Pro update
 header and the other members are FPGA configuration files. No identifiable
-Wide Tolerance function was recovered. NeoOSSC's implementation is derived
-from the published behavior and the OSSC video path.
+Wide Tolerance function was recovered. A read-only comparison across the
+public 1.0.6, 1.0.8, 1.0.9, 1.9.9.5, 1.9.9.6 and 1.99.30 archives likewise
+found no recoverable sync code. NeoOSSC's implementation is derived from the
+published behavior and the OSSC video path.
 [RetroTINK release notes](https://retrotink-llc.github.io/firmware/4k-experimental.html)
-· [Package analysis](RT4K_199300_ANALYSIS.md)
+· [Package analysis](RT4K_199300_ANALYSIS.md) · [Comparison bench](RT4K_WIDE_BINARY_PROBE.md)
 
 ## How it works
 
@@ -45,6 +50,8 @@ detector continues in parallel so other timings can use the 1.22 selection
 path. As on the standard OSSC, the video path uses line buffers and depends
 on the ADC supplying a usable pixel clock. Continuous input loss returns
 to the acquisition card.
+Midway and Taito F3 boards may need their own measured sync qualification;
+this AES detector does not claim to correct their line timing.
 
 ## Verification
 
@@ -52,6 +59,8 @@ to the acquisition card.
 measurement and pixel clocks. It checks cold acquisition, horizontal
 jitter, extra H and V edges, one missing H edge, captured H pulses per
 frame, ambiguous startup V, loss, re-acquisition and switching PAL ↔ AES.
+It also runs 24.000 MHz and 24.167828 MHz source clocks, changes clocks
+without a menu action, and rejects extra H pulses near the top of the image.
 With Wide enabled, 262p, 263p, 265p, PAL progressive, 525i and 625i all
 match the ordinary detector.
 
@@ -65,3 +74,5 @@ restoration and a matching full 2 MiB image were verified in memory.
 This is a LAB revision. A fresh Cyclone IV fit and timing
 run, physical cold boot, AES acquisition, HDMI output and recovery on
 the OSSC 1.8 are pending.
+The digital test cannot establish whether the AES analog H sync, ADC PLL,
+sampling phase or top-of-picture geometry is stable on the physical board.
