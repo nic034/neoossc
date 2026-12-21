@@ -44,6 +44,9 @@ La version 1.99.30 n'apporte ici aucun symbole reliant un registre FPGA à
 
 ## Conséquence pour l'OSSC AES
 
+Le préréglage décrit ci-dessous a ensuite reçu une récupération de cadence
+numérique propre à NeoOSSC. [Mode AES wide sync actuel](AES_WIDE_SYNC.md)
+
 La note de version Videoref
 confirme l'existence de Wide Tolerance pour les sources difficiles, dont
 Neo Geo, mais n'en publie pas l'algorithme. L'OSSC 1.8 vise un Cyclone IV E

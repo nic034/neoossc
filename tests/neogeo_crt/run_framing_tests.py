@@ -108,9 +108,10 @@ void load_mask(unsigned id, unsigned strength, shmask_array *output,
     assert '"NG RGB grille", "NG slot mask", "NG shadow mask", "Balanced RGB", "NG BGR stripe"' in menu
     print('PASS: actual home/color tables, bounded navigation graph and guard')
     userdata=(APP/'src/userdata.c').read_text()
-    for index,field in enumerate(('ng_gamma','ng_levels','ng_soften'),70):
+    for index,field in enumerate(('ng_gamma','ng_levels','ng_soften','ng_wide_sync'),70):
         assert f'UDE_ITEM({index}, 122, tc.{field})' in userdata
-    assert userdata.count('if (hdr.type == UDE_PROFILE) { tc.ng_gamma=0; tc.ng_levels=0; tc.ng_soften=0; }')==2
+        assert f'tc.{field} = 0;' in userdata
+    assert userdata.count('reset_neoossc_profile_fields();') == 2
     assert 'misc_config.neogeo_effect = neogeo_effect_config(avconfig,' in controller
     assert 'neogeo_aes_signal_supported(cm.avinput, cm.progressive,' in controller
     assert 'valid_mode = pcnt_field > 0 && check_linecnt(progressive, totlines);' in controller

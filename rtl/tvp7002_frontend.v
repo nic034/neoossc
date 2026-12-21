@@ -44,19 +44,21 @@ module tvp7002_frontend (
     output VSYNC_o,
     output DE_o,
     output FID_o,
-    output reg interlace_flag,
+    output interlace_flag,
     output datavalid_o,
     output [10:0] xpos_o,
     output [10:0] ypos_o,
-    output reg [10:0] vtotal,
+    output [10:0] vtotal,
     output reg frame_change,
     output reg sof_scaler,
-    output reg [19:0] pcnt_field,
-    output reg [7:0] hsync_width,
+    output [19:0] pcnt_field,
+    output [7:0] hsync_width,
     output reg sync_active,
     output [7:0] lumacode_addr,
     output lumacode_rden,
-    output [31:0] rgb_meter_o
+    output [31:0] rgb_meter_o,
+    output wide_sync_locked,
+    output wide_sync_recovered
 );
 
 localparam FID_EVEN = 1'b0;
@@ -102,6 +104,10 @@ reg pcnt_line_stored;
 reg [10:0] meas_v_cnt;
 reg meas_hl_det, meas_fid;
 reg hsync_i_pol, vsync_i_pol;
+reg meas_interlaced;
+reg [10:0] meas_vtotal;
+reg [19:0] meas_field_ticks;
+reg [7:0] meas_hsync_width;
 
 wire [11:0] H_TOTAL = hv_in_config[11:0];
 wire [11:0] H_ACTIVE = hv_in_config[23:12];
@@ -119,8 +125,8 @@ wire [11:0] even_max_thold = (H_TOTAL / 12'd2) + (H_TOTAL / 12'd4);
 wire [11:0] meas_h_cnt_ref = (vsync_i_type == VSYNC_SEPARATED) ? meas_h_cnt_sogref : meas_h_cnt;
 wire [11:0] meas_even_min_thold = (pcnt_line / 12'd4);
 wire [11:0] meas_even_max_thold = (pcnt_line / 12'd2) + (pcnt_line / 12'd4);
-wire meas_vblank_region = (pcnt_frame_ctr < 8*pcnt_line) | (pcnt_frame_ctr > (({1'b0, pcnt_field}<<interlace_flag) - 4*pcnt_line)) |
-                          (interlace_flag & (pcnt_frame_ctr < (pcnt_field+8*pcnt_line)) & (pcnt_frame_ctr > (pcnt_field - 4*pcnt_line)));
+wire meas_vblank_region = (pcnt_frame_ctr < 8*pcnt_line) | (pcnt_frame_ctr > (({1'b0, meas_field_ticks}<<meas_interlaced) - 4*pcnt_line)) |
+                          (meas_interlaced & (pcnt_frame_ctr < (meas_field_ticks+8*pcnt_line)) & (pcnt_frame_ctr > (meas_field_ticks - 4*pcnt_line)));
 wire [11:0] glitch_filt_thold = meas_vblank_region ? (pcnt_line/4) : (pcnt_line/8);
 
 // TODO: calculate H/V polarity independently
@@ -135,6 +141,66 @@ wire [3:0] H_SAMPLE_SEL = hv_in_config3[31:28];
 // SOF position for scaler
 wire [10:0] V_SOF_LINE = hv_in_config3[23:13];
 
+wire meas_h_edge = HSYNC_i_np_prev && !HSYNC_i_np;
+wire meas_v_edge = VSYNC_i_np_prev && !VSYNC_i_np;
+wire [19:0] wide_field_ticks;
+wire [7:0] wide_hsync_width;
+wire wide_sync_enable = misc_config[31];
+
+neogeo_wide_sync wide_sync (
+    .clk(CLK_MEAS_i), .reset_n(reset_n), .enable(wide_sync_enable),
+    .h_edge(meas_h_edge), .h_level(HSYNC_i_np), .v_edge(meas_v_edge), .v_level(VSYNC_i_np),
+    .locked(wide_sync_locked), .recovered(wide_sync_recovered),
+    .field_ticks(wide_field_ticks), .h_width(wide_hsync_width)
+);
+
+// Keep stock mode detection running. Qualify 264p from real H and V cadence
+// even if the stock half-line detector miscounts a noisy field.
+assign vtotal = wide_sync_locked ? 11'd264 : meas_vtotal;
+assign interlace_flag = !wide_sync_locked && meas_interlaced;
+assign pcnt_field = wide_sync_locked ? wide_field_ticks : meas_field_ticks;
+assign hsync_width = wide_sync_locked ? wide_hsync_width : meas_hsync_width;
+
+(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
+reg wide_cap_meta, wide_cap_sync;
+reg cap_replaced_h;
+reg [8:0] cap_field_lines;
+wire wide_cap = wide_cap_sync && (H_TOTAL >= 12'd256) && (H_TOTAL < 12'd2048);
+wire capture_interlaced = !wide_cap && meas_interlaced;
+wire [11:0] cap_early = H_TOTAL - (H_TOTAL >> 4) - 12'd1;
+wire cap_h_raw = HS_i_prev && !HS_i;
+wire cap_h_real = cap_h_raw && (!wide_cap || (h_cnt >= cap_early));
+// One missing H edge can be bridged at the programmed sample period. Give
+// a late real H edge four output samples to arrive, and never free-run.
+wire cap_h_replace = wide_cap && !cap_replaced_h && !cap_h_real &&
+                     (h_cnt == H_TOTAL + 12'd3) && (h_ctr == H_SKIP);
+wire cap_h_edge = cap_h_real || cap_h_replace;
+wire cap_v_edge = VS_i_np_prev && !VS_i_np &&
+                  (!wide_cap || (cap_field_lines >= 9'd264) ||
+                   ((cap_field_lines == 9'd263) && (cap_h_edge || (h_cnt >= cap_early))));
+
+always @(posedge PCLK_i or negedge reset_n) begin
+    if (!reset_n) begin
+        wide_cap_meta <= 1'b0;
+        wide_cap_sync <= 1'b0;
+        cap_replaced_h <= 1'b0;
+        cap_field_lines <= 9'h1ff;
+    end else begin
+        wide_cap_meta <= wide_sync_locked;
+        wide_cap_sync <= wide_cap_meta;
+
+        if (!wide_cap || cap_h_real)
+            cap_replaced_h <= 1'b0;
+        else if (cap_h_replace)
+            cap_replaced_h <= 1'b1;
+
+        if (cap_v_edge)
+            cap_field_lines <= 0;
+        else if (cap_h_edge && (cap_field_lines != 9'h1ff))
+            cap_field_lines <= cap_field_lines + 1'b1;
+    end
+end
+
 // Pipeline stage 1
 always @(posedge PCLK_i) begin
     R_pp[1] <= R_i;
@@ -144,7 +210,7 @@ always @(posedge PCLK_i) begin
     HS_i_prev <= HS_i;
     VS_i_np_prev <= VS_i_np;
 
-    if (HS_i_prev & ~HS_i) begin
+    if (cap_h_edge) begin
         h_cnt <= 0;
         h_ctr <= 0;
         HSYNC_pp[1] <= 1'b0;
@@ -156,7 +222,7 @@ always @(posedge PCLK_i) begin
             // regenerated output timings start lagging by one scanline due to vsync detection,
             // compensate by starting v_cnt from 1 (effectively reduces V_SYNCLEN by 1)
             v_cnt <= 1;
-            if (~(interlace_flag & (fid_next == FID_EVEN))) begin
+            if (~(capture_interlaced & (fid_next == FID_EVEN))) begin
                 vmax_cnt <= 0;
                 //vtotal <= vmax_cnt + 1'b1;
                 frame_change <= 1'b1;
@@ -182,11 +248,11 @@ always @(posedge PCLK_i) begin
     end
 
     // vsync leading edge processing per quadrant
-    if (VS_i_np_prev & ~VS_i_np) begin
-        if ((HS_i_prev & ~HS_i) | (h_cnt_ref < even_min_thold)) begin
+    if (cap_v_edge) begin
+        if (cap_h_edge | (h_cnt_ref < even_min_thold)) begin
             fid_next <= FID_ODD;
             fid_next_ctr <= 2'h1;
-        end else if ((h_cnt_ref > even_max_thold) | ~interlace_flag) begin
+        end else if ((h_cnt_ref > even_max_thold) | ~capture_interlaced) begin
             fid_next <= FID_ODD;
             fid_next_ctr <= 2'h2;
         end else begin
@@ -200,7 +266,7 @@ always @(posedge PCLK_i) begin
         h_cnt_sogref <= (h_cnt > even_max_thold) ? 0 : h_cnt;
     end
 
-    if (((fid_next == FID_ODD) & (HS_i_prev & ~HS_i)) | ((fid_next == FID_EVEN) & (h_cnt == (H_TOTAL/2)-1'b1))) begin
+    if (((fid_next == FID_ODD) & cap_h_edge) | ((fid_next == FID_EVEN) & (h_cnt == (H_TOTAL/2)-1'b1))) begin
         if (fid_next_ctr == 2'h1) begin
             VSYNC_pp[1] <= 1'b0;
             FID_pp[1] <= fid_next;
@@ -274,25 +340,25 @@ assign ypos_o = ypos_pp[PP_PL_END];
 
 // Calculate horizontal and vertical counts
 always @(posedge CLK_MEAS_i) begin
-    if ((VSYNC_i_np_prev & ~VSYNC_i_np) & (~interlace_flag | (meas_fid == FID_EVEN))) begin
+    if (meas_v_edge & (~meas_interlaced | (meas_fid == FID_EVEN))) begin
         pcnt_frame_ctr <= 1;
         pcnt_line_stored <= 1'b0;
         if (sync_active & (pcnt_frame_ctr != '1))
-            pcnt_field <= interlace_flag ? (pcnt_frame_ctr>>1) : pcnt_frame_ctr[19:0];
+            meas_field_ticks <= meas_interlaced ? pcnt_frame_ctr[20:1] : pcnt_frame_ctr[19:0];
     end else if (pcnt_frame_ctr < '1) begin
         pcnt_frame_ctr <= pcnt_frame_ctr + 1'b1;
     end else begin
-        pcnt_field <= 0;
+        meas_field_ticks <= 0;
     end
 
-    if (HSYNC_i_np_prev & ~HSYNC_i_np) begin
+    if (meas_h_edge) begin
         pcnt_line_ctr <= 1;
         hs_ctr <= 1;
 
         // store count 1ms after vsync
         if (~pcnt_line_stored & (pcnt_frame_ctr > 21'd27000)) begin
             pcnt_line <= pcnt_line_ctr;
-            hsync_width <= hs_ctr;
+            meas_hsync_width <= hs_ctr;
             pcnt_line_stored <= 1'b1;
         end
     end else begin
@@ -336,7 +402,7 @@ end
 
 // Detect interlace and line count
 always @(posedge CLK_MEAS_i) begin
-    if ((HSYNC_i_np_prev & ~HSYNC_i_np) & (meas_h_cnt > glitch_filt_thold)) begin
+    if (meas_h_edge & (meas_h_cnt > glitch_filt_thold)) begin
         // detect half-line equalization pulses
         if ((meas_h_cnt > ((pcnt_line/2) - (pcnt_line/4))) && (meas_h_cnt < ((pcnt_line/2) + (pcnt_line/4)))) begin
             /*if (meas_hl_det) begin
@@ -362,38 +428,185 @@ always @(posedge CLK_MEAS_i) begin
         meas_h_cnt <= meas_h_cnt + 1'b1;
     end
 
-    if (VSYNC_i_np_prev & ~VSYNC_i_np) begin
+    if (meas_v_edge) begin
         if ((meas_h_cnt_ref < meas_even_min_thold) | (meas_h_cnt_ref > meas_even_max_thold)) begin
             meas_fid <= FID_ODD;
-            interlace_flag <= (meas_fid == FID_EVEN);
+            meas_interlaced <= (meas_fid == FID_EVEN);
 
             if (vsync_i_type == VSYNC_RAW) begin
                 // vsync leading edge may occur at hsync edge or either side of it
-                if ((HSYNC_i_np_prev & ~HSYNC_i_np) | (meas_h_cnt >= pcnt_line)) begin
+                if (meas_h_edge | (meas_h_cnt >= pcnt_line)) begin
                     meas_v_cnt <= 1;
-                    vtotal <= meas_v_cnt;
+                    meas_vtotal <= meas_v_cnt;
                 end else if (meas_h_cnt < meas_even_min_thold) begin
                     meas_v_cnt <= 1;
-                    vtotal <= meas_v_cnt - 1'b1;
+                    meas_vtotal <= meas_v_cnt - 1'b1;
                 end else begin
                     meas_v_cnt <= 0;
-                    vtotal <= meas_v_cnt;
+                    meas_vtotal <= meas_v_cnt;
                 end
             end else begin
                 meas_v_cnt <= 0;
-                vtotal <= meas_v_cnt;
+                meas_vtotal <= meas_v_cnt;
             end
         end else begin
             meas_fid <= FID_EVEN;
-            interlace_flag <= (meas_fid == FID_ODD);
+            meas_interlaced <= (meas_fid == FID_ODD);
             if (meas_fid == FID_EVEN) begin
                 meas_v_cnt <= 0;
-                vtotal <= meas_v_cnt;
+                meas_vtotal <= meas_v_cnt;
             end
         end
     end
 end
 
+endmodule
+
+// Wide tolerance at the fixed 27 MHz measurement clock. The line period
+// filter works on qualified real edges and is independent of the ADC pixel
+// clock. Vertical lock needs two consecutive 264-line periods with recent H.
+module neogeo_wide_sync (
+    input clk, reset_n, enable, h_edge, h_level, v_edge,
+    input v_level,
+    output reg locked,
+    output recovered,
+    output reg [19:0] field_ticks,
+    output reg [7:0] h_width
+);
+    // Neo Geo 384 x 264 range, with allowance for source crystal variation.
+    localparam [11:0] MIN_LINE = 12'd1620;
+    localparam [11:0] MAX_LINE = 12'd1810;
+    localparam [7:0] MIN_V_LOW = 8'd128;
+
+    reg [11:0] h_age;
+    reg [14:0] since_good_h;
+    reg [7:0] h_low, v_low;
+    reg [2:0] h_train;
+    reg [19:0] line_q8;
+    reg [19:0] v_age;
+    reg v_anchor, v_candidate, field_fault;
+    reg [5:0] recovery_frames;
+
+    wire [11:0] line_period = line_q8[19:8];
+    wire [11:0] line_window = line_period >> 4;
+    wire [11:0] line_early = line_period - line_window;
+    wire [11:0] line_late = line_period + line_window;
+    wire h_locked = &h_train;
+    wire h_train_valid = (h_age >= MIN_LINE) && (h_age <= MAX_LINE);
+    wire h_in_window = h_train_valid && (h_age >= line_early) && (h_age <= line_late);
+    wire h_skip_window = (h_age >= line_early + line_period) &&
+                         (h_age <= line_late + line_period);
+    wire h_good = h_edge && (h_locked ? (h_in_window || h_skip_window) : h_train_valid);
+    wire h_recent = !(&since_good_h);
+    wire signed [20:0] line_error = $signed({1'b0, h_age, 8'b0}) -
+                                    $signed({1'b0, line_q8});
+    wire signed [20:0] line_correction = line_error >>> 5;
+
+    // 264 * line period with fractional precision before truncation.
+    wire [27:0] frame_q8 = {line_q8, 8'b0} + {5'b0, line_q8, 3'b0};
+    wire [19:0] frame_expected = frame_q8[27:8];
+    wire [19:0] frame_window = {10'b0, line_period[11:2]};
+    wire [19:0] frame_latest = frame_expected + frame_window;
+    wire v_in_window = (v_age >= frame_expected - frame_window) &&
+                       (v_age <= frame_latest);
+    wire v_good = !v_level && (v_low == MIN_V_LOW);
+    wire v_spurious = v_edge && locked && ((v_age + {12'b0, MIN_V_LOW}) <
+                                          frame_expected - frame_window);
+    wire in_active_field = v_anchor && (v_age > {5'b0, line_period, 3'b0}) &&
+                           (v_age < frame_expected - {6'b0, line_period, 2'b0});
+
+    assign recovered = locked && (recovery_frames != 0);
+
+    always @(posedge clk) begin
+        if (!reset_n || !enable) begin
+            h_age <= '1;
+            since_good_h <= '1;
+            h_low <= 0;
+            v_low <= 0;
+            h_train <= 0;
+            line_q8 <= 0;
+            v_age <= 0;
+            v_anchor <= 0;
+            v_candidate <= 0;
+            locked <= 0;
+            field_ticks <= 0;
+            h_width <= 0;
+            field_fault <= 0;
+            recovery_frames <= 0;
+        end else begin
+            if (h_edge)
+                h_low <= 1;
+            else if (!h_level && !(&h_low))
+                h_low <= h_low + 1'b1;
+
+            if (h_good || (!h_locked && h_edge))
+                h_age <= 1;
+            else if (!(&h_age))
+                h_age <= h_age + 1'b1;
+
+            if (h_good) begin
+                if (!h_locked)
+                    h_train <= h_train + 1'b1;
+                if (!h_locked && !locked && (h_train == 0))
+                    line_q8 <= {h_age, 8'b0};
+                else if (!h_locked || h_in_window)
+                    line_q8 <= line_q8 + line_correction[19:0];
+
+                if (h_locked) begin
+                    since_good_h <= 0;
+                    if (h_in_window && (h_low >= 8'd8) && !(&h_low))
+                        h_width <= h_low;
+                end
+            end else if ((!h_locked && h_edge) ||
+                         (h_locked && (h_age > line_late + line_period))) begin
+                h_train <= 0;
+            end
+            if (!(h_good && h_locked) && h_recent)
+                since_good_h <= since_good_h + 1'b1;
+
+            if (v_level)
+                v_low <= 0;
+            else if (v_low <= MIN_V_LOW)
+                v_low <= v_low + 1'b1;
+
+            if (v_anchor && (v_age <= frame_latest))
+                v_age <= v_age + 1'b1;
+
+            if ((h_locked && h_edge && !h_in_window && in_active_field) || v_spurious)
+                field_fault <= 1;
+
+            if (!h_recent || (v_anchor && (v_age > frame_latest))) begin
+                // No fabricated V edge. Release to ordinary mode detection
+                // on a change of cadence or after a sustained loss of H.
+                locked <= 0;
+                v_anchor <= v_good && h_recent;
+                v_candidate <= 0;
+                v_age <= 1;
+                field_fault <= 0;
+                recovery_frames <= 0;
+            end else if (v_good) begin
+                if (!v_anchor) begin
+                    v_anchor <= 1;
+                    v_age <= 1;
+                    field_fault <= 0;
+                end else if (v_in_window) begin
+                    v_age <= 1;
+                    v_candidate <= 1;
+                    locked <= v_candidate;
+                    field_ticks <= v_age;
+                    field_fault <= 0;
+                    if (field_fault)
+                        recovery_frames <= '1;
+                    else if (recovery_frames != 0)
+                        recovery_frames <= recovery_frames - 1'b1;
+                end else if (!locked) begin
+                    // Ambiguous vertical marks cannot establish a new lock.
+                    v_age <= 1;
+                    v_candidate <= 0;
+                end
+            end
+        end
+    end
 endmodule
 
 /* Capture-domain min/max of the raw selected ADC sample, before reverse LPF

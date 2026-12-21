@@ -9,8 +9,8 @@ are accepted. The Neo Geo timing selector recognizes progressive 260–266 lines
 ## Retained features
 
 - HDMI audio, OSD, LCD, IR, the progressive acquisition pattern and temporary RGB ADC/estimated TVP-input voltage readouts.
-- AES default and experimental AES wide sync (TVP7002 tolerance 65 and 96,
-  respectively), 304/320-pixel framing and AES timing adjustment.
+- AES default and [AES wide sync with FPGA cadence recovery](../../docs/AES_WIDE_SYNC.md),
+  304/320-pixel framing and AES timing adjustment.
 - 240p passthrough and Line2x–6x. The line-multiplier menu also exposes PAL 288p
   processing and 480i/576i passthrough and scaling.
 - CRT masks and A/B, scanlines, seven quick looks including LCD RGB/BGR,

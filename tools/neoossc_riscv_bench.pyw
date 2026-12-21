@@ -1691,8 +1691,8 @@ OSSC_CHAR_ROM = _ossc_base64.b64decode(_OSSC_CHAR_ROM_BASE64)
 assert len(OSSC_CHAR_ROM) == 2048, 'OSSC 8x8 ROM wrong length'
 
 @_ossc_lru_cache(maxsize=2048)
-def _osd_glyph_row(bits, scale, highlight):
-    background = bytes((10, 25, 118)) * scale
+def _osd_glyph_row(bits, scale, highlight, status_black=False):
+    background = bytes((0, 0, 0) if status_black else (10, 25, 118)) * scale
     foreground = bytes((255, 225, 70) if highlight else (255, 255, 255)) * scale
     return b''.join(foreground if bits & (128 >> x) else background for x in range(8))
 
@@ -1718,6 +1718,7 @@ def composite_guest_osd(ppm, bus, width=320, height=224):
         raise RiscvFault('Wrong Neo Geo framebuffer size')
     cfg = bus.osd_config
     retro_status = bool(cfg & (1 << 21)) and not cfg & 4
+    status_black = bool(cfg & (1 << 24)) and not cfg & 4
     xsize, ysize = 1 << ((cfg >> 11)&3), 1 << ((cfg >> 13)&3)
     ox, oy = ((cfg >> 5)&7)*8*xsize, ((cfg >> 8)&7)*8*ysize
     retro_input = (cfg >> 22) & 3
@@ -1734,7 +1735,7 @@ def composite_guest_osd(ppm, bus, width=320, height=224):
         y0 = row * 8 * ysize + oy
         if y0 >= height:
             break
-        highlight = bool((bus.osd_colors >> row) & 1)
+        highlight = not status_black and bool((bus.osd_colors >> row) & 1)
         for sec, mask in ((0,bus.osd_lmask),(1,bus.osd_rmask)):
             if not (mask >> row) & 1:
                 continue
@@ -1747,8 +1748,8 @@ def composite_guest_osd(ppm, bus, width=320, height=224):
                 visible = min(width - x0, 8 * xsize)
                 for cy in range(8):
                     bits = OSSC_CHAR_ROM[ch*8+(7-cy)]
-                    runs = (_osd_green_runs(bits, xsize, visible) if retro_status else
-                            ((0, _osd_glyph_row(bits, xsize, highlight)[:3 * visible]),))
+                    runs = (_osd_green_runs(bits, xsize, visible) if retro_status and not status_black else
+                            ((0, _osd_glyph_row(bits, xsize, highlight, status_black)[:3 * visible]),))
                     top = y0 + cy * ysize
                     for y in range(top, min(top + ysize, height)):
                         start = 3 * (y * width + x0)

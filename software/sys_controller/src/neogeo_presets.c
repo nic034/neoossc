@@ -46,5 +46,6 @@ int neogeo_sync_apply(avconfig_t *config, neogeo_sync_preset_t preset)
     config->linelen_tol = values[preset][0];
     config->pre_coast = values[preset][1];
     config->post_coast = values[preset][2];
+    config->ng_wide_sync = (preset == NEOGEO_SYNC_AES_WIDE);
     return 0;
 }

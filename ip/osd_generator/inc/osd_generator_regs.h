@@ -38,7 +38,9 @@ typedef union {
         uint8_t y_size:2;
         uint8_t border_color:3;
         uint8_t highlight_color:3;
-        uint32_t osd_rsv:11;
+        uint8_t osd_rsv:3;
+        uint8_t status_black:1;
+        uint8_t osd_rsv_high:7;
     } __attribute__((packed, __may_alias__));
     uint32_t data;
 } osd_config_reg;
