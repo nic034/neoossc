@@ -8,9 +8,9 @@ AES RGBS through AV1 SCART or AV3 RGBS. A fresh profile uses Line2x,
 The Neo Geo timing is selected for progressive 260–266-line signals at 14–17 kHz. PAL 288p, 525i and 625i use the official mode selector. The **Line multiply** menu exposes passthrough and scaling for the interlaced modes.
 The 304-pixel framing action crops eight source pixels per side. Line2x–6x
 and native 240p passthrough all select the AES 320-column timing. The
-**RGBS settings** menu offers AES default and the experimental **AES wide
-sync** TVP7002 line-length tolerance setting; manual sync parameters remain
-available. All active menu text is English. Existing saved profiles may
+**RGBS settings** menu offers AES default and **AES wide sync**. Fresh
+profiles start with wide sync enabled and automatic 264-line qualification;
+manual sync parameters remain available. All active menu text is English. Existing saved profiles may
 retain their former timing table until the AES display action or profile
 reset is selected. Analog lock and display geometry need board measurements.
 

@@ -129,6 +129,17 @@ int main(void)
     }
     assert(neogeo_sync_apply(NULL,NEOGEO_SYNC_AES)<0);
     puts("PASS: AES sync presets preserve other bytes");
+    result=(avconfig_t){0};
+    result.linelen_tol=65; result.pre_coast=result.post_coast=3;
+    neogeo_sync_upgrade_legacy(&result,0);
+    assert(result.linelen_tol==96 && result.ng_wide_sync==1);
+    result.linelen_tol=65; result.ng_wide_sync=0;
+    neogeo_sync_upgrade_legacy(&result,1);
+    assert(result.linelen_tol==65 && result.ng_wide_sync==0);
+    result.linelen_tol=42;
+    neogeo_sync_upgrade_legacy(&result,0);
+    assert(result.linelen_tol==42 && result.ng_wide_sync==0);
+    puts("PASS: legacy AES defaults migrate without overwriting explicit or tuned profiles");
     /* Nominal TVP7002 gain maps a full 8-bit swing to about 0.7 Vpp. */
     assert(neogeo_meter_mvpp(255, 8, 26) == 698);
     assert(neogeo_meter_mvpp(128, 8, 26) == 351);
