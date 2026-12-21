@@ -147,7 +147,16 @@ const ude_item_map ude_profile_items[] = {
     UDE_ITEM(70, 122, tc.ng_gamma),
     UDE_ITEM(71, 122, tc.ng_levels),
     UDE_ITEM(72, 122, tc.ng_soften),
+    UDE_ITEM(73, 122, tc.ng_wide_sync),
 };
+
+static void reset_neoossc_profile_fields(void)
+{
+    tc.ng_gamma = 0;
+    tc.ng_levels = 0;
+    tc.ng_soften = 0;
+    tc.ng_wide_sync = 0;
+}
 
 int write_userdata(uint8_t entry) {
     ude_hdr hdr;
@@ -265,8 +274,8 @@ int read_userdata(uint8_t entry, int dry_run) {
     if (dry_run)
         return 0;
 
-    /* Older profiles have no NeoOSSC color entries: start in bypass. */
-    if (hdr.type == UDE_PROFILE) { tc.ng_gamma=0; tc.ng_levels=0; tc.ng_soften=0; }
+    if (hdr.type == UDE_PROFILE)
+        reset_neoossc_profile_fields();
 
     target_map = (hdr.type == UDE_INITCFG) ? ude_initcfg_items : ude_profile_items;
     target_map_items = (hdr.type == UDE_INITCFG) ? sizeof(ude_initcfg_items)/sizeof(ude_item_map) : sizeof(ude_profile_items)/sizeof(ude_item_map);
@@ -458,8 +467,8 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
     if (dry_run)
         goto close_file;
 
-    /* Older profiles have no NeoOSSC color entries: start in bypass. */
-    if (hdr.type == UDE_PROFILE) { tc.ng_gamma=0; tc.ng_levels=0; tc.ng_soften=0; }
+    if (hdr.type == UDE_PROFILE)
+        reset_neoossc_profile_fields();
 
     target_map = (hdr.type == UDE_INITCFG) ? ude_initcfg_items : ude_profile_items;
     target_map_items = (hdr.type == UDE_INITCFG) ? sizeof(ude_initcfg_items)/sizeof(ude_item_map) : sizeof(ude_profile_items)/sizeof(ude_item_map);

@@ -23,7 +23,7 @@ module osd_generator_top (
     input rst_i,
     // avalon slave
     input [31:0] avalon_s_writedata,
-    output [31:0] avalon_s_readdata,
+    output logic [31:0] avalon_s_readdata,
     input [7:0] avalon_s_address,
     input [3:0] avalon_s_byteenable,
     input avalon_s_write,
@@ -75,6 +75,7 @@ wire [1:0] x_size = osd_config[12:11];
 wire [1:0] y_size = osd_config[14:13];
 wire [2:0] border_color = osd_config[17:15];
 wire [2:0] highlight_color = osd_config[20:18];
+wire status_black = osd_config[24] && !menu_active;
 
 wire [11:0] xpos_scaled_w = (xpos >> x_size)-({3'h0, x_offset} << 3);
 wire [10:0] ypos_scaled_w = (ypos >> y_size)-({3'h0, y_offset} << 3);
@@ -156,12 +157,12 @@ always @(posedge vclk) begin
 
     if (osd_text_act_pp[6]) begin
         if (char_px) begin
-            osd_color <= config_reg[OSD_ROW_COLOR_REGNUM][char_row] ? highlight_color : BG_WHITE;
+            osd_color <= (!status_black && config_reg[OSD_ROW_COLOR_REGNUM][char_row]) ? highlight_color : BG_WHITE;
         end else begin
-            osd_color <= BG_BLUE;
+            osd_color <= status_black ? BG_BLACK : BG_BLUE;
         end
     end else begin // border
-        osd_color <= border_color;
+        osd_color <= status_black ? BG_BLACK : border_color;
     end
 end
 

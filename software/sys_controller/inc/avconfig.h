@@ -175,6 +175,7 @@ typedef struct {
     alt_u8 ng_gamma;
     alt_u8 ng_levels;
     alt_u8 ng_soften;
+    alt_u8 ng_wide_sync;
 } __attribute__((packed)) avconfig_t;
 
 int set_default_profile(int update_cc);
