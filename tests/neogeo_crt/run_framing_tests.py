@@ -25,7 +25,7 @@ def run():
     display_actions=menu[menu.index('static int n3_display('):menu.index('static int n3_mask(')]
     display_menu=menu[menu.index('MENU(menu_n3_displays,'):menu.index('MENU(menu_n3_presets,')]
     sync_actions=menu[menu.index('static int n3_sync_aes('):menu.index('static int n3_display(')]
-    sync_menu=menu[menu.index('MENU(menu_n3_sync,'):menu.index('MENU(menu_main,')]
+    sync_menu=block(menu,menu.index('MENU(menu_n3_sync,')) + '))'
     mask_actions=menu[menu.index('static int n3_mask(unsigned'):menu.index('MENU(menu_n3_source,')]
     mask_menu=menu[menu.index('MENU(menu_n3_masks,'):menu.index('MENU(menu_n3_look,')]
     home=menu[menu.index('MENU(menu_main,'):menu.index('menunavi navi[]')]
@@ -67,6 +67,7 @@ void set_func_ret_msg(char *s){(void)s;}
 static void value_disp(alt_u8 v){(void)v;}
 static void sl_str_disp(alt_u8 v){(void)v;}
 static void vm_tweak(alt_u16 *v){(void)v;}
+static int start_diag_capture(void){return 0;}
 void neogeo_reset_mask_ab(void){}
 int neogeo_toggle_mask_ab(void){return 0;}
 static const char* const mask_color_desc[]={"Black","Blue","Green","Cyan","Red","Magenta","Yellow","White"};

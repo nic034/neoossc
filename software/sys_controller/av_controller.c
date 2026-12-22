@@ -36,6 +36,8 @@
 #include "neogeo_video.h"
 #include "neogeo_menu.h"
 #include "neogeo_meter.h"
+#include "sync_diagnostic.h"
+#include "sync_transition.h"
 #include "firmware.h"
 #include "userdata.h"
 #include "neogeo_userdata.h"
@@ -60,6 +62,7 @@ alt_u32 sys_ctrl;
 
 // Current mode
 avmode_t cm;
+static sync_ip_guard_t sync_ip_guard;
 
 extern mode_data_t video_modes_plm[];
 extern alt_u16 rc_keymap[REMOTE_MAX_KEYS];
@@ -180,7 +183,7 @@ static void neogeo_update_sync_status(void)
         return;
     neogeo_sync_last = quality;
     strncpy((char*)osd->osd_array.data[6][1],
-            quality == 2 ? "SYNC RECOVERED" : quality == 1 ? "SYNC WIDE" : "SYNC LOCKED",
+            quality == 2 ? "AES WIDE SYNC*" : quality == 1 ? "AES WIDE SYNC" : "SYNC LOCKED",
             OSD_CHAR_COLS);
 }
 
@@ -441,6 +444,52 @@ static inline int check_linecnt(alt_u8 progressive, alt_u32 totlines) {
         return (totlines >= MIN_LINES_INTERLACED);
 }
 
+static uint32_t sync_diag_source(void)
+{
+    const unsigned av3_path = cm.avinput == AV3_RGBs ? cm.cc.av3_alt_rgb : 0;
+    return (uint32_t)cm.avinput | (av3_path << 8) |
+           ((uint32_t)!!(sys_ctrl & NG_WIDE_SYNC) << 16) |
+           ((uint32_t)cm.cc.linelen_tol << 17);
+}
+
+static bool sync_diag_read_now(sync_diag_sample_t *sample)
+{
+    if (cm.avinput != AV1_RGBs && cm.avinput != AV3_RGBs)
+        return false;
+
+    for (unsigned attempt = 0; attempt < 2; ++attempt) {
+        const fe_status_reg fe = {.data = sc->fe_status.data};
+        const fe_status2_reg timing = {.data = sc->fe_status2.data};
+        if ((fe.data ^ sc->fe_status.data) & 0x7fffu)
+            continue;
+
+        const bool valid = fe.sync_active && timing.pcnt_field &&
+                           check_linecnt(!fe.interlace_flag, fe.vtotal);
+        *sample = (sync_diag_sample_t){
+            .field_ticks = timing.pcnt_field,
+            .v_total = fe.vtotal,
+            .h_total = (sys_ctrl & VIDGEN_OFF) ? vmode_in.timings.h_total & 0xfffu : 0,
+            .hsync_ticks = timing.hsync_width,
+            .line_tolerance = cm.cc.linelen_tol & 0x7fu,
+            .flags = (cm.avinput == AV3_RGBs ? SYNC_DIAG_AV3 : SYNC_DIAG_AV1) |
+                     (fe.interlace_flag ? SYNC_DIAG_INTERLACED : 0) |
+                     (valid ? SYNC_DIAG_VALID : 0) |
+                     (fe.wide_lock ? SYNC_DIAG_WIDE_LOCK : 0) |
+                     (fe.wide_recovered ? SYNC_DIAG_RECOVERED : 0) |
+                     ((sys_ctrl & NG_WIDE_SYNC) ? SYNC_DIAG_WIDE_ENABLED : 0),
+        };
+        return true;
+    }
+    return false;
+}
+
+void sync_diag_sample_input(sync_diag_capture_t *capture)
+{
+    sync_diag_sample_t sample;
+    const bool measured = sync_diag_read_now(&sample);
+    sync_diag_observe(capture, sync_diag_source(), measured ? &sample : NULL);
+}
+
 static int neogeo_mode_active(void)
 {
     return cm.sync_active && neogeo_aes_signal_supported(cm.avinput, cm.progressive,
@@ -452,6 +501,7 @@ status_t get_status(tvp_sync_input_t syncinput)
 {
     alt_u32 totlines, clkcnt, pcnt_field, field_tolerance;
     alt_u8 progressive, sync_active, valid_mode, hsync_width;
+    const alt_u8 was_sync_active = cm.sync_active;
     status_t status = NO_CHANGE;
     alt_timestamp_type start_ts = alt_timestamp();
 
@@ -482,25 +532,40 @@ status_t get_status(tvp_sync_input_t syncinput)
     }
 
     if (sync_active && valid_mode) {
+        sync_ip_decision_t ip_decision;
+
         clkcnt = pcnt_field / (totlines >> !progressive);
         field_tolerance = fe.wide_lock ? clkcnt/4 : PCNT_TOLERANCE;
-        if ((totlines != cm.totlines) ||
-            (progressive != cm.progressive) ||
-            ((alt_u32)abs((int)pcnt_field - (int)cm.pcnt_field) > field_tolerance) ||
-            (!fe.wide_lock && (abs((int)hsync_width - (int)cm.hsync_width) > HSYNC_WIDTH_TOLERANCE))) {
-            printf("totlines: %lu (cur) / %lu (prev), pcnt_field: %lu (cur) / %lu (prev), hsync_width: %lu (cur) / %lu (prev)\n", totlines, cm.totlines, pcnt_field, cm.pcnt_field, hsync_width, cm.hsync_width);
+        if (was_sync_active) {
+            ip_decision = sync_ip_guard_vote(&sync_ip_guard, cm.totlines, cm.progressive,
+                                             totlines, progressive);
+        } else {
+            sync_ip_guard_reset(&sync_ip_guard);
+            ip_decision = SYNC_IP_BYPASS;
+        }
 
-            status = (status < MODE_CHANGE) ? MODE_CHANGE : status;
+        /* Keep the last accepted timings while an SD I/P transition is
+         * unsettled. Updating cm here would consume the pending change. */
+        if (ip_decision != SYNC_IP_HOLD) {
+            if ((totlines != cm.totlines) ||
+                (progressive != cm.progressive) ||
+                ((alt_u32)abs((int)pcnt_field - (int)cm.pcnt_field) > field_tolerance) ||
+                (!fe.wide_lock && (abs((int)hsync_width - (int)cm.hsync_width) > HSYNC_WIDTH_TOLERANCE))) {
+                printf("totlines: %lu (cur) / %lu (prev), pcnt_field: %lu (cur) / %lu (prev), hsync_width: %u (cur) / %u (prev)\n", totlines, cm.totlines, pcnt_field, cm.pcnt_field, (unsigned)hsync_width, (unsigned)cm.hsync_width);
+
+                status = (status < MODE_CHANGE) ? MODE_CHANGE : status;
+            }
+            cm.totlines = totlines;
+            cm.clkcnt = clkcnt;
+            cm.pcnt_field = pcnt_field;
+            cm.hsync_width = hsync_width;
+            cm.progressive = progressive;
         }
 
         if (memcmp(&tc, &cm.cc, offsetof(avconfig_t, sl_mode)) || (update_cur_vm == 1))
             status = (status < MODE_CHANGE) ? MODE_CHANGE : status;
-
-        cm.totlines = totlines;
-        cm.clkcnt = clkcnt;
-        cm.pcnt_field = pcnt_field;
-        cm.hsync_width = hsync_width;
-        cm.progressive = progressive;
+    } else {
+        sync_ip_guard_reset(&sync_ip_guard);
     }
 
     if (memcmp(&tc.sl_mode, &cm.cc.sl_mode, offsetof(avconfig_t, sync_vth) - offsetof(avconfig_t, sl_mode)) ||
@@ -1269,6 +1334,7 @@ int main(int argc, char **argv, char **envp)
                 IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
             }
             status = get_status(target_tvp_sync);
+            diag_sample_input();
 
             switch (status) {
             case ACTIVITY_CHANGE:

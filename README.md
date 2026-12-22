@@ -6,7 +6,9 @@ NeoOSSC is a custom firmware and development bench for **OSSC Classic PCB 1.8.x*
 
 AV1 SCART and AV3 RGBS retain the Neo Geo AES 384 × 264 / 320 × 224 timing. Passthrough and Line2x–6x use its 320-column mode. Other timings use the official 1.22 mode selector, including 288p PAL, 525i and 625i. **AES wide sync** is enabled for fresh profiles; it combines TVP7002 tolerance with automatic FPGA cadence recovery. Explicit saved choices remain in force. The 480p acquisition card shows **NO SIGNAL** until the OSSC can display the source. [AES wide sync](docs/AES_WIDE_SYNC.md) · [Video and emulator](docs/VIDEO_AND_EMULATOR.md)
 
-The rebuilt controller passes the RGBS CPU and digital video checks. The current LAB still needs a full Quartus build and physical qualification of cold boot, sync acquisition, HDMI output and recovery. [OSSC 1.8 qualification](docs/OSSC18_FW122_QUALIFICATION.md)
+Select **Menu → Diagnostics → OK** and reproduce the issue during the five-second countdown. Scan the single QR code or photograph it. If HDMI drops out, the LCD shows the same report as text. **Back** cancels the capture or closes the result. [Diagnostic report format](docs/SYNC_DIAGNOSTICS.md)
+
+The [compiled LAB candidate and bench results](firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) still need physical qualification of cold boot, sync acquisition, HDMI output and recovery. [OSSC 1.8 qualification](docs/OSSC18_FW122_QUALIFICATION.md)
 
 ## Historical 1.22n3r lab image
 
@@ -19,7 +21,7 @@ The rebuilt controller passes the RGBS CPU and digital video checks. The current
 
 ## Firmware and emulator
 
-Fresh settings select AV1 SCART. The FPGA test pattern runs during acquisition. The green lock OSD shows the input, sync information and a temporary RGB ADC readout with estimated TVP input voltage. **RGBS settings** offers the AES and OSSC sync presets. **Framing / zoom** provides the 240p/288p and 480i/576i processing options. **CRT rendering** and **Color** contain the image controls. [Acquisition meter](docs/AES_ACQUISITION_METER.md)
+Fresh settings select AV1 SCART. The FPGA test pattern runs during acquisition. The black status panel shows the input, sync information and a temporary RGB ADC readout with estimated TVP input voltage. **RGBS settings** offers the AES and OSSC sync presets. **Framing / zoom** provides the 240p/288p and 480i/576i processing options. **CRT rendering** and **Color** contain the image controls. [Acquisition meter](docs/AES_ACQUISITION_METER.md)
 
 Open [NeoOSSC_Windows11.pyw](NeoOSSC_Windows11.pyw) with Python 3.11+ and Tkinter to inspect a local lab image. Select the image in **Choisir la ROM**, click **OFF** to power on the virtual board, and press **M** for the menu. The complete current candidate passed the functional CPU/menu emulator check; the emulator does not model analog input or a physical HDMI sink. [Emulator and video guide](docs/VIDEO_AND_EMULATOR.md)
 

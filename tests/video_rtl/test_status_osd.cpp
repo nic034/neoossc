@@ -51,6 +51,44 @@ std::array<unsigned, 8> render(Vosd_generator_top& osd, bool opaque)
     }
     return colors;
 }
+
+void check_diagnostic_tiles(Vosd_generator_top& osd)
+{
+    for (unsigned tile = 0; tile < 16; tile += 4) {
+        uint32_t word = 0;
+        for (unsigned lane = 0; lane < 4; ++lane)
+            word |= (tile + lane) << (lane * 8);
+        write(osd, tile / 4, word);
+    }
+    write(osd, 0xf1, 1);
+    write(osd, 0xf2, 0);
+    // Tiles override the highlighted row, like the production QR view.
+    write(osd, 0xf3, 1);
+    write(osd, 0xf0, enabled | (1u << 25) | (1u << 11) | (1u << 13) | 4u);
+
+    constexpr unsigned scale = 2, origin = 24 * scale, latency = 6;
+    for (unsigned y = 0; y < 72; ++y) {
+        for (unsigned x = 0; x < 320; ++x) {
+            osd.xpos = x;
+            osd.ypos = y;
+            osd.vclk = 0;
+            osd.eval();
+            osd.vclk = 1;
+            osd.eval();
+            if (x < origin + latency || x >= origin + latency + 128*scale ||
+                y < origin || y >= origin + 8*scale)
+                continue;
+
+            const unsigned px = (x - origin - latency) / scale;
+            const unsigned py = (y - origin) / scale;
+            const unsigned bit = 2 * (py / 4) + (px % 8) / 4;
+            const unsigned expected_color = ((px / 8) & (1u << bit)) ? 7 : 0;
+            if (!osd.osd_enable || osd.osd_color != expected_color)
+                throw std::runtime_error("diagnostic tile mismatch at " +
+                                         std::to_string(px) + "," + std::to_string(py));
+        }
+    }
+}
 }
 
 int main(int argc, char** argv)
@@ -61,7 +99,7 @@ int main(int argc, char** argv)
     pulse_cpu(osd);
     osd.rst_i = 0;
     constexpr std::array<std::string_view, 3> labels{
-        "AV1 RGBS 264-p  ", "15.72kHz 59.59Hz", "SYNC RECOVERED  "
+        "AV1 RGBS 264-p  ", "15.72kHz 59.59Hz", "AES WIDE SYNC*  "
     };
     for (unsigned row = 0; row < labels.size(); ++row) {
         for (unsigned column = 0; column < 16; column += 4) {
@@ -84,4 +122,7 @@ int main(int argc, char** argv)
     if (colors[0] || colors[1] < 2000 || colors[2] < 200)
         throw std::runtime_error("menu lost its palette");
     std::cout << "PASS OSD status block is opaque black with white text, menu palette preserved\n";
+
+    check_diagnostic_tiles(osd);
+    std::cout << "PASS diagnostic tile masks and black-and-white palette\n";
 }

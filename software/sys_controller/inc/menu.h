@@ -20,6 +20,7 @@
 #ifndef MENU_H_
 #define MENU_H_
 
+#include <stdbool.h>
 #include "alt_types.h"
 #include "sysconfig.h"
 #include "controls.h"
@@ -132,6 +133,8 @@ typedef int (*load_func)(char*, char*);
 menunavi* get_current_menunavi();
 void init_menu();
 void render_osd_page();
+bool diag_menu_active(void);
+void diag_sample_input(void);
 void display_menu(alt_u8 forcedisp);
 void sampler_phase_disp(alt_u8 v);
 void set_func_ret_msg(char *msg);

@@ -164,12 +164,21 @@ assign hsync_width = wide_sync_locked ? wide_hsync_width : meas_hsync_width;
 (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
 reg wide_cap_meta, wide_cap_sync;
 reg cap_replaced_h;
+reg cap_line_late;
 reg [8:0] cap_field_lines;
+reg cap_last_quarter;
+reg [1:0] wide_align_ctr;
+reg wide_frame_started, wide_frame_due, wide_v_pending;
 wire wide_cap = wide_cap_sync && (H_TOTAL >= 12'd256) && (H_TOTAL < 12'd2048);
 wire capture_interlaced = !wide_cap && meas_interlaced;
+wire wide_separated = wide_cap && (vsync_i_type == VSYNC_SEPARATED);
 wire [11:0] cap_early = H_TOTAL - (H_TOTAL >> 4) - 12'd1;
 wire cap_h_raw = HS_i_prev && !HS_i;
-wire cap_h_real = cap_h_raw && (!wide_cap || (h_cnt >= cap_early));
+// Register the late-line qualification before the H/V edge decision. A real
+// sync normally arrives near the full line period, well past this 15/16-line
+// threshold. The one-pixel conservative delay breaks the long h_cnt-to-FID
+// path at the maximum TVP pixel clock.
+wire cap_h_real = cap_h_raw && (!wide_cap || cap_line_late);
 // One missing H edge can be bridged at the programmed sample period. Give
 // a late real H edge four output samples to arrive, and never free-run.
 wire cap_h_replace = wide_cap && !cap_replaced_h && !cap_h_real &&
@@ -177,17 +186,30 @@ wire cap_h_replace = wide_cap && !cap_replaced_h && !cap_h_real &&
 wire cap_h_edge = cap_h_real || cap_h_replace;
 wire cap_v_edge = VS_i_np_prev && !VS_i_np &&
                   (!wide_cap || (cap_field_lines >= 9'd264) ||
-                   ((cap_field_lines == 9'd263) && (cap_h_edge || (h_cnt >= cap_early))));
+                   ((cap_field_lines == 9'd263) && cap_line_late));
+wire cap_frame_begin = wide_separated
+                     ? (wide_frame_started ? wide_frame_due && wide_v_pending : wide_align_ctr == 2'h1)
+                     : fid_next_ctr == 2'h1;
+wire cap_fid = wide_separated ? FID_ODD : fid_next;
 
 always @(posedge PCLK_i or negedge reset_n) begin
     if (!reset_n) begin
         wide_cap_meta <= 1'b0;
         wide_cap_sync <= 1'b0;
         cap_replaced_h <= 1'b0;
+        cap_line_late <= 1'b0;
         cap_field_lines <= 9'h1ff;
+        cap_last_quarter <= 1'b0;
+        wide_align_ctr <= 0;
     end else begin
         wide_cap_meta <= wide_sync_locked;
         wide_cap_sync <= wide_cap_meta;
+        cap_last_quarter <= !cap_h_edge && (h_cnt >= even_max_thold);
+
+        if (!wide_cap || cap_h_edge)
+            cap_line_late <= 1'b0;
+        else if (h_cnt >= cap_early)
+            cap_line_late <= 1'b1;
 
         if (!wide_cap || cap_h_real)
             cap_replaced_h <= 1'b0;
@@ -198,6 +220,38 @@ always @(posedge PCLK_i or negedge reset_n) begin
             cap_field_lines <= 0;
         else if (cap_h_edge && (cap_field_lines != 9'h1ff))
             cap_field_lines <= cap_field_lines + 1'b1;
+
+        // Keep the first prospective boundary through the lock transition.
+        // V in the last quarter line belongs to the upcoming H.
+        if (cap_v_edge)
+            wide_align_ctr <= (cap_last_quarter && !cap_h_edge) ? 2'h2 : 2'h1;
+        else if (cap_h_edge && wide_align_ctr != 0)
+            wide_align_ctr <= wide_align_ctr - 1'b1;
+    end
+end
+
+// A real V mark arms the next frame. Holding that mark until the 264th H
+// keeps the output phase when V jitters across the input line boundary.
+always @(posedge PCLK_i or negedge reset_n) begin
+    if (!reset_n) begin
+        wide_frame_started <= 1'b0;
+        wide_frame_due <= 1'b0;
+        wide_v_pending <= 1'b0;
+    end else if (!wide_separated) begin
+        wide_frame_started <= 1'b0;
+        wide_frame_due <= 1'b0;
+        wide_v_pending <= 1'b0;
+    end else if (cap_h_edge && cap_frame_begin) begin
+        wide_frame_started <= 1'b1;
+        wide_frame_due <= 1'b0;
+        wide_v_pending <= 1'b0;
+    end else begin
+        if (cap_v_edge)
+            wide_v_pending <= 1'b1;
+        // v_cnt starts at 1 on each captured frame. After H number 263,
+        // arm the next boundary for H number 264.
+        if (cap_h_edge && wide_frame_started && (v_cnt == 11'd263))
+            wide_frame_due <= 1'b1;
     end
 end
 
@@ -218,7 +272,7 @@ always @(posedge PCLK_i) begin
         if (fid_next_ctr > 0)
             fid_next_ctr <= fid_next_ctr - 1'b1;
 
-        if (fid_next_ctr == 2'h1) begin
+        if (cap_frame_begin) begin
             // regenerated output timings start lagging by one scanline due to vsync detection,
             // compensate by starting v_cnt from 1 (effectively reduces V_SYNCLEN by 1)
             v_cnt <= 1;
@@ -249,7 +303,7 @@ always @(posedge PCLK_i) begin
 
     // vsync leading edge processing per quadrant
     if (cap_v_edge) begin
-        if (cap_h_edge | (h_cnt_ref < even_min_thold)) begin
+        if (wide_separated || cap_h_edge || (h_cnt_ref < even_min_thold)) begin
             fid_next <= FID_ODD;
             fid_next_ctr <= 2'h1;
         end else if ((h_cnt_ref > even_max_thold) | ~capture_interlaced) begin
@@ -266,10 +320,10 @@ always @(posedge PCLK_i) begin
         h_cnt_sogref <= (h_cnt > even_max_thold) ? 0 : h_cnt;
     end
 
-    if (((fid_next == FID_ODD) & cap_h_edge) | ((fid_next == FID_EVEN) & (h_cnt == (H_TOTAL/2)-1'b1))) begin
-        if (fid_next_ctr == 2'h1) begin
+    if (((cap_fid == FID_ODD) & cap_h_edge) | ((cap_fid == FID_EVEN) & (h_cnt == (H_TOTAL/2)-1'b1))) begin
+        if (cap_frame_begin) begin
             VSYNC_pp[1] <= 1'b0;
-            FID_pp[1] <= fid_next;
+            FID_pp[1] <= cap_fid;
             //interlace_flag <= FID_pp[1] ^ fid_next;
         end else begin
             if (v_cnt == V_SYNCLEN-1)
@@ -549,7 +603,10 @@ module neogeo_wide_sync (
                     h_train <= h_train + 1'b1;
                 if (!h_locked && !locked && (h_train == 0))
                     line_q8 <= {h_age, 8'b0};
-                else if (!h_locked || h_in_window)
+                // Near V, a single displaced H can move the 264-line
+                // prediction by more than the vertical acceptance window.
+                // After the first V mark, train the period away from V.
+                else if ((!h_locked || h_in_window) && (!v_anchor || in_active_field))
                     line_q8 <= line_q8 + line_correction[19:0];
 
                 if (h_locked) begin

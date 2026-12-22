@@ -63,7 +63,10 @@ reg osd_text_act_lsec_x_hit, osd_text_act_lsec_en, osd_text_act_rsec_x_hit, osd_
 reg osd_act_lsec_x_hit, osd_act_lsec_en, osd_act_rsec_x_hit, osd_act_rsec_en, osd_act_y_hit;
 reg osd_text_act_pp[3:6], osd_act_pp[4:6];
 reg [14:0] to_ctr, to_ctr_ms;
-reg char_px;
+reg [3:0] glyph_pixels, glyph_select;
+reg tile_pixel;
+wire char_px = tile_pixel | (|(glyph_pixels & glyph_select));
+reg [4:0] tile_modules_d, tile_modules_q;
 
 wire render_enable = osd_config[0];
 wire status_refresh = osd_config[1];
@@ -75,7 +78,8 @@ wire [1:0] x_size = osd_config[12:11];
 wire [1:0] y_size = osd_config[14:13];
 wire [2:0] border_color = osd_config[17:15];
 wire [2:0] highlight_color = osd_config[20:18];
-wire status_black = osd_config[24] && !menu_active;
+wire diag_tiles = osd_config[25];
+wire status_black = diag_tiles || (osd_config[24] && !menu_active);
 
 wire [11:0] xpos_scaled_w = (xpos >> x_size)-({3'h0, x_offset} << 3);
 wire [10:0] ypos_scaled_w = (ypos >> y_size)-({3'h0, y_offset} << 3);
@@ -84,6 +88,12 @@ wire [0:7] char_data[7:0];
 wire [4:0] char_row = (ypos_text_scaled >> 3);
 wire [5:0] char_col = (xpos_text_scaled >> 3) - (((xpos_text_scaled >> 3) >= CHAR_COLS) ? CHAR_SEC_SEPARATOR : 0);
 wire [9:0] char_idx = 32*char_row + char_col;
+// Rows 0..30 are visible inside osd_act_y_hit. Calculate the two border
+// row selectors alongside ypos_osd_area_scaled, one pipeline stage before
+// the register-bank lookup on the 165 MHz pixel clock.
+wire [7:0] osd_area_y_next = ypos_text_scaled[7:0] + 8'd4;
+wire [4:0] osd_area_row_next = osd_area_y_next[7:3];
+reg [4:0] osd_area_row, osd_area_border_row;
 
 assign avalon_s_waitrequest_n = 1'b1;
 
@@ -119,6 +129,8 @@ always @(posedge vclk) begin
 
     xpos_osd_area_scaled <= xpos_text_scaled + 3'h4;
     ypos_osd_area_scaled <= ypos_text_scaled + 3'h4;
+    osd_area_row <= osd_area_row_next;
+    osd_area_border_row <= osd_area_row_next == 0 ? 5'd0 : osd_area_row_next - 5'd1;
 
     x_ptr[2] <= xpos_text_scaled[7:0];
     y_ptr[2] <= ypos_text_scaled[7:0];
@@ -140,9 +152,9 @@ always @(posedge vclk) begin
     end
 
     osd_act_lsec_x_hit <= (xpos_osd_area_scaled/8 < (CHAR_COLS+1));
-    osd_act_lsec_en <= config_reg[OSD_ROW_LSEC_ENABLE_REGNUM][(ypos_osd_area_scaled/8) ? ((ypos_osd_area_scaled/8)-1) : 0];
+    osd_act_lsec_en <= config_reg[OSD_ROW_LSEC_ENABLE_REGNUM][osd_area_border_row];
     osd_act_rsec_x_hit <= (xpos_osd_area_scaled/8 >= (CHAR_COLS+1)) & (xpos_osd_area_scaled/8 < (2*CHAR_COLS+CHAR_SEC_SEPARATOR+1));
-    osd_act_rsec_en <= (config_reg[OSD_ROW_RSEC_ENABLE_REGNUM][(ypos_osd_area_scaled/8)-1] | config_reg[OSD_ROW_RSEC_ENABLE_REGNUM][ypos_osd_area_scaled/8]);
+    osd_act_rsec_en <= (config_reg[OSD_ROW_RSEC_ENABLE_REGNUM][osd_area_border_row] | config_reg[OSD_ROW_RSEC_ENABLE_REGNUM][osd_area_row]);
     osd_act_y_hit <= (ypos_osd_area_scaled < 8*(CHAR_ROWS+1));
     osd_act_pp[4] <= render_enable &
                      (menu_active || (to_ctr_ms > 0)) &
@@ -151,7 +163,20 @@ always @(posedge vclk) begin
         osd_act_pp[pp_idx] <= osd_act_pp[pp_idx-1];
     end
 
-    char_px <= char_data[y_ptr[5]][x_ptr[5]];
+    // Codes 0–15 are tile masks in diagnostic mode. Higher codes draw glyphs.
+    // Match the two-cycle glyph ROM latency on both paths.
+    tile_modules_d <= {rom_rdaddr[7:4] == 4'h0, rom_rdaddr[3:0]};
+    tile_modules_q <= tile_modules_d;
+    // Divide the 64-bit glyph lookup across the pixel and color stages.
+    // Each group selects one pixel from two adjacent rows of the ROM.
+    for (pp_idx = 0; pp_idx < 4; pp_idx = pp_idx+1)
+        glyph_pixels[pp_idx] <= char_data[2*pp_idx + y_ptr[5][0]][x_ptr[5][2:0]];
+    glyph_select <= 4'b0001 << y_ptr[5][2:1];
+    tile_pixel <= 1'b0;
+    if (diag_tiles && tile_modules_q[4]) begin
+        glyph_select <= 4'b0000;
+        tile_pixel <= tile_modules_q[{1'b0, y_ptr[5][2], x_ptr[5][2]}];
+    end
 
     osd_enable <= osd_act_pp[6];
 

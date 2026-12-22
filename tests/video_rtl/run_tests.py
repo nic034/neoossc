@@ -37,6 +37,9 @@ def run():
     hybrid_max = int(re.search(r'^#define\s+SL_HYBRIDSTR_MAX\s+(\d+)', header, re.M)[1])
     if not 0 <= hybrid_max <= 31:
         raise ValueError('hybrid strength does not fit the RTL register')
+    scanconverter = (ROOT/'rtl/scanconverter.v').read_text()
+    source_length = int(re.search(r'^localparam\s+PP_SRCSEL_LENGTH\s*=\s*(\d+);', scanconverter, re.M)[1])
+    rgb_latency = 8 + source_length - 1
     with tempfile.TemporaryDirectory(prefix='neoossc-video-') as directory:
         tmp = Path(directory)
         # Reuse the exact production interface, but explicitly omit buffer behavior.
@@ -49,7 +52,7 @@ def run():
         rtl_inputs = prepare_gamma_study(ROOT,tmp) if study else [ROOT/'rtl/scanconverter.v']
         command = verilator + ['--cc', '--exe', '--build', '-j', '2',
             '--top-module', 'scanconverter', '--Mdir', str(tmp/'obj'),
-            '-Wno-fatal', '-CFLAGS', f'-DSL_HYBRIDSTR_MAX={hybrid_max}', '-I'+str(ROOT/'rtl'),
+            '-Wno-fatal', '-CFLAGS', f'-DSL_HYBRIDSTR_MAX={hybrid_max} -DINPUT_RGB_LATENCY={rgb_latency}', '-I'+str(ROOT/'rtl'),
             *map(str,rtl_inputs), str(ROOT/'rtl/neogeo_pixel.v'), str(ROOT/'rtl/videogen.v'),
             str(ROOT/'rtl/lpm_mult_8x5_9.v'), str(ROOT/'rtl/lpm_mult_sl.v'),
             str(HERE/'lpm_mult_model.sv'), str(tmp/'linebuf_stub.sv'),

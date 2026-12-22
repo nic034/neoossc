@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Boot NeoOSSC, drive Diagnostics and scan the synthesized OSD raster with ZBar."""
+
+import argparse
+import ctypes as C
+from ctypes.util import find_library
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import tempfile
+
+from PIL import Image, ImageChops
+from fast_session import LiveControls, run_fast
+
+HERE = Path(__file__).resolve().parent
+IP = HERE.parents[1] / "ip/osd_generator"
+
+MENU, OK, BACK, UP = 0x3E4D, 0x3E1D, 0x3EED, 0x3E2D
+ACTIVE, WIDE_LOCK, VIDEO_INPUT, TILES = 1 << 12, 1 << 13, 1 << 1, 1 << 25
+
+class Controls(LiveControls):
+    def __init__(self, mode, evidence):
+        super().__init__(lambda *_: None, pace=False)
+        self.mode = mode
+        self.evidence = evidence
+        self.started = self.cancelled = self.cancel_requested = self.sent_exit = False
+        self.capture_pass = 0
+        self.seconds = []
+        self.report = None
+        self.video_restart = False
+        self.injected = None
+        self.exit_after = None
+        self.baseline = None
+
+    def dump(self, bus, label, rows):
+        grid = [bytes(bus.osd_chars[row*32:row*32+16]) for row in range(rows)]
+        (self.evidence / f"{label}.chars").write_text(
+            "\n".join(" ".join(map(str, row)) for row in grid) + "\n")
+        dims = ((bus.scan_regs[6] >> 12) & 4095, (bus.scan_regs[7] >> 20) & 2047)
+        return grid, dict(config=bus.osd_config, dimensions=dims, rows=rows)
+
+    def poll(self, bus, cycle, remote_ready, log):
+        row1, row2 = (text.strip() for text in bus.lcd.lines())
+        tiles = bool(bus.osd_config & TILES)
+        if not cycle and self.mode == "no-sync":
+            bus.scan_status[0] = 0
+            bus.scan_status[1] = 0
+        source_ready = row2 == "NO SYNC" if self.mode == "no-sync" else (
+            bus.pio_output & VIDEO_INPUT and row2.endswith("Hz")
+        )
+        if not self.started and bus.boot_screen_seen and source_ready:
+            if self.mode != "no-sync":
+                bus.scan_status[0] |= WIDE_LOCK
+            self.started = True
+            for key in MENU, UP, OK:
+                self.remote.put(key)
+
+        match = re.fullmatch(r"Capturing ([1-5])s", row2)
+        if row1 == "Reproduce issue" and match:
+            seconds = int(match[1])
+            if not self.seconds or self.seconds[-1] != seconds:
+                self.seconds.append(seconds)
+            if seconds == 5 and self.baseline is None:
+                self.baseline = bus.scan_status[:2]
+                _, self.countdown_osd = self.dump(bus, "countdown", 2)
+            if self.mode == "cancel" and seconds == 4 and not self.cancel_requested:
+                self.cancel_requested = True
+                self.remote.put(BACK)
+            if self.mode in ("loss", "recovery") and seconds == 3 and self.injected is None:
+                bus.scan_status[:2] = [263, 0x6ea11]
+                self.injected = bus.scan_status[:2]
+        if self.injected is not None and not bus.pio_output & VIDEO_INPUT and not self.video_restart:
+            self.video_restart = True
+            if self.mode == "recovery":
+                bus.scan_status[:2] = self.baseline
+
+        restored = row1 == "Diagnostics" and row2 == "OK to capture" and not tiles
+        if self.mode == "cancel":
+            assert not tiles, "QR opened after cancelling"
+            if self.cancel_requested and restored:
+                self.cancelled = True
+                self.stop.set()
+        if self.report is None and tiles and row1.startswith("N2-") and row2.endswith("BACK"):
+            assert bus.osd_lmask == (1 << 17) - 1 and bus.osd_rmask == 0
+            token = row1 + row2.split()[0]
+            assert re.fullmatch(r"N2-[A-Z2-7]{22}", token), (row1, row2)
+            grid, display = self.dump(bus, "qr", 17)
+            assert all(cell <= 15 for row in grid[:15] for cell in row)
+            assert grid[15].rstrip(b"\0") == b"Scan with phone"
+            assert grid[16].rstrip(b"\0") == b"Back to exit"
+            self.report = dict(token=token, baseline=self.baseline, injection=self.injected,
+                               countdown=self.seconds, countdown_osd=self.countdown_osd,
+                               finished_input=bool(bus.pio_output & VIDEO_INPUT), **display)
+            self.exit_after = cycle + 4_500_000
+        if self.report and not self.sent_exit and cycle >= self.exit_after:
+            self.sent_exit = True
+            self.remote.put(BACK)
+        if self.sent_exit and restored:
+            self.report["back_returns_to_diagnostics"] = True
+            self.stop.set()
+        return super().poll(bus, cycle, remote_ready, log)
+
+
+def get_api(lib, name, args, result):
+    fn = getattr(lib, name)
+    fn.argtypes = args
+    fn.restype = result
+    return fn
+
+
+def scan(img):
+    lib = C.CDLL(find_library("zbar") or "libzbar.so.0")
+    void = C.c_void_p
+    new_scanner = get_api(lib, "zbar_image_scanner_create", [], void)
+    new_image = get_api(lib, "zbar_image_create", [], void)
+    destroy_scanner = get_api(lib, "zbar_image_scanner_destroy", [void], None)
+    destroy_image = get_api(lib, "zbar_image_destroy", [void], None)
+    fmt = get_api(lib, "zbar_image_set_format", [void, C.c_ulong], None)
+    size = get_api(lib, "zbar_image_set_size", [void, C.c_uint, C.c_uint], None)
+    set_data = get_api(lib, "zbar_image_set_data", [void, void, C.c_ulong, void], None)
+    scan_image = get_api(lib, "zbar_scan_image", [void, void], C.c_int)
+    first = get_api(lib, "zbar_image_first_symbol", [void], void)
+    symbol_data = get_api(lib, "zbar_symbol_get_data", [void], C.c_char_p)
+    scanner, image = new_scanner(), new_image()
+    pixels = C.create_string_buffer(img.convert("L").tobytes())
+    try:
+        fmt(image, int.from_bytes(b"Y800", "little"))
+        size(image, *img.size)
+        set_data(image, pixels, img.width * img.height, None)
+        assert scan_image(scanner, image) == 1, "The OSD QR code could not be decoded"
+        return symbol_data(first(image)).decode("ascii")
+    finally:
+        destroy_image(image)
+        destroy_scanner(scanner)
+
+
+def decode(token):
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+    bits = "".join(f"{alphabet.index(ch):05b}" for ch in token[3:])
+    offset = 0
+
+    def field(width):
+        nonlocal offset
+        value = int(bits[offset:offset + width], 2)
+        offset += width
+        return value
+
+    lost, has_stable = field(1), field(1)
+    sample = dict(flags=field(7), lines=field(11), period=field(20), width=field(8),
+                  htotal=field(12), line_tolerance=field(7))
+    stable = dict(flags=field(4), lines=field(11), period=field(20), width=field(8))
+    assert offset == 110
+    return lost, has_stable, sample, stable
+
+def render(build, out, mode, name, spec, cfg_override=None):
+    pgm = build / f"single-{mode}-{name}.pgm"
+    config = spec["config"] if cfg_override is None else cfg_override
+    subprocess.run([str(build / "single-qr-obj/Vosd_generator_top"),
+                    str(out / ("single-" + mode) / f"{name}.chars"),
+                    str(pgm), str(config), *map(str, spec["dimensions"]), str(spec["rows"]),
+                    f"+neoossc_osd_font={build / 'font.mem'}"], check=True)
+    with Image.open(pgm) as raster:
+        return raster.copy()
+
+
+def build_osd(build):
+    records = (IP / "bin/char_rom.hex").read_text(encoding="ascii").splitlines()
+    (build / "font.mem").write_text("".join(row[9:-2] + "\n" for row in records[:-1]))
+    subprocess.run(shlex.split(os.environ.get("VERILATOR", "verilator")) + [
+        "--cc", "--exe", "--build", "-j", "2", "-Wno-fatal",
+        "--top-module", "osd_generator_top", "--Mdir", str(build / "single-qr-obj"),
+        str(IP / "osd_generator_top.sv"), str(HERE / "osd_memory.sv"),
+        str(HERE / "diagnostic_osd.cpp")], check=True)
+
+
+def check(guest, out, build):
+    build_osd(build)
+    summary = {}
+    for mode in ("loss", "recovery", "steady", "no-sync", "cancel"):
+        evidence = out / ("single-" + mode)
+        evidence.mkdir(exist_ok=True)
+        controls = Controls(mode, evidence)
+        performance = run_fast(guest, controls, evidence, frames=1100)
+        if mode == "cancel":
+            assert controls.cancelled, performance
+            summary[mode] = {"returned_to_menu": True, "countdown": controls.seconds}
+            continue
+        assert controls.report and controls.report["back_returns_to_diagnostics"], performance
+        assert controls.seconds == [5, 4, 3, 2, 1], controls.seconds
+        if mode in ("loss", "no-sync"):
+            assert controls.report["dimensions"] == (720, 480), controls.report
+            assert not controls.report["finished_input"]
+        else:
+            assert controls.report["finished_input"], controls.report
+        if mode in ("loss", "recovery"):
+            assert controls.video_restart and controls.injected is not None
+        summary[mode] = controls.report
+    (out / "diagnostics.json").write_text(json.dumps(summary, indent=2) + "\n")
+    for mode, spec in summary.items():
+        if mode == "cancel":
+            continue
+        image = render(build, out, mode, "qr", spec)
+        token = scan(image)
+        assert token == spec["token"]
+        lost, has_stable, sample, stable = decode(token)
+        assert bool(lost) == (mode in ("loss", "recovery"))
+        assert bool(has_stable) == (mode != "no-sync")
+        assert bool(sample["flags"] & 8) == (mode == "steady")
+        if has_stable:
+            status, timing = spec["baseline"]
+            assert stable["lines"] == (status & 2047)
+            assert stable["period"] == (timing & 0xfffff)
+            assert stable["width"] == timing >> 20
+        if lost:
+            status, timing = spec["injection"]
+            assert sample["lines"] == (status & 2047)
+            assert sample["period"] == (timing & 0xfffff)
+            assert sample["width"] == timing >> 20
+        print(mode, token, "loss", lost, "latest", sample, "stable", stable)
+        if mode == "loss":
+            # The captions must use the original glyphs even while tile mode is on.
+            normal = render(build, out, mode, "qr", spec, spec["config"] & ~(1 << 25))
+            y_scale = 1 << ((spec["config"] >> 13) & 3)
+            y_start = (16 + 8 * 15) * y_scale
+            box = (0, y_start, image.width, y_start + 16 * y_scale)
+            white_only = lambda raster: raster.crop(box).point(lambda value: 255 if value == 255 else 0)
+            assert white_only(image).getbbox()
+            assert ImageChops.difference(white_only(image), white_only(normal)).getbbox() is None
+            image.save(out / "NeoOSSC-Diagnostics-one-QR.png")
+            render(build, out, mode, "countdown", spec["countdown_osd"]).save(out / "NeoOSSC-Diagnostics-countdown.png")
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("firmware", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as work:
+        check(args.firmware.resolve(), args.output.resolve(), Path(work))

@@ -40,7 +40,8 @@ typedef union {
         uint8_t highlight_color:3;
         uint8_t osd_rsv:3;
         uint8_t status_black:1;
-        uint8_t osd_rsv_high:7;
+        uint8_t diag_tiles:1;
+        uint8_t osd_rsv_high:6;
     } __attribute__((packed, __may_alias__));
     uint32_t data;
 } osd_config_reg;

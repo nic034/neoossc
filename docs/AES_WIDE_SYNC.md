@@ -30,20 +30,25 @@ Videoref release notes
 - **Cadence measurement.** The FPGA filters horizontal edges on the fixed
   27 MHz reference and estimates the line period with fractional precision.
   It qualifies two successive vertical periods within a quarter line of
-  the measured 264-line cadence. A brief vertical pulse is rejected. Two
+  the measured 264-line cadence. Once it has a vertical mark, it trains
+  the period away from V so one displaced H near V cannot move the
+  predicted field boundary during classification. A brief vertical pulse is rejected. Two
   competing substantial vertical marks prevent initial lock.
 - **Capture recovery.** The ADC pixel-clock domain rejects early H edges
   and inserts at most one successive
   missing H edge using the configured sample period. Early vertical edges
-  are ignored once the 264-line cadence is established. Recovery releases
+  are ignored once the 264-line cadence is established. With separated H/V
+  and a 264p lock, the first valid V establishes the capture phase. Each
+  subsequent real V arms the frame boundary on the 264-line H cadence.
+  This keeps the image in place when V moves across H. Recovery releases
   when the next valid V edge is overdue or no qualified H edge has arrived
   for about 1.2 ms.
 - **Status.** The output presents the 480p color-bar card at startup and
   on loss of sync. The acquired-input overlay shows the input and measured
   timing on an opaque black panel. **SYNC LOCKED** indicates ordinary
-  acquisition. **SYNC WIDE** indicates qualified wide acquisition.
-  **SYNC RECOVERED** stays visible for up to about a second after edge
-  recovery. The OSD timeout still applies.
+  acquisition. A small **AES WIDE SYNC** label appears only when the wide
+  detector is locked. Its `*` suffix marks a recent recovered edge for up to
+  about a second. The OSD timeout still applies.
 
 Digital recovery is scoped to the 264-line Neo Geo cadence. The stock
 detector continues in parallel so other timings can use the 1.22 selection
@@ -61,8 +66,23 @@ jitter, extra H and V edges, one missing H edge, captured H pulses per
 frame, ambiguous startup V, loss, re-acquisition and switching PAL ↔ AES.
 It also runs 24.000 MHz and 24.167828 MHz source clocks, changes clocks
 without a menu action, and rejects extra H pulses near the top of the image.
+The separated-reference regression exercises 22 cases at the two source
+clocks, including delayed and advanced reference pulses, a one-line
+phase shift near V, echoes and reference loss. It checks continuous lock
+and 264 captured lines per image, followed by unlock and reacquisition
+when the measured reference disappears and returns.
+The regression also checks that loss of V cannot start a capture frame.
 With Wide enabled, 262p, 263p, 265p, PAL progressive, 525i and 625i all
 match the ordinary detector.
+
+`tests/ossc122/run_rgbs_video.py` connects the frontend to the scanconverter
+with the board's two line buffers. Its AES cases exercise 24 MHz and
+24.167828 MHz ADC clocks with four samples per source pixel. The test
+checks the 640 × 448 raster, source-pixel coordinates, frame phase and the
+output of a reference TMDS encoder. It covers near-coincident H/V edges,
+shifted reference pulses and echoes. A PAL/NTSC test follows the field
+sequence through live input changes and can replay the same inputs on
+the verified v1.22 RTL for comparison.
 
 `tests/video_rtl/run_tests.py` checks the full 720 × 480 scanconverter
 raster, the card's free-running timing during ADC strobes, and the black
@@ -71,8 +91,8 @@ RGBS input modes were exercised in the CPU bench. The official 1.22
 restoration and a matching full 2 MiB image were verified in memory.
 [Qualification record and test commands](OSSC18_FW122_QUALIFICATION.md)
 
-This is a LAB revision. A fresh Cyclone IV fit and timing
-run, physical cold boot, AES acquisition, HDMI output and recovery on
-the OSSC 1.8 are pending.
-The digital test cannot establish whether the AES analog H sync, ADC PLL,
-sampling phase or top-of-picture geometry is stable on the physical board.
+See the [guided diagnostics build](../firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md)
+for the current controller, FPGA and test results. Physical cold boot, AES
+acquisition, HDMI output and recovery on the OSSC 1.8 are pending. Digital
+tests cannot establish analog H sync, ADC PLL stability, sampling phase or
+top-of-picture geometry on a real AES.

@@ -1718,7 +1718,8 @@ def composite_guest_osd(ppm, bus, width=320, height=224):
         raise RiscvFault('Wrong Neo Geo framebuffer size')
     cfg = bus.osd_config
     retro_status = bool(cfg & (1 << 21)) and not cfg & 4
-    status_black = bool(cfg & (1 << 24)) and not cfg & 4
+    diag_tiles = bool(cfg & (1 << 25))
+    status_black = diag_tiles or (bool(cfg & (1 << 24)) and not cfg & 4)
     xsize, ysize = 1 << ((cfg >> 11)&3), 1 << ((cfg >> 13)&3)
     ox, oy = ((cfg >> 5)&7)*8*xsize, ((cfg >> 8)&7)*8*ysize
     retro_input = (cfg >> 22) & 3
@@ -1747,7 +1748,11 @@ def composite_guest_osd(ppm, bus, width=320, height=224):
                     break
                 visible = min(width - x0, 8 * xsize)
                 for cy in range(8):
-                    bits = OSSC_CHAR_ROM[ch*8+(7-cy)]
+                    if diag_tiles and ch < 16:
+                        modules = ch >> (2 * (cy // 4))
+                        bits = (0xf0 if modules & 1 else 0) | (0x0f if modules & 2 else 0)
+                    else:
+                        bits = OSSC_CHAR_ROM[ch*8+(7-cy)]
                     runs = (_osd_green_runs(bits, xsize, visible) if retro_status and not status_black else
                             ((0, _osd_glyph_row(bits, xsize, highlight, status_black)[:3 * visible]),))
                     top = y0 + cy * ysize

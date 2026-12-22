@@ -11,6 +11,9 @@
 #include <string>
 #include <vector>
 #include "../neogeo_pixel/oracle.h"
+#ifndef INPUT_RGB_LATENCY
+#define INPUT_RGB_LATENCY 8
+#endif
 using RGB=std::array<unsigned,3>;
 static uint32_t rng=196007;
 static unsigned next(){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return rng;}
@@ -178,7 +181,7 @@ int main(int argc,char** argv){
   for(int n=0;n<10040;n++){
    RGB p={next()%256,next()%256,next()%256};input(d,p);tick(d);
    queue.push_back(oracle(p,7,8,0,scan,mask,4,7,8));
-   if(queue.size()>8){auto expected=queue.front();queue.pop_front();
+   if(queue.size()>INPUT_RGB_LATENCY){auto expected=queue.front();queue.pop_front();
     if(n>32 && d.DE_o){if(read(d)!=expected){std::cerr<<"stream mismatch mode="<<mode<<" n="<<n<<"\n";return 1;}stream++;}
    }
   }
@@ -191,7 +194,7 @@ int main(int argc,char** argv){
    RGB p={next()%256,next()%256,next()%256};input(d,p);tick(d);
    for(auto& c:p)c=color_oracle(c,cfg);
    queue.push_back(oracle(p,7,8,0,true,true,4,7,8));
-   if(queue.size()>8){auto expected=queue.front();queue.pop_front();
+   if(queue.size()>INPUT_RGB_LATENCY){auto expected=queue.front();queue.pop_front();
     if(n>32&&d.DE_o){if(read(d)!=expected)throw std::runtime_error("integrated color/mask/scanline alignment");color_stream++;}
    }
   }
@@ -209,7 +212,7 @@ int main(int argc,char** argv){
   std::deque<RGB> queue;
   for(unsigned n=0;n<4096;n++){
    RGB p={next()%256,next()%256,next()%256};input(d,p);tick(d);queue.push_back(p);
-   if(queue.size()<=8)continue;
+   if(queue.size()<=INPUT_RGB_LATENCY)continue;
    p=queue.front();queue.pop_front();
    bool border=crop&&(d.xpos_o<4||d.xpos_o>=28||d.ypos_o<1||d.ypos_o>=7);
    bool visible=d.DE_o&&!border;
@@ -236,7 +239,7 @@ int main(int argc,char** argv){
   <<" row/crop starts, "<<border_pixels<<" borders; 64 settings and two crop/method modes\n";
  std::cout<<"PASS integrated color: "<<color_stream<<" streaming pixels, 16 gamma/level combinations before masks and scanlines\n";
  std::cout<<"PASS production scanconverter: "<<steady<<" steady cases, "<<stream
- <<" streaming pixels; external RGB -> output latency 8 clocks\n";
+ <<" streaming pixels; external RGB -> output latency " << INPUT_RGB_LATENCY << " clocks\n";
  check_no_signal_card(nullptr);
  std::cout<<"SCOPE: modeled LPM, external source; capture/linebuffer/HDMI/board excluded\n";
 }
