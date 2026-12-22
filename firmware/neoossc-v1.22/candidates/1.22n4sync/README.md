@@ -37,3 +37,25 @@ profile area. The mock ISSI protected-write path was also checked at 0x5C.
 Physical operation on a protected ISSI device is still unverified.
 
 [Per-trial results and test scope](bench.json) · [Qualification requirements](../../../../docs/OSSC18_FW122_QUALIFICATION.md)
+
+## Replay the RISC-V menu test
+
+From the repository root, use Python 3.12 and a local copy of the exact
+seed 11 image listed above. The runner checks its SHA-256 before execution.
+
+```sh
+python3 -m pip install unicorn==2.1.4
+python3 tests/neo_tune/replay_n4sync.py /path/to/NeoOSSC_1.22-n4sync_PCB18_LAB.bin
+```
+
+[Recorded measurements](../../../../tests/neo_tune/breakrev-2700.txt) contain
+only eight 22-bit sums per row from the Breakers Revenge window at count
+2700. Each of the 26 successive captures has 32 rows in phase order 0–31.
+The paused case uses the first capture throughout. The moving case advances
+one capture per measurement. No game files, MAME, FPGA tools or JTAG cable
+are needed for this replay.
+
+Expect four PASS lines. The guest applies phase 11 from 16 for the paused
+scene and keeps 16 on timeout, cancellation and motion. The test exercises
+the compiled menu and modeled register writes. Analog sampling quality
+and cold boot still require board tests.
