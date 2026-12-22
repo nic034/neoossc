@@ -63,7 +63,6 @@ module ossc (
 
 
 wire [31:0] sys_ctrl;
-// Dedicated 240p RGBS build: latency tester removed from the FPGA.
 // RGBS through the TVP sync separator uses the historical selector value 0.
 // Preserve SOG reference and genuine interlace detection in the frontend.
 wire tvp_vsync_type = 1'b0;
@@ -439,16 +438,15 @@ scanconverter #(
     .HSYNC_i(TVP_HSYNC_post),
     .VSYNC_i(TVP_VSYNC_post),
     .DE_i(TVP_DE_post),
-    .FID_i(1'b1),
+    .FID_i(TVP_FID_post),
     .datavalid_i(TVP_datavalid_post),
-    // Real interlace detection remains available to the CPU, not the scaler.
-    .interlaced_in_i(1'b0),
+    .interlaced_in_i(TVP_fe_interlace),
     .frame_change_i(TVP_fe_frame_change),
     .xpos_i(TVP_fe_xpos),
     .ypos_i(TVP_fe_ypos),
     .h_in_active(hv_in_config[23:12]),
     .hv_out_config(hv_out_config),
-    .hv_out_config2({1'b0, hv_out_config2[30:0]}),
+    .hv_out_config2(hv_out_config2),
     .hv_out_config3(hv_out_config3),
     .xy_out_config(xy_out_config),
     .xy_out_config2(xy_out_config2),

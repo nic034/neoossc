@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 
 namespace {
 constexpr unsigned samples_per_line = 384;
@@ -26,9 +27,12 @@ struct Fixture {
     Vtvp7002_frontend dut;
     unsigned x = 0, y = 0, frames = 0;
     unsigned lines, pixel_hz, capture_lines = 0, last_capture_lines = 0;
-    unsigned capture_fields = 0;
+    unsigned capture_fields = 0, last_capture_position = 0;
     uint32_t phase = 0;
-    bool previous_h = true, previous_output_h = true, previous_frame = false;
+    bool previous_reference = true, previous_output_h = true, previous_frame = false;
+    bool separated_reference = false, missing_reference = false, skip_reference_at_v = false;
+    bool wide_lock_dropped = false;
+    int reference_phase = 0, odd_v_line_shift = 0, echo_position = -1;
     bool interlaced;
 
     Fixture(unsigned total, bool wide, bool fields = false, bool separated = false,
@@ -75,9 +79,25 @@ struct Fixture {
         if (signal == Signal::missing_v || signal == Signal::disconnected)
             v = true;
 
-        dut.HS_i = dut.HSYNC_i = h;
+        bool reference = h;
+        if (separated_reference) {
+            v = y != 0 || x < 220 || x >= 268;
+            int offset = reference_phase;
+            if ((frames & 1) && y == 0)
+                offset += odd_v_line_shift;
+            const int line = static_cast<int>(samples_per_line);
+            const int pos = (static_cast<int>(x) + line - offset) % line;
+            reference = pos >= 28 || (skip_reference_at_v && y == 0);
+            if ((frames & 1) && y == 0 && static_cast<int>(x) >= echo_position &&
+                static_cast<int>(x) < echo_position + 8 && echo_position >= 0)
+                reference = false;
+            if (missing_reference)
+                reference = true;
+        }
+        dut.HS_i = h;
+        dut.HSYNC_i = reference;
         dut.VS_i = dut.VSYNC_i = v;
-        dut.sogref_update_i = previous_h && !h;
+        dut.sogref_update_i = previous_reference && !reference;
         dut.R_i = 64;
         dut.G_i = 128;
         dut.B_i = 192;
@@ -86,14 +106,17 @@ struct Fixture {
         dut.PCLK_i = pixel;
         dut.CLK_MEAS_i = 1;
         dut.eval();
+        if (!dut.wide_sync_locked)
+            wide_lock_dropped = true;
 
         if (pixel) {
-            previous_h = h;
+            previous_reference = reference;
             if (previous_output_h && !dut.HSYNC_o)
                 ++capture_lines;
             if (!previous_frame && dut.frame_change) {
                 ++capture_fields;
                 last_capture_lines = capture_lines;
+                last_capture_position = y * samples_per_line + x;
                 capture_lines = 0;
             }
             previous_frame = dut.frame_change;
@@ -145,8 +168,10 @@ void test_wide()
     require(!f.dut.wide_sync_recovered, "recovery status did not clear");
     std::cout << "PASS Wide: cold acquisition, H jitter, rejected H/V pulses, one missing H, 264 capture lines\n";
 
+    const unsigned before_missing_v = f.capture_fields;
     f.run(2, Signal::missing_v);
     require(!f.dut.wide_sync_locked, "wide fabricated missing V");
+    require(f.capture_fields == before_missing_v, "capture started a frame without a vertical mark");
     f.run(5);
     check_aes(f);
     f.run(1, Signal::missing_h_all);
@@ -199,6 +224,73 @@ void test_aes_clocks()
     std::cout << "PASS AES clock changes without a manual sync preset\n";
 }
 
+void test_separated_reference(bool report_only)
+{
+    struct Pattern {
+        const char* name;
+        int phase;
+        int shift;
+        int echo;
+        bool missing_at_v = false;
+    };
+    const Pattern patterns[] = {
+        {"coincident H and reference", 0, 0, -1},
+        {"true reference leads H", -48, 0, -1},
+        {"true reference lags H", 118, 0, -1},
+        {"true reference crosses quarter-line", 86, 20, -1},
+        {"echo at sample 40", 0, 0, 40},
+        {"echo at sample 80", 0, 0, 80},
+        {"echo at sample 116", 0, 0, 116},
+        {"echo at sample 136", 0, 0, 136},
+        {"echo at sample 160", 0, 0, 160},
+        {"echo at sample 184", 0, 0, 184},
+        {"one reference pulse missing at V", 118, 0, -1, true},
+    };
+    for (unsigned clock_hz : {6000000u, nominal_pixel_hz}) {
+        for (const auto& pattern : patterns) {
+            Fixture f(264, true, false, true, clock_hz);
+            f.separated_reference = true;
+            f.reference_phase = pattern.phase;
+            f.odd_v_line_shift = pattern.shift;
+            f.echo_position = pattern.echo;
+            f.skip_reference_at_v = pattern.missing_at_v;
+            f.run(7);
+            f.wide_lock_dropped = false;
+            bool stable = true, aligned = true;
+            std::cout << clock_hz * 4u << " Hz | " << pattern.name << " |";
+            for (int i = 0; i < 4; ++i) {
+                unsigned prev = f.capture_fields;
+                f.run(1);
+                stable &= f.dut.wide_sync_locked && !f.dut.interlace_flag && f.dut.vtotal == 264 &&
+                          f.capture_fields == prev + 1 && f.last_capture_lines == 264;
+                aligned &= f.last_capture_position == samples_per_line;
+                std::cout << ' ' << f.last_capture_lines << "@" << f.last_capture_position;
+            }
+            stable &= !f.wide_lock_dropped;
+            std::cout << " | stable=" << stable << " next_H=" << aligned
+                      << " lock_dropped=" << f.wide_lock_dropped << std::endl;
+            if (!report_only) {
+                require(stable, "separated reference disturbed locked frame cadence");
+                require(aligned, "frame did not start on the next qualified H");
+            }
+        }
+    }
+
+    Fixture f(264, true, false, true);
+    f.separated_reference = true;
+    f.reference_phase = 118;
+    f.run(7);
+    check_aes(f);
+    f.missing_reference = true;
+    f.run(2);
+    require(!f.dut.wide_sync_locked, "wide stayed locked without measured reference");
+    f.missing_reference = false;
+    f.reference_phase = -48;
+    f.run(7);
+    check_aes(f);
+    std::cout << "PASS separated reference loss and reacquisition\n";
+}
+
 void test_bypass(unsigned lines, bool interlaced, const char* name)
 {
     Fixture normal(lines, false, interlaced);
@@ -219,8 +311,14 @@ void test_bypass(unsigned lines, bool interlaced, const char* name)
 int main(int argc, char** argv)
 {
     Verilated::commandArgs(argc, argv);
+    const bool reference_report = argc == 2 && std::string(argv[1]) == "--reference-report";
+    if (reference_report) {
+        test_separated_reference(true);
+        return 0;
+    }
     test_wide();
     test_aes_clocks();
+    test_separated_reference(false);
     test_bypass(262, false, "262p");
     test_bypass(263, false, "263p");
     test_bypass(265, false, "265p");

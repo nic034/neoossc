@@ -178,7 +178,10 @@ reg frame_change_sync1_reg, frame_change_sync2_reg, frame_change_prev, frame_cha
 wire frame_change = frame_change_sync2_reg;
 
 reg [11:0] h_cnt;
+wire [11:0] h_midpoint = H_TOTAL >> 1;
+reg h_second_half;
 reg [10:0] v_cnt;
+reg ypos_at_end;
 reg h_avidstart, v_avidstart;
 reg src_fid, dst_fid;
 wire [6:0] panasonic_adjust = (MISC_PANASONIC_HACK & (Y_RPT == 4'h1) & (v_cnt == V_SYNCLEN+V_BACKPORCH+V_ACTIVE-1)) ? 8'd128 : 7'd0;
@@ -379,9 +382,9 @@ linebuf_top #(
 
 videogen vg0 (
     .pclk           (PCLK_OUT_i),
-    // The card has two registered stages before the output RGB mux.
-    .xpos           (xpos_pp[PP_TP_START-2]),
-    .ypos           (ypos_pp[PP_TP_START-2]),
+    // The card has four registered stages before the output RGB mux.
+    .xpos           (xpos_pp[PP_TP_START-4]),
+    .ypos           (ypos_pp[PP_TP_START-4]),
     .R_out          (R_vg),
     .G_out          (G_vg),
     .B_out          (B_vg)
@@ -401,10 +404,12 @@ end
 always @(posedge PCLK_OUT_i) begin
     if (ext_sync_mode & ext_frame_change_i) begin
         h_cnt <= PP_SRCSEL_START; // compensate pipeline delays
+        h_second_half <= (12'(PP_SRCSEL_START) >= h_midpoint);
         v_cnt <= 0;
         bfi_frame <= bfi_frame ^ 1'b1;
     end else if (~ext_sync_mode & ~testpattern_enable & frame_change_resync) begin
         h_cnt <= 0;
+        h_second_half <= (h_midpoint == 0);
         v_cnt <= V_STARTLINE;
         bfi_frame <= 0;
         src_fid <= (~interlaced_in_i | (V_STARTLINE < (V_TOTAL/2))) ? FID_ODD : FID_EVEN;
@@ -426,9 +431,14 @@ always @(posedge PCLK_OUT_i) begin
                 v_avidstart <= (v_cnt == V_SYNCLEN+V_BACKPORCH-2'h2);
             end
             h_cnt <= 0;
+            h_second_half <= (h_midpoint == 0);
             h_avidstart <= 1'b0;
         end else begin
             h_cnt <= h_cnt + 1'b1;
+            // Register the half-line position with h_cnt. The interlaced
+            // VSYNC path uses the flag without a same-cycle magnitude compare.
+            if (h_cnt == h_midpoint - 1'b1)
+                h_second_half <= 1'b1;
             h_avidstart <= (h_cnt == H_SYNCLEN+H_BACKPORCH-1'b1);
         end
     end
@@ -450,12 +460,18 @@ end
 
 
 // Pipeline stage 1
+// ypos_pp changes only once per output line. Register the end comparison
+// ahead of that line edge so it does not lengthen the scanline/mask counters'
+// critical pixel-clock path.
+always @(posedge PCLK_OUT_i)
+    ypos_at_end <= (ypos_pp[1] == V_ACTIVE);
+
 always @(posedge PCLK_OUT_i) begin
     HSYNC_pp[1] <= (h_cnt < H_SYNCLEN) ? 1'b0 : 1'b1;
     if (dst_fid == FID_ODD)
-        VSYNC_pp[1] <= ((v_cnt < V_SYNCLEN) | ((v_cnt == V_TOTAL) & (h_cnt >= (H_TOTAL/2)))) ? 1'b0 : 1'b1;
+        VSYNC_pp[1] <= ((v_cnt < V_SYNCLEN) | ((v_cnt == V_TOTAL) & h_second_half)) ? 1'b0 : 1'b1;
     else
-        VSYNC_pp[1] <= ((v_cnt < V_SYNCLEN-1) | ((v_cnt == V_SYNCLEN-1) & (h_cnt < (H_TOTAL/2)))) ? 1'b0 : 1'b1;
+        VSYNC_pp[1] <= ((v_cnt < V_SYNCLEN-1) | ((v_cnt == V_SYNCLEN-1) & ~h_second_half)) ? 1'b0 : 1'b1;
     DE_pp[1] <= (h_cnt >= H_SYNCLEN+H_BACKPORCH) & (h_cnt < H_SYNCLEN+H_BACKPORCH+H_ACTIVE-panasonic_adjust) & (v_cnt >= V_SYNCLEN+V_BACKPORCH) & (v_cnt < V_SYNCLEN+V_BACKPORCH+V_ACTIVE);
 
     if (h_avidstart) begin
@@ -486,7 +502,7 @@ always @(posedge PCLK_OUT_i) begin
             line_id <= ~line_id;
             y_ctr_shmask <= '0;
         end else begin
-            if (ypos_pp[1] != V_ACTIVE) begin
+            if (!ypos_at_end) begin
                 ypos_pp[1] <= ypos_pp[1] + 1'b1;
 
                 if (ypos_pp_init | (y_ctr == Y_RPT) | Y_SKIP) begin

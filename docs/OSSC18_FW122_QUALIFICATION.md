@@ -8,9 +8,9 @@ The reference hardware is the Bitfunx OSSC Classic PCB 1.8 running official `1.2
 - **Framing / zoom → Line multiply** exposes 240p/288p processing and 480i/576i processing. The standard tests cover PAL 288p, NTSC 525i and PAL 625i on AV1. The default bob setting produces progressive HDMI output timings for the interlaced inputs.
 - **Profiles/setup → Launch 2nd FW** again uses the existing secondary-firmware check and handoff. The software validates complete update headers and rejects payloads that would cross the 512 KiB slot boundaries.
 
-## Evidence
+## Earlier controller-only test
 
-The GCC RISC-V build generated a 62,864-byte controller. The CPU test container uses the FPGA section of the supplied LAB image and the newly compiled controller. Its SHA-256 is `dcadc7da3fd4fe5db8ccffb61b8f9d615643dab388494f1421ccb292df6a3fe0`. The FPGA portion of the container serves as a test input. A fresh Quartus build and TimeQuest run remain pending.
+The GCC RISC-V build generated a 62,864-byte controller. The CPU test container uses the FPGA section of the supplied LAB image and the newly compiled controller. Its SHA-256 is `dcadc7da3fd4fe5db8ccffb61b8f9d615643dab388494f1421ccb292df6a3fe0`. The FPGA portion of the container serves as a test input. The measurements below describe the earlier controller test. See the [guided diagnostics build](../firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) for the current results.
 
 | Input on AV1 | Modeled CPU acquisition | Active parallel output on the RTL bridge |
 | --- | --- | --- |
@@ -22,11 +22,23 @@ The GCC RISC-V build generated a 62,864-byte controller. The CPU test container 
 
 The test compares the standard-mode output timing and modeled IT6613 clock and AVI InfoFrame registers with official `1.22-aud`. Verilator runs the current TVP frontend, line buffer and scanconverter RTL with generated RGB samples and field sync. The output shows four complete frames per input and the reference TMDS encoder round-trips the sampled RGB data. The Neo Geo vectors include nominal MAME timing from its 6 MHz pixel clock and 384 × 264 raster. [MAME pixel clock](https://github.com/mamedev/mame/blob/master/src/mame/snk/neogeo.h) · [MAME raster](https://github.com/mamedev/mame/blob/master/src/mame/snk/neogeo_spr.h)
 
+The LAB now passes the frontend interlace status and field ID to the
+scanconverter through the v1.22 board connections. In the 625i and 525i
+fixtures this restores the alternating source fields used by the bob
+deinterlacer. The progressive PAL fixture bypasses AES Wide Sync. The
+two-line-buffer RGBS bench switches between these modes and AES without
+resetting the simulated FPGA. It models the timing-register writes at
+each source change and checks complete frames after the input settles.
+
+```sh
+python3 tests/ossc122/run_rgbs_video.py results-rgbs --official /path/to/ossc-v1.22
+```
+
 The recovery test models the completed SD copy in RAM, starting with the confirmed official primary slot and the profile sectors from a PCB 1.8 backup. It writes the updated primary region in memory, restores the official region, compares all 2 MiB and boots the restored official firmware. The profile area matches before and after the modeled copies. The simulated empty secondary slot is rejected by the restored menu action. A physical SD write, interruption recovery and secondary boot remain unqualified.
 
 ## Before hardware use
 
-Qualification still requires a Cyclone IV fit and timing check, a cold boot on PCB 1.8, lock on physical PAL and 525i sources, stable video and audio through the IT6613 on an HDMI display, and a return to the official 1.22 with the saved settings intact. The SD updater requires a running firmware and a readable FAT32 or exFAT card with the official `.bin` in `fw`. The current LAB is a bench candidate.
+The guided diagnostics build passed Cyclone IV fit and static timing analysis. Qualification still requires a cold boot on PCB 1.8, lock on physical PAL and 525i sources, stable video and audio through the IT6613 on an HDMI display, and a return to the official 1.22 with the saved settings intact. The SD updater requires a running firmware and a readable FAT32 or exFAT card with the official `.bin` in `fw`. The current LAB is a bench candidate.
 
 ```sh
 python3 tests/ossc122/check_rgb_modes.py official.bin lab.bin results --rtl

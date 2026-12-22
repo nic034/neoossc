@@ -64,6 +64,8 @@ def navigate(firmware, cache, output):
             self.meter_injected = False
             self.meter_view = None
             self.meter_frame = None
+            self.wide_phase = 0
+            self.wide_frame = None
             self.status_hidden = False
             self.no_sync_seen = False
             self.input_status = None
@@ -100,6 +102,23 @@ def navigate(firmware, cache, output):
                 # callback may still hold the previous frame at this poll.
                 raster = fast_session.rgb_preview((0, 0, 255), (), 0, 0, 0)
                 self.meter_frame = model["composite_guest_osd"](raster, bus, 640, 448)
+            if (self.meter_view is not None and bus.has_guest_osd() and
+                    bus.osd_rmask & (1 << 6) and self.wide_phase < 4):
+                start = 6 * 32 + 16
+                sync_label = bytes(bus.osd_chars[start:start + 16]).split(b"\0")[0].decode("ascii").strip()
+                if self.wide_phase == 0:
+                    bus.scan_status[0] |= 1 << 13
+                    self.wide_phase = 1
+                elif self.wide_phase == 1 and sync_label == "AES WIDE SYNC":
+                    raster = fast_session.rgb_preview((0, 0, 255), (), 0, 0, 0)
+                    self.wide_frame = model["composite_guest_osd"](raster, bus, 640, 448)
+                    bus.scan_status[0] |= 1 << 14
+                    self.wide_phase = 2
+                elif self.wide_phase == 2 and sync_label == "AES WIDE SYNC*":
+                    bus.scan_status[0] &= ~(1 << 13 | 1 << 14)
+                    self.wide_phase = 3
+                elif self.wide_phase == 3 and sync_label == "SYNC LOCKED":
+                    self.wide_phase = 4
             if self.meter_view is not None and not bus.has_guest_osd():
                 self.status_hidden = True
             if not self.started and bus.boot_screen_seen and self.status_hidden:
@@ -161,6 +180,7 @@ def navigate(firmware, cache, output):
                                 controls.meter_view["s_width"] == "S : 4.63 us" and
                                 controls.meter_view["s_lock"] == "SYNC LOCKED",
         "sync_black_panel": controls.meter_view is not None and controls.meter_view["black_panel"],
+        "wide_status_only_when_locked": controls.wide_phase == 4,
         "startup_status_osd_hidden": controls.no_sync_seen,
         "signal_loss_returns_to_card": controls.signal_loss_card,
         "signal_reacquired_after_loss": controls.started,
@@ -170,6 +190,8 @@ def navigate(firmware, cache, output):
         (session / "last_preview.ppm").write_bytes(controls.last_frame)
     if controls.meter_frame is not None:
         (session / "meter_preview.ppm").write_bytes(controls.meter_frame)
+    if controls.wide_frame is not None:
+        (session / "wide_preview.ppm").write_bytes(controls.wide_frame)
     result = {"checks": checks, "actions": actions, "tvp7002_register_3d": register,
               "bgr_mask_words": words, "lcd_final": performance["lcd"],
               "meter_view": controls.meter_view,
@@ -178,13 +200,15 @@ def navigate(firmware, cache, output):
               "frames": performance["frames"],
               "preview": "navigation/last_preview.ppm",
               "meter_preview": "navigation/meter_preview.ppm"}
+    if controls.wide_frame is not None:
+        result["wide_preview"] = "navigation/wide_preview.ppm"
     (session / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("firmware", type=Path, help="Complete n3aes OSSC update BIN")
+    parser.add_argument("firmware", type=Path, help="Complete n3aesw OSSC update BIN")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cache", type=Path, help="Reusable NeoOSSC emulator cache")
     args = parser.parse_args()
@@ -227,7 +251,7 @@ def main():
     diagnostic = json.loads(next(iter(diagnostics)).read_text()) if len(diagnostics) == 1 else {}
     report["boot"] = {"passed": boot_code == 0 and
                       diagnostic.get("status") == "pass" and
-                      diagnostic.get("image", {}).get("suffix") == "n3aes",
+                      diagnostic.get("image", {}).get("suffix") == "n3aesw",
                       "exit_code": boot_code,
                       "diagnostic": str(next(iter(diagnostics))) if len(diagnostics) == 1 else None}
     print(("PASS " if report["boot"]["passed"] else "FAIL ") + "firmware_boot", flush=True)

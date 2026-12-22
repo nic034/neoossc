@@ -1,4 +1,4 @@
-# Build NeoOSSC 1.22n3aes
+# Build NeoOSSC 1.22n3aesw
 
 The build bench compiles the RISC-V controller, fits the FPGA for **OSSC Classic PCB 1.8.x / EP4CE15E22C8**, and packs a complete firmware BIN. Use Windows 11 x64 with [the Windows Build Bench](../../tools/windows-build-bench/README.md), or follow the Linux x86-64 and WSL2 steps below.
 
@@ -26,7 +26,7 @@ If the downloader cannot access its package server, use an existing authorized Q
 
 ## Build the current source
 
-The current `n3aes` source is in the private repository. Build it from a fresh clone or the current checkout; keep the resulting candidate out of the flash workflow until the physical qualification record is complete.
+Build the current `n3aesw` source from a fresh clone or the current checkout. The result is a lab candidate pending physical qualification.
 
 ```sh
 cd neoossc
@@ -35,7 +35,7 @@ python3 tools/build_custom_firmware.py --sources . \
   --quartus-root "$HOME/altera_lite/24.1std" --verify-boot
 ```
 
-The bench infers the English `n3aes` suffix and applies the [bundled CRT timing patch](../../tools/firstfit/neoossc-1.22n3r-crt-timing.patch) to its isolated build copy. The patch also served the earlier `n3r` lab build. The current full build passes fitter, TimeQuest and emulator boot; its FPGA RBF is byte-identical to the earlier lab RBF because the AES changes are in controller code. [Measured result](../../docs/AES_ACQUISITION_METER.md). Changes to the patch's target lines may require updating it. For an explicit custom diff, use `--patch /path/to/change.patch` in place of the bundled patch. Use `--without-repository-patch` for a timing baseline or sources where that change has already been integrated. `--gamma-rom-study` runs the earlier P2 study on the baseline design and produces only reports.
+The bench infers the English `n3aesw` suffix and applies the [bundled CRT timing patch](../../tools/firstfit/neoossc-1.22n3r-crt-timing.patch) to its isolated build copy. The FPGA and controller must be built together for the diagnostic QR and sync logic. For an explicit custom diff, use `--patch /path/to/change.patch` in place of the bundled patch. Use `--without-repository-patch` for a timing baseline or sources where that change has already been integrated. `--gamma-rom-study` runs the earlier P2 study on the baseline design and produces only reports.
 
 The default output for this invocation is the sibling directory `neoossc-builds/`. Use `--output` to choose another path outside the source tree. Omit `--quartus-root` if Quartus is on `PATH`. Use `--picolibc` if its `picolibc.specs` and `include/` are outside the Debian default. Use `--emulator-cache` with `--verify-boot` to reuse a populated cache. `make -C tools neoossc-firmware` invokes the same compiler entry point.
 
@@ -48,6 +48,6 @@ python3 tools/check_update_image.py image.bin --source-firmware 1.22
 python3 -m unittest discover -s tests/update_image -p 'test_*.py'
 ```
 
-The tests exercise the real packer with synthetic FPGA and CPU outputs. See the [lab candidate measurements](candidates/1.22n3r/README.md) and the [physical qualification record](../../docs/OSSC18_FW122_QUALIFICATION.md) for the status of the hardware checks.
+The tests exercise the real packer with synthetic FPGA and CPU outputs. See the [lab candidate measurements](candidates/1.22n3aesw/README.md) and the [physical qualification record](../../docs/OSSC18_FW122_QUALIFICATION.md) for the status of the hardware checks.
 
 Run the [AES smoke bench](../../tests/aes_smoke/README.md) on the generated complete image to check video previews, sync RTL and menu actions together. Its output is digital and emulated evidence; it does not authorize flashing the board.

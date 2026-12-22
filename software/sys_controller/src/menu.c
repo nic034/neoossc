@@ -23,6 +23,7 @@
 #include "neogeo_menu.h"
 #include "neogeo_presets.h"
 #include "neogeo_video.h"
+#include "sync_diagnostic.h"
 #include "av_controller.h"
 #include "firmware.h"
 #include "userdata.h"
@@ -33,6 +34,7 @@
 #include "tvp7002.h"
 #include "ff.h"
 #include "file.h"
+#include "sys/alt_timestamp.h"
 
 #define OPT_NOWRAP  0
 #define OPT_WRAP    1
@@ -42,6 +44,7 @@ char func_ret_status[LCD_ROW_LEN+1];
 extern avmode_t cm;
 extern avconfig_t tc;
 extern settings_t ts;
+extern mode_data_t vmode_out;
 extern mode_data_t video_modes_plm[];
 extern alt_u32 remote_code;
 extern alt_u16 rc_keymap[REMOTE_MAX_KEYS];
@@ -413,6 +416,110 @@ MENU(menu_n3_sync, P99_PROTECT({ \
     { "Analog video >", OPT_SUBMENU, { .sub = { &menu_vinput_opt, NULL, NULL } } },
     { "Sync options >", OPT_SUBMENU, { .sub = { &menu_sync, NULL, NULL } } },
 }))
+
+enum {
+    DIAG_CAPTURE_SECONDS = 5,
+    DIAG_RESULT_ROWS = SYNC_DIAG_TILES + 2,
+    DIAG_LCD_SPLIT = 14,
+};
+
+static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_RESULT } diag_view;
+static sync_diag_capture_t diag_capture;
+static uint32_t diag_saved_osd_config;
+static uint32_t diag_ticks_left, diag_tick_rate;
+static alt_timestamp_type diag_last_tick;
+static unsigned diag_countdown;
+
+bool diag_menu_active(void)
+{
+    return diag_view != DIAG_IDLE;
+}
+
+void diag_sample_input(void)
+{
+    if (diag_view == DIAG_CAPTURING)
+        sync_diag_sample_input(&diag_capture);
+}
+
+static void show_diag_result(void)
+{
+    char text[SYNC_DIAG_TEXT_LEN + 1];
+    uint8_t tiles[SYNC_DIAG_TILES][SYNC_DIAG_TILES];
+
+    diag_view = DIAG_RESULT;
+    if (!sync_diag_make_qr(&diag_capture, text, tiles)) {
+        strlcpy(menu_row1, "Capture failed", LCD_ROW_LEN + 1);
+        strlcpy(menu_row2, "Back to retry", LCD_ROW_LEN + 1);
+        ui_disp_menu(1);
+        return;
+    }
+
+    osd->osd_config.enable = 0;
+    osd->osd_config.diag_tiles = 1;
+    osd->osd_config.x_offset = 2;
+    osd->osd_config.y_offset = 2;
+    update_osd_size(&vmode_out);
+    for (unsigned row = 0; row < SYNC_DIAG_TILES; ++row) {
+        for (unsigned col = 0; col < SYNC_DIAG_TILES; ++col)
+            osd->osd_array.data[row][0][col] = tiles[row][col];
+        osd->osd_array.data[row][0][SYNC_DIAG_TILES] = 15;
+    }
+    strncpy((char*)osd->osd_array.data[SYNC_DIAG_TILES][0], "Scan with phone", OSD_CHAR_COLS);
+    strncpy((char*)osd->osd_array.data[SYNC_DIAG_TILES + 1][0], "Back to exit", OSD_CHAR_COLS);
+    osd->osd_row_color.mask = 0;
+    osd->osd_sec_enable[0].mask = (1u << DIAG_RESULT_ROWS) - 1;
+    osd->osd_sec_enable[1].mask = 0;
+    osd->osd_config.enable = 1;
+
+    // The text of the same QR fits on the LCD for capture with no HDMI display.
+    strlcpy(menu_row1, text, DIAG_LCD_SPLIT + 1);
+    sniprintf(menu_row2, LCD_ROW_LEN + 1, "%s BACK", &text[DIAG_LCD_SPLIT]);
+    lcd_write(menu_row1, menu_row2);
+}
+
+static void show_diag_countdown(unsigned seconds)
+{
+    diag_countdown = seconds;
+    strlcpy(menu_row1, "Reproduce issue", LCD_ROW_LEN + 1);
+    sniprintf(menu_row2, LCD_ROW_LEN + 1, "Capturing %us", seconds);
+    ui_disp_menu(1);
+}
+
+static int start_diag_capture(void)
+{
+    diag_tick_rate = alt_timestamp_freq();
+    if (!diag_tick_rate) {
+        set_func_ret_msg("Timer unavailable");
+        return 1;
+    }
+
+    diag_capture = (sync_diag_capture_t){0};
+    diag_saved_osd_config = osd->osd_config.data;
+    diag_view = DIAG_CAPTURING;
+    osd->osd_config.enable = 1;
+    show_diag_countdown(DIAG_CAPTURE_SECONDS);
+    diag_ticks_left = DIAG_CAPTURE_SECONDS * diag_tick_rate;
+    diag_last_tick = alt_timestamp();
+    return 0;
+}
+
+static void update_diag_countdown(void)
+{
+    const alt_timestamp_type now = alt_timestamp();
+    // The main loop may restart the timestamp timer at its half-range.
+    const alt_timestamp_type elapsed = now - (now < diag_last_tick ? 0 : diag_last_tick);
+    diag_last_tick = now;
+    if (elapsed >= diag_ticks_left) {
+        show_diag_result();
+        return;
+    }
+
+    diag_ticks_left -= elapsed;
+    const unsigned seconds = 1 + (diag_ticks_left - 1) / diag_tick_rate;
+    if (seconds != diag_countdown)
+        show_diag_countdown(seconds);
+}
+
 MENU(menu_main, P99_PROTECT({ \
     { "RGBS source >", OPT_SUBMENU, { .sub = { &menu_n3_source, NULL, NULL } } },
     { "Neo Geo presets>", OPT_SUBMENU, { .sub = { &menu_n3_presets, NULL, NULL } } },
@@ -420,6 +527,7 @@ MENU(menu_main, P99_PROTECT({ \
     { "CRT rendering >", OPT_SUBMENU, { .sub = { &menu_n3_look, NULL, NULL } } },
     { "Color >", OPT_SUBMENU, { .sub = { &menu_neogeo_color, NULL, NULL } } },
     { "RGBS settings >", OPT_SUBMENU, { .sub = { &menu_n3_sync, NULL, NULL } } },
+    { "Diagnostics", OPT_FUNC_CALL, { .fun = { start_diag_capture, NULL } } },
 }))
 
 // Five slots leave room for nested Neo Geo settings and custom menus.
@@ -520,8 +628,21 @@ void display_menu(alt_u8 forcedisp)
         }
     }
 
-    if (!forcedisp && !remote_code)
+    if (diag_menu_active()) {
+        if (!remote_code || (code != PREV_MENU && remote_code != rc_keymap[RC_MENU])) {
+            if (diag_view == DIAG_CAPTURING)
+                update_diag_countdown();
+            return;
+        }
+
+        diag_view = DIAG_IDLE;
+        osd->osd_config.data = diag_saved_osd_config;
+        update_osd_size(&vmode_out);
+        render_osd_page();
+        code = NO_ACTION;
+    } else if (!forcedisp && !remote_code) {
         return;
+    }
 
     // Custom menu function
     if ((cstm_f != NULL) && (code != PREV_MENU)) {
@@ -580,6 +701,8 @@ void display_menu(alt_u8 forcedisp)
                 break;
             case OPT_FUNC_CALL:
                 retval = item->fun.f();
+                if (diag_menu_active())
+                    return;
                 func_called = 1;
                 break;
             default:
@@ -634,13 +757,16 @@ void display_menu(alt_u8 forcedisp)
 
     // Generate menu text
     item = &navi[navlvl].m->items[navi[navlvl].mp];
+    const bool diag_item = item->type == OPT_FUNC_CALL && item->fun.f == start_diag_capture;
     strncpy(menu_row1, item->name, LCD_ROW_LEN+1);
     write_option_value(item, func_called, retval);
-    if (!navlvl && item->type == OPT_SUBMENU)
+    if (diag_item && !func_called)
+        strlcpy(menu_row2, "OK to capture", LCD_ROW_LEN+1);
+    else if (!navlvl && item->type == OPT_SUBMENU)
         sniprintf(menu_row2, LCD_ROW_LEN+1, "Neo Geo %u/%u", (unsigned)navi[0].mp+1, (unsigned)menu_main.num_items);
     strncpy((char*)osd->osd_array.data[navi[navlvl].mp][1], menu_row2, OSD_CHAR_COLS);
     osd->osd_row_color.mask = (1<<navi[navlvl].mp);
-    if (func_called || ((item->type >= OPT_SUBMENU) && (item->type <= OPT_FUNC_CALL) && item->fun.arg_info != NULL))
+    if (func_called || diag_item || ((item->type >= OPT_SUBMENU) && (item->type <= OPT_FUNC_CALL) && item->fun.arg_info != NULL))
         osd->osd_sec_enable[1].mask |= (1<<navi[navlvl].mp);
 
     ui_disp_menu(0);
@@ -651,7 +777,9 @@ void set_func_ret_msg(char *msg) {
 }
 
 void update_osd_size(mode_data_t *vm_out) {
-    uint8_t osd_size = vm_out->timings.v_active / 700;
+    const bool diag_result = diag_view == DIAG_RESULT;
+    uint8_t osd_size = diag_result ? vm_out->timings.v_active >= 2 * (16 + 8 * DIAG_RESULT_ROWS)
+                                   : vm_out->timings.v_active / 700;
     uint8_t par_x4 = (((400*vm_out->timings.h_active*vm_out->ar.v)/((vm_out->timings.v_active<<vm_out->timings.interlaced)*vm_out->ar.h))+50)/100;
     int8_t xadj_log2 = -2;
 
@@ -660,12 +788,20 @@ void update_osd_size(mode_data_t *vm_out) {
         xadj_log2++;
     }
 
-    osd->osd_config.x_size = ((osd_size + vm_out->timings.interlaced + xadj_log2) >= 0) ? (osd_size + vm_out->timings.interlaced + xadj_log2) : 0;
+    int x_size = osd_size + vm_out->timings.interlaced + xadj_log2;
+    if (diag_result) {
+        // The entire symbol, including the quiet zone, must fit on screen.
+        if (x_size > 3)
+            x_size = 3;
+        while (x_size > 0 && ((16 + 8 * OSD_CHAR_COLS) << x_size) > vm_out->timings.h_active)
+            --x_size;
+    }
+    osd->osd_config.x_size = x_size > 0 ? x_size : 0;
     osd->osd_config.y_size = osd_size;
 }
 
 void refresh_osd() {
-    if (menu_active && (cstm_f == NULL)) {
+    if (menu_active && (cstm_f == NULL) && !diag_menu_active()) {
         remote_code = 0;
         render_osd_page();
         display_menu(1);

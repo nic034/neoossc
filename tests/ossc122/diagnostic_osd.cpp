@@ -1,0 +1,58 @@
+// Exercise the real OSSC OSD graphic generator with tiles captured from the running controller.
+#include "Vosd_generator_top.h"
+#include "verilated.h"
+#include <cstdint>
+#include <fstream>
+#include <stdexcept>
+
+namespace {
+void cpu_edge(Vosd_generator_top& d) {
+    d.clk_i = 0; d.eval();
+    d.clk_i = 1; d.eval();
+}
+
+void write(Vosd_generator_top& d, uint32_t addr, uint32_t data) {
+    d.avalon_s_address = addr; d.avalon_s_writedata = data;
+    d.avalon_s_byteenable = 15;
+    d.avalon_s_chipselect = d.avalon_s_write = 1;
+    cpu_edge(d);
+    d.avalon_s_chipselect = d.avalon_s_write = 0;
+    cpu_edge(d);
+}
+}
+int main(int argc, char** argv) {
+    if (argc != 8) return 2;
+    Verilated::commandArgs(argc, argv);
+    std::ifstream tiles(argv[1]);
+    std::ofstream out(argv[2], std::ios::binary);
+    Vosd_generator_top d;
+    d.rst_i = 1; cpu_edge(d); d.rst_i = 0;
+    for (unsigned row = 0; row < std::stoul(argv[6]); ++row) {
+        for (unsigned col = 0; col < 16; col += 4) {
+            uint32_t word = 0;
+            for (unsigned lane = 0; lane < 4; ++lane) {
+                unsigned glyph = 0;
+                if (!(tiles >> glyph))
+                    throw std::runtime_error("Missing tile");
+                word |= glyph << (8 * lane);
+            }
+            write(d, row * 8 + col / 4, word);
+        }
+    }
+    write(d, 0xf1, (1u << std::stoul(argv[6])) - 1);
+    write(d, 0xf2, 0);
+    write(d, 0xf3, 0);
+    write(d, 0xf0, std::stoul(argv[3]));
+    const unsigned width = std::stoul(argv[4]);
+    const unsigned height = std::stoul(argv[5]);
+    out << "P5\n" << width << " " << height << "\n255\n";
+    for (unsigned y = 0; y < height; ++y) {
+        for (unsigned x = 0; x < width; ++x) {
+            d.xpos = x; d.ypos = y;
+            d.vclk = 0; d.eval();
+            d.vclk = 1; d.eval();
+            out.put(d.osd_enable ? (d.osd_color == 7 ? 255 : 0) : 26);
+        }
+    }
+    return !out;
+}

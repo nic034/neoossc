@@ -147,6 +147,8 @@ C_SRCS += src/avconfig.c
 C_SRCS += src/neogeo_presets.c
 C_SRCS += src/neogeo_menu.c
 C_SRCS += src/neogeo_video.c
+C_SRCS += src/sync_diagnostic.c
+C_SRCS += src/qrcodegen.c
 C_SRCS += src/utils.c
 C_SRCS += src/controls.c
 C_SRCS += src/menu.c
@@ -818,6 +820,9 @@ $(APP_OBJS_SS): $(CONFIG_OBJ_DIR)/%.o: $$(call adjust-path-mixed,%.s)
 	$(compile.s)
 
 endif # MAKE_VERSION != 3.81
+
+# The controller has no process-exit runtime for upstream QR assertions.
+$(CONFIG_OBJ_DIR)/src/qrcodegen.o: APP_CFLAGS += -DNDEBUG
 
 $(CONFIG_OBJ_DIR)/%.o: %.c
 	$(compile.c)
