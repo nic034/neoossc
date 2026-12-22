@@ -20,6 +20,60 @@ continue pendant le compte à rebours. Un défaut plus court que l’intervalle
 entre deux relevés peut échapper au diagnostic. Quand la synchro est perdue,
 les compteurs du frontend peuvent encore contenir leurs dernières valeurs.
 
+## Analyse sur PC
+
+Le [script Python](../tools/analyze_sync_qr.py) analyse le relevé en local.
+Il ne communique ni avec la carte ni avec un service en ligne. Pour lire le
+texte, Python 3.10 ou plus récent suffit. Depuis la racine du dépôt, essayer
+ce relevé simulé issu du banc avec une perte de synchronisation.
+
+```sh
+python tools/analyze_sync_qr.py N2-4AIHN2QRAAMAYDCCDOTID5
+```
+
+On peut aussi recopier les deux lignes du LCD entre guillemets en les
+séparant par une espace, par exemple `"N2-4AIHN2QRAAM AYDCCDOTID5 BACK"`.
+Le mot BACK est facultatif. Pour lire le texte depuis l’entrée standard,
+remplacer le code par `-`.
+
+Pour analyser une photo PNG ou JPEG, inclure un seul QR avec sa bordure
+blanche. Installer les deux dépendances une fois, puis lancer le script.
+L’image ci-dessous est fournie avec le dépôt.
+
+```sh
+python -m pip install Pillow zxing-cpp
+python tools/analyze_sync_qr.py --image firmware/neoossc-v1.22/candidates/1.22n3aesw/osd-example.png --source "Simulation AES" --save essai-01.json
+```
+
+Pour suivre les essais, joindre le fichier JSON au relevé de test avec la
+version exacte du firmware, le câblage et la manipulation effectuée.
+`--source` est une indication fournie par l’utilisateur. Le QR ne permet pas
+d’identifier automatiquement la console ou son oscillateur. `--save` refuse
+d’écraser un fichier existant. `--json` envoie le rapport sur la sortie
+standard. Les deux options fonctionnent aussi avec le texte du LCD.
+
+### Interprétation
+
+Dans cet exemple, AV1 était verrouillée en Wide sur 264 lignes totales à
+59,599 Hz avant la perte. Les compteurs du premier décrochage sont conservés
+dans `sample`, avec des fréquences à `null` car le timing était invalide.
+`stable_reference` contient le dernier relevé stable ou `null` s’il manque.
+
+- `sync_lost` indique un timing devenu invalide après un relevé stable.
+- `wide_lock_lost` indique une perte de verrouillage Wide avec un timing encore valide.
+- `no_valid_timing` indique un timing invalide sans référence stable.
+- `valid_without_stable_reference` indique qu’aucune paire stable n’a été confirmée.
+- `recent_recovery` indique une correction récente signalée par le FPGA.
+- `no_loss_recorded` indique qu’aucun décrochage n’a été enregistré.
+
+Après le premier décrochage, le rapport est figé. Une reprise ultérieure
+ne peut pas être déduite du QR. Une seconde capture permet de vérifier
+l’état courant. En entrelacé, la fréquence verticale est celle des champs.
+La largeur HSYNC est exprimée en microsecondes. Le total horizontal est un
+réglage du scanconverter. Le format N2 ne comporte pas de somme de contrôle
+du texte. Le script rejette les incohérences détectables, mais une erreur
+de transcription plausible peut passer ces contrôles.
+
 ## Format `N2`
 
 Le texte comprend le préfixe `N2-` et 22 caractères de l’alphabet
@@ -56,16 +110,20 @@ Avec Python 3, Unicorn, Pillow, la bibliothèque système ZBar, Verilator,
 Make et un compilateur C++, lancer depuis la racine du dépôt
 
 ```sh
+python3 tests/ossc122/test_sync_qr.py
 python3 tests/sync_transition/run_tests.py
 python3 tests/ossc122/run_diagnostic_qr.py chemin/firmware.bin /tmp/neoossc-qr
 ```
 
-Le second test démarre le contrôleur du BIN dans un modèle des périphériques.
+Le premier test vérifie les valeurs de référence et le calcul des fréquences.
+Son test photo nécessite Pillow et zxing-cpp. Le deuxième teste le contrôleur
+C. Le dernier test démarre le contrôleur du BIN dans un modèle des périphériques.
 Il envoie les touches de la télécommande, simule une réception stable, une
 absence de signal, une perte, puis une perte suivie d’une reprise. Il vérifie
 aussi l’annulation par Back. Pour les quatre captures terminées, Verilator
 rejoue les caractères de l’OSD avec la ROM de police du projet. ZBar lit le
 QR dans chaque image et le test compare le résultat au LCD et aux mesures
-injectées. Les images du compte à rebours et du QR en cas de perte sont
+injectées. Le même décodeur Python produit un fichier `report.json` par capture
+terminée. Les images du compte à rebours et du QR en cas de perte sont
 enregistrées dans le dossier de sortie. La réception analogique et le
 transport HDMI restent à vérifier sur la carte.

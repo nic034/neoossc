@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 import tempfile
 
 from PIL import Image, ImageChops
@@ -17,6 +18,8 @@ from fast_session import LiveControls, run_fast
 
 HERE = Path(__file__).resolve().parent
 IP = HERE.parents[1] / "ip/osd_generator"
+sys.path.insert(0, str(HERE.parents[1] / "tools"))
+from analyze_sync_qr import decode
 
 MENU, OK, BACK, UP = 0x3E4D, 0x3E1D, 0x3EED, 0x3E2D
 ACTIVE, WIDE_LOCK, VIDEO_INPUT, TILES = 1 << 12, 1 << 13, 1 << 1, 1 << 25
@@ -137,24 +140,6 @@ def scan(img):
         destroy_scanner(scanner)
 
 
-def decode(token):
-    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-    bits = "".join(f"{alphabet.index(ch):05b}" for ch in token[3:])
-    offset = 0
-
-    def field(width):
-        nonlocal offset
-        value = int(bits[offset:offset + width], 2)
-        offset += width
-        return value
-
-    lost, has_stable = field(1), field(1)
-    sample = dict(flags=field(7), lines=field(11), period=field(20), width=field(8),
-                  htotal=field(12), line_tolerance=field(7))
-    stable = dict(flags=field(4), lines=field(11), period=field(20), width=field(8))
-    assert offset == 110
-    return lost, has_stable, sample, stable
-
 def render(build, out, mode, name, spec, cfg_override=None):
     pgm = build / f"single-{mode}-{name}.pgm"
     config = spec["config"] if cfg_override is None else cfg_override
@@ -205,20 +190,23 @@ def check(guest, out, build):
         image = render(build, out, mode, "qr", spec)
         token = scan(image)
         assert token == spec["token"]
-        lost, has_stable, sample, stable = decode(token)
-        assert bool(lost) == (mode in ("loss", "recovery"))
-        assert bool(has_stable) == (mode != "no-sync")
-        assert bool(sample["flags"] & 8) == (mode == "steady")
-        if has_stable:
+        report = decode(token)
+        (out / ("single-" + mode) / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+        sample, stable = report["sample"], report["stable_reference"]
+        lost = report["loss_recorded"]
+        assert lost == (mode in ("loss", "recovery"))
+        assert (stable is not None) == (mode != "no-sync")
+        assert sample["valid"] == (mode == "steady")
+        if stable:
             status, timing = spec["baseline"]
             assert stable["lines"] == (status & 2047)
-            assert stable["period"] == (timing & 0xfffff)
-            assert stable["width"] == timing >> 20
+            assert stable["field_ticks"] == (timing & 0xfffff)
+            assert stable["hsync_ticks"] == timing >> 20
         if lost:
             status, timing = spec["injection"]
             assert sample["lines"] == (status & 2047)
-            assert sample["period"] == (timing & 0xfffff)
-            assert sample["width"] == timing >> 20
+            assert sample["field_ticks"] == (timing & 0xfffff)
+            assert sample["hsync_ticks"] == timing >> 20
         print(mode, token, "loss", lost, "latest", sample, "stable", stable)
         if mode == "loss":
             # The captions must use the original glyphs even while tile mode is on.
