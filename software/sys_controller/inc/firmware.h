@@ -26,7 +26,7 @@
 #define FW_VER_MAJOR            1
 #define FW_VER_MINOR            22
 
-#define FW_SUFFIX              "n3aesw"
+#define FW_SUFFIX              "n4sync"
 
 typedef struct {
     char fw_key[4];

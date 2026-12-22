@@ -1,0 +1,148 @@
+{
+  "device": "EP4CE15E22C8",
+  "seed": 11,
+  "quartus_resources": {
+    "fitter_status": "successful",
+    "device": "EP4CE15E22C8",
+    "fitted_resources": {
+      "logic_elements": {
+        "used": 14349,
+        "capacity": 15408,
+        "percent": 93.1269,
+        "label": "Total logic elements"
+      },
+      "registers": {
+        "used": 7182,
+        "capacity": null,
+        "percent": null,
+        "label": "Total registers"
+      },
+      "memory_bits": {
+        "used": 399374,
+        "capacity": 516096,
+        "percent": 77.3837,
+        "label": "Total memory bits"
+      },
+      "multiplier_9bit": {
+        "used": 20,
+        "capacity": 112,
+        "percent": 17.8571,
+        "label": "Embedded Multiplier 9-bit elements"
+      },
+      "plls": {
+        "used": 1,
+        "capacity": 4,
+        "percent": 25.0,
+        "label": "Total PLLs"
+      },
+      "m9k": {
+        "used": 53,
+        "capacity": 56,
+        "percent": 94.6429,
+        "label": "M9Ks"
+      }
+    },
+    "unqualified_fit_report_values": {},
+    "map_estimates": {
+      "logic_elements": {
+        "used": 16247,
+        "capacity": null,
+        "percent": null,
+        "label": "Total logic elements"
+      },
+      "registers": {
+        "used": 7230,
+        "capacity": null,
+        "percent": null,
+        "label": "Total registers"
+      },
+      "memory_bits": {
+        "used": 399374,
+        "capacity": null,
+        "percent": null,
+        "label": "Total memory bits"
+      },
+      "multiplier_9bit": {
+        "used": 20,
+        "capacity": null,
+        "percent": null,
+        "label": "Embedded Multiplier 9-bit elements"
+      },
+      "plls": {
+        "used": 1,
+        "capacity": null,
+        "percent": null,
+        "label": "Total PLLs"
+      }
+    },
+    "failed_lab_demands": [],
+    "hardware_qualified": false,
+    "flash_release_allowed": false,
+    "evidence": {
+      "ossc.fit.summary": {
+        "sha256": "65ec95af829fb4fadd7d69514312042a30db44d289f19f82d7e3940062c417ae",
+        "bytes": 613
+      },
+      "ossc.fit.rpt": {
+        "sha256": "f0d1768cab24b8525fb1f6535d182213b828e37ac1225cf93c5843bdcd5c74aa",
+        "bytes": 1503205
+      },
+      "ossc.map.summary": {
+        "sha256": "72b8d4a79f648d36317a125295365535f532406e477c00872f914e023e49e396",
+        "bytes": 468
+      },
+      "ossc.map.rpt": {
+        "sha256": "eb857e3f3385fde2a7e4764f54b13c341a092dccda0b8fcc8421c38fb493d824",
+        "bytes": 3514535
+      },
+      "ossc.sta.rpt": {
+        "sha256": "09d861d0cc7ad5b4a8ab4d857b4f052fcb0ba612eadb4a8c701962427bc8a898",
+        "bytes": 2041088
+      },
+      "ossc.sta.summary": {
+        "sha256": "75c064c07e01d7ae2ad693b0884ac01029320b541efef8ad3e3ac59467e9638e",
+        "bytes": 8612
+      },
+      "quartus.log": {
+        "sha256": "8ba9a52f8d40af379c7c5b84d1a08ed3b721a1d66b129b5ad0ec2bf2f815ef91",
+        "bytes": 32761
+      }
+    },
+    "hierarchy_report_available": true
+  },
+  "worst_slack_ns": {
+    "setup": 0.252,
+    "hold": 0.101,
+    "recovery": 28.683,
+    "removal": 1.211,
+    "minimum pulse width": 1.579
+  },
+  "cpu_bytes": 70328,
+  "cpu_sha256": "a7a95695054f8648d3998377c517522d3128e8f71b302459d7673769403bcebb",
+  "rbf_sha256": "95ac7c8e68411fdf259fc0e49d31e5b14141e419a0602452a7118d8b63e5f57a",
+  "sd": {
+    "source_firmware_declared": "1.22",
+    "image_version": "1.22",
+    "image_suffix": "n4sync",
+    "update_media": "fat32_or_exfat_fw_directory",
+    "migration_boot_validated": false,
+    "profile_migration_validated": false,
+    "container_valid": true,
+    "target_slot": "primary",
+    "flash_bytes_assumed": 2097152,
+    "erase_start": 0,
+    "erase_end_exclusive": 458752,
+    "payload_bytes": 398008,
+    "trailing_word_padding_bytes": 0,
+    "programmed_end_exclusive": 398008,
+    "profile_area_start": 1048576,
+    "cpu_relocation_validated": false,
+    "fpga_boot_validated": false,
+    "automatic_rollback_validated": false,
+    "flash_release_allowed": false,
+    "sha256": "512a2ce4db7737f24603eb51b5fc72df00a3712b1ffbc559da18788f87f55a62",
+    "reset_target": 33882256
+  },
+  "hardware_qualified": false,
+  "flash_release_allowed": false
+}

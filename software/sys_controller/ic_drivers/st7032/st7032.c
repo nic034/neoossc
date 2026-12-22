@@ -103,3 +103,28 @@ void st7032_write(char *row1, char *row2)
     sys_ctrl |= LCD_CS_N;
     IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
 }
+
+// ST7032 display shift would move both rows. Update only the visible
+// second-row window and keep the first row and backlight untouched.
+void st7032_idle_row(const char *window, int mark_no_sync)
+{
+    sys_ctrl &= ~(LCD_CS_N | LCD_RS);
+    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+    if (mark_no_sync) {
+        // AV1_RGBS and AV3_RGBS each occupy the first eight columns.
+        lcd_cmd(0x88, WRDELAY);
+        sys_ctrl |= LCD_RS;
+        IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+        for (const char *s = " NO SYNC"; *s; ++s)
+            lcd_cmd(*s, WRDELAY);
+        sys_ctrl &= ~LCD_RS;
+        IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+    }
+    lcd_cmd(0xc0, WRDELAY);
+    sys_ctrl |= LCD_RS;
+    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+    for (unsigned i = 0; i < LCD_ROW_LEN; ++i)
+        lcd_cmd(window[i], WRDELAY);
+    sys_ctrl |= LCD_CS_N;
+    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+}

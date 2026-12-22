@@ -188,8 +188,7 @@ int main(int argc,char**argv) {
   assert(video_modes_plm[aes].timings.v_total==264 && video_modes_plm[aes].timings.v_active==224);
   assert(video_modes_plm[aes].timings.v_hz_x100==5960);
   assert(video_modes_plm[aes].flags&MODE_PT);
-  assert(menu_lm.num_items==4 && strcmp(menu_lm.items[2].name,"AES timing >")==0);
-  assert(strcmp(menu_lm.items[3].name,"480i/576i proc")==0);
+  assert(menu_lm.num_items==3 && strcmp(menu_lm.items[2].name,"AES timing >")==0);
   assert(menu_lm.items[2].type==OPT_SUBMENU && menu_lm.items[2].sub.arg_info==NULL);
   vm_edit=255;menu_lm.items[2].sub.arg_f();
   assert(vm_edit==aes && tc_h_samplerate==384 && tc_h_active==320 && tc_v_active==224);
@@ -238,7 +237,13 @@ int main(int argc,char**argv) {
   assert(cfg.y_rpt==0);
  }
  /* The production RGBS menu applies both AES sync profiles. */
- assert(menu_n3_sync.num_items==5);
+ assert(menu_n3_sync.num_items==8);
+ assert(strcmp(menu_n3_sync.items[7].name,"Neo Auto Tune")==0);
+ assert(menu_n3_sync.items[7].type==OPT_FUNC_CALL);
+ assert(menu_n3_sync.items[7].fun.f()==42);
+ assert(menu_n3_sync.items[2].fun.f()==0 && tc.ng_wide_sync==3 && tc.linelen_tol==6);
+ assert(menu_n3_sync.items[3].fun.f()==0 && tc.ng_wide_sync==2 && tc.linelen_tol==96);
+ assert(strcmp(menu_n3_sync.items[4].name,"Wide strategy")==0);
  assert(strcmp(menu_n3_sync.items[0].name,"<AES default>")==0);
  assert(strcmp(menu_n3_sync.items[1].name,"<AES wide sync>")==0);
  for(unsigned p=0;p<2;p++){
@@ -294,16 +299,14 @@ int main(int argc,char**argv) {
   in.timings.v_total=standard[i].lines;
   in.timings.v_hz_x100=standard[i].field_rate;
   in.timings.interlaced=standard[i].interlaced;
+  if(standard[i].interlaced){
+   assert(get_pure_lm_mode(&c,&in,&out,&cfg,0)<0);
+   continue;
+  }
   assert(get_pure_lm_mode(&c,&in,&out,&cfg,0)>=0);
   assert(in.group==standard[i].group && in.timings.h_active==720);
   assert(out.timings.interlaced==0 && out.timings.h_active==720);
   assert(out.timings.v_active==standard[i].active && cfg.y_rpt==1);
-  if(standard[i].interlaced){
-   c.pm_480i=0;
-   assert(get_pure_lm_mode(&c,&in,&out,&cfg,0)>=0);
-   assert(out.timings.interlaced && out.timings.v_total==standard[i].lines);
-   assert(cfg.y_rpt==0 && cfg.h_skip==1);
-  }
   ++engine_cases;
  }
  mode_data_t bad={0};bad.timings.h_active=320;bad.group=GROUP_240P;

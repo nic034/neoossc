@@ -149,6 +149,7 @@ const ude_item_map ude_profile_items[] = {
     UDE_ITEM(71, 122, tc.ng_levels),
     UDE_ITEM(72, 122, tc.ng_soften),
     UDE_ITEM(73, 122, tc.ng_wide_sync),
+    UDE_ITEM(74, 122, tc.ng_sync_policy),
 };
 
 static void reset_neoossc_profile_fields(void)
@@ -157,6 +158,7 @@ static void reset_neoossc_profile_fields(void)
     tc.ng_levels = 0;
     tc.ng_soften = 0;
     tc.ng_wide_sync = 0;
+    tc.ng_sync_policy = 0;
 }
 
 int write_userdata(uint8_t entry) {
@@ -310,6 +312,8 @@ int read_userdata(uint8_t entry, int dry_run) {
 
     if (hdr.type == UDE_PROFILE) {
         neogeo_sync_upgrade_legacy(&tc, wide_field_present);
+        if (tc.ng_wide_sync > 3) tc.ng_wide_sync = 0;
+        if (tc.ng_sync_policy > 2) tc.ng_sync_policy = 0;
         /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
          * before exposing the reduced menu or selecting a timing preset. */
         if (tc.s480p_mode > 2) tc.s480p_mode = 0;
@@ -503,6 +507,8 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
 
     if (hdr.type == UDE_PROFILE) {
         neogeo_sync_upgrade_legacy(&tc, wide_field_present);
+        if (tc.ng_wide_sync > 3) tc.ng_wide_sync = 0;
+        if (tc.ng_sync_policy > 2) tc.ng_sync_policy = 0;
         /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
          * before exposing the reduced menu or selecting a timing preset. */
         if (tc.s480p_mode > 2) tc.s480p_mode = 0;

@@ -111,13 +111,14 @@ struct Bench {
     Vvideo_bridge dut;
     uint64_t time = 0;
 
-    bool run(const Mode& mode, std::string_view sequence, bool wide)
+    bool run(const Mode& mode, std::string_view sequence, bool wide, bool pal = false)
     {
         dut.h_in = mode.timing[0]; dut.v_in = mode.timing[1]; dut.ext_in = mode.timing[2];
         dut.h_out = mode.timing[3]; dut.v_out = mode.timing[4]; dut.ext_out = mode.timing[5];
         dut.xy = mode.xy; dut.crop = mode.crop;
         dut.misc = 0x30008; dut.sl = 0x80000000; dut.sl2 = 0; dut.sl3 = 0x240000;
         dut.aes_wide = wide;
+        dut.aes_pal = pal;
         const unsigned columns = dut.h_in & 4095;
         const unsigned oversample = (dut.ext_in >> 24 & 15) + 1;
         const uint64_t line_samples = columns * oversample;
@@ -170,7 +171,7 @@ struct Bench {
             if (output_rise && samples >= 7 * frame_samples) {
                 metadata_errors += !dut.sync || dut.input_lines != mode.lines ||
                                    dut.interlaced != mode.interlace ||
-                                   dut.wide_locked != (wide && mode.lines == 264);
+                                   dut.wide_locked != (wide && mode.lines == (pal ? 312 : 264));
                 raster.observe(dut);
             }
             samples += capture_rise;
@@ -221,10 +222,14 @@ int main(int argc, char **argv)
     // model CPU mode selection and arrive at each transition in this fixture.
     bool ok = b.run(aes, "cold", wide);
     ok &= b.run(pal_progressive, "AES->PAL", wide);
+#ifdef NEOOSSC_STOCK122
     ok &= b.run(pal_interlaced, "288p->625i", wide);
     ok &= b.run(ntsc_interlaced, "625i->525i", wide);
     ok &= b.run(pal_interlaced, "525i->625i", wide);
     ok &= b.run(pal_passthrough, "625i-bob->passthrough", wide);
+#else
+    ok &= b.run(pal_progressive, "PAL-wide", wide, true);
+#endif
     ok &= b.run(aes, "PAL->AES", wide);
     return ok || diagnostic ? 0 : 1;
 }

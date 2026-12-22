@@ -146,23 +146,30 @@ wire meas_v_edge = VSYNC_i_np_prev && !VSYNC_i_np;
 wire [19:0] wide_field_ticks;
 wire [7:0] wide_hsync_width;
 wire wide_sync_enable = misc_config[31];
+// Software selects a family. Ordinary PAL must never enable AES recovery
+// based on its line count alone. These controls are synchronous to clk27.
+wire wide_pal = misc_config[30];
+wire slow_lock = misc_config[29];
 
 neogeo_wide_sync wide_sync (
-    .clk(CLK_MEAS_i), .reset_n(reset_n), .enable(wide_sync_enable),
+    .clk(CLK_MEAS_i), .reset_n(reset_n), .enable(wide_sync_enable), .pal(wide_pal), .slow(slow_lock),
     .h_edge(meas_h_edge), .h_level(HSYNC_i_np), .v_edge(meas_v_edge), .v_level(VSYNC_i_np),
     .locked(wide_sync_locked), .recovered(wide_sync_recovered),
     .field_ticks(wide_field_ticks), .h_width(wide_hsync_width)
 );
 
-// Keep stock mode detection running. Qualify 264p from real H and V cadence
+// Keep stock mode detection running. Qualify 264p/312p from real H and V cadence
 // even if the stock half-line detector miscounts a noisy field.
-assign vtotal = wide_sync_locked ? 11'd264 : meas_vtotal;
+assign vtotal = wide_sync_locked ? (wide_pal ? 11'd312 : 11'd264) : meas_vtotal;
 assign interlace_flag = !wide_sync_locked && meas_interlaced;
 assign pcnt_field = wide_sync_locked ? wide_field_ticks : meas_field_ticks;
 assign hsync_width = wide_sync_locked ? wide_hsync_width : meas_hsync_width;
 
 (* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
 reg wide_cap_meta, wide_cap_sync;
+(* altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS" *)
+reg pal_cap_meta, pal_cap_sync;
+wire [8:0] cap_last_line = pal_cap_sync ? 9'd311 : 9'd263;
 reg cap_replaced_h;
 reg cap_line_late;
 reg [8:0] cap_field_lines;
@@ -185,8 +192,8 @@ wire cap_h_replace = wide_cap && !cap_replaced_h && !cap_h_real &&
                      (h_cnt == H_TOTAL + 12'd3) && (h_ctr == H_SKIP);
 wire cap_h_edge = cap_h_real || cap_h_replace;
 wire cap_v_edge = VS_i_np_prev && !VS_i_np &&
-                  (!wide_cap || (cap_field_lines >= 9'd264) ||
-                   ((cap_field_lines == 9'd263) && cap_line_late));
+                  (!wide_cap || (cap_field_lines > cap_last_line) ||
+                   ((cap_field_lines == cap_last_line) && cap_line_late));
 wire cap_frame_begin = wide_separated
                      ? (wide_frame_started ? wide_frame_due && wide_v_pending : wide_align_ctr == 2'h1)
                      : fid_next_ctr == 2'h1;
@@ -194,6 +201,8 @@ wire cap_fid = wide_separated ? FID_ODD : fid_next;
 
 always @(posedge PCLK_i or negedge reset_n) begin
     if (!reset_n) begin
+        pal_cap_meta <= 1'b0;
+        pal_cap_sync <= 1'b0;
         wide_cap_meta <= 1'b0;
         wide_cap_sync <= 1'b0;
         cap_replaced_h <= 1'b0;
@@ -202,6 +211,8 @@ always @(posedge PCLK_i or negedge reset_n) begin
         cap_last_quarter <= 1'b0;
         wide_align_ctr <= 0;
     end else begin
+        pal_cap_meta <= wide_pal;
+        pal_cap_sync <= pal_cap_meta;
         wide_cap_meta <= wide_sync_locked;
         wide_cap_sync <= wide_cap_meta;
         cap_last_quarter <= !cap_h_edge && (h_cnt >= even_max_thold);
@@ -230,7 +241,7 @@ always @(posedge PCLK_i or negedge reset_n) begin
     end
 end
 
-// A real V mark arms the next frame. Holding that mark until the 264th H
+// A real V mark arms the next frame. Holding that mark until the selected H boundary
 // keeps the output phase when V jitters across the input line boundary.
 always @(posedge PCLK_i or negedge reset_n) begin
     if (!reset_n) begin
@@ -248,9 +259,8 @@ always @(posedge PCLK_i or negedge reset_n) begin
     end else begin
         if (cap_v_edge)
             wide_v_pending <= 1'b1;
-        // v_cnt starts at 1 on each captured frame. After H number 263,
-        // arm the next boundary for H number 264.
-        if (cap_h_edge && wide_frame_started && (v_cnt == 11'd263))
+        // v_cnt starts at 1 on each captured frame. Arm the final boundary one H in advance.
+        if (cap_h_edge && wide_frame_started && (v_cnt == {2'b0, cap_last_line}))
             wide_frame_due <= 1'b1;
     end
 end
@@ -518,9 +528,9 @@ endmodule
 
 // Wide tolerance at the fixed 27 MHz measurement clock. The line period
 // filter works on qualified real edges and is independent of the ADC pixel
-// clock. Vertical lock needs two consecutive 264-line periods with recent H.
+// clock. Vertical lock counts real, qualified periods with recent H.
 module neogeo_wide_sync (
-    input clk, reset_n, enable, h_edge, h_level, v_edge,
+    input clk, reset_n, enable, pal, slow, h_edge, h_level, v_edge,
     input v_level,
     output reg locked,
     output recovered,
@@ -538,7 +548,9 @@ module neogeo_wide_sync (
     reg [2:0] h_train;
     reg [19:0] line_q8;
     reg [19:0] v_age;
-    reg v_anchor, v_candidate, field_fault;
+    reg v_anchor, field_fault;
+    reg [2:0] good_periods;
+    reg last_pal, last_slow;
     reg [5:0] recovery_frames;
 
     wire [11:0] line_period = line_q8[19:8];
@@ -556,8 +568,10 @@ module neogeo_wide_sync (
                                     $signed({1'b0, line_q8});
     wire signed [20:0] line_correction = line_error >>> 5;
 
-    // 264 * line period with fractional precision before truncation.
-    wire [27:0] frame_q8 = {line_q8, 8'b0} + {5'b0, line_q8, 3'b0};
+    // 264 = 256 + 8. PAL adds 48 = 32 + 16. Keep fractional precision.
+    wire [27:0] pal_delta = {3'b0, line_q8, 5'b0} + {4'b0, line_q8, 4'b0};
+    wire [27:0] frame_q8 = {line_q8, 8'b0} + {5'b0, line_q8, 3'b0} +
+                           (pal ? pal_delta : 28'd0);
     wire [19:0] frame_expected = frame_q8[27:8];
     wire [19:0] frame_window = {10'b0, line_period[11:2]};
     wire [19:0] frame_latest = frame_expected + frame_window;
@@ -572,7 +586,9 @@ module neogeo_wide_sync (
     assign recovered = locked && (recovery_frames != 0);
 
     always @(posedge clk) begin
-        if (!reset_n || !enable) begin
+        last_pal <= pal;
+        last_slow <= slow;
+        if (!reset_n || !enable || pal != last_pal || slow != last_slow) begin
             h_age <= '1;
             since_good_h <= '1;
             h_low <= 0;
@@ -581,7 +597,7 @@ module neogeo_wide_sync (
             line_q8 <= 0;
             v_age <= 0;
             v_anchor <= 0;
-            v_candidate <= 0;
+            good_periods <= 0;
             locked <= 0;
             field_ticks <= 0;
             h_width <= 0;
@@ -603,7 +619,7 @@ module neogeo_wide_sync (
                     h_train <= h_train + 1'b1;
                 if (!h_locked && !locked && (h_train == 0))
                     line_q8 <= {h_age, 8'b0};
-                // Near V, a single displaced H can move the 264-line
+                // Near V, a single displaced H can move the selected
                 // prediction by more than the vertical acceptance window.
                 // After the first V mark, train the period away from V.
                 else if ((!h_locked || h_in_window) && (!v_anchor || in_active_field))
@@ -637,7 +653,7 @@ module neogeo_wide_sync (
                 // on a change of cadence or after a sustained loss of H.
                 locked <= 0;
                 v_anchor <= v_good && h_recent;
-                v_candidate <= 0;
+                good_periods <= 0;
                 v_age <= 1;
                 field_fault <= 0;
                 recovery_frames <= 0;
@@ -648,8 +664,14 @@ module neogeo_wide_sync (
                     field_fault <= 0;
                 end else if (v_in_window) begin
                     v_age <= 1;
-                    v_candidate <= 1;
-                    locked <= v_candidate;
+                    // The initial V only anchors the counter. Slow lock waits
+                    // for five measured periods and never extends loss hold.
+                    if (!locked) begin
+                        if (good_periods == (slow ? 3'd4 : 3'd1))
+                            locked <= 1;
+                        else
+                            good_periods <= good_periods + 1'b1;
+                    end
                     field_ticks <= v_age;
                     field_fault <= 0;
                     if (field_fault)
@@ -659,7 +681,7 @@ module neogeo_wide_sync (
                 end else if (!locked) begin
                     // Ambiguous vertical marks cannot establish a new lock.
                     v_age <= 1;
-                    v_candidate <= 0;
+                    good_periods <= 0;
                 end
             end
         end

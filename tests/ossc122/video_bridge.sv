@@ -5,7 +5,7 @@ module video_bridge #(
     parameter bit FORCE_PROGRESSIVE = 0
 ) (
     input pclk_in, pclk_out, clk27, reset_n,
-    input tvp_hs, tvp_vs, tvp_sog, aes_wide,
+    input tvp_hs, tvp_vs, tvp_sog, aes_wide, aes_pal,
     input [23:0] tvp_rgb,
     input [31:0] h_in, v_in, ext_in, h_out, v_out, ext_out,
     input [31:0] xy, crop, misc, sl, sl2, sl3,
@@ -53,7 +53,7 @@ module video_bridge #(
         .HS_i(input_h), .VS_i(input_v), .HSYNC_i(measure_h), .VSYNC_i(measure_v),
         .DE_i(1'b0), .FID_i(1'b0), .sogref_update_i(sog_update), .vsync_i_type(!BOARD_RGBS),
         .hv_in_config(h_in), .hv_in_config2(v_in), .hv_in_config3(ext_in),
-        .misc_config(BOARD_RGBS ? {aes_wide, misc[30:0]} : misc), .lumacode_data(32'd0),
+        .misc_config(BOARD_RGBS ? {aes_wide, aes_pal, 1'b0, misc[28:0]} : misc), .lumacode_data(32'd0),
         .R_o(captured[23:16]), .G_o(captured[15:8]), .B_o(captured[7:0]),
         .HSYNC_o(cap_hs), .VSYNC_o(cap_vs), .DE_o(cap_de), .FID_o(fid),
         .interlace_flag(interlaced), .datavalid_o(valid), .xpos_o(x_in), .ypos_o(y_in),
@@ -69,13 +69,18 @@ module video_bridge #(
     assign wide_locked = 1'b0;
 `endif
 
+`ifdef NEOOSSC_STOCK122
+    localparam bit PROGRESSIVE = FORCE_PROGRESSIVE;
+`else
+    localparam bit PROGRESSIVE = FORCE_PROGRESSIVE || BOARD_RGBS;
+`endif
     scanconverter #(.EMIF_ENABLE(0), .NUM_LINE_BUFFERS(BOARD_RGBS ? 2 : 32)) converter (
         .PCLK_CAP_i(pclk_in), .PCLK_OUT_i(pclk_out), .reset_n(reset_n),
         .R_i(captured[23:16]), .G_i(captured[15:8]), .B_i(captured[7:0]),
-        .HSYNC_i(cap_hs), .VSYNC_i(cap_vs), .DE_i(cap_de), .FID_i(FORCE_PROGRESSIVE ? 1'b1 : fid),
-        .datavalid_i(valid), .interlaced_in_i(!FORCE_PROGRESSIVE && interlaced), .frame_change_i(frame_change),
+        .HSYNC_i(cap_hs), .VSYNC_i(cap_vs), .DE_i(cap_de), .FID_i(PROGRESSIVE ? 1'b1 : fid),
+        .datavalid_i(valid), .interlaced_in_i(!PROGRESSIVE && interlaced), .frame_change_i(frame_change),
         .xpos_i(x_in), .ypos_i(y_in), .h_in_active(h_in[23:12]),
-        .hv_out_config(h_out), .hv_out_config2({v_out[31] & !FORCE_PROGRESSIVE, v_out[30:0]}), .hv_out_config3(ext_out),
+        .hv_out_config(h_out), .hv_out_config2({v_out[31] & !PROGRESSIVE, v_out[30:0]}), .hv_out_config3(ext_out),
         .xy_out_config(xy), .xy_out_config2(crop), .misc_config(misc),
         .sl_config(sl), .sl_config2(sl2), .sl_config3(sl3),
         .testpattern_enable(1'b0), .lb_enable(1'b1), .ext_sync_mode(1'b0),

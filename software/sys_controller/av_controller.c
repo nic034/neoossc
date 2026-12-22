@@ -38,6 +38,7 @@
 #include "neogeo_meter.h"
 #include "sync_diagnostic.h"
 #include "sync_transition.h"
+#include "sync_acquisition.h"
 #include "firmware.h"
 #include "userdata.h"
 #include "neogeo_userdata.h"
@@ -63,6 +64,9 @@ alt_u32 sys_ctrl;
 // Current mode
 avmode_t cm;
 static sync_ip_guard_t sync_ip_guard;
+static bool input_interlaced;
+static ng_acquisition_t acquisition;
+static uint8_t applied_tolerance;
 
 extern mode_data_t video_modes_plm[];
 extern alt_u16 rc_keymap[REMOTE_MAX_KEYS];
@@ -470,7 +474,7 @@ static bool sync_diag_read_now(sync_diag_sample_t *sample)
             .v_total = fe.vtotal,
             .h_total = (sys_ctrl & VIDGEN_OFF) ? vmode_in.timings.h_total & 0xfffu : 0,
             .hsync_ticks = timing.hsync_width,
-            .line_tolerance = cm.cc.linelen_tol & 0x7fu,
+            .line_tolerance = applied_tolerance & 0x7fu,
             .flags = (cm.avinput == AV3_RGBs ? SYNC_DIAG_AV3 : SYNC_DIAG_AV1) |
                      (fe.interlace_flag ? SYNC_DIAG_INTERLACED : 0) |
                      (valid ? SYNC_DIAG_VALID : 0) |
@@ -492,7 +496,7 @@ void sync_diag_sample_input(sync_diag_capture_t *capture)
 
 static int neogeo_mode_active(void)
 {
-    return cm.sync_active && neogeo_aes_signal_supported(cm.avinput, cm.progressive,
+    return cm.cc.ng_wide_sync != NG_ARCADE && cm.sync_active && neogeo_aes_signal_supported(cm.avinput, cm.progressive,
                                                        cm.totlines, cm.clkcnt, TVP_EXTCLK_HZ);
 }
 
@@ -501,7 +505,6 @@ status_t get_status(tvp_sync_input_t syncinput)
 {
     alt_u32 totlines, clkcnt, pcnt_field, field_tolerance;
     alt_u8 progressive, sync_active, valid_mode, hsync_width;
-    const alt_u8 was_sync_active = cm.sync_active;
     status_t status = NO_CHANGE;
     alt_timestamp_type start_ts = alt_timestamp();
 
@@ -522,31 +525,26 @@ status_t get_status(tvp_sync_input_t syncinput)
 
     valid_mode = pcnt_field > 0 && check_linecnt(progressive, totlines);
 
-    // Check sync activity
-    if (!cm.sync_active && sync_active && valid_mode) {
-        cm.sync_active = 1;
-        status = ACTIVITY_CHANGE;
-    } else if (cm.sync_active && (!sync_active || !valid_mode)) {
-        cm.sync_active = 0;
-        status = ACTIVITY_CHANGE;
+    // Keep the accepted timing through isolated false field detections.
+    // A confirmed interlaced source stays on the internal video generator.
+    const bool unsupported = sync_active && valid_mode && !progressive;
+    const bool hold = unsupported && cm.sync_active &&
+        sync_ip_guard_vote(&sync_ip_guard, cm.totlines, cm.progressive,
+                           totlines, progressive) == SYNC_IP_HOLD;
+    if (!hold) {
+        sync_ip_guard_reset(&sync_ip_guard);
+        valid_mode = valid_mode && progressive;
+        const bool active = sync_active && valid_mode;
+        if (input_interlaced != unsupported || active != cm.sync_active)
+            status = ACTIVITY_CHANGE;
+        input_interlaced = unsupported;
+        cm.sync_active = active;
     }
 
-    if (sync_active && valid_mode) {
-        sync_ip_decision_t ip_decision;
-
-        clkcnt = pcnt_field / (totlines >> !progressive);
-        field_tolerance = fe.wide_lock ? clkcnt/4 : PCNT_TOLERANCE;
-        if (was_sync_active) {
-            ip_decision = sync_ip_guard_vote(&sync_ip_guard, cm.totlines, cm.progressive,
-                                             totlines, progressive);
-        } else {
-            sync_ip_guard_reset(&sync_ip_guard);
-            ip_decision = SYNC_IP_BYPASS;
-        }
-
-        /* Keep the last accepted timings while an SD I/P transition is
-         * unsettled. Updating cm here would consume the pending change. */
-        if (ip_decision != SYNC_IP_HOLD) {
+    if (cm.sync_active) {
+        if (!hold) {
+            clkcnt = pcnt_field / totlines;
+            field_tolerance = fe.wide_lock ? clkcnt/4 : PCNT_TOLERANCE;
             if ((totlines != cm.totlines) ||
                 (progressive != cm.progressive) ||
                 ((alt_u32)abs((int)pcnt_field - (int)cm.pcnt_field) > field_tolerance) ||
@@ -562,10 +560,9 @@ status_t get_status(tvp_sync_input_t syncinput)
             cm.progressive = progressive;
         }
 
-        if (memcmp(&tc, &cm.cc, offsetof(avconfig_t, sl_mode)) || (update_cur_vm == 1))
+        if (memcmp(&tc, &cm.cc, offsetof(avconfig_t, sl_mode)) ||
+            tc.ng_wide_sync != cm.cc.ng_wide_sync || (update_cur_vm == 1))
             status = (status < MODE_CHANGE) ? MODE_CHANGE : status;
-    } else {
-        sync_ip_guard_reset(&sync_ip_guard);
     }
 
     if (memcmp(&tc.sl_mode, &cm.cc.sl_mode, offsetof(avconfig_t, sync_vth) - offsetof(avconfig_t, sl_mode)) ||
@@ -575,8 +572,14 @@ status_t get_status(tvp_sync_input_t syncinput)
     if (tc.sync_vth != cm.cc.sync_vth)
         tvp_set_sog_thold(tc.sync_vth);
 
-    if (tc.linelen_tol != cm.cc.linelen_tol)
-        tvp_set_linelen_tol(tc.linelen_tol);
+    const uint8_t tolerance = ng_tolerance(&acquisition, alt_timestamp(), TIMER_0_FREQ,
+        (sys_ctrl & NG_WIDE_SYNC) ? tc.ng_wide_sync : NG_WIDE_OFF, tc.ng_sync_policy,
+        tc.linelen_tol, tc.pre_coast == 3 && tc.post_coast == 3, sync_active && valid_mode,
+        !progressive, totlines, pcnt_field, fe.wide_lock, fe.wide_recovered);
+    if (tolerance != applied_tolerance) {
+        tvp_set_linelen_tol(tolerance);
+        applied_tolerance = tolerance;
+    }
 
     if (tc.vsync_thold != cm.cc.vsync_thold)
         tvp_set_ssthold(tc.vsync_thold);
@@ -926,6 +929,7 @@ void program_mode()
     }
 }
 
+static unsigned tune_adc;
 void set_sampler_phase(uint8_t sampler_phase, uint8_t update_sc) {
     uint32_t sample_rng_x1000;
     uint8_t tvp_phase;
@@ -944,11 +948,14 @@ void set_sampler_phase(uint8_t sampler_phase, uint8_t update_sc) {
     if (vm_conf.h_skip > 0)
         printf("Sample sel: %u/%u\n", (vm_conf.h_sample_sel+1), (vm_conf.h_skip+1));
 
+    tune_adc = tvp_phase;
     tvp_set_hpll_phase(tvp_phase);
 
     if (update_sc)
         update_sc_config();
 }
+
+#include "neo_tune_io.h"
 
 int load_profile() {
     int retval;
@@ -1080,7 +1087,8 @@ int init_hw()
     read_userdata(INIT_CONFIG_SLOT, 0);
     profile_sel = input_profiles[AV_TESTPAT]; // Global profile
     read_userdata(profile_sel, 0);
-    tvp_set_linelen_tol(tc.linelen_tol);
+    applied_tolerance = tc.linelen_tol;
+    tvp_set_linelen_tol(applied_tolerance);
     tvp_set_hpllcoast(tc.pre_coast, tc.post_coast);
 
     update_settings(1);
@@ -1184,7 +1192,9 @@ int main(int argc, char **argv, char **envp)
         printf("### DIY VIDEO DIGITIZER / SCANCONVERTER INIT OK ###\n\n");
         sniprintf(row1, LCD_ROW_LEN+1, "OSSC fw. %u.%.2u" FW_SUFFIX, FW_VER_MAJOR, FW_VER_MINOR);
 #ifndef DEBUG
-        strncpy(row2, "2014-2026  marqs", LCD_ROW_LEN+1);
+        // Nic034 / Delta Island. OSSC base firmware by marqs.
+        memcpy(row2, LCD_SIGNATURE, LCD_ROW_LEN);
+        row2[LCD_ROW_LEN] = 0;
 #else
         strncpy(row2, "** DEBUG BUILD *", LCD_ROW_LEN+1);
 #endif
@@ -1275,7 +1285,8 @@ int main(int argc, char **argv, char **envp)
             cm.avinput = target_input;
             cm.sync_active = 0;
             show_no_signal();
-            sys_ctrl &= ~NG_WIDE_SYNC;
+            acquisition = (ng_acquisition_t){0};
+            sys_ctrl &= ~NG_SYNC_MASK;
             IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
             last_input = target_input;
             ths_source_sel(target_ths, (cm.cc.video_lpf > 1) ? (VIDEO_LPF_MAX-cm.cc.video_lpf) : THS_LPF_BYPASS);
@@ -1288,6 +1299,7 @@ int main(int argc, char **argv, char **envp)
             sys_ctrl &= ~VSYNC_I_TYPE; /* RGBS sync separator only. */
             IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
             strncpy(row1, avinput_str[cm.avinput], LCD_ROW_LEN+1);
+            input_interlaced = false;
             strncpy(row2, "    NO SYNC", LCD_ROW_LEN+1);
             ui_disp_status(1);
             if (man_input_change) {
@@ -1327,10 +1339,15 @@ int main(int argc, char **argv, char **envp)
         update_settings(0);
 
         if (cm.avinput != AV_TESTPAT) {
-            const uint32_t wide_sync = (tc.ng_wide_sync == 1 &&
-                (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs)) ? NG_WIDE_SYNC : 0;
-            if ((sys_ctrl & NG_WIDE_SYNC) != wide_sync) {
-                sys_ctrl = (sys_ctrl & ~NG_WIDE_SYNC) | wide_sync;
+            uint32_t wide_sync = 0;
+            if ((tc.ng_wide_sync == NG_WIDE_264 || tc.ng_wide_sync == NG_WIDE_312) &&
+                (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs)) {
+                wide_sync = NG_WIDE_SYNC;
+                if (tc.ng_wide_sync == NG_WIDE_312) wide_sync |= NG_WIDE_PAL;
+                if (tc.ng_sync_policy == NG_SLOW) wide_sync |= NG_SLOW_LOCK;
+            }
+            if ((sys_ctrl & NG_SYNC_MASK) != wide_sync) {
+                sys_ctrl = (sys_ctrl & ~NG_SYNC_MASK) | wide_sync;
                 IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
             }
             status = get_status(target_tvp_sync);
@@ -1352,7 +1369,7 @@ int main(int argc, char **argv, char **envp)
                     tvp_powerdown();
                     //ths_source_sel(THS_STANDBY, 0);
                     strncpy(row1, avinput_str[cm.avinput], LCD_ROW_LEN+1);
-                    strncpy(row2, "    NO SYNC", LCD_ROW_LEN+1);
+                    strncpy(row2, input_interlaced ? "Progressive only" : "    NO SYNC", LCD_ROW_LEN+1);
                     ui_disp_status(1);
                     // Set auto_input_timestamp
                     auto_input_timestamp = alt_timestamp();
@@ -1378,6 +1395,9 @@ int main(int argc, char **argv, char **envp)
         }
 
         neogeo_update_rgb_meter();
+        if (!menu_active && !diag_menu_active() && !input_interlaced &&
+            (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs))
+            lcd_idle_tick(cm.sync_active);
         while (alt_timestamp() < start_ts + MAINLOOP_INTERVAL_US*(TIMER_0_FREQ/1000000)) {}
 
         // restart timer if past half-range

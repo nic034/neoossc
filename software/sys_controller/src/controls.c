@@ -61,13 +61,14 @@ extern volatile osd_regs *osd;
 
 extern menu_t menu_scanlines, menu_advtiming, menu_postproc;
 
+#ifndef NEO_PLAYER
 extern altera_avalon_jtag_uart_state jtag_uart_0;
 extern int altera_avalon_jtag_uart_read(altera_avalon_jtag_uart_state* sp, char* buffer, int space, int flags);
 extern int altera_avalon_jtag_uart_write(altera_avalon_jtag_uart_state* sp, const char * ptr, int count, int flags);
 
 char uart_rx_buf[UART_RX_BUF_SIZE+1];
 char *uart_rx_buf_ptr = uart_rx_buf;
-
+#endif
 alt_u32 remote_code;
 alt_u8 remote_rpt, remote_rpt_prev;
 alt_u32 btn_code, btn_code_prev;
@@ -155,12 +156,15 @@ void read_controls() {
         btn_code = 0;
     }
 
+#ifndef NEO_PLAYER
     uart_rx_ret = altera_avalon_jtag_uart_read(&jtag_uart_0, uart_rx_buf_ptr, UART_RX_BUF_SIZE-(uart_rx_buf_ptr-uart_rx_buf), O_NONBLOCK);
     if (uart_rx_ret > 0) {
         // echo
         altera_avalon_jtag_uart_write(&jtag_uart_0, uart_rx_buf_ptr, uart_rx_ret, 0);
         uart_rx_buf_ptr += uart_rx_ret;
     }
+#endif
+
 }
 
 int parse_control()
@@ -424,6 +428,7 @@ Button_Check:
     if (btn_code & PB1_BIT)
         tc.sl_mode = tc.sl_mode < SL_MODE_MAX ? tc.sl_mode + 1 : 0;
 
+#ifndef NEO_PLAYER
     // Parse UART RX buffer
     if (uart_rx_ret > 0) {
         pos = strpbrk(uart_rx_buf, "\r\n");
@@ -458,7 +463,7 @@ Button_Check:
             uart_rx_buf_ptr = uart_rx_buf;
         }
     }
-
+#endif
     if (man_target_input != AV_LAST) {
         target_input = man_target_input;
         ret = 1;

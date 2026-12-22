@@ -22,6 +22,8 @@
 #define LCD_H_
 
 #define LCD_ROW_LEN 16
+#define LCD_SIGNATURE "Nic034 / Delta Island"
+void lcd_idle_tick(int sync_active);
 
 void lcd_init();
 

@@ -71,6 +71,8 @@ def boot(path, physical, target, label, directory, signal, *, taps=()):
     transmitter = cpu.bus.chips["IT6613"].registers
     return {
         "boot": controls.boot_lcd,
+        "external_video": bool(cpu.bus.pio_output & 2),
+        "wide_flags": cpu.bus.pio_output & ((1 << 11) | (3 << 16)),
         "screen": controls.screens[-1],
         "source": signal,
         "active_output": [(scan[6] >> 12) & 4095, (scan[7] >> 20) & 2047],
@@ -102,6 +104,8 @@ def run_video_bridge(directory, cases):
     executable = next(object_dir.glob("Vvideo_bridge.exe"), object_dir / "Vvideo_bridge")
     for label, case in cases.items():
         candidate = case["candidate"]
+        if not candidate["external_video"]:
+            continue
         config = directory / f"{label}-bridge.txt"
         lines, interlaced, frequency = candidate["source"]
         config.write_text(f"{lines} {int(interlaced)} {frequency}\n" +
@@ -126,6 +130,8 @@ def main():
     baseline = open_image(args.backup).raw if args.backup else b"\xff" * SIZE
     official = open_image(args.official)
     candidate = open_image(args.candidate)
+    signature = "Nic034 / Delta I" if candidate.version.endswith("n4sync") else LAB_LCD[1]
+    expected_lcd = ("OSSC fw. " + candidate.version.replace("-", ""))[:16], signature
     original = update_primary(baseline, official)
     updated = update_primary(original, candidate)
     restored = update_primary(updated, official)
@@ -142,18 +148,37 @@ def main():
     for label, signal, output, lcd in cases:
         stock = boot(args.official, original, STOCK_LCD, "official-" + label, args.output, signal,
                      taps=(KEY_AV1,))
-        lab = boot(args.candidate, updated, LAB_LCD, "candidate-" + label, args.output, signal)
-        assert stock["screen"][0].endswith(lcd) and lab["screen"][0].endswith(lcd), (stock, lab)
+        lab = boot(args.candidate, updated, expected_lcd, "candidate-" + label, args.output, signal)
+        assert stock["screen"][0].endswith(lcd), stock
+        if signal[1] and candidate.version.endswith("n4sync"):
+            assert lab["screen"][1] == "Progressive only" and not lab["external_video"], lab
+            results[label] = {"official": stock, "candidate": lab}
+            continue
+        assert lab["screen"][0].endswith(lcd) and lab["external_video"], lab
         assert lab["active_output"] == list(output) and not lab["output_interlaced"], lab
         if not label.startswith("neogeo"):
             for field in ("output_timing_registers", "transmitter_clock_control", "avi_infoframe"):
                 assert stock[field] == lab[field], (label, field, stock[field], lab[field])
         results[label] = {"official": stock, "candidate": lab}
+    if candidate.version.endswith("n4sync"):
+        # MAME cps1.h and cps2.cpp: 8 MHz, 512 clocks x 262 lines.
+        # Use the actual remote path, not injected profile fields.
+        sync_menu = (KEY_MENU, KEY_UP, KEY_UP, KEY_OK)
+        for label, signal, keys, flags in (
+            ("arcade-cps2", (262, False, 8e6 / (512 * 262)), (KEY_DOWN,)*2 + (KEY_OK,), 0),
+            ("aes-pal-slow", (312, False, 6e6 / (384 * 312)),
+             (KEY_DOWN,)*3 + (KEY_OK, KEY_DOWN, 0x3E6D), (1 << 11) | (3 << 16)),
+        ):
+            lab = boot(args.candidate, updated, expected_lcd, label, args.output, signal,
+                       taps=sync_menu + keys)
+            assert lab["external_video"] and lab["wide_flags"] == flags, lab
+            assert lab["active_output"] == [720, 480 if signal[0] == 262 else 576], lab
+            results[label] = {"candidate": lab}
     recovered = boot(args.official, restored, STOCK_LCD, "restored-525i", args.output,
                      results["525i"]["official"]["source"], taps=(KEY_AV1,))
     assert recovered == results["525i"]["official"], recovered
     if all(byte == 0xff for byte in updated[0x80000:PROFILES]):
-        empty_secondary = boot(args.candidate, updated, LAB_LCD, "empty-secondary", args.output, cases[0][1],
+        empty_secondary = boot(args.candidate, updated, expected_lcd, "empty-secondary", args.output, cases[0][1],
                                taps=(KEY_MENU, KEY_DOWN, KEY_OK, KEY_DOWN, KEY_OK, KEY_UP, KEY_OK))
         assert empty_secondary["empty_secondary_rejected"], empty_secondary
     else:
@@ -173,7 +198,7 @@ def main():
         "cases": results,
     }
     (args.output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
-    print("CPU boot, five RGBS input timings and restored official firmware passed in the model.")
+    print("CPU boot, RGBS input timings and restored official firmware passed in the model.")
 
 
 if __name__ == "__main__":

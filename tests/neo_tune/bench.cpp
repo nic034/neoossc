@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Drive the synthesized-source RTL from the actual controller polling logic.
+// The ADC, time and the PIO/SC bus are models. No writes to any hardware.
+#include "Vneo_tune.h"
+#include "../../software/sys_controller/inc/neo_tune.h"
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+#include <algorithm>
+#include <fstream>
+#include <string>
+#include <iterator>
+using std::vector;
+#define CHECK(v) do { if(!(v)) {fprintf(stderr,"FAIL line %d: %s\n",__LINE__,#v);exit(1);} } while(0)
+static Vneo_tune d;
+static unsigned ticks, cycles, tune_adc, frames, rng=4321;
+static uint32_t sys_ctrl=2;
+static bool adc_error;
+const int num_video_modes_plm=2;
+enum {AV1_RGBs, AV3_RGBs, VIDGEN_OFF=2, TVP_HPLLPHASE=4};
+struct { unsigned sync_active, progressive; int id; unsigned avinput,pcnt_field,totlines; } cm;
+struct { struct { unsigned h_active,v_active,h_total; } timings; unsigned sampler_phase; } vmode_in,video_modes_plm[2];
+struct { unsigned h_skip; } vm_conf;
+struct fe_status_reg {
+    uint32_t data;
+    unsigned sync_active=(data>>12)&1, interlace_flag=(data>>11)&1,vtotal=data&2047;
+};
+static void gap(int count);
+struct Device {
+    struct { uint32_t data; } fe_status;
+    struct { unsigned pcnt_field; } fe_status2;
+    struct Read { operator uint32_t() const { gap(3);return d.result; } } rgb_meter;
+} dev,*sc=&dev;
+static unsigned alt_timestamp_freq(){return 1000;}
+static unsigned alt_timestamp(){return ticks;}
+static unsigned tvp_readreg(int){return (tune_adc^adc_error)<<3;}
+static void set_sampler_phase(unsigned p,int){tune_adc=p;vmode_in.sampler_phase=p;}
+static void pio(uint32_t v){d.index=(v>>27)&7; d.request=(v>>30)&1; d.enable=v>>31; d.eval();}
+#define IOWR_ALTERA_AVALON_PIO_DATA(base,v) pio(v)
+#include "../../software/sys_controller/inc/neo_tune_io.h"
+
+static vector<unsigned char> img;
+static uint32_t observed[8];
+static unsigned rnd(){rng=rng*1664525u+1013904223u;return rng>>8;}
+static void clock_pixel() {
+    d.cap_clk=0; d.eval();
+    if (++cycles%3) d.cpu_clk=!d.cpu_clk;
+    d.cap_clk=1; d.eval();
+}
+static void gap(int count) {d.valid=0; while(count--) clock_pixel();}
+enum Fault { NORMAL, FLAT, MOTION, LOSS, HOLE, TIMEOUT, CANCEL, ADC, CHANGE, CONST, LIVE, SOURCE, JITTER, FLICKER, DRIFT };
+static unsigned width,height,lines_in;
+static bool precise;
+static unsigned distance32(int a,int b) {return std::min((a-b)&31,(b-a)&31);}
+static void measure(unsigned optimum, unsigned noise, Fault f, unsigned step) {
+    ++frames;
+    uint32_t ref[8]={};
+    int phase=vmode_in.sampler_phase;
+    int offset=((phase-(int)optimum+16)&31)-16;
+    int base=f==LIVE ? (step*3)%(img.size()/(320*224)) : 0;
+    if (precise) gap((lines_in-height)*(width==384?512:384)*4);
+    for (unsigned y=0;y<height;y++) {
+        int row[384];
+        int shift=(f==MOTION && step>=8)? 11:0;
+        int jitter=f==JITTER ? (int)(rnd()%3)-1:0;
+        int a=f==CONST?0:std::clamp(abs(offset+jitter),0,16);
+        auto green=[&](int x){
+            return int(img[base*320*224+(y%224)*320+(x+shift+320)%320]);
+        };
+        for(unsigned x=0;x<width;x++) {
+            if(f==HOLE && x==10 && y==40) continue;
+            int off=f==DRIFT ? ((offset+int(x)*32/int(width)+48)&31)-16 : offset;
+            int blur=f==DRIFT ? abs(off) : a;
+            int pix=((32-blur)*green(x)+blur*green((int)x+(off<0?-1:1))+16)/32;
+            if(f==FLICKER && (step&1)) pix/=2;
+            if(f==FLAT) pix=128;
+            if(noise) pix+=int(rnd()%(2*noise+1))-int(noise);
+            row[x]=std::clamp(pix,0,255);
+            if(x>=8 && f!=HOLE) {
+                unsigned v=abs(row[x-4]-(row[x]+row[x-8])/2);
+                if(v>32) ref[x%8]+=v;
+            }
+            if(f==SOURCE && y==20 && x==5) d.source_ok=0;
+            d.valid=1;d.x=x;d.y=y;d.green=row[x];clock_pixel();
+            if(precise) gap(3);
+            else if(step==0 && x%4==0) gap(2);
+        }
+        gap(precise ? ((width==384?512:384)-width)*4 : 5);
+    }
+    gap(16);
+    if(f==HOLE || f==SOURCE){CHECK(d.result&NT_ERROR);return;}
+    CHECK((d.result&0x70000000)==(NT_ARM|NT_READY));
+    for(unsigned i=0;i<8;i++){
+        d.index=i;gap(16); observed[i]=d.result&0x3fffff; CHECK(observed[i]==ref[i]);
+    }
+    d.index=0;gap(16);
+}
+static int trial(unsigned start,unsigned target,unsigned noise,Fault f,
+                 unsigned w=320,unsigned h=224,unsigned lines=264) {
+    width=w;height=h;lines_in=lines;
+    d.reset_n=0;d.meter=0x81726435;pio(2);gap(6);d.reset_n=1;
+    d.source_ok=1; d.width=w;d.height=h;gap(16);
+    CHECK(d.result==d.meter);
+    unsigned field=lines*1728;
+    cm={1,1,0,AV1_RGBs,field,lines};dev.fe_status.data=4096+lines;
+    dev.fe_status2.pcnt_field=field;
+    vmode_in.timings={w,h,w==384?512u:384u};
+    video_modes_plm[0].sampler_phase=start;
+    set_sampler_phase(start,1); adc_error=false;
+    ticks=0xffffff80; // Exercise timestamp wrap during every scan.
+    int result=neo_tune_begin();
+    if(result!=NT_MORE) return result;
+    for(unsigned i=0; i<200 && !result; ++i) {
+        gap(16); ticks+=10;
+        bool fault=search.step==2;
+        if(fault && f==LOSS) dev.fe_status.data=0;
+        if(fault && f==CHANGE) dev.fe_status2.pcnt_field+=field/10;
+        adc_error=fault && f==ADC;
+        unsigned p=0,phase=0;
+        result=neo_tune_poll(fault && f==CANCEL,&p,&phase);
+        if (d.request && !result && !(fault && f==TIMEOUT)) {
+            gap(12); measure(target,noise,f,search.step);ticks+=lines>300?20:17;
+        }
+    }
+    gap(20);
+    CHECK(result && sys_ctrl==2 && d.result==d.meter);
+    CHECK(video_modes_plm[0].sampler_phase==vmode_in.sampler_phase);
+    if(result!=NT_APPLY) CHECK(vmode_in.sampler_phase==start);
+    return result;
+}
+int main(int argc,char**argv){
+    CHECK(argc>=2);
+    std::ifstream input(argv[1],std::ios::binary);
+    img.assign(std::istreambuf_iterator<char>(input),{});
+    CHECK(!img.empty() && img.size()%(320*224)==0);
+    printf("input=%s frames=%zu\n",argv[1],img.size()/(320*224));
+    bool moving=argc>3 && std::string(argv[2])=="--live";
+    if(argc>3 && (std::string(argv[2])=="--replay" || moving)) {
+        std::ofstream out(argv[3]);
+        d.reset_n=0;gap(16);d.reset_n=1;d.source_ok=1;
+        d.width=width=320;d.height=height=224;
+        for(unsigned step=0;step<(moving?26u:1u);++step)
+        for(unsigned p=0;p<32;p++){
+            pio(NT_ENABLE);gap(16);pio(NT_ENABLE|NT_ARM);gap(16);
+            set_sampler_phase(p,1);measure(11,0,moving?LIVE:NORMAL,step);
+            for(unsigned j=0;j<8;j++) out<<observed[j]<<' ';
+            out<<'\n';
+        }
+        CHECK(out.good());return 0;
+    }
+    if(argc>2){
+        unsigned set=0,keep=0,decline=0,maxerr=0,worse=0;
+        for (unsigned k=0;k<32;k++){
+            int r=trial(0,k,1,NORMAL);
+            unsigned err=distance32(k,vmode_in.sampler_phase);
+            if(r==NT_APPLY) ++set;
+            else if(r==NT_KEEP) ++keep;
+            else ++decline;
+            maxerr=std::max(maxerr,err);
+            worse+=err>distance32(k,0);
+            printf("still target=%02u result=%d phase=%02u error=%u\n",k,r,vmode_in.sampler_phase,err);
+        }
+        printf("freeze apply=%u keep=%u declined=%u max_error=%u worsened=%u\n",set,keep,decline,maxerr,worse);
+        if(img.size()>320*224){
+            unsigned count[9]={}, worst=0,unsafe=0;
+            for(unsigned k=0;k<32;k++){
+                int r=trial(0,k,1,LIVE);
+                ++count[r];
+                unsigned error=distance32(k,vmode_in.sampler_phase);
+                if(r==NT_APPLY){
+                    worst=std::max(worst,error);
+                    unsafe+=error>distance32(k,0);
+                }
+                printf("live target=%02u result=%d phase=%02u error=%u\n",k,r,vmode_in.sampler_phase,error);
+            }
+            printf("motion apply=%u keep=%u weak=%u unstable=%u max_applied_error=%u worsened=%u\n",
+                   count[1],count[2],count[3],count[4],worst,unsafe);
+        }
+        printf("external frames checked=%u\n",frames);return 0;
+    }
+    unsigned maxerr=0,applied=0;
+    for(unsigned k=0;k<32;k++){
+        int r=trial(0,k,1,NORMAL);
+        auto err=distance32(k,vmode_in.sampler_phase);
+        printf("target=%02u result=%d actual=%02u error=%u\n",k,r,vmode_in.sampler_phase,err);
+        maxerr=std::max(maxerr,err);applied+=r==NT_APPLY;
+    }
+    printf("32 offsets: applied=%u max_error=%u\n",applied,maxerr);
+    CHECK(maxerr<=2);
+    for(unsigned i=0;i<10;i++){
+        int r=trial(0,11,2,JITTER);
+        CHECK(r==NT_APPLY && distance32(vmode_in.sampler_phase,11)<=1);
+        CHECK(trial(vmode_in.sampler_phase,11,2,JITTER)==NT_KEEP);
+    }
+    precise=true;
+    CHECK(trial(0,13,1,NORMAL,320,224,264)==NT_APPLY);
+    CHECK(trial(0,13,1,NORMAL,320,240,312)==NT_APPLY);
+    CHECK(trial(0,13,1,NORMAL,384,240,262)==NT_APPLY);
+    CHECK(trial(0,13,1,NORMAL,384,288,312)==NT_APPLY);
+    precise=false;
+    CHECK(trial(0,13,1,NORMAL,640,240,262)==NT_SIGNAL);
+    CHECK(trial(0,13,1,NORMAL,320,480,525)==NT_SIGNAL);
+    for(auto c:vector<std::pair<Fault,int>>{{FLAT,NT_WEAK},{CONST,NT_WEAK},{MOTION,NT_MOVING},
+        {TIMEOUT,NT_TIMEOUT},{LOSS,NT_SIGNAL},{SOURCE,NT_SIGNAL},{HOLE,NT_SIGNAL},
+        {CANCEL,NT_CANCEL},{ADC,NT_ADC},{CHANGE,NT_SIGNAL},{FLICKER,NT_MOVING}}){
+        int r=trial(7,15,0,c.first);
+        printf("fault=%d expected=%d result=%d\n",int(c.first),c.second,r);
+        CHECK(r==c.second);
+    }
+    int drift=trial(0,11,1,DRIFT);
+    printf("one pixel/line mismatch (exploratory) result=%d phase=%u\n",drift,vmode_in.sampler_phase);
+    printf("PASS %u frame attempts, %u capture cycles, all completed bins compared\n",frames,cycles);
+}

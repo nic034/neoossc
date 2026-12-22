@@ -64,6 +64,7 @@ def navigate(firmware, cache, output):
             self.meter_injected = False
             self.meter_view = None
             self.meter_frame = None
+            self.tolerance_trace = []
             self.wide_phase = 0
             self.wide_frame = None
             self.status_hidden = False
@@ -79,6 +80,14 @@ def navigate(firmware, cache, output):
 
         def poll(self, bus, cycle, remote_ready, log):
             self.last_bus = bus
+            tol = bus.chips["TVP7002"].registers.get((0, 0x3D))
+            if tol is not None and self.tolerance_trace[-1:] != [tol]:
+                self.tolerance_trace.append(tol)
+            # Restore a clean wide lock after the deliberately unlocked
+            # 264p interval, leaving enough time for both decay steps.
+            if self.started and tol == 112:
+                bus.scan_status[0] |= 1 << 13
+                bus.scan_status[0] &= ~(1 << 14)
             if not self.meter_injected:
                 bus.scan_status[0] |= 0x80000000
                 bus.scan_meter = 0x84000000 | (255 << 16) | (128 << 8) | 64
@@ -186,13 +195,15 @@ def navigate(firmware, cache, output):
         "signal_reacquired_after_loss": controls.started,
         "meter_temporary": controls.status_hidden,
     }
+    if b"n4sync" in firmware.read_bytes()[:16]:
+        checks["adaptive_ramp_and_decay"] = controls.tolerance_trace[-5:] == [96, 104, 112, 104, 96]
     if controls.last_frame is not None:
         (session / "last_preview.ppm").write_bytes(controls.last_frame)
     if controls.meter_frame is not None:
         (session / "meter_preview.ppm").write_bytes(controls.meter_frame)
     if controls.wide_frame is not None:
         (session / "wide_preview.ppm").write_bytes(controls.wide_frame)
-    result = {"checks": checks, "actions": actions, "tvp7002_register_3d": register,
+    result = {"tolerance_trace": controls.tolerance_trace, "checks": checks, "actions": actions, "tvp7002_register_3d": register,
               "bgr_mask_words": words, "lcd_final": performance["lcd"],
               "meter_view": controls.meter_view,
               "meter_status_hidden": controls.status_hidden,
@@ -208,7 +219,7 @@ def navigate(firmware, cache, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("firmware", type=Path, help="Complete n3aesw OSSC update BIN")
+    parser.add_argument("firmware", type=Path, help="Complete NeoOSSC OSSC update BIN")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cache", type=Path, help="Reusable NeoOSSC emulator cache")
     args = parser.parse_args()
@@ -251,7 +262,7 @@ def main():
     diagnostic = json.loads(next(iter(diagnostics)).read_text()) if len(diagnostics) == 1 else {}
     report["boot"] = {"passed": boot_code == 0 and
                       diagnostic.get("status") == "pass" and
-                      diagnostic.get("image", {}).get("suffix") == "n3aesw",
+                      diagnostic.get("image", {}).get("suffix") in ("n3aesw", "n4sync"),
                       "exit_code": boot_code,
                       "diagnostic": str(next(iter(diagnostics))) if len(diagnostics) == 1 else None}
     print(("PASS " if report["boot"]["passed"] else "FAIL ") + "firmware_boot", flush=True)
