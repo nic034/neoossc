@@ -53,6 +53,11 @@ def run():
     assert 'navlvl+1 >= sizeof(navi)/sizeof(navi[0])' in menu
     with tempfile.TemporaryDirectory(prefix='neoossc-framing-') as folder:
         p=Path(folder);(p/'system.h').write_text('/* mode engine does not use host MMIO */\n')
+        mask_test=p/'test_mask_reader'
+        subprocess.run([base.CC,'-std=c99','-Wall','-Werror','-I',str(APP/'inc'),
+                        str(Path(__file__).with_name('test_mask_reader.c')),'-o',str(mask_test)],check=True)
+        subprocess.run([str(mask_test)],check=True)
+        print('PASS: bounded 16x16 mask records and invalid input rejection')
         fixture='''#include <stddef.h>
 #include "menu.h"
 #include "av_controller.h"
@@ -68,6 +73,8 @@ static void value_disp(alt_u8 v){(void)v;}
 static void sl_str_disp(alt_u8 v){(void)v;}
 static void vm_tweak(alt_u16 *v){(void)v;}
 static int start_diag_capture(void){return 0;}
+/* Menu routing marker. tests/neo_tune/cpu.py executes the firmware callback. */
+static int start_tune(void){return 42;}
 void neogeo_reset_mask_ab(void){}
 int neogeo_toggle_mask_ab(void){return 0;}
 static const char* const mask_color_desc[]={"Black","Blue","Green","Cyan","Red","Magenta","Yellow","White"};
@@ -109,7 +116,7 @@ void load_mask(unsigned id, unsigned strength, shmask_array *output,
     assert '"NG RGB grille", "NG slot mask", "NG shadow mask", "Balanced RGB", "NG BGR stripe"' in menu
     print('PASS: actual home/color tables, bounded navigation graph and guard')
     userdata=(APP/'src/userdata.c').read_text()
-    for index,field in enumerate(('ng_gamma','ng_levels','ng_soften','ng_wide_sync'),70):
+    for index,field in enumerate(('ng_gamma','ng_levels','ng_soften','ng_wide_sync','ng_sync_policy'),70):
         assert f'UDE_ITEM({index}, 122, tc.{field})' in userdata
         assert f'tc.{field} = 0;' in userdata
     assert userdata.count('reset_neoossc_profile_fields();') == 2

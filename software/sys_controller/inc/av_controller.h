@@ -30,6 +30,9 @@
 #define LT_ACTIVE                   (1<<15)
 #define LT_ARMED                    (1<<14)
 #define LT_MODE_OFFS                12
+#define NG_WIDE_PAL                 (1u<<16)
+#define NG_SLOW_LOCK                (1u<<17)
+#define NG_SYNC_MASK                (NG_WIDE_SYNC | NG_WIDE_PAL | NG_SLOW_LOCK)
 #define NG_WIDE_SYNC                (1<<11)
 #define VSYNC_I_TYPE                (1<<10)
 #define PLL_BYPASS                  (1<<9)
@@ -118,6 +121,8 @@ typedef struct {
 void ui_disp_menu(alt_u8 osd_mode);
 void ui_disp_status(alt_u8 refresh_osd_timer);
 
+int neo_tune_begin(void);
+int neo_tune_poll(int cancel, unsigned *progress, unsigned *phase);
 void set_sampler_phase(uint8_t sampler_phase, uint8_t update_sc);
 
 void set_default_c_shmask();

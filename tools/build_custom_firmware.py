@@ -93,6 +93,32 @@ def source_digest(project):
     return digest.hexdigest()
 
 
+def disable_debug_master(path):
+    source = required_file(path).read_text()
+    header, end, _ = source.partition(");")
+    outputs = {"master_address", "master_read", "master_write", "master_writedata",
+               "master_byteenable", "master_reset_reset"}
+    ports = re.findall(r"(?m)^\s*output\s+wire\s+(?:\[\d+:0\]\s+)?(\w+)", header)
+    if not end or "module sys_master_0 #" not in header or set(ports) != outputs:
+        raise BuildError("Interface du maître JTAG-Avalon inattendue.")
+    path.write_text(header + end + "\n" + "".join(
+        f"    assign {name} = 0;\n" for name in ports) + "endmodule\n")
+
+
+def disable_debug_uart(path):
+    # Preserve the slave address. No IRQ, no valid UART data, no bus stalls.
+    source = required_file(path).read_text()
+    match = re.search(r"(?ms)^\s*altera_avalon_jtag_uart #\(.*?\) jtag_uart_0 \(.*?^\s*\);", source)
+    if not match or source.count("altera_avalon_jtag_uart #(") != 1:
+        raise BuildError("Instance JTAG UART inattendue.")
+    ports = dict(re.findall(r"\.(av_\w+)\s*\((\w+)\)", match[0]))
+    names = ("av_readdata", "av_waitrequest", "av_irq")
+    if any(name not in ports for name in names):
+        raise BuildError("Interface JTAG UART inattendue.")
+    stub = "".join(f"\n\tassign {ports[name]} = 0;" for name in names)
+    path.write_text(source[:match.start()] + stub + source[match.end():])
+
+
 def source_suffix(project, requested):
     qsf = required_file(project / "ossc.qsf").read_text(encoding="utf-8")
     if not re.search(rf'(?m)^\s*set_global_assignment\s+-name\s+DEVICE\s+"?{DEVICE}"?\s*$', qsf):
@@ -295,7 +321,7 @@ def build(args, run):
     patch = args.patch
     if patch is None and not (args.gamma_rom_study or args.without_repository_patch):
         bundled_patch = project / REPOSITORY_PATCH
-        if bundled_patch.is_file() and source_suffix(project, args.suffix) in ("n3r", "n3aes", "n3aesw"):
+        if bundled_patch.is_file() and source_suffix(project, args.suffix) in ("n3r", "n3aes", "n3aesw", "n4sync"):
             patch = bundled_patch
     if patch is not None:
         patch = required_file(patch.resolve())
@@ -308,6 +334,16 @@ def build(args, run):
     required_file(project / "ip/ibex_qsys/riscv-dbg/src/dm_top.sv")
     suffix = source_suffix(project, args.suffix)
     run.data["firmware"] = FW_VERSION + suffix
+    # Retain the stock seed for unrelated targets and explicit comparison builds.
+    if (suffix == "n4sync" and (project / "rtl/neo_tune.v").is_file()
+            and patch == project / REPOSITORY_PATCH and not args.avalon_debug):
+        qsf = project / "ossc.qsf"
+        settings = qsf.read_text()
+        old = "set_global_assignment -name SEED 7\n"
+        if settings.count(old) != 1:
+            raise BuildError("Unexpected CRT seed in Neo Auto Tune build")
+        qsf.write_text(settings.replace(old, "set_global_assignment -name SEED 11\n"))
+        run.data["seed"] = 11
     if getattr(args, 'gamma_rom_study', False):
         if suffix != 'n3r':
             raise BuildError('Etude gamma réservée aux sources n3r.')
@@ -336,13 +372,21 @@ def build(args, run):
     required_file(project / "sys.qsys")
     run.run("platform-designer", [qsys, "sys.qsys", "--synthesis=VERILOG"], project)
     required_file(project / "sys/synthesis/sys.qip")
-    with required_file(project / "scripts/qsys.patch").open("rb") as patch:
-        run.run("correctif-qsys", [patch_program, "--batch", "--forward", "-p0"], project, stdin=patch)
+    compact = suffix == "n4sync" and not getattr(args, "avalon_debug", False)
+    run.data["avalon_debug"] = not compact
+    if compact:
+        # Keep the generated fabric and CPU address map intact. The optional
+        # System Console master never initiates a transfer in the player build.
+        disable_debug_master(project / "sys/synthesis/submodules/sys_master_0.v")
+        disable_debug_uart(project / "sys/synthesis/sys.v")
+    else:
+        with required_file(project / "scripts/qsys.patch").open("rb") as patch:
+            run.run("correctif-qsys", [patch_program, "--batch", "--forward", "-p0"], project, stdin=patch)
     (project / BSP / "bsp_timestamp").touch()
 
     run.stage("Compiler le CPU RISC-V")
     program = project / APP
-    run.run("cpu", [make, f"-j{args.jobs}", f"AR={rv_ar}", "mem_init_generate_new"], program)
+    run.run("cpu", [make, f"-j{args.jobs}", f"AR={rv_ar}", *(["NEO_PLAYER=1"] if compact else []), "mem_init_generate_new"], program)
     cpu_path = program / "mem_init/flash.bin"
     elf_path = program / "sys_controller.elf"
     cpu, entry = read_cpu(elf_path, cpu_path)
@@ -423,6 +467,7 @@ def main(argv=None):
     parser.add_argument("--picolibc", type=Path, help="Dossier contenant picolibc.specs et include/")
     parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 1, 4), help="Jobs GNU make en parallèle")
     parser.add_argument("--output", type=Path, help="Parent directory for isolated build runs")
+    parser.add_argument("--avalon-debug", action="store_true", help="Conserver le pont rv-reprogram et la console JTAG UART")
     parser.add_argument("--verify-boot", action="store_true", help="Vérifier le démarrage et le menu dans NeoOSSC")
     parser.add_argument("--emulator-cache", type=Path, help="Cache NeoOSSC existant pour --verify-boot")
     args = parser.parse_args(argv)

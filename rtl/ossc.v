@@ -193,7 +193,7 @@ tvp7002_frontend u_tvp_frontend (
     .hv_in_config(hv_in_config),
     .hv_in_config2(hv_in_config2),
     .hv_in_config3(hv_in_config3),
-    .misc_config({sys_ctrl[11], misc_config[30:0]}),
+    .misc_config({sys_ctrl[11], sys_ctrl[16], sys_ctrl[17], misc_config[28:0]}),
     .lumacode_data(lumacode_data),
     .R_o(TVP_R_post),
     .G_o(TVP_G_post),
@@ -217,6 +217,17 @@ tvp7002_frontend u_tvp_frontend (
     .rgb_meter_o(TVP_rgb_meter),
     .wide_sync_locked(TVP_wide_locked),
     .wide_sync_recovered(TVP_wide_recovered)
+);
+
+wire [31:0] TVP_measurement;
+neo_tune tune (
+    .cap_clk(TVP_PCLK_i), .cpu_clk(clk27), .reset_n(sys_reset_n),
+    .x(TVP_fe_xpos), .y(TVP_fe_ypos), .green(TVP_G_post),
+    .width(hv_in_config[23:12]), .height(hv_in_config2[30:20]),
+    .valid(TVP_DE_post && TVP_datavalid_post),
+    .source_ok(TVP_sync_active && !TVP_fe_interlace),
+    .enable(sys_ctrl[31]), .request(sys_ctrl[30]), .index(sys_ctrl[29:27]),
+    .meter(TVP_rgb_meter), .result(TVP_measurement)
 );
 
 // Insert synchronizers to async inputs (synchronize to CPU clock)
@@ -387,7 +398,7 @@ sys sys_inst(
     .sc_config_0_sc_if_fe_status_i          ({1'b1, 16'h0, TVP_wide_recovered, TVP_wide_locked, TVP_sync_active, TVP_fe_interlace, TVP_fe_vtotal}),
     .sc_config_0_sc_if_fe_status2_i         ({4'h0, TVP_hsync_width, TVP_fe_pcnt_field}),
     .sc_config_0_sc_if_lt_status_i          (32'd0),
-    .sc_config_0_sc_if_rgb_meter_i          (TVP_rgb_meter),
+    .sc_config_0_sc_if_rgb_meter_i          (TVP_measurement),
     .sc_config_0_sc_if_hv_in_config_o       (hv_in_config),
     .sc_config_0_sc_if_hv_in_config2_o      (hv_in_config2),
     .sc_config_0_sc_if_hv_in_config3_o      (hv_in_config3),
@@ -422,8 +433,7 @@ sys sys_inst(
 );
 
 // These do not work in current Quartus version (24.1) and a patch file (scripts/qsys.patch) must be used after Qsys generation instead
-defparam
-    sys_inst.master_0.fifo.FIFO_DEPTH = 1024;
+// The build patches the development FIFO only when the debug bridge is present.
 
 scanconverter #(
     .EMIF_ENABLE(0),
@@ -438,15 +448,16 @@ scanconverter #(
     .HSYNC_i(TVP_HSYNC_post),
     .VSYNC_i(TVP_VSYNC_post),
     .DE_i(TVP_DE_post),
-    .FID_i(TVP_FID_post),
+    // Arcade build: keep field detection in the frontend for diagnostics only.
+    .FID_i(1'b1),
     .datavalid_i(TVP_datavalid_post),
-    .interlaced_in_i(TVP_fe_interlace),
+    .interlaced_in_i(1'b0),
     .frame_change_i(TVP_fe_frame_change),
     .xpos_i(TVP_fe_xpos),
     .ypos_i(TVP_fe_ypos),
     .h_in_active(hv_in_config[23:12]),
     .hv_out_config(hv_out_config),
-    .hv_out_config2(hv_out_config2),
+    .hv_out_config2({1'b0, hv_out_config2[30:0]}),
     .hv_out_config3(hv_out_config3),
     .xy_out_config(xy_out_config),
     .xy_out_config2(xy_out_config2),

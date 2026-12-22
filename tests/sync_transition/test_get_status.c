@@ -7,6 +7,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include "sync_transition.h"
+#include "sync_acquisition.h"
+#define NG_WIDE_SYNC (1u<<11)
+static unsigned sys_ctrl;
+static bool input_interlaced;
+static ng_acquisition_t acquisition;
+static uint8_t applied_tolerance;
+static unsigned time_now, writes, reg_3d;
 
 typedef unsigned long alt_u32;
 typedef unsigned char alt_u8;
@@ -15,6 +22,7 @@ typedef int tvp_sync_input_t;
 typedef struct { unsigned value; } color_setup_t;
 typedef struct {
     unsigned mode_cfg;
+    uint8_t ng_wide_sync, ng_sync_policy;
     unsigned sl_mode;
     unsigned ng_gamma, ng_levels, ng_soften;
     unsigned sync_vth, linelen_tol, vsync_thold, pre_coast, post_coast;
@@ -34,6 +42,7 @@ typedef union {
         unsigned long interlace_flag : 1;
         unsigned long sync_active : 1;
         unsigned long wide_lock : 1;
+        unsigned long wide_recovered : 1;
     };
 } fe_status_reg;
 typedef union {
@@ -68,7 +77,7 @@ static alt_u8 update_cur_vm, pcm1862_active;
 #define AUDIO_GAIN_0DB 0
 
 #define tvp_set_sog_thold(...) ((void)0)
-#define tvp_set_linelen_tol(...) ((void)0)
+#define tvp_set_linelen_tol(v) (writes++, reg_3d=(v))
 #define tvp_set_ssthold(...) ((void)0)
 #define tvp_set_hpllcoast(...) ((void)0)
 #define set_lpf(...) ((void)0)
@@ -82,7 +91,7 @@ static alt_u8 update_cur_vm, pcm1862_active;
 #define DisableAudioOutput(...) ((void)0)
 #define pcm_set_stereo_mode(...) ((void)0)
 
-static alt_timestamp_type alt_timestamp(void) { return 0; }
+static alt_timestamp_type alt_timestamp(void) { return time_now; }
 static int check_linecnt(alt_u8 progressive, alt_u32 totlines)
 {
     return progressive ? totlines >= MIN_LINES_PROGRESSIVE : totlines >= MIN_LINES_INTERLACED;
@@ -103,6 +112,9 @@ static void set_frontend(unsigned lines, unsigned progressive, unsigned active)
 
 static void start_at(unsigned lines, unsigned progressive)
 {
+    input_interlaced = false;
+    sys_ctrl = writes = time_now = applied_tolerance = 0;
+    acquisition = (ng_acquisition_t){0};
     memset(&cm, 0, sizeof(cm));
     memset(&tc, 0, sizeof(tc));
     sync_ip_guard_reset(&sync_ip_guard);
@@ -126,15 +138,12 @@ static void test_ntsc_and_reverted_glitch(void)
         assert(get_status(0) == NO_CHANGE);
         assert(cm.totlines == 264 && cm.progressive == 1);
     }
-    assert(get_status(0) == MODE_CHANGE);
-    assert(cm.totlines == 525 && cm.progressive == 0);
-
+    assert(get_status(0) == ACTIVITY_CHANGE);
+    assert(input_interlaced && !cm.sync_active);
+    assert(get_status(0) == NO_CHANGE);
     set_frontend(264, 1, 1);
-    for (n = 0; n < 4; ++n) {
-        assert(get_status(0) == NO_CHANGE);
-        assert(cm.totlines == 525 && cm.progressive == 0);
-    }
-    assert(get_status(0) == MODE_CHANGE);
+    assert(get_status(0) == ACTIVITY_CHANGE);
+    assert(!input_interlaced && cm.sync_active);
     assert(cm.totlines == 264 && cm.progressive == 1);
 
     start_at(264, 1);
@@ -152,8 +161,8 @@ static void test_pal_and_loss(void)
     set_frontend(625, 0, 1);
     for (n = 0; n < 4; ++n)
         assert(get_status(0) == NO_CHANGE);
-    assert(get_status(0) == MODE_CHANGE);
-    assert(cm.totlines == 625 && cm.progressive == 0);
+    assert(get_status(0) == ACTIVITY_CHANGE);
+    assert(input_interlaced && !cm.sync_active);
 
     start_at(264, 1);
     set_frontend(525, 0, 1);
@@ -163,7 +172,7 @@ static void test_pal_and_loss(void)
     assert(cm.sync_active == 0 && sync_ip_guard.votes == 0);
     set_frontend(525, 0, 1);
     assert(get_status(0) == ACTIVITY_CHANGE);
-    assert(cm.totlines == 525 && cm.progressive == 0);
+    assert(input_interlaced && !cm.sync_active);
 }
 
 static void test_other_modes_and_config(void)
@@ -171,7 +180,7 @@ static void test_other_modes_and_config(void)
     unsigned n;
     start_at(750, 1);
     set_frontend(1125, 0, 1);
-    assert(get_status(0) == MODE_CHANGE); // Outside SD: stock path.
+    assert(get_status(0) == ACTIVITY_CHANGE); // HD interlace also rejected.
 
     start_at(264, 1);
     set_frontend(525, 0, 1);
@@ -186,12 +195,69 @@ static void test_other_modes_and_config(void)
         assert(get_status(0) == NO_CHANGE);
     }
     set_frontend(520, 0, 1);
-    assert(get_status(0) == MODE_CHANGE); // Bounded hold on unstable counts.
-    assert(cm.totlines == 520 && cm.progressive == 0);
+    assert(get_status(0) == ACTIVITY_CHANGE); // Bounded hold on unstable counts.
+    assert(input_interlaced && !cm.sync_active);
+}
+
+static void poll(unsigned count)
+{
+    while (count--) {
+        time_now += 20000;
+        get_status(0);
+    }
+}
+
+static void test_adaptive(unsigned lines, unsigned family)
+{
+    start_at(lines, 1);
+    sys_ctrl = NG_WIDE_SYNC;
+    tc.ng_wide_sync = family;
+    tc.ng_sync_policy = NG_ADAPTIVE;
+    tc.pre_coast = tc.post_coast = 3;
+    tc.linelen_tol = 96;
+    sc->fe_status2.pcnt_field = 1728 * lines;
+    sc->fe_status.wide_lock = 1;
+    poll(1);
+    assert(writes == 1 && reg_3d == 96);
+    sc->fe_status.wide_recovered = 1;
+    poll(60);
+    assert(writes == 2 && reg_3d == 104);
+    sc->fe_status.wide_recovered = 0;
+    sc->fe_status.wide_lock = 0;
+    poll(12);
+    assert(writes == 3 && reg_3d == 112);
+    sc->fe_status.wide_lock = 1;
+    poll(99);
+    assert(reg_3d == 112);
+    poll(1);
+    assert(reg_3d == 104);
+    poll(100);
+    assert(reg_3d == 96 && tc.linelen_tol == 96);
+    sc->fe_status.wide_lock = 0;
+    poll(1);
+    assert(reg_3d == 104);
+    tc.linelen_tol = 82;
+    poll(10);
+    assert(reg_3d == 82);
+    tc.linelen_tol = 96;
+    tc.ng_sync_policy = NG_SLOW;
+    poll(8);
+    assert(reg_3d == 96);
+    poll(1);
+    assert(reg_3d == 104);
+    sc->fe_status.sync_active = 0;
+    poll(1);
+    assert(reg_3d == 96);
+    sc->fe_status.sync_active = 1;
+    tc.ng_wide_sync = NG_ARCADE;
+    poll(18);
+    assert(reg_3d == 96);
 }
 
 int main(void)
 {
+    test_adaptive(264, NG_WIDE_264);
+    test_adaptive(312, NG_WIDE_312);
     test_ntsc_and_reverted_glitch();
     test_pal_and_loss();
     test_other_modes_and_config();

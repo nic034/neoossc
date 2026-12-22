@@ -308,6 +308,42 @@ void test_bypass(unsigned lines, bool interlaced, const char* name)
 }
 }
 
+void test_pal_slow()
+{
+    const unsigned pal = (1u << 31) | (1u << 30);
+    for (auto hz : {6000000u, 6041957u}) {
+        Fixture f(312, true, false, true, hz);
+        f.dut.misc_config = pal | (1u << 29);
+        f.run(5);
+        require(!f.dut.wide_sync_locked, "slow PAL accepted too early");
+        f.run(5);
+        require(f.dut.wide_sync_locked && f.dut.vtotal == 312 && !f.dut.interlace_flag,
+                "312p acquisition failed");
+        const double expected = 312. * samples_per_line * reference_hz / hz;
+        require(std::abs(double(f.dut.pcnt_field)-expected) < 70, "312p duration wrong");
+        f.run(4, Signal::missing_h);
+        require(f.last_capture_lines == 312 && f.dut.wide_sync_recovered, "PAL H recovery failed");
+        f.run(2, Signal::missing_v);
+        require(!f.dut.wide_sync_locked, "PAL held without V");
+        f.run(9);
+        require(f.dut.wide_sync_locked, "PAL did not reacquire");
+        f.dut.misc_config = 1u << 31;
+        f.run(4);
+        require(!f.dut.wide_sync_locked, "264 mode accepted PAL");
+    }
+    for (auto count : {262u, 264u, 625u}) {
+        Fixture wrong(count, true, count==625, true);
+        wrong.dut.misc_config = pal;
+        wrong.run(8);
+        require(!wrong.dut.wide_sync_locked, "PAL acquired wrong cadence");
+    }
+    Fixture ambiguous(312, true, false, true);
+    ambiguous.dut.misc_config = pal;
+    ambiguous.run(8, Signal::extra_v);
+    require(!ambiguous.dut.wide_sync_locked, "PAL acquired extra V");
+    std::cout << "PASS 312p slow acquisition, H/V faults and cadence rejection" << std::endl;
+}
+
 int main(int argc, char** argv)
 {
     Verilated::commandArgs(argc, argv);
@@ -316,6 +352,7 @@ int main(int argc, char** argv)
         test_separated_reference(true);
         return 0;
     }
+    test_pal_slow();
     test_wide();
     test_aes_clocks();
     test_separated_reference(false);

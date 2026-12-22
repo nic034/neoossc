@@ -20,6 +20,8 @@
 #include <string.h>
 #include <stdio.h>
 #include "menu.h"
+#include "mask_reader.h"
+#include "neo_tune.h"
 #include "neogeo_menu.h"
 #include "neogeo_presets.h"
 #include "neogeo_video.h"
@@ -63,6 +65,7 @@ alt_u8 menu_active;
 alt_u8 vm_sel, vm_edit;
 
 static const char* const off_on_desc[] = { LNG("Off","ｵﾌ"), LNG("On","ｵﾝ") };
+static const char* const ng_policy_desc[] = { "Fixed", "Adaptive", "Slow + adaptive" };
 static const char* const ng_gamma_desc[] = { "Off", "Lift 0.85", "Darken 1.15", "Darken 1.35" };
 static const char* const ng_levels_desc[] = { "Full range", "Lift shadows", "Contrast", "Dim 15/16" };
 static const char* const ng_soften_desc[] = { "Off", "Light", "Medium", "Soft" };
@@ -76,7 +79,6 @@ static const char* const l3_mode_desc[] = { LNG("Generic 16:9","ｼﾞｪﾈﾘ�
 static const char* const l2l4l5l6_mode_desc[] = { LNG("Generic 4:3","ｼﾞｪﾈﾘｯｸ 4:3"), LNG("512x240 optim.","512x240 ｻｲﾃｷｶ."), LNG("384x240 optim.","384x240 ｻｲﾃｷｶ."), LNG("320x240 optim.","320x240 ｻｲﾃｷｶ."), LNG("256x240 optim.","256x240 ｻｲﾃｷｶ.") };
 static const char* const l5_fmt_desc[] = { "1920x1080", "1600x1200", "1920x1200" };
 static const char* const pm_240p_desc[] = { LNG("Passthru","ﾊﾟｽｽﾙｰ"), "Line2x", "Line3x", "Line4x", "Line5x", "Line6x" };
-static const char* const pm_480i_desc[] = { LNG("Passthru","ﾊﾟｽｽﾙｰ"), "Line2x (bob)", "Line3x (laced)", "Line4x (bob)" };
 static const char* const pm_384p_desc[] = { LNG("Passthru","ﾊﾟｽｽﾙｰ"), "Line2x", "Line3x Generic", "Line2x 240x360", "Line3x 240x360" };
 static const char* const pm_480p_desc[] = { LNG("Passthru","ﾊﾟｽｽﾙｰ"), "Line2x", "Line3x Generic" };
 static const char* const pm_1080i_desc[] = { LNG("Passthru","ﾊﾟｽｽﾙｰ"), "Line2x (bob)" };
@@ -207,7 +209,6 @@ MENU(menu_lm, P99_PROTECT({ \
     { "240p/288p proc",       OPT_AVCONFIG_SELECTION, { .sel = { &tc.pm_240p,         OPT_WRAP, SETTING_ITEM(pm_240p_desc) } } },
     { LNG("Line5x format","Line5xｹｲｼｷ"),        OPT_AVCONFIG_SELECTION, { .sel = { &tc.l5_fmt,          OPT_WRAP, SETTING_ITEM(l5_fmt_desc) } } },
     { "AES timing >", OPT_SUBMENU, { .sub = { &menu_advtiming, NULL, n3_select_aes_timing } } },
-    { "480i/576i proc",       OPT_AVCONFIG_SELECTION, { .sel = { &tc.pm_480i,         OPT_WRAP, SETTING_ITEM(pm_480i_desc) } } },
 }))
 
 MENU(menu_output, P99_PROTECT({ \
@@ -311,7 +312,18 @@ static int n3_av1(void) { n3_input_request = AV1_RGBs; return 0; }
 static int n3_av3(void) { n3_input_request = AV3_RGBs; return 0; }
 static int n3_sync_aes(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_AES); }
 static int n3_sync_wide(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_AES_WIDE); }
-static int n3_sync_stock(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_STANDARD); }
+static int n3_sync_pal(void)
+{
+    if (n3_sync_wide()) return -1;
+    tc.ng_wide_sync = 2;
+    return 0;
+}
+static int n3_sync_arcade(void)
+{
+    if (neogeo_sync_apply(&tc, NEOGEO_SYNC_STANDARD)) return -1;
+    tc.ng_wide_sync = 3; // bypass the AES 320-column path even at 262 lines
+    return 0;
+}
 
 static int n3_display(unsigned width, unsigned mask)
 {
@@ -409,12 +421,16 @@ MENU(menu_n3_look, P99_PROTECT({ \
     { "Scanlines >", OPT_SUBMENU, { .sub = { &menu_scanlines, NULL, NULL } } },
     { "<Mask A/B>", OPT_FUNC_CALL, { .fun = { n3_mask_ab, NULL } } },
 }))
+static int start_tune(void);
 MENU(menu_n3_sync, P99_PROTECT({ \
     { "<AES default>", OPT_FUNC_CALL, { .fun = { n3_sync_aes, NULL } } },
     { "<AES wide sync>", OPT_FUNC_CALL, { .fun = { n3_sync_wide, NULL } } },
-    { "<OSSC standard>", OPT_FUNC_CALL, { .fun = { n3_sync_stock, NULL } } },
+    { "<Arcade RGBS>", OPT_FUNC_CALL, { .fun = { n3_sync_arcade, NULL } } },
+    { "<AES PAL wide>", OPT_FUNC_CALL, { .fun = { n3_sync_pal, NULL } } },
+    { "Wide strategy", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_sync_policy, OPT_WRAP, SETTING_ITEM(ng_policy_desc) } } },
     { "Analog video >", OPT_SUBMENU, { .sub = { &menu_vinput_opt, NULL, NULL } } },
     { "Sync options >", OPT_SUBMENU, { .sub = { &menu_sync, NULL, NULL } } },
+    { "Neo Auto Tune", OPT_FUNC_CALL, { .fun = { start_tune, NULL } } },
 }))
 
 enum {
@@ -423,7 +439,7 @@ enum {
     DIAG_LCD_SPLIT = 14,
 };
 
-static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_RESULT } diag_view;
+static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_RESULT, TUNE_RUNNING, TUNE_RESULT } diag_view;
 static sync_diag_capture_t diag_capture;
 static uint32_t diag_saved_osd_config;
 static uint32_t diag_ticks_left, diag_tick_rate;
@@ -475,6 +491,41 @@ static void show_diag_result(void)
     strlcpy(menu_row1, text, DIAG_LCD_SPLIT + 1);
     sniprintf(menu_row2, LCD_ROW_LEN + 1, "%s BACK", &text[DIAG_LCD_SPLIT]);
     lcd_write(menu_row1, menu_row2);
+}
+
+static unsigned tune_progress;
+static int start_tune(void)
+{
+    if (neo_tune_begin()!=NT_MORE) {
+        set_func_ret_msg("Use 320/384 cols");
+        return 1;
+    }
+    diag_saved_osd_config=osd->osd_config.data;
+    diag_view=TUNE_RUNNING;
+    osd->osd_config.enable=1;
+    tune_progress=0;
+    strlcpy(menu_row1,"Neo Auto Tune",LCD_ROW_LEN+1);
+    strlcpy(menu_row2,"Hold still 01/26",LCD_ROW_LEN+1);
+    ui_disp_menu(1);
+    return 0;
+}
+
+static void poll_tune(int cancel)
+{
+    unsigned step, phase;
+    int result=neo_tune_poll(cancel,&step,&phase);
+    if (result==NT_MORE && step==tune_progress) return;
+    if (result==NT_MORE) {
+        tune_progress=step;
+        sniprintf(menu_row2,LCD_ROW_LEN+1,"Hold still %02u/%u",step+1,NT_COUNT);
+    } else {
+        static const char *const msg[]={"","Phase set","Kept phase","Low detail",
+            "Unstable","Signal changed","Timeout","Check ADC","Cancelled"};
+        diag_view=TUNE_RESULT;
+        strlcpy(menu_row1,msg[result],LCD_ROW_LEN+1);
+        sniprintf(menu_row2,LCD_ROW_LEN+1,"Phase %02u   BACK",phase);
+    }
+    ui_disp_menu(1);
 }
 
 static void show_diag_countdown(unsigned seconds)
@@ -632,9 +683,11 @@ void display_menu(alt_u8 forcedisp)
         if (!remote_code || (code != PREV_MENU && remote_code != rc_keymap[RC_MENU])) {
             if (diag_view == DIAG_CAPTURING)
                 update_diag_countdown();
+            else if (diag_view == TUNE_RUNNING) poll_tune(0);
             return;
         }
 
+        if (diag_view == TUNE_RUNNING) poll_tune(1);
         diag_view = DIAG_IDLE;
         osd->osd_config.data = diag_saved_osd_config;
         update_osd_size(&vmode_out);
@@ -821,60 +874,36 @@ void osd_array_fname_fill(FILINFO *fno) {
 int load_shmask(char *dirname, char *filename) {
     FIL f_shmask;
     char dirname_root[10];
-    int arr_size_loaded=0;
-    int v0=0,v1=0;
-    int p;
+    shmask_data_arr staged = {0};
+    uint16_t dims[2] = {0};
+    unsigned rows = 0;
 
-    if (!sdcard_dev.mount) {
-        if (file_mount() != 0) {
-            printf("SD card not detected\n");
-            return -1;
-        }
-    }
-
+    if (!sdcard_dev.mount && file_mount() != FR_OK) return -1;
     sniprintf(dirname_root, sizeof(dirname_root), "/%s", dirname);
-    f_chdir(dirname_root);
-
-    if (!file_open(&f_shmask, filename)) {
-        while (file_get_string(&f_shmask, tmpbuf, sizeof(tmpbuf))) {
-            // strip CR / CRLF
-            tmpbuf[strcspn(tmpbuf, "\r\n")] = 0;
-
-            // Skip empty / comment lines
-            if ((tmpbuf[0] == 0) || (tmpbuf[0] == '#'))
-                continue;
-
-            if (!arr_size_loaded && (sscanf(tmpbuf, "%d,%d", &v0, &v1) == 2)) {
-                c_shmask.arr.iv_x = v0-1;
-                c_shmask.arr.iv_y = v1-1;
-                arr_size_loaded = 1;
-            } else if (arr_size_loaded && (v1 > 0)) {
-                p = c_shmask.arr.iv_y+1-v1;
-                if (sscanf(tmpbuf, "%hx,%hx,%hx,%hx,%hx,%hx,%hx,%hx,%hx,%hx,%hx,%hx,%hx,%hx,%hx,%hx",   &c_shmask.arr.v[p][0],
-                                                                                                        &c_shmask.arr.v[p][1],
-                                                                                                        &c_shmask.arr.v[p][2],
-                                                                                                        &c_shmask.arr.v[p][3],
-                                                                                                        &c_shmask.arr.v[p][4],
-                                                                                                        &c_shmask.arr.v[p][5],
-                                                                                                        &c_shmask.arr.v[p][6],
-                                                                                                        &c_shmask.arr.v[p][7],
-                                                                                                        &c_shmask.arr.v[p][8],
-                                                                                                        &c_shmask.arr.v[p][9],
-                                                                                                        &c_shmask.arr.v[p][10],
-                                                                                                        &c_shmask.arr.v[p][11],
-                                                                                                        &c_shmask.arr.v[p][12],
-                                                                                                        &c_shmask.arr.v[p][13],
-                                                                                                        &c_shmask.arr.v[p][14],
-                                                                                                        &c_shmask.arr.v[p][15]) == v0)
-                    v1--;
-            }
-        }
-
-        file_close(&f_shmask);
+    if (f_chdir(dirname_root) != FR_OK) return -1;
+    if (file_open(&f_shmask, filename) != FR_OK) {
+        f_chdir("/");
+        return -1;
     }
-
+    bool ok = true;
+    while (file_get_string(&f_shmask, tmpbuf, sizeof(tmpbuf))) {
+        tmpbuf[strcspn(tmpbuf, "\r\n")] = 0;
+        if (!tmpbuf[0] || tmpbuf[0] == '#') continue;
+        if (!dims[0])
+            ok = mask_record(tmpbuf, dims, 2, 10);
+        else if (rows < dims[1])
+            ok = mask_record(tmpbuf, staged.v[rows++], dims[0], 16);
+        else
+            ok = false;
+        if (!ok) break;
+    }
+    ok = ok && dims[0] && rows == dims[1] && !f_error(&f_shmask);
+    if (file_close(&f_shmask) != FR_OK) ok = false;
     f_chdir("/");
-
+    if (!ok) return -1;
+    staged.iv_x = dims[0] - 1;
+    staged.iv_y = dims[1] - 1;
+    c_shmask.arr = staged;
     sniprintf(c_shmask.name, sizeof(c_shmask.name), "C: %s", filename);
     shmask_loaded_array = -1;
     update_sc_config();

@@ -49,6 +49,7 @@ const avconfig_t tc_default = {
     .pre_coast = 3,
     .post_coast = 3,
     .ng_wide_sync = 1,
+    .ng_sync_policy = 1, /* Adaptive for new profiles only. */
     .adc_pll_bw = 1,
     .sync_lpf = DEFAULT_SYNC_LPF,
     .alc_h_filter = DEFAULT_ALC_H_FILTER,

@@ -26,6 +26,7 @@
 #include "sysconfig.h"
 
 void st7032_init();
+void st7032_idle_row(const char *window, int mark_no_sync);
 
 void st7032_write(char *row1, char *row2);
 

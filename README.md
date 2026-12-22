@@ -4,11 +4,13 @@ NeoOSSC is a custom firmware and development bench for **OSSC Classic PCB 1.8.x*
 
 ## RGBS compatibility and AES development
 
-AV1 SCART and AV3 RGBS retain the Neo Geo AES 384 × 264 / 320 × 224 timing. Passthrough and Line2x–6x use its 320-column mode. Other timings use the official 1.22 mode selector, including 288p PAL, 525i and 625i. **AES wide sync** is enabled for fresh profiles; it combines TVP7002 tolerance with automatic FPGA cadence recovery. Explicit saved choices remain in force. The 480p acquisition card shows **NO SIGNAL** until the OSSC can display the source. [AES wide sync](docs/AES_WIDE_SYNC.md) · [Video and emulator](docs/VIDEO_AND_EMULATOR.md)
+[Neo Geo / Arcade 1.22n4sync](docs/NEO_ARCADE.md) targets progressive RGBS on AV1 and AV3. Fresh settings enable Adaptive AES wide sync for 264p. Choose **AES PAL wide** for 312p or **Arcade RGBS** to bypass the forced Neo Geo 320-column mode. Interlaced inputs return to the generator with a **Progressive only** message. [LCD layout simulator](tools/lcd-layout/README.txt)
+
+**Neo Auto Tune** is available under **RGBS settings**. Pause on a detailed scene in an optimized 320- or 384-column progressive mode. The controller checks up to 26 frames before changing the phase in RAM. Back or Menu cancels. [How the phase search works](docs/NEO_AUTO_TUNE.md) · [1.22n4sync LAB results and image identification](firmware/neoossc-v1.22/candidates/1.22n4sync/README.md)
 
 Select **Menu → Diagnostics → OK** and reproduce the issue during the five-second countdown. Scan the single QR code or photograph it. If HDMI drops out, the LCD shows the same report as text. **Back** cancels the capture or closes the result. [Analyze a photo or LCD text](docs/SYNC_DIAGNOSTICS.md#analyse-sur-pc) · [Python decoder](tools/analyze_sync_qr.py)
 
-The [compiled LAB candidate and bench results](firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) still need physical qualification of cold boot, sync acquisition, HDMI output and recovery. [OSSC 1.8 qualification](docs/OSSC18_FW122_QUALIFICATION.md)
+The previous [compiled LAB candidate and bench results](firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) still need physical qualification of cold boot, sync acquisition, HDMI output and recovery. [OSSC 1.8 qualification](docs/OSSC18_FW122_QUALIFICATION.md)
 
 ## Historical 1.22n3r lab image
 
@@ -21,7 +23,7 @@ The [compiled LAB candidate and bench results](firmware/neoossc-v1.22/candidates
 
 ## Firmware and emulator
 
-Fresh settings select AV1 SCART. The FPGA test pattern runs during acquisition. The black status panel shows the input, sync information and a temporary RGB ADC readout with estimated TVP input voltage. **RGBS settings** offers the AES and OSSC sync presets. **Framing / zoom** provides the 240p/288p and 480i/576i processing options. **CRT rendering** and **Color** contain the image controls. [Acquisition meter](docs/AES_ACQUISITION_METER.md)
+Fresh settings select AV1 SCART. The FPGA test pattern runs during acquisition. The black status panel shows the input, sync information and a temporary RGB ADC readout with estimated TVP input voltage. **RGBS settings** offers AES, PAL and Arcade sync presets. **Framing / zoom** provides the progressive processing options. **CRT rendering** and **Color** contain the image controls. [Acquisition meter](docs/AES_ACQUISITION_METER.md)
 
 Open [NeoOSSC_Windows11.pyw](NeoOSSC_Windows11.pyw) with Python 3.11+ and Tkinter to inspect a local lab image. Select the image in **Choisir la ROM**, click **OFF** to power on the virtual board, and press **M** for the menu. The complete current candidate passed the functional CPU/menu emulator check; the emulator does not model analog input or a physical HDMI sink. [Emulator and video guide](docs/VIDEO_AND_EMULATOR.md)
 
