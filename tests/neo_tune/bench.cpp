@@ -16,6 +16,7 @@ static Vneo_tune d;
 static unsigned ticks, cycles, tune_adc, frames, rng=4321;
 static uint32_t sys_ctrl=2;
 static bool adc_error;
+static unsigned phase_writes;
 const int num_video_modes_plm=2;
 enum {AV1_RGBs, AV3_RGBs, VIDGEN_OFF=2, TVP_HPLLPHASE=4};
 struct { unsigned sync_active, progressive; int id; unsigned avinput,pcnt_field,totlines; } cm;
@@ -34,8 +35,8 @@ struct Device {
 static unsigned alt_timestamp_freq(){return 1000;}
 static unsigned alt_timestamp(){return ticks;}
 static unsigned tvp_readreg(int){return (tune_adc^adc_error)<<3;}
-static void set_sampler_phase(unsigned p,int){tune_adc=p;vmode_in.sampler_phase=p;}
-static void pio(uint32_t v){d.index=(v>>27)&7; d.request=(v>>30)&1; d.enable=v>>31; d.eval();}
+static void set_sampler_phase(unsigned p,int){++phase_writes;tune_adc=p;vmode_in.sampler_phase=p;}
+static void pio(uint32_t v){d.tap=(v>>25)&3;d.index=(v>>27)&7; d.request=(v>>30)&1; d.enable=v>>31; d.eval();}
 #define IOWR_ALTERA_AVALON_PIO_DATA(base,v) pio(v)
 #include "../../software/sys_controller/inc/neo_tune_io.h"
 
@@ -108,8 +109,10 @@ static int trial(unsigned start,unsigned target,unsigned noise,Fault f,
     video_modes_plm[0].sampler_phase=start;
     set_sampler_phase(start,1); adc_error=false;
     ticks=0xffffff80; // Exercise timestamp wrap during every scan.
+    unsigned writes=phase_writes;
     int result=neo_tune_begin();
     if(result!=NT_MORE) return result;
+    CHECK(!tune_timer_restart(0x80000010u));
     for(unsigned i=0; i<200 && !result; ++i) {
         gap(16); ticks+=10;
         bool fault=search.step==2;
@@ -124,10 +127,105 @@ static int trial(unsigned start,unsigned target,unsigned noise,Fault f,
     }
     gap(20);
     CHECK(result && sys_ctrl==2 && d.result==d.meter);
+    CHECK(tune_timer_restart(0x80000010u) && !tune_timer_restart(0x7fffffffu));
+    if (f==FLAT) CHECK(phase_writes==writes);
+    if (f==TIMEOUT) CHECK(phase_writes-writes==3); // Two steps, then restore.
+    if (result==NT_APPLY || result==NT_KEEP) CHECK(phase_writes-writes<=23);
     CHECK(video_modes_plm[0].sampler_phase==vmode_in.sampler_phase);
     if(result!=NT_APPLY) CHECK(vmode_in.sampler_phase==start);
     return result;
 }
+// Feed four raw ADC clocks per pixel. The video sample stays fixed. At each
+// clock the synthetic edge is a linear mixture of the nearest source pixels.
+static void passive_frame(int offset, Fault f, unsigned step) {
+    unsigned base=f==LIVE ? (step*3)%(img.size()/(320*224)) : 0;
+    uint32_t ref[8]={};
+    for (unsigned y=0;y<height;y++) {
+        int row[384]={};
+        auto pixel=[&](int x){
+            return int(img[base*320*224+(y%224)*320+(x+320)%320]);
+        };
+        for(unsigned x=0;x<width;x++) {
+            for(int t=-1;t<=2;t++) {
+                int pos=offset+t*8;
+                int left=(pos+64)/32-2, frac=(pos+64)%32;
+                int v=((32-frac)*pixel((int)x+left)+frac*pixel((int)x+left+1)+16)/32;
+                if (f==FLAT) v=75;
+                if (f==FLICKER && (step&1)) v/=2;
+                if (f==CONST) v=pixel(x);
+                if (t==(d.tap==1?-1:d.tap==2?1:0)) row[x]=v;
+                d.valid=t==0;d.x=x;d.y=y;d.green=v;clock_pixel();
+            }
+            if (x>=8) {
+                unsigned v=abs(row[x-4]-(row[x]+row[x-8])/2);
+                if(v>32) ref[x%8]+=v;
+            }
+        }
+        gap(9);
+    }
+    gap(16);
+    CHECK((d.result&0x70000000)==(NT_ARM|NT_READY));
+    for(unsigned i=0;i<8;i++){
+        d.index=i;gap(16);CHECK((d.result&0x3fffff)==ref[i]);
+    }
+    d.index=0;gap(16);
+}
+
+static unsigned passive(int offset, Fault f, unsigned w=320, unsigned lines=264) {
+    width=w; height=lines==312?288:224;
+    d.reset_n=0;d.meter=0x81726435;pio(2);gap(6);d.reset_n=1;
+    d.source_ok=1;d.width=width;d.height=height;gap(16);
+    cm={1,1,0,AV1_RGBs,lines*1728,lines};dev.fe_status.data=4096+lines;
+    dev.fe_status2.pcnt_field=cm.pcnt_field;
+    vmode_in.timings={width,height,384};vm_conf.h_skip=3;
+    video_modes_plm[0].sampler_phase=19;
+    set_sampler_phase(19,1);adc_error=false;
+    unsigned writes=phase_writes;
+    ticks=0xffffff80;
+    phase_begin();
+    CHECK(tune_timer_restart(0x80000010u)==(phase_state!=PC_BUSY));
+    for(unsigned i=0;i<90 && phase_state==PC_BUSY;++i){
+        gap(16); ticks+=10;
+        if(i==11 && f==LOSS) dev.fe_status.data=0;
+        if(i==11 && f==CHANGE) dev.fe_status2.pcnt_field/=2;
+        if(f==ADC) adc_error=true;
+        phase_poll(i==11 && f==CANCEL);
+        if(d.request && f!=TIMEOUT) {
+            CHECK(d.tap==phase_taps[phase_step]);
+            gap(12); passive_frame(offset,f,phase_step);ticks+=20;
+        }
+    }
+    gap(16);
+    CHECK(phase_state!=PC_BUSY && phase_writes==writes && sys_ctrl==2 && d.result==d.meter);
+    CHECK(vmode_in.sampler_phase==19 && video_modes_plm[0].sampler_phase==19);
+    return phase_state;
+}
+
+static void test_passive() {
+    unsigned counts[8]={};
+    for (int i=-16;i<16;++i) {
+        unsigned result=passive(i,NORMAL);
+        printf("phase offset=%d status=%u\n",i,result);
+        CHECK(result!=PC_OK || abs(i)<=3);
+        CHECK(result!=PC_TRY || abs(i)>3);
+        ++counts[result];
+    }
+    CHECK(counts[PC_OK] && counts[PC_TRY]);
+    printf("passive ok=%u try=%u unsure=%u\n",counts[PC_OK],counts[PC_TRY],counts[PC_UNSURE]);
+    CHECK(passive(0,NORMAL,384,262)==PC_OK);
+    CHECK(passive(0,NORMAL,320,312)==PC_OK);
+    CHECK(passive(0,FLAT)==PC_WEAK);
+    CHECK(passive(0,CONST)==PC_UNSURE);
+    CHECK(passive(0,FLICKER)==PC_MOVING);
+    CHECK(passive(0,LOSS)==PC_IDLE);
+    CHECK(passive(0,CHANGE)==PC_IDLE);
+    CHECK(passive(0,CANCEL)==PC_IDLE);
+    CHECK(passive(0,TIMEOUT)==PC_NA);
+    CHECK(passive(0,ADC)==PC_NA);
+    CHECK(passive(0,NORMAL,640)==PC_NA);
+    vm_conf.h_skip=0;
+}
+
 int main(int argc,char**argv){
     CHECK(argc>=2);
     std::ifstream input(argv[1],std::ios::binary);
@@ -148,7 +246,7 @@ int main(int argc,char**argv){
         }
         CHECK(out.good());return 0;
     }
-    if(argc>2){
+    if(argc>2 && std::string(argv[2])!="--passive" && std::string(argv[2])!="--motion"){
         unsigned set=0,keep=0,decline=0,maxerr=0,worse=0;
         for (unsigned k=0;k<32;k++){
             int r=trial(0,k,1,NORMAL);
@@ -178,6 +276,24 @@ int main(int argc,char**argv){
         }
         printf("external frames checked=%u\n",frames);return 0;
     }
+    if(argc>2 && std::string(argv[2])=="--motion") {
+        unsigned counts[8]={};
+        for(int i=-16;i<16;++i) {
+            unsigned status=passive(i,LIVE);
+            ++counts[status];
+            CHECK(status!=PC_OK || abs(i)<=3);
+            CHECK(status!=PC_TRY || abs(i)>3);
+        }
+        printf("motion ok=%u try=%u unsure=%u moving=%u weak=%u\n",
+               counts[PC_OK],counts[PC_TRY],counts[PC_UNSURE],counts[PC_MOVING],counts[PC_WEAK]);
+        return 0;
+    }
+    if(argc>2 && std::string(argv[2])=="--passive") {
+        test_passive();
+        printf("motion status=%u\n",passive(0,LIVE));
+        return 0;
+    }
+    test_passive();
     unsigned maxerr=0,applied=0;
     for(unsigned k=0;k<32;k++){
         int r=trial(0,k,1,NORMAL);

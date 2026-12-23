@@ -25,12 +25,22 @@ typedef struct {
     uint8_t hsync_ticks, line_tolerance, flags;
 } sync_diag_sample_t;
 
+// Window statistics stay local. The N2 packet still freezes on the first loss.
 typedef struct {
+    sync_diag_sample_t last_valid;
+    uint32_t min_ticks, max_ticks, good, drops;
+    bool interrupted, incomplete, varied, recovered, unlocked, interlaced;
+} sync_health_t;
+
+typedef struct {
+    sync_health_t health;
     sync_diag_sample_t latest, stable;
     uint32_t source;
     bool previous_valid, have_sample, have_stable, lost;
 } sync_diag_capture_t;
 
+bool sync_health_stable(const sync_health_t *h);
+bool sync_health_reference(const sync_health_t *h, unsigned lines, unsigned ticks);
 void sync_diag_observe(sync_diag_capture_t *capture, uint32_t source,
                        const sync_diag_sample_t *sample);
 bool sync_diag_make_qr(const sync_diag_capture_t *capture,

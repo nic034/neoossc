@@ -226,7 +226,7 @@ neo_tune tune (
     .width(hv_in_config[23:12]), .height(hv_in_config2[30:20]),
     .valid(TVP_DE_post && TVP_datavalid_post),
     .source_ok(TVP_sync_active && !TVP_fe_interlace),
-    .enable(sys_ctrl[31]), .request(sys_ctrl[30]), .index(sys_ctrl[29:27]),
+    .tap(sys_ctrl[26:25]), .enable(sys_ctrl[31]), .request(sys_ctrl[30]), .index(sys_ctrl[29:27]),
     .meter(TVP_rgb_meter), .result(TVP_measurement)
 );
 

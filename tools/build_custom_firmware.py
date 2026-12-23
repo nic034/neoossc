@@ -321,7 +321,7 @@ def build(args, run):
     patch = args.patch
     if patch is None and not (args.gamma_rom_study or args.without_repository_patch):
         bundled_patch = project / REPOSITORY_PATCH
-        if bundled_patch.is_file() and source_suffix(project, args.suffix) in ("n3r", "n3aes", "n3aesw", "n4sync"):
+        if bundled_patch.is_file() and source_suffix(project, args.suffix) in ("n3r", "n3aes", "n3aesw", "n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm"):
             patch = bundled_patch
     if patch is not None:
         patch = required_file(patch.resolve())
@@ -335,7 +335,7 @@ def build(args, run):
     suffix = source_suffix(project, args.suffix)
     run.data["firmware"] = FW_VERSION + suffix
     # Retain the stock seed for unrelated targets and explicit comparison builds.
-    if (suffix == "n4sync" and (project / "rtl/neo_tune.v").is_file()
+    if (suffix in ("n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm") and (project / "rtl/neo_tune.v").is_file()
             and patch == project / REPOSITORY_PATCH and not args.avalon_debug):
         qsf = project / "ossc.qsf"
         settings = qsf.read_text()
@@ -372,7 +372,7 @@ def build(args, run):
     required_file(project / "sys.qsys")
     run.run("platform-designer", [qsys, "sys.qsys", "--synthesis=VERILOG"], project)
     required_file(project / "sys/synthesis/sys.qip")
-    compact = suffix == "n4sync" and not getattr(args, "avalon_debug", False)
+    compact = suffix in ("n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm") and not getattr(args, "avalon_debug", False)
     run.data["avalon_debug"] = not compact
     if compact:
         # Keep the generated fabric and CPU address map intact. The optional

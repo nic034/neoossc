@@ -6,6 +6,7 @@
 #include "menu.h"
 #include "neogeo_video.h"
 #include "neogeo_presets.h"
+#include "neo_rate.h"
 extern mode_data_t video_modes_plm[];
 extern const int num_video_modes_plm;
 extern const menu_t menu_neogeo_frame;
@@ -143,7 +144,63 @@ static void check_beam(void)
     fputs("PASS: 160 beam scanline configurations and passthrough bypass\n", stderr);
 }
 
+extern const mode_data_t video_modes_plm_default[];
+static void test_rate(void) {
+    for(unsigned target=RATE_AES;target<=RATE_CPS2;target++) {
+        unsigned cps=target==RATE_CPS2;
+        for(unsigned mult=1;mult<=5;mult++) {
+            set_default_vm_table();
+            unsigned lines=cps?262:264;
+            avmode_t source={.id=0,.avinput=AV1_RGBs,.sync_active=1,.progressive=1,
+                             .totlines=lines,.pcnt_field=1728*lines};
+            avconfig_t config={.pm_240p=mult,.ng_wide_sync=cps?NG_ARCADE:NG_WIDE_264};
+            neo_rate_plan plan={0};
+            const avconfig_t original=config;
+            int id=-1;
+            for(int i=0;i<num_video_modes_plm;i++)
+                if(video_modes_plm[i].timings.v_total==lines &&
+                   video_modes_plm[i].timings.h_total==(cps?512:384)) {id=i;break;}
+            assert(id>=0);
+            mode_data_t *mode=&video_modes_plm[id];
+            mode->timings.h_total+=2;mode->timings.h_total_adj=5;
+            mode->sampler_phase=13;
+            mode_data_t saved=*mode;
+#define STAGE() rate_stage(&plan,target,&source,&config,video_modes_plm,video_modes_plm_default,num_video_modes_plm)
+            assert(STAGE()==RATE_READY && plan.active && plan.id==id);
+            assert(rate_source(&plan,&source));
+            assert(STAGE()==RATE_BAD_MODE);
+            mode_data_t in={0},out={0}; vm_proc_config_t cfg={0};
+            in.timings.v_total=lines;in.timings.v_hz_x100=5960;
+            assert(get_pure_lm_mode(&config,&in,&out,&cfg,!cps)==id);
+            assert(in.timings.h_total==(cps?512:384) && !in.timings.h_total_adj);
+            assert(in.timings.h_active==(cps?384:320));
+            mode->sampler_phase=11;
+            source.pcnt_field+=lines*6;assert(!rate_source(&plan,&source));
+            source.pcnt_field=1728*lines;
+            rate_undo(&plan,video_modes_plm);
+            assert(!memcmp(&saved,mode,sizeof(saved)) && !memcmp(&config,&original,sizeof(config)));
+            mode->timings.h_backporch=255;
+            assert(STAGE()==RATE_BAD_GEOMETRY);*mode=saved;
+            source.progressive=0;assert(STAGE()==RATE_NEED_SYNC);source.progressive=1;
+            source.totlines=312;assert(STAGE()==RATE_WRONG_LINES);source.totlines=lines;
+            source.pcnt_field=1200*lines;assert(STAGE()==RATE_WRONG_LINES);source.pcnt_field=1728*lines;
+            config.ng_wide_sync=cps?NG_WIDE_264:NG_ARCADE;
+            assert(STAGE()==RATE_WRONG_PRESET);config=original;
+            assert(!plan.active && !memcmp(&saved,mode,sizeof(saved)));
+            source.id=id;source.avinput=AV3_RGBs;
+            *mode=video_modes_plm_default[id];
+            assert(STAGE()==RATE_READY);
+            plan.active=0; // keep the optimized selector
+            assert(STAGE()==RATE_READY && !plan.active);
+#undef STAGE
+        }
+    }
+    set_default_vm_table();
+    puts("PASS: AES and CPS2 timing selection, guard rails and rollback, Line2x through Line6x");
+}
+
 int main(int argc,char**argv) {
+ test_rate();
  unsigned applications=0,engine_cases=0;
  for(unsigned seed=0;seed<256;seed++){
   mode_data_t m,before,expected;memset(&m,seed,sizeof(m));
@@ -237,15 +294,16 @@ int main(int argc,char**argv) {
   assert(cfg.y_rpt==0);
  }
  /* The production RGBS menu applies both AES sync profiles. */
- assert(menu_n3_sync.num_items==8);
- assert(strcmp(menu_n3_sync.items[7].name,"Neo Auto Tune")==0);
- assert(menu_n3_sync.items[7].type==OPT_FUNC_CALL);
- assert(menu_n3_sync.items[7].fun.f()==42);
+ assert(menu_n3_sync.num_items==5);
+ assert(strcmp(menu_main.items[1].name,"AES Wide Sync >")==0);
+ assert(strcmp(menu_main.items[2].name,"Neo Auto Tune")==0);
+ assert(menu_main.items[2].type==OPT_FUNC_CALL);
+ assert(menu_main.items[2].fun.f()==42);
  assert(menu_n3_sync.items[2].fun.f()==0 && tc.ng_wide_sync==3 && tc.linelen_tol==6);
  assert(menu_n3_sync.items[3].fun.f()==0 && tc.ng_wide_sync==2 && tc.linelen_tol==96);
  assert(strcmp(menu_n3_sync.items[4].name,"Wide strategy")==0);
- assert(strcmp(menu_n3_sync.items[0].name,"<AES default>")==0);
- assert(strcmp(menu_n3_sync.items[1].name,"<AES wide sync>")==0);
+ assert(strcmp(menu_n3_sync.items[0].name,"AES standard")==0);
+ assert(strcmp(menu_n3_sync.items[1].name,"AES wide sync")==0);
  for(unsigned p=0;p<2;p++){
   tc=(avconfig_t){0};
   const menuitem_t *item=&menu_n3_sync.items[p];

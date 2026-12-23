@@ -31,6 +31,8 @@ class Controls(LiveControls):
         self.evidence = evidence
         self.started = self.cancelled = self.cancel_requested = self.sent_exit = False
         self.capture_pass = 0
+        self.status = None
+        self.modern = False
         self.seconds = []
         self.report = None
         self.video_restart = False
@@ -80,7 +82,23 @@ class Controls(LiveControls):
             if self.mode == "recovery":
                 bus.scan_status[:2] = self.baseline
 
-        restored = row1 == "Diagnostics" and row2 == "OK to capture" and not tiles
+        if self.modern and self.status is None and row2 == "OK QR   > RETEST":
+            assert not tiles and bus.osd_lmask == bus.osd_rmask == (1 << 21)-1
+            self.status = row1
+            expected = {"loss": "SYNC LOSS", "recovery": "SYNC LOSS",
+                        "steady": "STABLE", "no-sync": "NO SIGNAL"}
+            assert self.status == expected[self.mode], (self.mode, self.status)
+            raw = bytes(bus.osd_chars[3*32+16:4*32])
+            assert (b'!' in raw) == (self.mode != "steady"), raw
+            lock = bytes(bus.osd_chars[10*32+16:11*32])
+            if self.mode == "loss": assert b"No lock" in lock and b"!" in lock, lock
+            if self.mode == "recovery": assert b"Reacquired" in lock and b"!" in lock, lock
+            if self.mode == "steady": assert b"Locked" in lock and b"\x03\x03" in lock, lock
+            (self.evidence / "status.chars").write_text(
+                " ".join(map(str, bus.osd_chars[:21*32]))+" "+str(bus.osd_colors))
+            (self.evidence / "config").write_text(str(bus.osd_config))
+            self.remote.put(OK)
+        restored = row1 == "Diagnostics" and row2 == ("5s test >" if self.modern else "OK to capture") and not tiles
         if self.mode == "cancel":
             assert not tiles, "QR opened after cancelling"
             if self.cancel_requested and restored:
@@ -168,6 +186,7 @@ def check(guest, out, build):
         evidence = out / ("single-" + mode)
         evidence.mkdir(exist_ok=True)
         controls = Controls(mode, evidence)
+        controls.modern = guest.read_bytes()[6:13] == b"n4syncm"
         performance = run_fast(guest, controls, evidence, frames=1100)
         if mode == "cancel":
             assert controls.cancelled, performance
@@ -182,6 +201,9 @@ def check(guest, out, build):
             assert controls.report["finished_input"], controls.report
         if mode in ("loss", "recovery"):
             assert controls.video_restart and controls.injected is not None
+        if controls.modern:
+            assert controls.status
+            controls.report["status"]=controls.status
         summary[mode] = controls.report
     (out / "diagnostics.json").write_text(json.dumps(summary, indent=2) + "\n")
     for mode, spec in summary.items():

@@ -1,8 +1,8 @@
-# Build NeoOSSC 1.22n4sync
+# Build NeoOSSC 1.22n4syncm
 
 The build bench compiles the RISC-V controller, fits the FPGA for **OSSC Classic PCB 1.8.x / EP4CE15E22C8**, and packs a complete firmware BIN. Use Windows 11 x64 with [the Windows Build Bench](../../tools/windows-build-bench/README.md), or follow the Linux x86-64 and WSL2 steps below.
 
-The compact n4sync player uses placement seed 11 with the bundled timing patch. See the [LAB results](candidates/1.22n4sync/README.md) for the exact tested image hash, measurement method and physical qualification limits.
+The compact n4syncm player uses placement seed 11 with the bundled timing patch. See the [current Auto Tune notes](../../docs/NEO_AUTO_TUNE.md) and the [original n4sync LAB results](candidates/1.22n4sync/README.md) for the exact tested image hash, measurement method and physical qualification limits.
 
 ## Install the toolchain
 
@@ -28,7 +28,7 @@ If the downloader cannot access its package server, use an existing authorized Q
 
 ## Build the current source
 
-Build the current `n4sync` source from a fresh clone or the current checkout. The result is a lab candidate pending physical qualification.
+Build the current `n4syncm` source from a fresh clone or the current checkout. The result is a lab candidate pending physical qualification.
 
 ```sh
 cd neoossc
@@ -39,7 +39,7 @@ python3 tools/build_custom_firmware.py --sources . \
 
 Use GCC 14.2 or another RISC-V GCC supporting -Oz. For the System Console master and JTAG UART add --avalon-debug. See [Neo Geo / Arcade](../../docs/NEO_ARCADE.md) for mode selection and test scope.
 
-The bench infers the English `n4sync` suffix and applies the [bundled CRT timing patch](../../tools/firstfit/neoossc-1.22n3r-crt-timing.patch) to its isolated build copy. The FPGA and controller must be built together for the diagnostic QR and sync logic. For an explicit custom diff, use `--patch /path/to/change.patch` in place of the bundled patch. Use `--without-repository-patch` for a timing baseline or sources where that change has already been integrated. `--gamma-rom-study` runs the earlier P2 study on the baseline design and produces only reports.
+The bench infers the English `n4syncm` suffix and applies the [bundled CRT timing patch](../../tools/firstfit/neoossc-1.22n3r-crt-timing.patch) to its isolated build copy. The FPGA and controller must be built together for the diagnostic QR and sync logic. For an explicit custom diff, use `--patch /path/to/change.patch` in place of the bundled patch. Use `--without-repository-patch` for a timing baseline or sources where that change has already been integrated. `--gamma-rom-study` runs the earlier P2 study on the baseline design and produces only reports.
 
 The default output for this invocation is the sibling directory `neoossc-builds/`. Use `--output` to choose another path outside the source tree. Omit `--quartus-root` if Quartus is on `PATH`. Use `--picolibc` if its `picolibc.specs` and `include/` are outside the Debian default. Use `--emulator-cache` with `--verify-boot` to reuse a populated cache. `make -C tools neoossc-firmware` invokes the same compiler entry point.
 

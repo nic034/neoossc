@@ -49,6 +49,8 @@ def main():
 
     menu, ok, down = 0x3E4D, 0x3E1D, 0x3ECD
 
+    compact = firmware.read_bytes()[6:13] == b"n4syncm"
+
     class LegacyControls(fast_session.LiveControls):
         def __init__(self, item_index):
             super().__init__(self.observe, pace=False)
@@ -65,9 +67,11 @@ def main():
         def poll(self, bus, cycle, remote_ready, log):
             if not self.started and bus.boot_screen_seen:
                 self.started = True
-                # Home -> Neo Geo presets -> Profiles/setup -> profile 0.
-                for key in ([menu, down, ok, down, ok] +
-                            [down] * self.item_index + [ok]):
+                if compact:
+                    keys = [menu] + [down]*4 + [ok] + ([down, ok, ok] if self.item_index==9 else [ok])
+                else:
+                    keys = [menu, down, ok, down, ok] + [down] * self.item_index + [ok]
+                for key in keys:
                     self.remote.put(key)
             return super().poll(bus, cycle, remote_ready, log)
 
@@ -93,7 +97,7 @@ def main():
             checks[f"{label}_{action}"] = bool(
                 result["menu_visible"] and
                 any("<1.12 saved>" in lcd[1] for lcd in controls.visited) and
-                any(lcd[0].strip() == f"<{action.capitalize()} profile >" and
+                any(lcd[0].strip() == (f"{action.capitalize()} profile" if compact else f"<{action.capitalize()} profile >") and
                     lcd[1].strip() == expected_message
                     for lcd in controls.visited))
 
