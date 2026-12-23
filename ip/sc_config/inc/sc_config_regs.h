@@ -44,15 +44,6 @@ typedef union {
     uint32_t data;
 } fe_status2_reg;
 
-typedef union {
-    struct {
-        uint16_t lt_lat_result:16;
-        uint16_t lt_stb_result:12;
-        uint8_t lt_rsv:3;
-        uint8_t lt_finished:1;
-    } __attribute__((packed, __may_alias__));
-    uint32_t data;
-} lt_status_reg;
 
 typedef union {
     struct {
@@ -108,12 +99,12 @@ typedef union {
     struct {
         uint8_t mask_br:4;
         uint8_t mask_color:3;
-        uint8_t reverse_lpf:5;
-        uint8_t lumacode_mode:3;
+        uint8_t reserved_7:5;
+        uint8_t reserved_12:3;
         uint8_t shmask_enable:1;
         uint8_t shmask_iv_x:4;
         uint8_t shmask_iv_y:4;
-        uint8_t panasonic_hack:1;
+        uint8_t reserved_24:1;
         uint8_t neogeo_effect:6;
         uint8_t misc_rsv:1;
     } __attribute__((packed, __may_alias__));
@@ -125,7 +116,7 @@ typedef union {
         uint32_t sl_l_str_arr:24;
         uint8_t sl_l_overlay:6;
         uint8_t sl_method:1;
-        uint8_t sl_altern:1;
+        uint8_t reserved_31:1;
     } __attribute__((packed, __may_alias__));
     uint32_t data;
 } sl_config_reg;
@@ -154,15 +145,11 @@ typedef struct {
     uint32_t data[16][16];
 } shmask_array;
 
-// lumacode palatte ram
-typedef struct {
-    uint32_t data[256];
-} lc_pal_ram;
 
 typedef struct {
     fe_status_reg fe_status;
     fe_status2_reg fe_status2;
-    lt_status_reg lt_status;
+    uint32_t reserved_2;
     hv_config_reg hv_in_config;
     hv_config2_reg hv_in_config2;
     hv_config3_reg hv_in_config3;
@@ -177,7 +164,6 @@ typedef struct {
     sl_config3_reg sl_config3;
     uint32_t rgb_meter; /* read-only word 0x0f, feature bit in fe_status[31] */
     shmask_array shmask_data_array __attribute__ ((aligned (1024)));
-    lc_pal_ram lumacode_pal_ram __attribute__ ((aligned (2048)));
 } sc_regs;
 
 #endif //SC_CONFIG_REGS_H_

@@ -7,6 +7,7 @@ p.add_argument('driver',choices=['breakrev','aof2','aof3','neogeo','garou','garo
 p.add_argument('rompath',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('--start',type=int,default=540)
+p.add_argument('--rgb', action='store_true',help='save interleaved RGB24 for the colour bench')
 args=p.parse_args()
 assert 1<=args.start<=36000
 os.environ.update(SDL_VIDEODRIVER='dummy',SDL_AUDIODRIVER='dummy')
@@ -36,13 +37,15 @@ end)
         w,h=map(int,f.readline().split())
         frames=[]
         for i in range(80):
-            green=Image.frombytes('L',(w,h),f.read(w*h*4)[1::4])
+            frame=Image.frombytes('RGB',(w,h),f.read(w*h*4),'raw','BGRX')
+            if not args.rgb:
+                frame=frame.getchannel('G')
             if args.driver=='pong':
-                green=green.resize((320,240),Image.Resampling.BOX)
+                frame=frame.resize((320,240),Image.Resampling.BOX)
             # Crop excess vertical blank borders, pad narrow games horizontally.
-            x=(green.width-320)//2
-            y=(green.height-224)//2
-            frames.append(green.crop((x,y,x+320,y+224)).tobytes())
+            x=(frame.width-320)//2
+            y=(frame.height-224)//2
+            frames.append(frame.crop((x,y,x+320,y+224)).tobytes())
         assert not f.read(1), 'Duplicate capture'
         print(args.driver,w,h,'-> 320x224, distinct frames',len(set(frames)))
         args.output.write_bytes(b''.join(frames))

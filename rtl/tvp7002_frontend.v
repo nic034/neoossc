@@ -36,7 +36,6 @@ module tvp7002_frontend (
     input [31:0] hv_in_config2,
     input [31:0] hv_in_config3,
     input [31:0] misc_config,
-    input [31:0] lumacode_data,
     output [7:0] R_o,
     output [7:0] G_o,
     output [7:0] B_o,
@@ -54,8 +53,6 @@ module tvp7002_frontend (
     output [19:0] pcnt_field,
     output [7:0] hsync_width,
     output reg sync_active,
-    output [7:0] lumacode_addr,
-    output lumacode_rden,
     output [31:0] rgb_meter_o,
     output wide_sync_locked,
     output wide_sync_recovered
@@ -386,8 +383,6 @@ always @(posedge PCLK_i) begin
 end
 
 // Retain the component interface and address map, not the decoder.
-assign lumacode_addr = 8'd0;
-assign lumacode_rden = 1'b0;
 
 // Output
 assign R_o = R_pp[PP_PL_END];
@@ -689,7 +684,7 @@ module neogeo_wide_sync (
 endmodule
 
 /* Capture-domain min/max of the raw selected ADC sample, before reverse LPF
- * or lumacode. One completed frame per mailbox transfer. The multibit word
+ * or postprocessing. One completed frame per mailbox transfer. The multibit word
  * is held until acknowledgment; only the request/acknowledgment toggles
  * cross through single-bit synchronizers. No pixel pipeline backpressure. */
 module neogeo_rgb_meter (

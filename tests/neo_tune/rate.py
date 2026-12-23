@@ -61,13 +61,15 @@ class RateProbe(Probe):
 
 if __name__ == "__main__":
     firmware, output = map(Path, sys.argv[1:3])
+    rgb = firmware.read_bytes()[6:13] in (b"n4synct", b"n4syncu")
+    fixture = Path(__file__).with_name("breakrev-rgb.txt" if rgb else "breakrev-2700.txt")
     table = [list(map(int, row.split())) for row in
-             Path(__file__).with_name("breakrev-2700.txt").read_text().splitlines()]
+             fixture.read_text().splitlines()]
     for case in sys.argv[3:] or ("keep", "undo", "cancel", "timeout", "unstable", "wrong", "preset", "aes", "aes_keep", "aes_undo", "loss", "expire"):
         out = output / case
         out.mkdir(parents=True, exist_ok=True)
         probe = RateProbe(table, case)
-        probe.home_tune = firmware.read_bytes()[6:13] == b"n4syncm"
+        probe.home_tune = firmware.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu")
         run_fast(firmware, probe, out, frames=1150 if case == "expire" else 500)
         print(case, probe.timings, probe.last, probe.pending, flush=True)
         assert not probe.pio >> 25

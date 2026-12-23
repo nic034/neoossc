@@ -431,11 +431,6 @@
    type="reset"
    dir="end" />
  <interface
-   name="sc_config_0_lc_ram_if"
-   internal="sc_config_0.lc_ram_if"
-   type="conduit"
-   dir="end" />
- <interface
    name="sc_config_0_sc_if"
    internal="sc_config_0.sc_if"
    type="conduit"

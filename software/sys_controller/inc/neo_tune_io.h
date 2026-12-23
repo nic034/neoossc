@@ -156,7 +156,8 @@ int neo_tune_poll(int cancel, unsigned *progress, unsigned *phase)
     }
     // Display once when the menu closes. A mode change or undo invalidates it.
     if (result==NT_APPLY || result==NT_KEEP || result==NT_MOVING ||
-        result==NT_WEAK || result==NT_TIMEOUT || result==NT_ADC)
+        result==NT_WEAK || result==NT_TIMEOUT || result==NT_ADC ||
+        result==NT_RATE || result==NT_UNSURE)
         tune_report=result;
     *phase=vmode_in.sampler_phase;
     return result;

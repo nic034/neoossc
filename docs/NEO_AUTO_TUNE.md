@@ -1,4 +1,95 @@
-# Neo Auto Tune • 1.22n4syncm LAB
+# Neo Auto Tune • 1.22n4synct LAB
+
+## First use
+
+On a fresh system the Neo Geo 320 × 224 mode starts at phase **16/31**
+(the inherited DEF_PHASE). The sample position wraps from 31 to 0.
+No one index is known to suit most consoles. Keep existing saved phases.
+Calibrate once with the console, cable, input and sampling mode you intend
+to use. Repeat after changing the video chain or if fine edges look soft.
+
+Pause the game on detailed, static graphics. Press **0** outside the menu
+or open **Neo Auto Tune → Phase only**. Press OK to show the pause reminder,
+then press OK again to measure. A good result can be saved using
+**Profiles → Save profile**. Choose the correct slot and confirm.
+An unsuccessful scan does not replace the saved phase. **Phase looks OK**
+is a passive local estimate. It does not imply a full scan has run.
+
+## Quick resolution trial
+
+Press **LM** outside the menu or select **Resolution**. Use Left and Right,
+then OK to try the selected output. The OSD and LCD show the programmed
+dimensions and count down from 5. Release OK and press it again to keep
+the change in RAM. BACK, MENU, a changed/lost input, failure to apply the
+mode or expiry restores the previous settings. When the input disappears
+the test pattern can appear until the signal returns. The timer begins
+after the firmware programs the mode. It cannot detect when a TV locks.
+
+These are line-multiplier outputs locked to the source. TV support for
+these nonstandard timings varies. For the 264-line Neo Geo preset, 240p,
+480p and 720p center all 224 source lines with padding. The 240p case uses
+horizontal repetition. 1080p uses 1600 × 1080 at 5× and trims four source
+lines at each edge vertically to preserve the blanking intervals. A modeled
+262-line arcade input gave 1920 × 1080. The PAL list uses 288p, 576p, 864p
+and cropped 1080p. A 312-line test used 1280 × 1080 at 4× with nine lines
+cropped at top and bottom. Unsupported combinations are refused. No
+automatic profile save occurs. The extra height override is session-only.
+
+## RGB measurement and limits
+
+The Cyclone IV measures absolute changes between selected neighboring RGB
+pixels. Ignore the first transition of each row. Accumulate the square of
+the sum of the three changes shifted right by six bits. A small lookup table
+maps 0–11 to 0–121. Each half-line has four interleaved buckets, indexed by
+the two low bits of x. The maximum sum per bucket is 48 × 288 × 121 =
+1,672,704, inside the 22-bit interface. There is one M9K and no additional
+DSP in the measurement block. Only the measurement concept draws on the
+CE work. The sampling distances, scaling, thresholds and controller are
+NeoOSSC experiments. No CE control algorithm was recovered.
+
+The passive check now accepts two or more ADC clocks per source pixel.
+At 2× both neighbors must agree. Each half must support the recommendation.
+Opposing evidence can show **Check H. rate**. The frame floor is 2,048
+and each center half needs at least 1,024. The passive check never sweeps
+the ADC. During a manual scan, eight coarse phases are checked twice in
+opposite order. Both halves must have a peak of at least 4,096 and at least
+10% modulation. Seek a single contiguous arc of one to four positions within
+4% of peak, including across 31/0. Each half must reach 87.5% of its own
+coarse peak. Refine near the center by ±2 then ±1 with a 1% tie band.
+Reject repeated-bin differences over 5% of the current total and scores
+below 2,048. Require over 4% improvement in both search and final recheck.
+Contradictory or ambiguous results do not trigger speculative rate changes.
+
+## LAB results
+
+Quartus Prime Lite 24.1, seed 11, EP4CE15E22C8, compact player and bundled
+CRT timing patch. 14,452 of 15,408 LEs, 53 of 56 M9Ks, 20 of 112 9-bit
+multiplier elements. Worst reported setup +0.173 ns, hold +0.101 ns.
+The RISC-V image uses 81,980 bytes. The controller was linked separately
+after FPGA fitting and combined with that RBF at offset 0x50000.
+
+MAME 0.276 Breakers Revenge used three RGB sequences starting at counts
+2700, 3300 and 4100. Each contained 80 frames. At the factory phase of 16,
+96 paused trials recovered the injected target exactly, including targets
+4 and 6. 93 changed phase and three kept 16. All 96 moving trials declined
+to apply a change. The same sweep from zero also passed. The input images
+came from the game. ADC blur, noise, phase and drift were synthetic.
+This cannot estimate the best phase of an actual console.
+
+The RISC-V model loaded synthetic profiles at 4 and 6 and restored each
+after a cancelled search. Resolution tests covered three signal families,
+a held key, both menu paths, BACK, timeout and signal loss. The simulated
+flash preserved profile bytes and the official image was restored in memory.
+No physical flash, cold boot, acquisition, HDMI or recovery qualification
+was performed for this build. This is a local engineering candidate only.
+
+    python3 tests/neo_tune/game.py breakrev /path/to/roms /tmp/2700.rgb --rgb --start 2700
+    python3 tests/neo_tune/run.py /tmp/2700.rgb --live --source /tmp/2700.rgb --replay /tmp/rgb.txt
+    python3 tests/neo_tune/saved_phase.py /path/to/n4synct.bin /tmp/profiles
+    python3 tests/neo_tune/resolution.py /path/to/n4synct.bin /tmp/resolution
+
+The checked-in breakrev-rgb.txt is a 26 × 32 replay of eight sums per
+request. The older breakrev-2700.txt belongs to the green-only firmware.
 
 ## Menu and provisional rate changes
 
@@ -11,10 +102,10 @@ checks the signal again at confirmation. OK displays
 Pause the game at its source, then release and press OK again to begin.
 The prompt waits indefinitely. BACK or MENU returns to the selected option.
 No scan or provisional timing change starts while the prompt is visible.
-The OSSC cannot pause the game. The passive phase check is unchanged.
+The OSSC cannot pause the game. The passive phase check does not adjust the ADC.
 The option is session-only and defaults to Phase only.
 
-- **Phase only** keeps the current rate and runs the original search.
+- **Phase only** keeps the current rate and runs the phase search.
 - **AES 384+Phase** uses the Neo Geo 320-column mode and 384 clocks
   per line. Select AES standard or AES wide sync first. This operation
   requires 264 progressive lines.
@@ -39,7 +130,9 @@ also discards the provisional edit. If the rate and selector are already
 correct, the ordinary phase-only flow applies. Saving a profile remains
 manual. The rate transaction is separate from firmware rollback.
 
-The ST7032 driver now pads short lines and writes only the changed span
+## Historical n4syncm results
+
+The ST7032 driver pads short lines and writes only the changed span
 of each row. Scrolling and menu updates share a 32-byte display cache.
 The phase scanner skips redundant ADC programming at repeated positions
 and defers the timer restart while a measurement is active. The previous
@@ -56,7 +149,7 @@ paused searches, 87 phases changed and nine were kept. All 96 moving
 searches were rejected. These runs model ADC behavior digitally.
 
     python3 tests/neogeo_crt/run_framing_tests.py
-    python3 tests/neo_tune/menu.py /path/to/n4syncm.bin /tmp/menu
+    python3 tests/neo_tune/menu.py /path/to/n4synct.bin /tmp/menu
     python3 tests/neo_tune/bubble.py /path/to/n4syncm.bin /tmp/bubble
     python3 tests/neo_tune/pause.py /path/to/n4syncm.bin /tmp/pause
     python3 tests/neo_tune/rate.py /path/to/n4syncm.bin /tmp/rate
@@ -88,7 +181,7 @@ Both use the existing OSD timeout. The prompt and bubble changes use
 the RISC-V controller and the existing OSD registers. There are no new
 FPGA blocks. The normal INFO key still opens the detailed timing display.
 
-## Passive phase check at signal acquisition (since n4syncp)
+## Earlier passive phase check (n4syncp through n4syncm)
 
 The upper right of the black input panel shows a local phase
 estimate when a supported progressive mode is acquired or reprogrammed.
@@ -154,7 +247,7 @@ sampling presets, including PAL configurations outside those limits, are
 refused. Dimensions do not identify a console or prove the sampling rate.
 No automatic rate, cropping, sync tolerance, Wide Sync or slow lock changes.
 
-## Provenance and implementation
+## Earlier green-only implementation (through n4syncm)
 
 The reconstructed CE 1.9.6 measurement operates on triplets four clocks
 apart. Its eight buckets are spatial accumulations. No CE phase choice,
@@ -190,7 +283,7 @@ preset unchanged. Restoration applies only while the same input and mode
 are still active. Check ADC indicates that the register readback failed.
 There is no physical guarantee of recovery from an I²C fault.
 
-## Reproduction
+## Earlier bench commands
 
 From the repository root, use Python 3, Verilator 5, make and a C++17
 compiler. The supplied original chart was captured in MAME 0.276. Rebuilding

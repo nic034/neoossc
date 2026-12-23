@@ -24,8 +24,6 @@ def check_board_connections():
         "VS_i": "TVP_VS_sync2_reg",
         "HSYNC_i": "TVP_HSYNC_sync2_reg",
         "VSYNC_i": "TVP_VSYNC_sync2_reg",
-        "FID_i": "1'b1",
-        "interlaced_in_i": "1'b0",
         "hv_out_config2": "{1'b0, hv_out_config2[30:0]}",
     }
     for port, signal in connections.items():

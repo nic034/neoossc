@@ -30,10 +30,12 @@ class Counter(Probe):
 
 def measure(image, out):
     out.mkdir(parents=True, exist_ok=True)
+    rgb = image.read_bytes()[6:13] in (b"n4synct", b"n4syncu")
+    fixture = Path(__file__).with_name("breakrev-rgb.txt" if rgb else "breakrev-2700.txt")
     table = [list(map(int, row.split())) for row in
-             Path(__file__).with_name("breakrev-2700.txt").read_text().splitlines()[:32]]
+             fixture.read_text().splitlines()[:32]]
     counter = Counter(table)
-    counter.home_tune = image.read_bytes()[6:13] == b"n4syncm"
+    counter.home_tune = image.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu")
     run_fast(image, counter, out, frames=340)
     assert ("Phase set", "Phase 11   BACK") in counter.seen
     assert len(counter.readings) == 26

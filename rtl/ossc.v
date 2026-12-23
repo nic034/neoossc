@@ -120,9 +120,6 @@ wire resync_strobe = resync_strobe_sync2_reg;
 
 wire [31:0] controls = {ir_code_cnt, 3'b000, vsync_flag_sync2_reg, pll_activeclock, cfg_reg[0], btn_LL, ir_code};
 
-wire [31:0] lumacode_data;
-wire [7:0] lumacode_addr;
-wire lumacode_rden;
 
 reg remote_event_prev;
 reg [14:0] to_ctr, to_ctr_ms;
@@ -194,7 +191,6 @@ tvp7002_frontend u_tvp_frontend (
     .hv_in_config2(hv_in_config2),
     .hv_in_config3(hv_in_config3),
     .misc_config({sys_ctrl[11], sys_ctrl[16], sys_ctrl[17], misc_config[28:0]}),
-    .lumacode_data(lumacode_data),
     .R_o(TVP_R_post),
     .G_o(TVP_G_post),
     .B_o(TVP_B_post),
@@ -212,8 +208,6 @@ tvp7002_frontend u_tvp_frontend (
     .pcnt_field(TVP_fe_pcnt_field),
     .hsync_width(TVP_hsync_width),
     .sync_active(TVP_sync_active),
-    .lumacode_addr(lumacode_addr),
-    .lumacode_rden(lumacode_rden),
     .rgb_meter_o(TVP_rgb_meter),
     .wide_sync_locked(TVP_wide_locked),
     .wide_sync_recovered(TVP_wide_recovered)
@@ -222,7 +216,7 @@ tvp7002_frontend u_tvp_frontend (
 wire [31:0] TVP_measurement;
 neo_tune tune (
     .cap_clk(TVP_PCLK_i), .cpu_clk(clk27), .reset_n(sys_reset_n),
-    .x(TVP_fe_xpos), .y(TVP_fe_ypos), .green(TVP_G_post),
+    .x(TVP_fe_xpos), .y(TVP_fe_ypos), .red(TVP_R_post), .green(TVP_G_post), .blue(TVP_B_post),
     .width(hv_in_config[23:12]), .height(hv_in_config2[30:20]),
     .valid(TVP_DE_post && TVP_datavalid_post),
     .source_ok(TVP_sync_active && !TVP_fe_interlace),
@@ -397,7 +391,6 @@ sys sys_inst(
     .pio_1_controls_in_export               (controls),
     .sc_config_0_sc_if_fe_status_i          ({1'b1, 16'h0, TVP_wide_recovered, TVP_wide_locked, TVP_sync_active, TVP_fe_interlace, TVP_fe_vtotal}),
     .sc_config_0_sc_if_fe_status2_i         ({4'h0, TVP_hsync_width, TVP_fe_pcnt_field}),
-    .sc_config_0_sc_if_lt_status_i          (32'd0),
     .sc_config_0_sc_if_rgb_meter_i          (TVP_measurement),
     .sc_config_0_sc_if_hv_in_config_o       (hv_in_config),
     .sc_config_0_sc_if_hv_in_config2_o      (hv_in_config2),
@@ -415,10 +408,6 @@ sys sys_inst(
     .sc_config_0_shmask_if_shmask_xpos      (x_ctr_shmask),
     .sc_config_0_shmask_if_shmask_ypos      (y_ctr_shmask),
     .sc_config_0_shmask_if_shmask_data      (shmask_data),
-    .sc_config_0_lc_ram_if_lumacode_clk_i   (TVP_PCLK_i),
-    .sc_config_0_lc_ram_if_lumacode_addr_i  (lumacode_addr),
-    .sc_config_0_lc_ram_if_lumacode_rden_i  (lumacode_rden),
-    .sc_config_0_lc_ram_if_lumacode_data_o  (lumacode_data),
     .osd_generator_0_osd_if_vclk            (PCLK_sc),
     .osd_generator_0_osd_if_xpos            (xpos_sc),
     .osd_generator_0_osd_if_ypos            (ypos_sc),
@@ -449,9 +438,7 @@ scanconverter #(
     .VSYNC_i(TVP_VSYNC_post),
     .DE_i(TVP_DE_post),
     // Arcade build: keep field detection in the frontend for diagnostics only.
-    .FID_i(1'b1),
     .datavalid_i(TVP_datavalid_post),
-    .interlaced_in_i(1'b0),
     .frame_change_i(TVP_fe_frame_change),
     .xpos_i(TVP_fe_xpos),
     .ypos_i(TVP_fe_ypos),
@@ -485,8 +472,6 @@ scanconverter #(
     .y_ctr_shmask(y_ctr_shmask),
     .shmask_data(shmask_data),
     .resync_strobe(resync_strobe_i),
-    .lt_active(1'b0),
-    .lt_mode(2'b00),
     .emif_br_clk(1'b0),
     .emif_br_reset(1'b0),
     .emif_rd_addr(),

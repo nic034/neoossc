@@ -11,6 +11,7 @@
 
 enum {
     SYNC_DIAG_AV1 = 0,
+    SYNC_DIAG_AV2 = 1,
     SYNC_DIAG_AV3 = 2,
     SYNC_DIAG_INTERLACED = 1u << 2,
     SYNC_DIAG_VALID = 1u << 3,

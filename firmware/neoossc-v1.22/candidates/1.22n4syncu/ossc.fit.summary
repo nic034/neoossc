@@ -1,0 +1,16 @@
+Fitter Status : Successful - Wed Dec 23 22:31:39 2026
+Quartus Prime Version : 24.1std.0 Build 1077 03/04/2025 SC Lite Edition
+Revision Name : ossc
+Top-level Entity Name : ossc
+Family : Cyclone IV E
+Device : EP4CE15E22C8
+Timing Models : Final
+Total logic elements : 14,694 / 15,408 ( 95 % )
+    Total combinational functions : 13,063 / 15,408 ( 85 % )
+    Dedicated logic registers : 7,585 / 15,408 ( 49 % )
+Total registers : 7612
+Total pins : 81 / 82 ( 99 % )
+Total virtual pins : 0
+Total memory bits : 399,374 / 516,096 ( 77 % )
+Embedded Multiplier 9-bit elements : 20 / 112 ( 18 % )
+Total PLLs : 1 / 4 ( 25 % )

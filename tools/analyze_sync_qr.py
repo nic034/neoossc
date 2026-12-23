@@ -76,7 +76,7 @@ def decode(text):
 
     lost, have_stable = bool(take(1)), bool(take(1))
     flags = take(7)
-    if flags & 1:
+    if (flags & 3) == 3:
         raise ValueError("Unsupported input identifier in N2 report.")
     sample = measurement(flags, take(11), take(20), take(8))
     h_total, tolerance = take(12), take(7)
@@ -105,7 +105,7 @@ def decode(text):
     return {
         "format": "N2",
         "token": token,
-        "input": "AV3" if flags & 2 else "AV1",
+        "input": ("AV1", "AV2", "AV3")[flags & 3],
         "wide_enabled": bool(flags & 64),
         "configured_h_total": h_total,
         "line_tolerance": tolerance,
@@ -121,7 +121,7 @@ def describe(report):
     if report.get("source"):
         result.append(f"Source (user label)   {report['source']}")
     wide = "on" if report["wide_enabled"] else "off"
-    result.append(f"{report['input']} RGBS   Wide {wide}   "
+    result.append(f"{report['input']}   Wide {wide}   "
                   f"H total {report['configured_h_total'] or 'test pattern'}   "
                   f"TVP7002 tolerance {report['line_tolerance']}")
     result.append({

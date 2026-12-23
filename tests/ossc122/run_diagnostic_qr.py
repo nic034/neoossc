@@ -186,7 +186,7 @@ def check(guest, out, build):
         evidence = out / ("single-" + mode)
         evidence.mkdir(exist_ok=True)
         controls = Controls(mode, evidence)
-        controls.modern = guest.read_bytes()[6:13] == b"n4syncm"
+        controls.modern = guest.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu")
         performance = run_fast(guest, controls, evidence, frames=1100)
         if mode == "cancel":
             assert controls.cancelled, performance

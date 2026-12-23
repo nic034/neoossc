@@ -2923,6 +2923,7 @@ class Ossc122Bus(Ossc112Bus):
 
     def __init__(self, flash, timer_scale, *, app_length=FW122_APP_LENGTH, boot_lcd=FW122_STOCK_LCD):
         super().__init__()
+        self.osd_vu = 0
         self.flash = flash
         self.app_length = app_length
         self.boot_lcd = boot_lcd
@@ -3066,6 +3067,9 @@ class Ossc122Bus(Ossc112Bus):
             else:
                 self.lumacode_ram[index] = rv_u32(write)
                 self._event('lumacode', address, self.lumacode_ram[index])
+            return None
+        if not fetch and address == 0x243d0 and count == 4 and write is not None:
+            self.osd_vu = rv_u32(write)
             return None
         if not fetch and address + count <= self.REUSED_REGISTER_END.get(address, address):
             result = super().access(address, count, write=write)

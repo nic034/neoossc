@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Private to neo_tune_io.h. Only the measurement block sees the other taps.
 // A local comparison cannot prove that the current phase is globally optimal.
-enum { PC_IDLE, PC_BUSY, PC_OK, PC_TRY, PC_WEAK, PC_MOVING, PC_UNSURE, PC_NA };
+enum { PC_IDLE, PC_BUSY, PC_OK, PC_TRY, PC_WEAK, PC_MOVING, PC_UNSURE, PC_NA, PC_RATE };
 static unsigned phase_state, phase_step, phase_initial;
 static const unsigned char phase_taps[] = {0,1,2,0,2,1,0};
 
@@ -14,8 +14,8 @@ static void phase_stop(unsigned status)
 static void phase_begin(void)
 {
     phase_stop(PC_NA);
-    // A manual scan owns the meter exclusively. Require distinct neighbors.
-    if ((sys_ctrl & NT_ENABLE) || tune_prepare()!=NT_MORE || tune_skip<2) return;
+    // A manual scan owns the meter exclusively. Require oversampling. At 2x both neighbours represent the same phase.
+    if ((sys_ctrl & NT_ENABLE) || tune_prepare()!=NT_MORE || tune_skip<1) return;
     phase_initial=vmode_in.sampler_phase;
     phase_state=PC_BUSY;
     phase_step=tune_wait=0;
@@ -32,7 +32,7 @@ static unsigned phase_sample(const uint32_t *bins)
         if (phase_step<3) search.bins[slot][j]=bins[j];
         else diff+=nt_dist(search.bins[slot][j],bins[j]);
     }
-    if (sum<8192) return PC_WEAK;
+    if (sum<2048) return PC_WEAK;
     if (diff>sum/100) return PC_MOVING;
     search.scores[phase_step++]=sum;
     if (phase_step<7) return PC_BUSY;
@@ -41,12 +41,27 @@ static unsigned phase_sample(const uint32_t *bins)
     // the dead band do not justify either a recommendation or an OK.
     const uint32_t *s=search.scores;
     unsigned margin0=s[0]/16, margin1=s[6]/16;
+    // Opposing strong preferences across the screen suggest sampling
+    // drift. Do not recommend a phase change on contradictory evidence.
+    unsigned stronger[2]={0,0}, weaker[2]={0,0};
+    for (unsigned h=0; h<2; ++h) {
+        uint32_t center=nt_half(search.bins[0],h);
+        if (center<1024) return PC_WEAK;
+        for (unsigned k=1; k<=2; ++k) {
+            uint32_t side=nt_half(search.bins[k],h);
+            if (side>center+center/16) stronger[h]|=1u<<k;
+            if (side<center-center/16) weaker[h]|=1u<<k;
+        }
+    }
+    if ((stronger[0]&weaker[1]) || (stronger[1]&weaker[0])) return PC_RATE;
+    unsigned shared=stronger[0]&stronger[1];
+    if (tune_skip==1 && shared!=6) shared=0;
     unsigned better=0;
     for (unsigned k=1; k<=2; ++k) {
-        if (s[k]>s[0]+margin0 && s[6-k]>s[6]+margin1) return PC_TRY;
+        if ((shared&(1u<<k)) && s[k]>s[0]+margin0 && s[6-k]>s[6]+margin1) return PC_TRY;
         if (s[k]+margin0<s[0] && s[6-k]+margin1<s[6]) ++better;
     }
-    return better==2 ? PC_OK : PC_UNSURE;
+    return better==2 && (weaker[0]&weaker[1])==6 ? PC_OK : PC_UNSURE;
 }
 
 static void phase_poll(int cancel)
