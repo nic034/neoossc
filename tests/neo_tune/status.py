@@ -6,7 +6,7 @@ import check_rgb_modes as b
 from fast_session import run_fast, rgb_preview
 
 LABELS = {
-    "center": "Auto Tune: OK", "offset": "Try Auto Tune!", "flat": "Low detail",
+    "center": "Auto Tune: OK", "offset": "Phase offset?", "flat": "Low detail",
     "moving": "Image moving", "equal": "Auto Tune: ?", "timeout": "Phase: N/A",
 }
 
@@ -20,6 +20,10 @@ class Status(b.Controls):
         self.labels = []
         self.settings = set()
         self.preview = None
+        self.alert_seen = False
+        self.expected_phase = 16
+        self.expected_sync = "ON - Locked"
+        self.expected_mode = "264p Adaptive"
 
     def poll(self, bus, cycle, remote_ready, log):
         if not cycle:
@@ -50,6 +54,9 @@ class Status(b.Controls):
                 return 0x50000000 | (index << 22) | value
 
             bus.read, bus.write = read, write
+        if bus.osd_alert:
+            self.alert_seen = True
+            assert self.case == "offset" and len(self.taps)>=7, (self.case, self.taps)
         if bus.pio_output >> 31:
             self.settings.add((bus.scan_regs[5], bus.chips["TVP7002"].registers[0, 4]))
         if bus.osd_config & 1 and bus.osd_rmask & 1 and bus.osd_config & (1 << 24):
@@ -61,11 +68,11 @@ class Status(b.Controls):
             if text == "Not checked":
                 text = ""
             if bubble and text == LABELS[self.case]:
-                assert cell(1) == "Phase 16/31", cell(1)
+                assert cell(1) == f"Phase {self.expected_phase:02d}/31", cell(1)
                 assert cell(7, 0) == "AES WIDE SYNC"
-                assert cell(6) == "264p Adaptive", cell(6)
-                assert cell(7) == "ON - Locked", cell(7)
-                assert bus.osd_lmask == bus.osd_rmask and bus.osd_lmask in (255, 511)
+                assert cell(6) == self.expected_mode, cell(6)
+                assert cell(7) == self.expected_sync, cell(7)
+                assert bus.osd_lmask == bus.osd_rmask == 255
             if text and self.labels[-1:] != [text]:
                 self.labels.append(text)
             if text == LABELS[self.case] and self.preview is None and bus.osd_rmask & 8:
@@ -98,5 +105,6 @@ if __name__ == "__main__":
         assert len(probe.settings) == 1 and not probe.pio >> 25
         if case in ("center", "offset", "equal"):
             assert probe.taps == [0, 1, 2, 0, 2, 1, 0]
+        assert probe.alert_seen == (case=="offset")
         assert probe.preview is not None
         (folder / "status.ppm").write_bytes(probe.preview)

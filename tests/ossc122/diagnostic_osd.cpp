@@ -21,7 +21,7 @@ void write(Vosd_generator_top& d, uint32_t addr, uint32_t data) {
 }
 }
 int main(int argc, char** argv) {
-    if (argc < 8 || argc > 10) return 2;
+    if (argc < 8 || argc > 11) return 2;
     const bool split = argc >= 9;
     Verilated::commandArgs(argc, argv);
     std::ifstream tiles(argv[1]);
@@ -44,10 +44,11 @@ int main(int argc, char** argv) {
     write(d, 0xf1, mask);
     write(d, 0xf2, split ? mask : 0);
     unsigned colors = 0;
-    if (argc==10 && mask) tiles >> colors;
+    if (argc>=10 && mask) tiles >> colors;
     write(d, 0xf3, colors);
     write(d, 0xf0, std::stoul(argv[3]));
-    if (argc == 10) write(d, 0xf4, std::stoul(argv[9]));
+    if (argc >= 10) write(d, 0xf4, std::stoul(argv[9]));
+    if (argc == 11) write(d, 0xf5, std::stoul(argv[10]));
     const unsigned width = std::stoul(argv[4]);
     const unsigned height = std::stoul(argv[5]);
     out << "P5\n" << width << " " << height << "\n255\n";
@@ -56,7 +57,7 @@ int main(int argc, char** argv) {
             d.xpos = x; d.ypos = y;
             d.vclk = 0; d.eval();
             d.vclk = 1; d.eval();
-            if (argc==10) out.put(d.osd_enable ? d.osd_color : 26);
+            if (argc>=10) out.put(d.osd_enable ? d.osd_color : 26);
             else out.put(d.osd_enable ? (d.osd_color == 7 ? 255 : 0) : 26);
         }
     }

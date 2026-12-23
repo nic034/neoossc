@@ -342,7 +342,7 @@ def build(args, run):
         old = "set_global_assignment -name SEED 7\n"
         if settings.count(old) != 1:
             raise BuildError("Unexpected CRT seed in Neo Auto Tune build")
-        seed = 13 if suffix == "n4syncu" else 11
+        seed = 17 if suffix == "n4syncu" else 11
         qsf.write_text(settings.replace(old, f"set_global_assignment -name SEED {seed}\n"))
         run.data["seed"] = seed
     if getattr(args, 'gamma_rom_study', False):

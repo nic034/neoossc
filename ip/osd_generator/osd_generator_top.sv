@@ -54,8 +54,9 @@ localparam OSD_ROW_RSEC_ENABLE_REGNUM = 8'hf2;
 localparam OSD_ROW_COLOR_REGNUM =       8'hf3;
 
 localparam OSD_VU_REGNUM = 8'hf4;
+localparam OSD_ALERT_REGNUM = 8'hf5;
 reg [31:0] osd_config;
-reg [31:0] config_reg[OSD_ROW_LSEC_ENABLE_REGNUM:OSD_VU_REGNUM] /* synthesis ramstyle = "logic" */;
+reg [31:0] config_reg[OSD_ROW_LSEC_ENABLE_REGNUM:OSD_ALERT_REGNUM] /* synthesis ramstyle = "logic" */;
 
 reg [11:0] xpos_osd_area_scaled, xpos_text_scaled;
 reg [10:0] ypos_osd_area_scaled, ypos_text_scaled;
@@ -82,8 +83,38 @@ wire [2:0] highlight_color = osd_config[20:18];
 wire diag_tiles = osd_config[25];
 wire status_black = diag_tiles || (osd_config[24] && !menu_active);
 
-wire [11:0] xpos_scaled_w = (xpos >> x_size)-({3'h0, x_offset} << 3);
-wire [10:0] ypos_scaled_w = (ypos >> y_size)-({3'h0, y_offset} << 3);
+// Use the same character RAM and font for the lower alert. The CPU
+// programs a line split above its top edge. A frame snapshot avoids
+// changing scale midway through a scan. The first column is in the margin.
+wire [31:0] alert_ctrl = config_reg[OSD_ALERT_REGNUM];
+reg [31:0] alert_meta, alert_sync, alert_frame;
+reg alert_line;
+always @(posedge vclk) begin
+    alert_meta <= alert_ctrl;
+    alert_sync <= alert_meta;
+    if (xpos==0 && ypos==1) alert_frame <= alert_sync;
+    alert_line <= alert_frame[31] && status_black && !diag_tiles &&
+                  (ypos[10:3] >= alert_frame[27:20]);
+end
+// The alert alone uses 1.5x, 3x or 6x. For 0 <= p < 4096,
+// (2731*p)>>12 is floor(2*p/3). Use fixed-point products in parallel
+// with line selection. Their one-pixel horizontal delay is inside the
+// side margin. Keep the original status, menu and QR pipeline unchanged.
+(* multstyle = "dsp" *) reg [23:0] alert_x_product;
+(* multstyle = "dsp" *) reg [22:0] alert_y_product;
+always @(posedge vclk) begin
+    alert_x_product <= xpos * 12'd2731;
+    alert_y_product <= ypos * 12'd2731;
+end
+wire [11:0] alert_x = (alert_x_product[23:12] >> alert_frame[17:16]) -
+                      {4'd0,alert_frame[7:0]};
+wire [10:0] alert_y = (alert_y_product[22:12] >> alert_frame[19:18]) -
+                      {{3{alert_frame[15]}},alert_frame[15:8]};
+wire [11:0] xpos_scaled_w = alert_line ? alert_x : (xpos >> x_size)-{6'd0,x_offset,3'b0};
+wire [10:0] ypos_scaled_w = alert_line ? alert_y : (ypos >> y_size)-{5'd0,y_offset,3'b0};
+// Only the five dedicated left-hand rows are visible below the split.
+wire [31:0] rows_left = alert_line ? 32'h001f0000 : config_reg[OSD_ROW_LSEC_ENABLE_REGNUM];
+wire [31:0] rows_right = alert_line ? 32'd0 : config_reg[OSD_ROW_RSEC_ENABLE_REGNUM];
 wire [7:0] rom_rdaddr;
 wire [0:7] char_data[7:0];
 wire [4:0] char_row = (ypos_text_scaled >> 3);
@@ -237,9 +268,10 @@ always @(posedge vclk) begin
     xpos_osd_area_scaled <= xpos_text_scaled + 3'h4;
     ypos_osd_area_scaled <= ypos_text_scaled + 3'h4;
     osd_area_row <= osd_area_row_next;
-    area_left <= config_reg[OSD_ROW_LSEC_ENABLE_REGNUM] | (config_reg[OSD_ROW_LSEC_ENABLE_REGNUM]<<1);
-    area_right <= config_reg[OSD_ROW_RSEC_ENABLE_REGNUM] | (config_reg[OSD_ROW_RSEC_ENABLE_REGNUM]<<1);
-    row_highlight <= config_reg[OSD_ROW_COLOR_REGNUM][y_ptr[5][7:3]];
+    area_left <= rows_left | (rows_left<<1);
+    area_right <= rows_right | (rows_right<<1);
+    row_highlight <= alert_line ? !y_ptr[5][3] :
+                     config_reg[OSD_ROW_COLOR_REGNUM][y_ptr[5][7:3]];
 
     x_ptr[2] <= xpos_text_scaled[7:0];
     y_ptr[2] <= ypos_text_scaled[7:0];
@@ -249,9 +281,9 @@ always @(posedge vclk) begin
     end
 
     osd_text_act_lsec_x_hit <= (xpos_text_scaled < 8*CHAR_COLS);
-    osd_text_act_lsec_en <= config_reg[OSD_ROW_LSEC_ENABLE_REGNUM][ypos_text_scaled/8];
+    osd_text_act_lsec_en <= rows_left[ypos_text_scaled/8];
     osd_text_act_rsec_x_hit <= (xpos_text_scaled >= 8*(CHAR_COLS+CHAR_SEC_SEPARATOR)) & (xpos_text_scaled < 8*(2*CHAR_COLS+CHAR_SEC_SEPARATOR));
-    osd_text_act_rsec_en <= config_reg[OSD_ROW_RSEC_ENABLE_REGNUM][ypos_text_scaled/8];
+    osd_text_act_rsec_en <= rows_right[ypos_text_scaled/8];
     osd_text_act_y_hit <= (ypos_text_scaled < 8*CHAR_ROWS);
     osd_text_act_pp[3] <= render_enable &
                           (menu_active || (to_ctr_ms > 0)) &
@@ -294,6 +326,9 @@ always @(posedge vclk) begin
         osd_color <= badge_name[6] ? ((badge_text[6] && char_px) ? BG_WHITE : BG_BLACK) : badge6;
     end else if (vu_hit[6]) begin
         osd_color <= vu_color6;
+    end else if (alert_line) begin
+        osd_color <= (osd_text_act_pp[6] && char_px) ?
+                     (row_highlight ? BG_YELLOW : BG_WHITE) : BG_BLUE;
     end else if (osd_text_act_pp[6]) begin
         if (char_px) begin
             osd_color <= (!status_black && row_highlight) ? highlight_color : BG_WHITE;
@@ -349,7 +384,7 @@ end
 
 genvar i;
 generate
-    for (i=OSD_ROW_LSEC_ENABLE_REGNUM; i <= OSD_VU_REGNUM; i++) begin : gen_reg
+    for (i=OSD_ROW_LSEC_ENABLE_REGNUM; i <= OSD_ALERT_REGNUM; i++) begin : gen_reg
         always @(posedge clk_i or posedge rst_i) begin
             if (rst_i) begin
                 config_reg[i] <= 0;
@@ -374,8 +409,8 @@ always @(*) begin
     if (avalon_s_chipselect && avalon_s_read) begin
         case (avalon_s_address)
             OSD_CONFIG_REGNUM:              avalon_s_readdata = osd_config;
-            OSD_ROW_LSEC_ENABLE_REGNUM:     avalon_s_readdata = config_reg[OSD_ROW_LSEC_ENABLE_REGNUM];
-            OSD_ROW_RSEC_ENABLE_REGNUM:     avalon_s_readdata = config_reg[OSD_ROW_RSEC_ENABLE_REGNUM];
+            OSD_ROW_LSEC_ENABLE_REGNUM:     avalon_s_readdata = rows_left;
+            OSD_ROW_RSEC_ENABLE_REGNUM:     avalon_s_readdata = rows_right;
             OSD_ROW_COLOR_REGNUM:           avalon_s_readdata = config_reg[OSD_ROW_COLOR_REGNUM];
             default:                        avalon_s_readdata = 32'h00000000;
         endcase
