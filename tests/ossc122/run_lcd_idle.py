@@ -67,7 +67,7 @@ def verify(args):
     assert all(9 <= b[0]-a[0] <= 13 for a,b in zip(stable,stable[1:])), stable
     assert all(a == rows[0] and video for a,b,video in trace[active:MENU_OPEN])
     menu = trace[MENU_OPEN+30:MENU_CLOSE]
-    assert len(set(menu)) == 1 and menu[0][0] == "RGBS source >", menu[0]
+    assert len(set(menu)) == 1 and menu[0][0] in ("Video input >", "RGBS source >"), menu[0]
     assert all(b == "Progressive only" and not v for a,b,v in trace[INTERLACED+20:RETURN])
     durations = {}
     for name,start,end,video in (

@@ -23,7 +23,7 @@ def run():
     timing_menu=menu[menu.index('MENU(menu_lm,'):menu.index('MENU(menu_output,')]
     vm_select=menu[menu.index('static void vm_select() {'):menu.index('static void vm_tweak(')]
     display_actions=menu[menu.index('static int n3_display('):menu.index('static int n3_mask(')]
-    display_menu=menu[menu.index('MENU(menu_n3_displays,'):menu.index('MENU(menu_n3_presets,')]
+    display_menu=menu[menu.index('MENU(menu_n3_displays,'):menu.index('static int boot_last_toggle(')]
     sync_actions=menu[menu.index('static int n3_sync_aes('):menu.index('static int n3_display(')]
     sync_menu=menu[menu.index('static uint8_t tune_target;'):menu.index('static int start_tune(void);')]+block(menu,menu.index('MENU(menu_n3_sync,')) + '))'
     mask_actions=menu[menu.index('static int n3_mask(unsigned'):menu.index('MENU(menu_n3_source,')]
@@ -76,7 +76,8 @@ void set_func_ret_msg(char *s){(void)s;}
 static void value_disp(alt_u8 v){(void)v;}
 static void sl_str_disp(alt_u8 v){(void)v;}
 static void vm_tweak(alt_u16 *v){(void)v;}
-static const arg_info_t duration_arg={0};
+static const arg_info_t duration_arg={0},resolution_arg={0};
+static int start_resolution(void){return 43;}
 static int start_diag_capture(void){return 0;}
 /* Menu routing marker. tests/neo_tune/cpu.py executes the firmware callback. */
 static int start_tune(void){return 42;}

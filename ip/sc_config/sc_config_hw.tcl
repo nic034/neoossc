@@ -145,7 +145,6 @@ set_interface_property sc_if SVD_ADDRESS_GROUP ""
 
 add_interface_port sc_if fe_status_i fe_status_i Input 32
 add_interface_port sc_if fe_status2_i fe_status2_i Input 32
-add_interface_port sc_if lt_status_i lt_status_i Input 32
 add_interface_port sc_if rgb_meter_i rgb_meter_i Input 32
 add_interface_port sc_if hv_in_config_o hv_in_config_o Output 32
 add_interface_port sc_if hv_in_config2_o hv_in_config2_o Output 32
@@ -177,21 +176,3 @@ add_interface_port shmask_if vclk vclk Input 1
 add_interface_port shmask_if shmask_xpos shmask_xpos Input 4
 add_interface_port shmask_if shmask_ypos shmask_ypos Input 4
 add_interface_port shmask_if shmask_data shmask_data Output 11
-
-
-#
-# connection point lumacode_ram_if
-#
-add_interface lc_ram_if conduit end
-set_interface_property lc_ram_if associatedClock ""
-set_interface_property lc_ram_if associatedReset ""
-set_interface_property lc_ram_if ENABLED true
-set_interface_property lc_ram_if EXPORT_OF ""
-set_interface_property lc_ram_if PORT_NAME_MAP ""
-set_interface_property lc_ram_if CMSIS_SVD_VARIABLES ""
-set_interface_property lc_ram_if SVD_ADDRESS_GROUP ""
-
-add_interface_port lc_ram_if lumacode_clk_i lumacode_clk_i Input 1
-add_interface_port lc_ram_if lumacode_addr_i lumacode_addr_i Input 8
-add_interface_port lc_ram_if lumacode_rden_i lumacode_rden_i Input 1
-add_interface_port lc_ram_if lumacode_data_o lumacode_data_o Output 32

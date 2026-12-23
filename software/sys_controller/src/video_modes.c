@@ -37,7 +37,10 @@ const int num_video_modes_plm = sizeof(video_modes_plm_default)/sizeof(mode_data
 
 mode_data_t video_modes_plm[sizeof(video_modes_plm_default)/sizeof(mode_data_t)];
 
+uint8_t phase_marks[sizeof(video_modes_plm_default)/sizeof(mode_data_t)];
+
 void set_default_vm_table() {
+    memset(phase_marks, 0, sizeof(phase_marks));
     memcpy(video_modes_plm, video_modes_plm_default, sizeof(video_modes_plm_default));
 }
 
@@ -473,7 +476,9 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
     // Line5x format
     if ((vm_conf->y_rpt == 4) && !((mindiff_lm == MODE_L5_GEN_4_3) && (mode_preset->group == GROUP_288P))) {
         // adjust output width to 1920
-        if (cc->l5_fmt != 1) {
+        // The 384-clock AES preset has only 1920 total clocks at 5x.
+        // Keep its native active width and porches when 1920 would consume blanking.
+        if (cc->l5_fmt != 1 && vm_out->timings.h_total>=1984) {
             vm_conf->x_offset = (1920-vm_conf->x_size)/2;
             vm_out->timings.h_synclen = (vm_out->timings.h_total - 1920)/4;
             vm_out->timings.h_backporch = (vm_out->timings.h_total - 1920)/2;

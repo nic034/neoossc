@@ -70,18 +70,20 @@ const ude_item_map ude_initcfg_items[] = {
     UDE_ITEM(11, 120, ts.osd_highlight_color),
     UDE_ITEM(12, 120, ts.phase_hotkey_enable),
     UDE_ITEM(13, 122, last_input),
+    UDE_ITEM(14, 123, ts.boot_last),
+    UDE_ITEM(15, 123, ts.last_saved),
 };
 
 const ude_item_map ude_profile_items[] = {
     {{0, 120, sizeof(video_modes_plm_default)}, video_modes_plm},
     UDE_ITEM(1, 120, c_shmask),
-    // ID 65 reserved: retired Lumacode palette.
+    // ID 65 reserved: old palette.
     // avconfig_t
     UDE_ITEM(2, 120, tc.pm_240p),
     UDE_ITEM(3, 120, tc.pm_384p),
-    UDE_ITEM(4, 120, tc.pm_480i),
+    UDE_ITEM(4, 120, tc.reserved_profile_4),
     UDE_ITEM(5, 120, tc.pm_480p),
-    UDE_ITEM(6, 120, tc.pm_1080i),
+    UDE_ITEM(6, 120, tc.reserved_profile_6),
     UDE_ITEM(7, 120, tc.pt_mode),
     UDE_ITEM(8, 120, tc.l2_mode),
     UDE_ITEM(9, 120, tc.l3_mode),
@@ -102,7 +104,7 @@ const ude_item_map ude_profile_items[] = {
     UDE_ITEM(24, 120, tc.sl_type),
     UDE_ITEM(25, 120, tc.sl_hybr_str),
     UDE_ITEM(26, 120, tc.sl_method),
-    UDE_ITEM(27, 120, tc.sl_altern),
+    UDE_ITEM(27, 120, tc.reserved_profile_27),
     UDE_ITEM(28, 120, tc.sl_str),
     UDE_ITEM(29, 120, tc.sl_id),
     UDE_ITEM(30, 120, tc.sl_cust_l_str),
@@ -111,11 +113,11 @@ const ude_item_map ude_profile_items[] = {
     UDE_ITEM(33, 120, tc.sl_cust_iv_y),
     UDE_ITEM(34, 120, tc.mask_br),
     UDE_ITEM(35, 120, tc.mask_color),
-    UDE_ITEM(36, 120, tc.reverse_lpf),
+    UDE_ITEM(36, 120, tc.reserved_profile_36),
     UDE_ITEM(37, 120, tc.shmask_mode),
     UDE_ITEM(38, 120, tc.shmask_str),
-    UDE_ITEM(39, 121, tc.lumacode_mode),
-    UDE_ITEM(40, 121, tc.lumacode_pal),
+    UDE_ITEM(39, 121, tc.reserved_profile_39),
+    UDE_ITEM(40, 121, tc.reserved_profile_40),
     UDE_ITEM(41, 120, tc.sync_vth),
     UDE_ITEM(42, 120, tc.linelen_tol),
     UDE_ITEM(43, 120, tc.vsync_thold),
@@ -135,13 +137,13 @@ const ude_item_map ude_profile_items[] = {
     UDE_ITEM(57, 120, tc.audio_mono),
     UDE_ITEM(58, 120, tc.tx_mode),
     UDE_ITEM(59, 120, tc.hdmi_itc),
-    UDE_ITEM(60, 120, tc.hdmi_hdr),
-    UDE_ITEM(61, 120, tc.hdmi_vrr),
+    UDE_ITEM(60, 120, tc.reserved_profile_60),
+    UDE_ITEM(61, 120, tc.reserved_profile_61),
     UDE_ITEM(62, 120, tc.full_tx_setup),
     UDE_ITEM(63, 120, tc.av3_alt_rgb),
     UDE_ITEM(64, 120, tc.link_av),
     // 65 reserved
-    UDE_ITEM(66, 120, tc.panasonic_hack),
+    UDE_ITEM(66, 120, tc.reserved_profile_66),
     UDE_ITEM(67, 120, tc.o480p_pbox),
     UDE_ITEM(68, 122, tc.hdmi_ar),
     UDE_ITEM(69, 122, tc.hdmi_pr2x_disable),
@@ -150,13 +152,17 @@ const ude_item_map ude_profile_items[] = {
     UDE_ITEM(72, 122, tc.ng_soften),
     UDE_ITEM(73, 122, tc.ng_wide_sync),
     UDE_ITEM(74, 122, tc.ng_sync_policy),
+    {{75, 123, sizeof(video_modes_plm_default)/sizeof(mode_data_t)}, phase_marks},
+    UDE_ITEM(76, 123, tc.stereo_meter),
 };
 
 static void reset_neoossc_profile_fields(void)
 {
+    memset(phase_marks,0,sizeof(video_modes_plm_default)/sizeof(mode_data_t));
     tc.ng_gamma = 0;
     tc.ng_levels = 0;
     tc.ng_soften = 0;
+    tc.stereo_meter = 0;
     tc.ng_wide_sync = 0;
     tc.ng_sync_policy = 0;
 }
@@ -239,8 +245,18 @@ int write_userdata(uint8_t entry) {
         bytes_written += target_map[i].hdr.data_size;
     }
 
-    // Re-enable write protection
+    // Only advance the boot pointer after the saved record reads back correctly.
     flash_write_protect(&flashctrl_dev, 1);
+    const uint8_t *verify=(const uint8_t *)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE+flash_addr);
+    if (memcmp(verify,&hdr,sizeof(hdr))) return -5;
+    verify+=sizeof(hdr);
+    for (i=0;i<hdr.num_items;i++) {
+        const ude_item_map *item=&target_map[i];
+        if (memcmp(verify,&item->hdr,sizeof(item->hdr))) return -5;
+        verify+=sizeof(item->hdr);
+        if (memcmp(verify,item->data,item->hdr.data_size)) return -5;
+        verify+=item->hdr.data_size;
+    }
 
     printf("%lu bytes written into userdata entry %u\n", bytes_written, entry);
 
@@ -313,12 +329,12 @@ int read_userdata(uint8_t entry, int dry_run) {
     if (hdr.type == UDE_PROFILE) {
         neogeo_sync_upgrade_legacy(&tc, wide_field_present);
         if (tc.ng_wide_sync > 3) tc.ng_wide_sync = 0;
+        if (tc.stereo_meter > 1) tc.stereo_meter=0;
         if (tc.ng_sync_policy > 2) tc.ng_sync_policy = 0;
         /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
          * before exposing the reduced menu or selecting a timing preset. */
         if (tc.s480p_mode > 2) tc.s480p_mode = 0;
-        tc.reverse_lpf = 0;
-        tc.lumacode_mode = 0;
+        if (tc.ypbpr_cs > 2) tc.ypbpr_cs = 2;
         invalidate_loaded_arrays();
         update_cur_vm = 1;
     }
@@ -421,7 +437,7 @@ int write_userdata_sd(uint8_t entry) {
     printf("%u bytes written into userdata entry %u\n", bytes_written_tot, entry);
 
 close_file:
-    file_close(&p_file);
+    if (file_close(&p_file) != FR_OK && !retval) retval=-9;
     return retval;
 }
 
@@ -488,6 +504,10 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
             goto close_file;
         }
         bytes_read_tot += sizeof(ude_item_hdr);
+        if (bytes_read_tot > f_size(&p_file) || item_hdr.data_size > f_size(&p_file)-bytes_read_tot) {
+            retval=-7;
+            goto close_file;
+        }
         for (j=0; j<target_map_items; j++) {
             if (!memcmp(&item_hdr, &target_map[j].hdr, sizeof(ude_item_hdr))) {
                 if ((f_read(&p_file, target_map[j].data, item_hdr.data_size, &bytes_read) != F_OK) || (bytes_read != item_hdr.data_size)) {
@@ -501,19 +521,21 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
             }
         }
         bytes_read_tot += item_hdr.data_size;
-        if (j == target_map_items)
-            f_lseek(&p_file, bytes_read_tot);
+        if (j == target_map_items && f_lseek(&p_file, bytes_read_tot) != FR_OK) {
+            retval=-7;
+            goto close_file;
+        }
     }
 
     if (hdr.type == UDE_PROFILE) {
         neogeo_sync_upgrade_legacy(&tc, wide_field_present);
         if (tc.ng_wide_sync > 3) tc.ng_wide_sync = 0;
+        if (tc.stereo_meter > 1) tc.stereo_meter=0;
         if (tc.ng_sync_policy > 2) tc.ng_sync_policy = 0;
         /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
          * before exposing the reduced menu or selecting a timing preset. */
         if (tc.s480p_mode > 2) tc.s480p_mode = 0;
-        tc.reverse_lpf = 0;
-        tc.lumacode_mode = 0;
+        if (tc.ypbpr_cs > 2) tc.ypbpr_cs = 2;
         invalidate_loaded_arrays();
         update_cur_vm = 1;
     }
@@ -522,7 +544,7 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
     printf("%u bytes read from userdata entry %u\n", bytes_read_tot, entry);
 
 close_file:
-    file_close(&p_file);
+    if (file_close(&p_file) != FR_OK && !retval) retval=-9;
     return retval;
 }
 

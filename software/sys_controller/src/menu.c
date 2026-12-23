@@ -83,7 +83,6 @@ static const char* const l5_fmt_desc[] = { "1920x1080", "1600x1200", "1920x1200"
 static const char* const pm_240p_desc[] = { LNG("Passthru","ﾊﾟｽｽﾙｰ"), "Line2x", "Line3x", "Line4x", "Line5x", "Line6x" };
 static const char* const pm_384p_desc[] = { LNG("Passthru","ﾊﾟｽｽﾙｰ"), "Line2x", "Line3x Generic", "Line2x 240x360", "Line3x 240x360" };
 static const char* const pm_480p_desc[] = { LNG("Passthru","ﾊﾟｽｽﾙｰ"), "Line2x", "Line3x Generic" };
-static const char* const pm_1080i_desc[] = { LNG("Passthru","ﾊﾟｽｽﾙｰ"), "Line2x (bob)" };
 static const char* const ar_256col_desc[] = { "Pseudo 4:3 DAR", "1:1 PAR" };
 static const char* const tx_mode_desc[] = { "HDMI (RGB)", "HDMI (YCbCr444)", "DVI" };
 static const char* const hdmi_ar_desc[] = { "Not set", "4:3", "16:9" };
@@ -213,8 +212,11 @@ MENU(menu_lm, P99_PROTECT({ \
     { "AES timing >", OPT_SUBMENU, { .sub = { &menu_advtiming, NULL, n3_select_aes_timing } } },
 }))
 
+// Only signal the PQ transfer function on explicit request. No SDR conversion.
+static const char* const hdr_desc[] = {"Off", "PQ flag only"};
 MENU(menu_output, P99_PROTECT({ \
     { LNG("TX mode","TXﾓｰﾄﾞ"),                  OPT_AVCONFIG_SELECTION, { .sel = { &tc.tx_mode,         OPT_WRAP, SETTING_ITEM(tx_mode_desc) } } },
+    { "HDR10 metadata", OPT_AVCONFIG_SELECTION, { .sel = { &hdr10_flag, OPT_NOWRAP, SETTING_ITEM(hdr_desc) } } },
     { "HDMI ITC",                              OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_itc,        OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "HDMI Aspect flag",                      OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_ar,         OPT_WRAP, SETTING_ITEM(hdmi_ar_desc) } } },
     { "Line2x pbox",                       OPT_AVCONFIG_SELECTION, { .sel = { &tc.o480p_pbox,       OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
@@ -225,7 +227,6 @@ MENU(menu_scanlines, P99_PROTECT({ \
     { LNG("Sl. strength","ｽｷｬﾝﾗｲﾝﾂﾖｻ"),            OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.sl_str,      OPT_NOWRAP, 0, SCANLINESTR_MAX, sl_str_disp } } },
     { "Sl. hybrid str.",                          OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.sl_hybr_str, OPT_NOWRAP, 0, SL_HYBRIDSTR_MAX, sl_hybr_str_disp } } },
     { "Sl. method",                               OPT_AVCONFIG_SELECTION, { .sel = { &tc.sl_method,   OPT_WRAP,   SETTING_ITEM(sl_method_desc) } } },
-    { "Sl. alternating",                          OPT_AVCONFIG_SELECTION, { .sel = { &tc.sl_altern,   OPT_WRAP,   SETTING_ITEM(off_on_desc) } } },
     { LNG("Sl. alignment","ｽｷｬﾝﾗｲﾝﾎﾟｼﾞｼｮﾝ"),        OPT_AVCONFIG_SELECTION, { .sel = { &tc.sl_id,       OPT_WRAP,   SETTING_ITEM(sl_id_desc) } } },
     { LNG("Sl. type","ｽｷｬﾝﾗｲﾝﾙｲ"),                 OPT_AVCONFIG_SELECTION, { .sel = { &tc.sl_type,     OPT_WRAP,   SETTING_ITEM(sl_type_desc) } } },
     { "<  Custom Sl.  >",                         OPT_SUBMENU,            { .sub = { &menu_cust_sl, NULL, NULL } } },
@@ -239,7 +240,9 @@ MENU(menu_postproc, P99_PROTECT({ \
     { LNG("Border brightn.","ﾏｽｸｱｶﾙｻ"),           OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.mask_br,     OPT_NOWRAP, 0, HV_MASK_MAX_BR, value_disp } } },
 }))
 
+static const char *const stereo_desc[]={"Off","AV1 OUT > AV3"};
 MENU(menu_audio, P99_PROTECT({ \
+    { "L/R meter", OPT_AVCONFIG_SELECTION, { .sel = { &tc.stereo_meter, OPT_WRAP, SETTING_ITEM(stereo_desc) } } },
     { LNG("Down-sampling","ﾀﾞｳﾝｻﾝﾌﾟﾘﾝｸﾞ"),       OPT_AVCONFIG_SELECTION, { .sel = { &tc.audio_dw_sampl, OPT_WRAP, SETTING_ITEM(audio_dw_sampl_desc) } } },
     { LNG("Swap left/right","ﾋﾀﾞﾘ/ﾐｷﾞｽﾜｯﾌﾟ"),    OPT_AVCONFIG_SELECTION, { .sel = { &tc.audio_swap_lr,  OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "Mono mode",                              OPT_AVCONFIG_SELECTION,  { .sel = { &tc.audio_mono,      OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
@@ -301,6 +304,10 @@ avinput_t neogeo_take_input_request(void)
     return result;
 }
 static int n3_av1(void) { n3_input_request = AV1_RGBs; return 0; }
+static int n3_av1_component(void) { n3_input_request = AV1_YPBPR; return 0; }
+static int n3_av2(void) { n3_input_request = AV2_YPBPR; return 0; }
+static int n3_av2_green(void) { n3_input_request = AV2_RGsB; return 0; }
+static int n3_av3_component(void) { n3_input_request = AV3_YPBPR; return 0; }
 static int n3_av3(void) { n3_input_request = AV3_RGBs; return 0; }
 static int n3_sync_aes(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_AES); }
 static int n3_sync_wide(void) { return neogeo_sync_apply(&tc, NEOGEO_SYNC_AES_WIDE); }
@@ -372,9 +379,15 @@ static int n3_mask_ab(void)
                      state ? "Mask bypassed" : "Mask active");
     return 1;
 }
+static const char* const matrix_desc[] = {"Rec. 601", "Rec. 709", "Auto"};
 MENU(menu_n3_source, P99_PROTECT({ \
     { "AV1 SCART", OPT_FUNC_CALL, { .fun = { n3_av1, NULL } } },
     { "AV3 RGBS", OPT_FUNC_CALL, { .fun = { n3_av3, NULL } } },
+    { "AV2 YPbPr", OPT_FUNC_CALL, { .fun = { n3_av2, NULL } } },
+    { "AV2 RGsB", OPT_FUNC_CALL, { .fun = { n3_av2_green, NULL } } },
+    { "AV1 YPbPr", OPT_FUNC_CALL, { .fun = { n3_av1_component, NULL } } },
+    { "AV3 YPbPr", OPT_FUNC_CALL, { .fun = { n3_av3_component, NULL } } },
+    { "YPbPr matrix", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ypbpr_cs, OPT_WRAP, SETTING_ITEM(matrix_desc) } } },
     { "Auto input", OPT_AVCONFIG_SELECTION, { .sel = { &ts.auto_input, OPT_WRAP, SETTING_ITEM(auto_input_desc) } } },
     { "AV3 RGB wiring", OPT_AVCONFIG_SELECTION, { .sel = { &tc.av3_alt_rgb, OPT_WRAP, SETTING_ITEM(av3_alt_rgb_desc) } } },
 }))
@@ -384,11 +397,23 @@ MENU(menu_n3_displays, P99_PROTECT({ \
     { "<CRT slot 320>", OPT_FUNC_CALL, { .fun = { n3_slot, NULL } } },
     { "<CRT dots 320>", OPT_FUNC_CALL, { .fun = { n3_dots, NULL } } },
 }))
+static int boot_last_toggle(void)
+{
+    ts.boot_last ^= 1;
+    if (write_userdata(INIT_CONFIG_SLOT)) {
+        ts.boot_last ^= 1;
+        set_func_ret_msg("Not saved");
+    } else set_func_ret_msg(ts.boot_last ? "On" : "Off");
+    return 1;
+}
+
+
 MENU(menu_n3_presets, P99_PROTECT({ \
     { "Load profile", OPT_FUNC_CALL, { .fun = { load_profile, &profile_arg_info } } },
     { "Save profile", OPT_FUNC_CALL, { .fun = { save_profile, &profile_arg_info } } },
     { "Load from SD", OPT_FUNC_CALL, { .fun = { load_profile_sd, &sd_profile_arg_info } } },
     { "Save to SD", OPT_FUNC_CALL, { .fun = { save_profile_sd, &sd_profile_arg_info } } },
+    { "Boot last save", OPT_FUNC_CALL, { .fun = { boot_last_toggle, NULL } } },
     { "Link to input", OPT_AVCONFIG_SELECTION, { .sel = { &ts.profile_link, OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "Reset profile", OPT_FUNC_CALL, { .fun = { reset_profile, NULL } } },
 }))
@@ -445,7 +470,7 @@ enum {
     DIAG_LCD_SPLIT = 14,
 };
 
-static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_STATUS, DIAG_RESULT, TUNE_PROMPT, TUNE_SETTLE, TUNE_RUNNING, TUNE_CONFIRM, TUNE_RESULT } diag_view;
+static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_STATUS, DIAG_RESULT, TUNE_PROMPT, TUNE_SETTLE, TUNE_RUNNING, TUNE_CONFIRM, TUNE_RESULT, OUTPUT_WAIT, OUTPUT_CONFIRM } diag_view;
 static sync_diag_capture_t diag_capture;
 static uint32_t diag_saved_osd_config;
 static uint32_t diag_ticks_left, diag_tick_rate;
@@ -530,10 +555,196 @@ static unsigned countdown_seconds(void)
     return 1+(diag_ticks_left-1)/diag_tick_rate;
 }
 
+// Resolution trials use the same event loop as Signal Check. No flash writes.
+// The output-height override is volatile and leaves input sampling untouched.
+static const unsigned short heights[2][4]={{240,480,720,1080},{288,576,864,1080}};
+static uint8_t resolution_index=1;
+static unsigned requested_height;
+static struct {
+    uint8_t pm, format, l4, l5, l3, l2, pt, input;
+    unsigned height, lines, width_out, height_out;
+    uint32_t field;
+} prior_output;
+
+static int pal_input(void) { return cm.totlines>=300; }
+
+static void resolution_disp(alt_u8 i)
+{
+    sniprintf(menu_row2,LCD_ROW_LEN+1,"%s%up%s",i?"< ":"  ",
+              (unsigned)heights[pal_input()][i],i<3?" >":"");
+}
+static const arg_info_t resolution_arg={&resolution_index,3,resolution_disp};
+
+void resolution_shape(mode_data_t *out, vm_proc_config_t *proc)
+{
+    sync_timings_t *t=&out->timings;
+    unsigned mult=proc->y_rpt+1;
+    if (t->interlaced) return;
+    if (out->group==GROUP_240P && mult<=3 && requested_height==240*mult &&
+        t->v_active==224*mult && t->v_backporch>=8*mult &&
+        t->v_synclen+t->v_backporch+232*mult<t->v_total) {
+        // Center the full 224-line image in a 240-line raster.
+        t->v_backporch-=8*mult;
+        t->v_active=requested_height;
+        proc->y_offset+=8*mult;
+    } else if (out->group==GROUP_288P && requested_height==1080 &&
+               mult==4 && t->v_active==1152 && t->v_backporch+36<=V_BPORCH_MAX &&
+               proc->y_size>=72) {
+        t->v_backporch+=36;
+        t->v_active=1080;
+        proc->y_start_lb+=9;
+        proc->y_size-=72;
+    }
+}
+
+static void remember_output(void)
+{
+    prior_output.pm=tc.pm_240p;
+    prior_output.format=tc.l5_fmt;
+    prior_output.l2=tc.l2_mode;
+    prior_output.l3=tc.l3_mode;
+    prior_output.l4=tc.l4_mode;
+    prior_output.l5=tc.l5_mode;
+    prior_output.pt=tc.pt_mode;
+    prior_output.height=requested_height;
+    prior_output.input=cm.avinput;
+    prior_output.lines=cm.totlines;
+    prior_output.field=cm.pcnt_field;
+}
+
+static void restore_output(void)
+{
+    tc.pm_240p=prior_output.pm;
+    tc.l5_fmt=prior_output.format;
+    tc.l2_mode=prior_output.l2;
+    tc.l3_mode=prior_output.l3;
+    tc.l4_mode=prior_output.l4;
+    tc.l5_mode=prior_output.l5;
+    tc.pt_mode=prior_output.pt;
+    requested_height=prior_output.height;
+    resolution_index=prior_output.pm<3 ? prior_output.pm : 3;
+}
+
+static int output_source(void)
+{
+    return cm.sync_active && cm.progressive && cm.pcnt_field &&
+        input_supported(cm.avinput) &&
+        ((cm.totlines>=250 && cm.totlines<=269) ||
+         (cm.totlines>=300 && cm.totlines<=320));
+}
+
+static int output_trial(int quick)
+{
+    diag_tick_rate=alt_timestamp_freq();
+    if (!output_source() || !diag_tick_rate) {
+        restore_output();
+        set_func_ret_msg("Need 240p/288p");
+        return 1;
+    }
+    // Compute the real line-multiplier timing before touching the transmitter.
+    mode_data_t in={0}, out;
+    vm_proc_config_t proc;
+    in.timings.v_total=cm.totlines;
+    in.timings.v_hz_x100=2700000000u/cm.pcnt_field;
+    in.timings.h_synclen=cm.hsync_width;
+    int aes=tc.ng_wide_sync!=NG_ARCADE && neogeo_aes_signal_supported(
+        cm.avinput,cm.progressive,cm.totlines,cm.clkcnt,TVP_EXTCLK_HZ);
+    if (get_pure_lm_mode(&tc,&in,&out,&proc,aes)<0) goto unsupported;
+    resolution_shape(&out,&proc);
+    const sync_timings_t *t=&out.timings;
+    if ((quick && t->v_active!=requested_height) || !t->h_synclen ||
+        (unsigned)t->h_active+t->h_synclen+t->h_backporch>=t->h_total ||
+        (unsigned)t->v_active+t->v_synclen+t->v_backporch>=t->v_total ||
+        (uint64_t)t->h_total*t->v_total*27000000u > (uint64_t)165000000*cm.pcnt_field)
+        goto unsupported;
+    prior_output.width_out=t->h_active;
+    prior_output.height_out=t->v_active;
+    diag_saved_osd_config=osd->osd_config.data;
+    osd->osd_config.delta_badge=0;
+    diag_view=OUTPUT_WAIT;
+    diag_countdown=0;
+    countdown_start(diag_tick_rate);
+    update_cur_vm=1;
+    return 0;
+unsupported:
+    restore_output();
+    set_func_ret_msg("Mode unavailable");
+    return 1;
+}
+
+static int start_resolution(void)
+{
+    remember_output();
+    int pal=pal_input();
+    requested_height=heights[pal][resolution_index];
+    tc.pm_240p=resolution_index==3 ? (pal?3:4) : resolution_index;
+    if (!resolution_index) tc.pt_mode=0;
+    if (pal) {
+        if (resolution_index==1) tc.l2_mode=0;
+        if (resolution_index==2) tc.l3_mode=0;
+        if (resolution_index==3) tc.l4_mode=0;
+    } else {
+        // Carry the 384-column sampling preset across CPS2 multipliers.
+        int cps=tc.ng_wide_sync==NG_ARCADE && cm.totlines==262;
+        if (cps && resolution_index==1) tc.l2_mode=2;
+        if (cps && resolution_index==2) tc.l3_mode=3;
+        if (resolution_index==3) {
+            tc.l5_fmt=0;
+            if (cps) tc.l5_mode=2;
+        }
+    }
+    return output_trial(1);
+}
+
+static void output_prompt(unsigned seconds)
+{
+    diag_countdown=seconds;
+    osd->osd_config.enable=1;
+    osd->osd_config.diag_tiles=0;
+    update_osd_size(&vmode_out);
+    sniprintf(menu_row1,LCD_ROW_LEN+1,"Keep %ux%u?",prior_output.width_out,prior_output.height_out);
+    sniprintf(menu_row2,LCD_ROW_LEN+1,"OK keep BACK  %us",seconds);
+    ui_disp_menu(1);
+    osd->osd_row_color.mask=1;
+}
+
+// Wait for program_mode to finish before accepting a new OK or starting 5 s.
+static int poll_output(int back, int accept)
+{
+    int live=output_source() && cm.avinput==prior_output.input &&
+        cm.totlines==prior_output.lines &&
+        nt_dist(cm.pcnt_field,prior_output.field)<=prior_output.field/500;
+    unsigned seconds=countdown_seconds();
+    int applied=!update_cur_vm && cm.cc.pm_240p==tc.pm_240p &&
+        vmode_out.timings.h_active==prior_output.width_out &&
+        vmode_out.timings.v_active==prior_output.height_out;
+    if (!back && live && seconds) {
+        if (diag_view==OUTPUT_WAIT) {
+            if (applied) {
+                diag_view=OUTPUT_CONFIRM;
+                countdown_start(5*diag_tick_rate);
+                output_prompt(5);
+            }
+            return 1;
+        }
+        if (applied) {
+            if (accept) return 0;
+            if (seconds!=diag_countdown) output_prompt(seconds);
+            return 1;
+        }
+    }
+    restore_output();
+    update_cur_vm=1;
+    return 0;
+}
+
 static void rate_finish(int keep)
 {
     if (!rate_plan.active) return;
-    if (keep) rate_plan.active=0;
+    if (keep) {
+        phase_confirmed();
+        rate_plan.active=0;
+    }
     else {
         rate_undo(&rate_plan,video_modes_plm);
         update_cur_vm=1;
@@ -596,6 +807,7 @@ static int start_tune(void)
     char *reason=tune_check(NULL);
     if (reason) { set_func_ret_msg(reason); return 1; }
     diag_saved_osd_config=osd->osd_config.data;
+    osd->osd_config.delta_badge=0;
     diag_view=TUNE_PROMPT;
     osd->osd_config.enable=0;
     osd->osd_config.diag_tiles=0;
@@ -662,7 +874,8 @@ static void poll_tune(int cancel)
         sniprintf(menu_row2,LCD_ROW_LEN+1,"Hold still %02u/%u",step+1,NT_COUNT);
     } else {
         static const char *const msg[]={"","Phase set","Kept phase","Low detail",
-            "Unstable","Signal changed","Timeout","Check ADC","Cancelled"};
+            "Unstable","Signal changed","Timeout","Check ADC","Cancelled",
+            "Check H. rate","Phase uncertain"};
         if (rate_plan.active && (result==NT_APPLY || result==NT_KEEP)) {
             if (rate_live()) {
                 diag_view=TUNE_CONFIRM;
@@ -672,12 +885,15 @@ static void poll_tune(int cancel)
             }
             result=NT_SIGNAL;
         }
+        if (result==NT_APPLY || result==NT_KEEP) phase_confirmed();
         diag_view=TUNE_RESULT;
         strlcpy(menu_row1,msg[result],LCD_ROW_LEN+1);
         if (rate_plan.active) {
             rate_finish(0);
             strlcpy(menu_row2,"Restored    BACK",LCD_ROW_LEN+1);
-        } else if (result==NT_MOVING || result==NT_WEAK)
+        } else if (result==NT_RATE || result==NT_UNSURE)
+            strlcpy(menu_row2,"Kept phase  BACK",LCD_ROW_LEN+1);
+        else if (result==NT_MOVING || result==NT_WEAK)
             strlcpy(menu_row2,result==NT_MOVING?"Pause game  BACK":"Use text    BACK",LCD_ROW_LEN+1);
         else sniprintf(menu_row2,LCD_ROW_LEN+1,"Phase %02u   BACK",phase);
     }
@@ -704,6 +920,7 @@ static int start_diag_capture(void)
     if (diag_view!=DIAG_STATUS) diag_saved_osd_config=osd->osd_config.data;
     diag_view=DIAG_CAPTURING;
     osd->osd_config.data=diag_saved_osd_config;
+    osd->osd_config.delta_badge=0;
     osd->osd_config.enable=1;
     const unsigned seconds=durations[duration_index];
     show_diag_countdown(seconds);
@@ -731,15 +948,16 @@ static void show_signal_check(void)
     const sync_diag_sample_t *v=&h->last_valid;
     const unsigned seconds=durations[duration_index];
     const unsigned lines=v->v_total;
-    const bool wide=tc.ng_wide_sync==NG_WIDE_264 || tc.ng_wide_sync==NG_WIDE_312;
+    const bool rgbs=cm.avinput==AV1_RGBs || cm.avinput==AV3_RGBs;
+    const bool wide=rgbs && (tc.ng_wide_sync==NG_WIDE_264 || tc.ng_wide_sync==NG_WIDE_312);
     const bool arcade=tc.ng_wide_sync==NG_ARCADE;
     const unsigned target=arcade ? 262 : tc.ng_wide_sync==NG_WIDE_312 ? 312 : 264;
     // 27 MHz ticks per field. Timings are references, not board identification.
-    const bool matches=arcade ? sync_health_reference(h,262,452736) :
+    const bool matches=rgbs && (arcade ? sync_health_reference(h,262,452736) :
         target==312 ? (sync_health_reference(h,312,539136) || sync_health_reference(h,312,535392)) :
-        (sync_health_reference(h,264,456192) || sync_health_reference(h,264,453024));
+        (sync_health_reference(h,264,456192) || sync_health_reference(h,264,453024)));
     const bool stable=sync_health_stable(h);
-    const bool wrong=!arcade && lines!=target;
+    const bool wrong=rgbs && !arcade && lines!=target;
     const bool ok=stable && !wrong;
     const bool available=h->good!=0;
     const bool active=available && cm.sync_active && cm.progressive && !h->interrupted;
@@ -761,11 +979,11 @@ static void show_signal_check(void)
     update_osd_size(&vmode_out);
     health_row(0," NEOOSSC"," SIGNAL CHECK",INFO_ONLY);
     sniprintf(text,sizeof(text)," %u sec snapshot",seconds);
-    health_row(1,cm.avinput==AV3_RGBs ? " AV3 / RGBS" : " AV1 / SCART",text,INFO_ONLY);
+    health_row(1,cm.avinput==AV3_RGBs ? " AV3 / RGBS" : cm.avinput==AV1_RGBs ? " AV1 / SCART" : input_supported(cm.avinput) ? avinput_str[cm.avinput] : " No input",text,INFO_ONLY);
     health_row(3," Sync status",status,ok ? (matches?DOUBLE:SINGLE) : CHECK);
     if (available) {
-        sniprintf(text,sizeof(text)," %up RGBS",lines);
-        health_row(5," Input mode",text,wrong?CHECK:lines==target?quality:UNKNOWN);
+        sniprintf(text,sizeof(text)," %up %s",lines,rgbs?"RGBS":component_input(cm.avinput)?"YPbPr":"RGsB");
+        health_row(5," Input mode",text,wrong?CHECK:rgbs && lines==target?quality:UNKNOWN);
         unsigned hz100=(2700000000u+v->field_ticks/2)/v->field_ticks;
         sniprintf(text,sizeof(text)," %u.%02u Hz",hz100/100,hz100%100);
         health_row(6," Refresh rate",text,timing);
@@ -776,7 +994,7 @@ static void show_signal_check(void)
         sniprintf(text,sizeof(text)," %u.%02u us",hs/100,hs%100);
         health_row(8," H-sync width",text,UNKNOWN);
     } else {
-        health_row(5," Input mode"," No RGBS",CHECK);
+        health_row(5," Input mode"," No input",CHECK);
         health_row(6," Refresh rate"," N/A",UNKNOWN);
         health_row(7," Line frequency"," N/A",UNKNOWN);
         health_row(8," H-sync width"," N/A",UNKNOWN);
@@ -794,7 +1012,7 @@ static void show_signal_check(void)
                matches && ((arcade && v->h_total==512) || (target==264 && v->h_total==384)) ? SINGLE : UNKNOWN);
     sniprintf(text,sizeof(text)," %02u / 31",(unsigned)vmode_in.sampler_phase);
     health_row(14," Phase",active ? text : " N/A",UNKNOWN);
-    health_row(15," Neo Auto Tune",hint>0 ? " Phase OK" : hint<0 ? " Try tuning" : " Not checked",
+    health_row(15," Neo Auto Tune",!rgbs ? " N/A" : hint>0 ? " Phase OK" : hint<0 ? " Try tuning" : " Not checked",
                hint>0 ? SINGLE : hint<0 ? CHECK : UNKNOWN);
     sniprintf(text,sizeof(text)," seen in %u sec",seconds);
     health_row(17,ok ? " No sync issues" : wrong && available ? " Check preset" : " Check source",
@@ -824,12 +1042,13 @@ static void update_diag_countdown(void)
 }
 
 MENU(menu_main, P99_PROTECT({ \
-    { "RGBS source >", OPT_SUBMENU, { .sub = { &menu_n3_source, NULL, NULL } } },
+    { "Video input >", OPT_SUBMENU, { .sub = { &menu_n3_source, NULL, NULL } } },
     { "AES Wide Sync >", OPT_SUBMENU, { .sub = { &menu_n3_sync, NULL, NULL } } },
     { "Neo Auto Tune", OPT_FUNC_CALL, { .fun = { start_tune, &tune_arg } } },
     { "Picture >", OPT_SUBMENU, { .sub = { &menu_n3_look, NULL, NULL } } },
     { "Profiles >", OPT_SUBMENU, { .sub = { &menu_n3_presets, NULL, NULL } } },
     { "Advanced >", OPT_SUBMENU, { .sub = { &menu_n3_expert, NULL, NULL } } },
+    { "Resolution", OPT_FUNC_CALL, { .fun = { start_resolution, &resolution_arg } } },
     { "Diagnostics", OPT_FUNC_CALL, { .fun = { start_diag_capture, &duration_arg } } },
 }))
 
@@ -884,6 +1103,8 @@ void write_option_value(const menuitem_t *item, int func_called, int retval)
                     sniprintf(menu_row2, LCD_ROW_LEN+1, "Failed (%d)", retval);
                 else
                     strlcpy(menu_row2, func_ret_status, LCD_ROW_LEN+1);
+            } else if (item->type==OPT_FUNC_CALL && item->fun.f==boot_last_toggle) {
+                strlcpy(menu_row2,ts.boot_last ? "On  OK to change" : "Off OK to change",LCD_ROW_LEN+1);
             } else if (item->fun.arg_info) {
                 item->fun.arg_info->df(*item->fun.arg_info->data);
             } else {
@@ -896,14 +1117,14 @@ void write_option_value(const menuitem_t *item, int func_called, int retval)
 }
 
 // Use the existing navigation stack so BACK and MENU work exactly as usual.
-void open_auto_tune(void)
+static void open_quick(int resolution)
 {
     if (menu_active || diag_menu_active()) return;
     unsigned tune=0;
     while (tune<menu_main.num_items && (menu_main.items[tune].type!=OPT_FUNC_CALL ||
-           menu_main.items[tune].fun.f!=start_tune)) ++tune;
+           menu_main.items[tune].fun.f!=(resolution?start_resolution:start_tune))) ++tune;
     if (tune==menu_main.num_items) return;
-    tune_target=RATE_OFF;
+    if (!resolution) tune_target=RATE_OFF;
     navi[0]=(menunavi){&menu_main,tune};
     navlvl=0;
     cstm_f=NULL;
@@ -912,6 +1133,9 @@ void open_auto_tune(void)
     render_osd_page();
 }
 
+void open_auto_tune(void) { open_quick(0); }
+void open_resolution(void) { open_quick(1); }
+
 static bool quick_page(void)
 {
     return navi[navlvl].m==&menu_main || navi[navlvl].m==&menu_n3_sync;
@@ -919,7 +1143,7 @@ static bool quick_page(void)
 
 void refresh_rgb_menu(void)
 {
-    if (menu_active && quick_page()) refresh_osd();
+    if (menu_active && !diag_menu_active() && quick_page()) refresh_osd();
 }
 
 // No profile reads or hardware actions while browsing the summary.
@@ -928,19 +1152,21 @@ static const char *quick_hint(const menuitem_t *item)
     if (navi[navlvl].m==&menu_main) {
         if (item->type==OPT_FUNC_CALL) {
             if (item->fun.f==start_diag_capture) duration_disp(duration_index);
+            else if (item->fun.f==start_resolution) resolution_disp(resolution_index);
             else tune_target_disp(tune_target);
             return menu_row2;
         }
         const menu_t *page=item->sub.menu;
         if (page==&menu_n3_source) return cm.avinput==AV1_RGBs ? "AV1 SCART" :
-            cm.avinput==AV3_RGBs ? "AV3 RGBS" : "No input";
+            cm.avinput==AV3_RGBs ? "AV3 RGBS" : input_supported(cm.avinput) ? avinput_str[cm.avinput] : "No input";
         if (page==&menu_n3_presets) {
-            sniprintf(menu_row2,LCD_ROW_LEN+1,"Profile %u",(unsigned)profile_sel);
+            sniprintf(menu_row2,LCD_ROW_LEN+1,active_sd_slot ? "SD profile %u" : "Profile %u",(unsigned)(active_sd_slot ? active_sd_slot-1 : profile_sel));
             return menu_row2;
         }
         if (page==&menu_n3_look) return tc.pm_240p<=5 ? pm_240p_desc[tc.pm_240p] : "Check mode";
         if (page==&menu_n3_expert) return "Video / system";
         if (page==&menu_n3_sync) {
+            if (input_supported(cm.avinput) && cm.avinput!=AV1_RGBs && cm.avinput!=AV3_RGBs) return "Off (RGBS only)";
             static const char *const modes[]={"AES default","AES wide 264p","AES wide 312p","Arcade RGBS"};
             return tc.ng_wide_sync<=NG_ARCADE ? modes[tc.ng_wide_sync] : "Check sync";
         }
@@ -968,7 +1194,7 @@ static void tune_help(void)
     const char *reason=tune_check(NULL);
     const char *const lines[4][2]={
         {"NEO AUTO TUNE","< > Change mode"},
-        {tune_target==RATE_AES ? "Neo Geo 264p" : tune_target==RATE_CPS2 ? "CPS2 262p" : "320 or 384 cols",
+        {tune_target==RATE_AES ? "Neo Geo 264p" : tune_target==RATE_CPS2 ? "CPS2 262p" : "Recommended",
          tune_target==RATE_AES ? "384 clocks/line" : tune_target==RATE_CPS2 ? "512 clocks/line" : "Keep sample rate"},
         {tune_target ? "Set sample rate" : "Find best phase",
          tune_target ? "Then tune phase" : "On paused detail"},
@@ -990,6 +1216,7 @@ void render_osd_page() {
 
     pending_profile=NULL;
     help_mask=0;
+    osd->osd_config.delta_badge=0;
     if (menu_active) update_osd_size(&vmode_out);
     if (!menu_active || (ts.osd_enable != 1))
         return;
@@ -1008,6 +1235,13 @@ void render_osd_page() {
         }
     }
 
+    // Leave room between the badge and the four help rows, even in 240p.
+    if (navi[navlvl].m==&menu_main && menu_main.num_items==8 &&
+        osd->osd_config.x_offset==3 && osd->osd_config.y_offset==3 &&
+        (vmode_out.timings.v_active >> osd->osd_config.y_size)>=176) {
+        memcpy((char*)&osd->osd_array.data[9][0][2],"DELTA ISLAND",12);
+        osd->osd_config.delta_badge=1;
+    }
     osd->osd_sec_enable[0].mask = row_mask[0];
     osd->osd_sec_enable[1].mask = row_mask[1];
 }
@@ -1035,7 +1269,9 @@ void display_menu(alt_u8 forcedisp)
             else if (code==VAL_PLUS && remote_rpt==1) start_diag_capture();
             return;
         }
-        if (diag_view==TUNE_PROMPT) {
+        if (diag_view==OUTPUT_WAIT || diag_view==OUTPUT_CONFIRM) {
+            if (poll_output(back,code==OPT_SELECT && remote_rpt==1)) return;
+        } else if (diag_view==TUNE_PROMPT) {
             // Held OK generates repeats. Only a fresh press may start sampling.
             if (!back && (code!=OPT_SELECT || remote_rpt!=1)) return;
         } else if (diag_view==TUNE_CONFIRM) {
@@ -1141,6 +1377,7 @@ void display_menu(alt_u8 forcedisp)
                     break;
                 }
                 pending_profile=NULL;
+                if (item->fun.f==boot_last_toggle && remote_rpt!=1) return;
                 retval = item->fun.f();
                 if (diag_menu_active())
                     return;
@@ -1156,6 +1393,11 @@ void display_menu(alt_u8 forcedisp)
             case OPT_AVCONFIG_SELECTION:
             case OPT_AVCONFIG_NUMVALUE:
                 val = item->sel.data;
+                int change_output=val==&tc.pm_240p || (val==&tc.l5_fmt && tc.pm_240p==4);
+                if (change_output) {
+                    if (remote_rpt!=1) break;
+                    remember_output();
+                }
                 val_wrap = item->sel.wrap_cfg;
                 val_min = item->sel.min;
                 val_max = item->sel.max;
@@ -1164,6 +1406,10 @@ void display_menu(alt_u8 forcedisp)
                     *val = (*val > val_min) ? (*val-1) : (val_wrap ? val_max : val_min);
                 else
                     *val = (*val < val_max) ? (*val+1) : (val_wrap ? val_min : val_max);
+                if (change_output) {
+                    requested_height=0;
+                    if (!output_trial(0)) return;
+                }
                 break;
             case OPT_AVCONFIG_NUMVAL_U16:
                 val_u16 = item->num_u16.data;
@@ -1222,7 +1468,7 @@ void set_func_ret_msg(char *msg) {
 }
 
 void update_osd_size(mode_data_t *vm_out) {
-    if (diag_view==TUNE_PROMPT) {
+    if (diag_view==TUNE_PROMPT || diag_view==OUTPUT_CONFIRM) {
         // Fit the 8x8 glyphs with a one-cell margin, even in passthrough.
         unsigned size=0;
         while (size<3 && ((OSD_CHAR_COLS+2)*8u<<(size+1))<=vm_out->timings.h_active &&
@@ -1510,6 +1756,7 @@ static void vm_tweak(uint16_t *v) {
     video_modes_plm[vm_edit].mask.h = tc_h_mask;
     video_modes_plm[vm_edit].mask.v = tc_v_mask;
     video_modes_plm[vm_edit].sampler_phase = tc_sampler_phase;
+    if (active_mode && v==&tc_sampler_phase) phase_confirmed();
 
     if (v == &tc_sampler_phase)
         sampler_phase_disp(*v);

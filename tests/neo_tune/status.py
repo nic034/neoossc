@@ -52,7 +52,7 @@ class Status(b.Controls):
             bus.read, bus.write = read, write
         if bus.pio_output >> 31:
             self.settings.add((bus.scan_regs[5], bus.chips["TVP7002"].registers[0, 4]))
-        if bus.osd_rmask & 1 and bus.osd_config & (1 << 24):
+        if bus.osd_config & 1 and bus.osd_rmask & 1 and bus.osd_config & (1 << 24):
             def cell(row, side=1):
                 start = row * 32 + side * 16
                 return bytes(bus.osd_chars[start:start+16]).split(b'\0')[0].decode("ascii").strip()
@@ -65,7 +65,7 @@ class Status(b.Controls):
                 assert cell(7, 0) == "AES WIDE SYNC"
                 assert cell(6) == "264p Adaptive", cell(6)
                 assert cell(7) == "ON - Locked", cell(7)
-                assert bus.osd_lmask == bus.osd_rmask == 255
+                assert bus.osd_lmask == bus.osd_rmask and bus.osd_lmask in (255, 511)
             if text and self.labels[-1:] != [text]:
                 self.labels.append(text)
             if text == LABELS[self.case] and self.preview is None and bus.osd_rmask & 8:
@@ -80,10 +80,14 @@ class Status(b.Controls):
 
 if __name__ == "__main__":
     firmware, output = map(Path, sys.argv[1:3])
-    if firmware.read_bytes()[6:13] not in (b"n4syncx", b"n4syncm"):
+    if firmware.read_bytes()[6:13] not in (b"n4syncx", b"n4syncm", b"n4synct", b"n4syncu"):
         LABELS["offset"] = "Try Auto Tune"
+    rgb = firmware.read_bytes()[6:13] in (b"n4synct", b"n4syncu")
+    fixture = Path(__file__).with_name("breakrev-rgb.txt" if rgb else "breakrev-2700.txt")
+    if rgb:
+        LABELS["center"] = "Phase looks OK"
     table = [list(map(int, row.split())) for row in
-             Path(__file__).with_name("breakrev-2700.txt").read_text().splitlines()[:32]]
+             fixture.read_text().splitlines()[:32]]
     for case, label in LABELS.items():
         probe = Status(case, table)
         folder = output / case

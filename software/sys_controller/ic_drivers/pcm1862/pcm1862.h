@@ -37,5 +37,7 @@ void pcm_set_stereo_mode(int mono_enable);
 void pcm_set_gain(alt_8 db_gain);
 
 int pcm1862_init();
+int pcm_monitor_stop(void);
+int pcm_monitor_read(int *sample);
 
 #endif /* PCM1862_H_ */

@@ -149,7 +149,7 @@ def navigate(firmware, cache, output):
                 self.started = True
                 # Home -> AES wide sync -> home -> CRT looks -> LCD BGR.
                 route = ([menu, down, ok, down, ok, back, down, down] if
-                         firmware.read_bytes()[6:13] == b"n4syncm" else
+                         firmware.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu") else
                          [menu] + [down] * 5 + [ok, down, ok, back] + [up] * 2)
                 for key in route + [ok, ok] + [down] * 6 + [ok]:
                     self.remote.put(key)
@@ -265,7 +265,7 @@ def main():
     diagnostic = json.loads(next(iter(diagnostics)).read_text()) if len(diagnostics) == 1 else {}
     report["boot"] = {"passed": boot_code == 0 and
                       diagnostic.get("status") == "pass" and
-                      diagnostic.get("image", {}).get("suffix") in ("n3aesw", "n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm"),
+                      diagnostic.get("image", {}).get("suffix") in ("n3aesw", "n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm", "n4synct", "n4syncu"),
                       "exit_code": boot_code,
                       "diagnostic": str(next(iter(diagnostics))) if len(diagnostics) == 1 else None}
     print(("PASS " if report["boot"]["passed"] else "FAIL ") + "firmware_boot", flush=True)
