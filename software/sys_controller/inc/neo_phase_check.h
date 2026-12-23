@@ -29,8 +29,8 @@ static unsigned phase_sample(const uint32_t *bins)
     // The manual search always re-initializes this scratch space.
     for (unsigned j=0; j<8; ++j) {
         sum+=bins[j];
-        if (phase_step<3) search.bins[slot][j]=bins[j];
-        else diff+=nt_dist(search.bins[slot][j],bins[j]);
+        if (phase_step>=3) diff+=nt_dist(search.bins[slot][j],bins[j]);
+        search.bins[phase_step][j]=bins[j];
     }
     if (sum<2048) return PC_WEAK;
     if (diff>sum/100) return PC_MOVING;
@@ -46,11 +46,15 @@ static unsigned phase_sample(const uint32_t *bins)
     unsigned stronger[2]={0,0}, weaker[2]={0,0};
     for (unsigned h=0; h<2; ++h) {
         uint32_t center=nt_half(search.bins[0],h);
-        if (center<1024) return PC_WEAK;
+        uint32_t last=nt_half(search.bins[6],h);
+        if (center<1024 || last<1024 || nt_half(search.bins[3],h)<1024)
+            return PC_WEAK;
         for (unsigned k=1; k<=2; ++k) {
             uint32_t side=nt_half(search.bins[k],h);
-            if (side>center+center/16) stronger[h]|=1u<<k;
-            if (side<center-center/16) weaker[h]|=1u<<k;
+            uint32_t repeat=nt_half(search.bins[6-k],h);
+            // A second pass must agree on each half, not only in total.
+            if (side>center+center/16 && repeat>last+last/16) stronger[h]|=1u<<k;
+            if (side<center-center/16 && repeat<last-last/16) weaker[h]|=1u<<k;
         }
     }
     if ((stronger[0]&weaker[1]) || (stronger[1]&weaker[0])) return PC_RATE;

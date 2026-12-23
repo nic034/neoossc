@@ -134,7 +134,7 @@ class VideoPreview:
         key = (signal_color, misc, sl, columns, sl3, mask)
         active = bus.has_guest_osd()
         osd_key = (bus.osd_config, bus.osd_lmask, bus.osd_rmask, bus.osd_colors,
-                   bytes(bus.osd_chars)) if active else ()
+                   getattr(bus,"osd_alert",0), bytes(bus.osd_chars)) if active else ()
         if key != self.config_key:
             rgb = tuple(INJECTION_RGB[signal_color if signal_color is not None else 0].to_bytes(3, "big"))
             self.raster = rgb_preview(rgb, mask, sl, columns, sl3)

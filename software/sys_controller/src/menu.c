@@ -1068,6 +1068,7 @@ menunavi* get_current_menunavi() {
 
 void init_menu() {
     // Setup OSD
+    osd->alert=0;
     osd->osd_config.x_size = 0;
     osd->osd_config.y_size = 0;
     osd->osd_config.x_offset = 3;
@@ -1217,7 +1218,10 @@ void render_osd_page() {
     pending_profile=NULL;
     help_mask=0;
     osd->osd_config.delta_badge=0;
-    if (menu_active) update_osd_size(&vmode_out);
+    if (menu_active) {
+        osd->osd_config.y_offset=3;
+        update_osd_size(&vmode_out);
+    }
     if (!menu_active || (ts.osd_enable != 1))
         return;
 

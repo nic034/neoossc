@@ -173,7 +173,7 @@ static void phase_status(void);
 static void phase_reset(void);
 static void phase_start_status(void);
 static uint8_t reminder_seen, reminder_active;
-static uint32_t reminder_start;
+static uint32_t reminder_start, acquisition_start;
 static void show_reminder(void);
 
 
@@ -277,6 +277,7 @@ void ui_disp_status(alt_u8 refresh_osd_timer) {
         osd->osd_config.enable=0;
         update_osd_size(&vmode_out);
         osd->osd_sec_enable[1].mask = 0;
+        osd->osd_config.y_offset=3;
         osd->osd_config.status_black = cm.sync_active;
         osd->osd_config.delta_badge=0;
 
@@ -1033,7 +1034,7 @@ void set_sampler_phase(uint8_t sampler_phase, uint8_t update_sc) {
 static void phase_status(void)
 {
     static const char *const labels[] = {
-        "Not checked", "Checking phase", "Phase looks OK", "Try Auto Tune!",
+        "Not checked", "Checking phase", "Phase looks OK", "Phase offset?",
         "Low detail", "Image moving", "Auto Tune: ?", "Phase: N/A", "Check H. rate"
     };
     static const char *const reports[] = {
@@ -1076,30 +1077,76 @@ void phase_confirmed(void)
         phase_marks[cm.id]=phase_token();
 }
 
-#define REMINDER_ROW (1u<<8)
+// The OSD reuses the first half of rows 16..20 below a separate line
+// split. Its origin is in scaled font pixels. Keep the status panel
+// at its original size and clear the split before handing RAM to menus.
 static void show_reminder(void)
 {
-    strncpy((char*)osd->osd_array.data[8][0],"Adjust phase",OSD_CHAR_COLS);
-    memcpy((char*)osd->osd_array.data[8][1],"0: Neo Auto Tune",OSD_CHAR_COLS);
-    osd->osd_sec_enable[0].mask |= REMINDER_ROW;
-    osd->osd_sec_enable[1].mask |= REMINDER_ROW;
+    static const char lines[5][OSD_CHAR_COLS+1] = {
+        "    WARNING:",
+        "   PLEASE USE",
+        "  NEO AUTO TUNE",
+        "TO ADJUST PHASE!",
+        " PRESS 0 TO OPEN"
+    };
+    unsigned w=vmode_out.timings.h_active, h=vmode_out.timings.v_active;
+    unsigned sy=0, sx=0;
+    // Alert cells are 12, 24 or 48 output pixels. Keep the 240p and
+    // Line2x layouts proportional and the normal info bubble unchanged.
+    while (sy<2 && (208u<<(sy+1))<=h) ++sy;
+    while (sx<2 && (228u<<(sx+1))<=w && sx<sy+(w>2*h)) ++sx;
+    // Place the 136 x 48 panel about the active image center. dx/dy
+    // are twice the pixel scale. The horizontal product adds one pixel.
+    unsigned dx=3u<<sx, dy=3u<<sy;
+    if (w<72*dx || h<52*dy) {
+        osd->alert=0;
+        return;
+    }
+    unsigned left=(w-2+dx/2)/dx-64;
+    unsigned top=(h+dy/2)/dy-20;
+    unsigned y=((top-4)*dy+1)/2;
+    // The top eight rows need 72 lines at 1x. Lift the status block
+    // only on short outputs so both messages remain legible.
+    if (y<100) osd->osd_config.y_offset=1;
+    if (y<76) {
+        top=4+(152+dy-1)/dy;
+        y=((top-4)*dy+1)/2;
+    }
+    unsigned split=(y-1)>>3;
+    if (left>255 || top>255 || split>255) {
+        osd->alert=0;
+        return;
+    }
+    for (unsigned i=0;i<5;++i)
+        memcpy((char*)osd->osd_array.data[16+i][0],lines[i],OSD_CHAR_COLS);
+    // The first warning glyph lives at character row 16 (pixel 128).
+    osd->alert=(1u<<31)|(split<<20)|(sy<<18)|(sx<<16)|
+               (((top-128u)&255u)<<8)|left;
 }
 
 static void reminder_tick(void)
 {
     if (!reminder_active) return;
     int visible=cm.sync_active && !menu_active && !diag_menu_active() &&
-        neogeo_meter_visible && osd->osd_config.status_black &&
-        (osd->osd_sec_enable[0].mask & REMINDER_ROW);
-    if (visible && (uint32_t)(alt_timestamp()-reminder_start)<3u*TIMER_0_FREQ)
+        neogeo_meter_visible && osd->osd_config.status_black;
+    uint32_t now=alt_timestamp();
+    if (visible && phase_state==PC_TRY && neo_tune_locked() &&
+        (uint32_t)(now-reminder_start)<3u*TIMER_0_FREQ) {
+        // The short setting applies to the upper status only.
+        if (!ts.osd_status_timeout && (uint32_t)(now-acquisition_start)>=2u*TIMER_0_FREQ &&
+            osd->osd_sec_enable[0].mask) {
+            osd->osd_sec_enable[0].mask=0;
+            osd->osd_sec_enable[1].mask=0;
+        }
         return;
+    }
     reminder_active=0;
+    osd->alert=0;
+    if (visible) osd->osd_config.y_offset=3;
     osd->osd_config.status_timeout=ts.osd_status_timeout;
-    if (visible) {
-        // With the short timeout the rest of the panel has also expired.
-        uint32_t keep=ts.osd_status_timeout ? ~REMINDER_ROW : 0;
-        osd->osd_sec_enable[0].mask &= keep;
-        osd->osd_sec_enable[1].mask &= keep;
+    if (visible && !ts.osd_status_timeout) {
+        osd->osd_sec_enable[0].mask=0;
+        osd->osd_sec_enable[1].mask=0;
     }
 }
 
@@ -1107,20 +1154,28 @@ static void phase_start_status(void)
 {
     if (!menu_active && !diag_menu_active() && ts.osd_enable && ts.osd_status_timeout!=3) {
         phase_begin();
+        acquisition_start=alt_timestamp();
         phase_status();
-        if (!reminder_seen && phase_state==PC_BUSY) {
-            reminder_seen=1;
-            uint8_t mark=phase_marks[cm.id];
-            if (mark ? mark==phase_token() : vmode_in.sampler_phase!=DEF_PHASE)
-                return;
-            reminder_active=1;
-            reminder_start=alt_timestamp();
-            show_reminder();
-            if (!ts.osd_status_timeout) {
-                osd->osd_config.status_timeout=1;
-                osd->osd_config.status_refresh=1;
-            }
-        }
+    }
+}
+
+// One advisory per power cycle, only after seven valid captures. A default
+// phase alone is not evidence that the source would benefit from tuning.
+static void phase_advise(void)
+{
+    if (reminder_seen || !ts.osd_enable || ts.osd_status_timeout==3 ||
+        !neo_tune_locked() || vmode_in.sampler_phase!=DEF_PHASE ||
+        phase_marks[cm.id]==phase_token())
+        return;
+    const fe_status_reg fe = {.data=sc->fe_status.data};
+    if ((sys_ctrl & NG_WIDE_SYNC) && (!fe.wide_lock || fe.wide_recovered))
+        return;
+    reminder_seen=reminder_active=1;
+    reminder_start=alt_timestamp();
+    show_reminder();
+    if (!ts.osd_status_timeout) {
+        osd->osd_config.status_timeout=1;
+        osd->osd_config.status_refresh=1;
     }
 }
 
@@ -1134,6 +1189,7 @@ static void phase_status_tick(void)
     else
         phase_poll(0);
     if (phase_state!=prior) {
+        if (prior==PC_BUSY && phase_state==PC_TRY) phase_advise();
         if (phase_state!=PC_IDLE)
             phase_hint=phase_state==PC_OK ? 1 : phase_state==PC_TRY ? -1 : 0;
         phase_status();

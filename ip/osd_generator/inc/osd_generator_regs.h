@@ -62,6 +62,7 @@ typedef struct {
     osd_enable_color_reg osd_sec_enable[OSD_CHAR_SECTIONS];
     osd_enable_color_reg osd_row_color;
     uint32_t vu; // write only, compact stereo overlay at word 0xf4
+    uint32_t alert; // write only, lower Auto Tune card at word 0xf5
 } __attribute__((packed, __may_alias__)) osd_regs;
 
 #endif //OSD_GENERATOR_REGS_H_
