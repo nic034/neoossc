@@ -80,7 +80,7 @@ if __name__=='__main__':
         out=output/case
         out.mkdir(parents=True,exist_ok=True)
         probe=Probe(bins,case)
-        probe.home_tune=firmware.read_bytes()[6:13]==b"n4syncm"
+        probe.home_tune=firmware.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu")
         run_fast(firmware,probe,out,frames=450)
         print(case,probe.phases,hex(probe.pio),probe.adc,hex(probe.h))
         assert not probe.pio>>27

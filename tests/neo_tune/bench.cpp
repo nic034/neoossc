@@ -17,6 +17,7 @@ static unsigned ticks, cycles, tune_adc, frames, rng=4321;
 static uint32_t sys_ctrl=2;
 static bool adc_error;
 static unsigned phase_writes;
+static uint8_t tune_report;
 const int num_video_modes_plm=2;
 enum {AV1_RGBs, AV3_RGBs, VIDGEN_OFF=2, TVP_HPLLPHASE=4};
 struct { unsigned sync_active, progressive; int id; unsigned avinput,pcnt_field,totlines; } cm;
@@ -40,7 +41,20 @@ static void pio(uint32_t v){d.tap=(v>>25)&3;d.index=(v>>27)&7; d.request=(v>>30)
 #define IOWR_ALTERA_AVALON_PIO_DATA(base,v) pio(v)
 #include "../../software/sys_controller/inc/neo_tune_io.h"
 
-static vector<unsigned char> img;
+static unsigned width,height,lines_in;
+static vector<unsigned char> img; // RGB24, including expanded monochrome fixtures
+static constexpr unsigned frame_bytes=320*224*3;
+static int pixel(int frame,unsigned y,int x,int c) {
+    return img[frame*frame_bytes+((y%224)*320+(x+320)%320)*3+c];
+}
+// Independent reference. The RTL uses pipelined 9-bit signed differences.
+static void reference(uint32_t *ref,unsigned x,int prev[3]){
+    int rgb[]={d.red,d.green,d.blue};
+    unsigned contrast=0;
+    for(int c=0;c<3;c++){contrast+=abs(rgb[c]-prev[c]);prev[c]=rgb[c];}
+    unsigned q=contrast/64;
+    if(x)ref[(x>=width/2?4:0)+x%4]+=q*q;
+}
 static uint32_t observed[8];
 static unsigned rnd(){rng=rng*1664525u+1013904223u;return rng>>8;}
 static void clock_pixel() {
@@ -50,7 +64,7 @@ static void clock_pixel() {
 }
 static void gap(int count) {d.valid=0; while(count--) clock_pixel();}
 enum Fault { NORMAL, FLAT, MOTION, LOSS, HOLE, TIMEOUT, CANCEL, ADC, CHANGE, CONST, LIVE, SOURCE, JITTER, FLICKER, DRIFT };
-static unsigned width,height,lines_in;
+
 static bool precise;
 static unsigned distance32(int a,int b) {return std::min((a-b)&31,(b-a)&31);}
 static void measure(unsigned optimum, unsigned noise, Fault f, unsigned step) {
@@ -58,31 +72,28 @@ static void measure(unsigned optimum, unsigned noise, Fault f, unsigned step) {
     uint32_t ref[8]={};
     int phase=vmode_in.sampler_phase;
     int offset=((phase-(int)optimum+16)&31)-16;
-    int base=f==LIVE ? (step*3)%(img.size()/(320*224)) : 0;
+    int base=f==LIVE ? (step*3)%(img.size()/frame_bytes) : 0;
     if (precise) gap((lines_in-height)*(width==384?512:384)*4);
     for (unsigned y=0;y<height;y++) {
-        int row[384];
+        int prev[3]={};
         int shift=(f==MOTION && step>=8)? 11:0;
         int jitter=f==JITTER ? (int)(rnd()%3)-1:0;
         int a=f==CONST?0:std::clamp(abs(offset+jitter),0,16);
-        auto green=[&](int x){
-            return int(img[base*320*224+(y%224)*320+(x+shift+320)%320]);
-        };
         for(unsigned x=0;x<width;x++) {
             if(f==HOLE && x==10 && y==40) continue;
             int off=f==DRIFT ? ((offset+int(x)*32/int(width)+48)&31)-16 : offset;
             int blur=f==DRIFT ? abs(off) : a;
-            int pix=((32-blur)*green(x)+blur*green((int)x+(off<0?-1:1))+16)/32;
-            if(f==FLICKER && (step&1)) pix/=2;
-            if(f==FLAT) pix=128;
-            if(noise) pix+=int(rnd()%(2*noise+1))-int(noise);
-            row[x]=std::clamp(pix,0,255);
-            if(x>=8 && f!=HOLE) {
-                unsigned v=abs(row[x-4]-(row[x]+row[x-8])/2);
-                if(v>32) ref[x%8]+=v;
-            }
+            auto channel=[&](int c) {
+                int pix=((32-blur)*pixel(base,y,x+shift,c)+blur*pixel(base,y,int(x)+shift+(off<0?-1:1),c)+16)/32;
+                if(f==FLICKER && (step&1)) pix/=2;
+                if(f==FLAT) pix=128;
+                if(noise) pix+=int(rnd()%(2*noise+1))-int(noise);
+                return std::clamp(pix,0,255);
+            };
+            d.red=channel(0);d.green=channel(1);d.blue=channel(2);
+            reference(ref,x,prev);
             if(f==SOURCE && y==20 && x==5) d.source_ok=0;
-            d.valid=1;d.x=x;d.y=y;d.green=row[x];clock_pixel();
+            d.valid=1;d.x=x;d.y=y;clock_pixel();
             if(precise) gap(3);
             else if(step==0 && x%4==0) gap(2);
         }
@@ -138,27 +149,25 @@ static int trial(unsigned start,unsigned target,unsigned noise,Fault f,
 // Feed four raw ADC clocks per pixel. The video sample stays fixed. At each
 // clock the synthetic edge is a linear mixture of the nearest source pixels.
 static void passive_frame(int offset, Fault f, unsigned step) {
-    unsigned base=f==LIVE ? (step*3)%(img.size()/(320*224)) : 0;
+    unsigned base=f==LIVE ? (step*3)%(img.size()/frame_bytes) : 0;
     uint32_t ref[8]={};
     for (unsigned y=0;y<height;y++) {
-        int row[384]={};
-        auto pixel=[&](int x){
-            return int(img[base*320*224+(y%224)*320+(x+320)%320]);
-        };
+        int prev[3]={};
         for(unsigned x=0;x<width;x++) {
-            for(int t=-1;t<=2;t++) {
-                int pos=offset+t*8;
+            int first=(vm_conf.h_skip==1 && d.tap==2)?0:-1;
+            for(int t=first;t<first+int(vm_conf.h_skip)+1;t++) {
+                int pos=offset+t*(32/int(vm_conf.h_skip+1));
                 int left=(pos+64)/32-2, frac=(pos+64)%32;
-                int v=((32-frac)*pixel((int)x+left)+frac*pixel((int)x+left+1)+16)/32;
-                if (f==FLAT) v=75;
-                if (f==FLICKER && (step&1)) v/=2;
-                if (f==CONST) v=pixel(x);
-                if (t==(d.tap==1?-1:d.tap==2?1:0)) row[x]=v;
-                d.valid=t==0;d.x=x;d.y=y;d.green=v;clock_pixel();
-            }
-            if (x>=8) {
-                unsigned v=abs(row[x-4]-(row[x]+row[x-8])/2);
-                if(v>32) ref[x%8]+=v;
+                auto channel=[&](int c){
+                    int v=((32-frac)*pixel(base,y,int(x)+left,c)+frac*pixel(base,y,int(x)+left+1,c)+16)/32;
+                    if(f==FLAT) v=75;
+                    if(f==FLICKER && (step&1)) v/=2;
+                    if(f==CONST) v=pixel(base,y,x,c);
+                    return v;
+                };
+                d.red=channel(0);d.green=channel(1);d.blue=channel(2);
+                if(t==(d.tap==1?-1:d.tap==2?1:0)) reference(ref,x,prev);
+                d.valid=t==0;d.x=x;d.y=y;clock_pixel();
             }
         }
         gap(9);
@@ -171,13 +180,13 @@ static void passive_frame(int offset, Fault f, unsigned step) {
     d.index=0;gap(16);
 }
 
-static unsigned passive(int offset, Fault f, unsigned w=320, unsigned lines=264) {
+static unsigned passive(int offset, Fault f, unsigned w=320, unsigned lines=264, unsigned skip=3) {
     width=w; height=lines==312?288:224;
     d.reset_n=0;d.meter=0x81726435;pio(2);gap(6);d.reset_n=1;
     d.source_ok=1;d.width=width;d.height=height;gap(16);
     cm={1,1,0,AV1_RGBs,lines*1728,lines};dev.fe_status.data=4096+lines;
     dev.fe_status2.pcnt_field=cm.pcnt_field;
-    vmode_in.timings={width,height,384};vm_conf.h_skip=3;
+    vmode_in.timings={width,height,384};vm_conf.h_skip=skip;
     video_modes_plm[0].sampler_phase=19;
     set_sampler_phase(19,1);adc_error=false;
     unsigned writes=phase_writes;
@@ -202,7 +211,7 @@ static unsigned passive(int offset, Fault f, unsigned w=320, unsigned lines=264)
 }
 
 static void test_passive() {
-    unsigned counts[8]={};
+    unsigned counts[PC_RATE+1]={};
     for (int i=-16;i<16;++i) {
         unsigned result=passive(i,NORMAL);
         printf("phase offset=%d status=%u\n",i,result);
@@ -214,6 +223,9 @@ static void test_passive() {
     printf("passive ok=%u try=%u unsure=%u\n",counts[PC_OK],counts[PC_TRY],counts[PC_UNSURE]);
     CHECK(passive(0,NORMAL,384,262)==PC_OK);
     CHECK(passive(0,NORMAL,320,312)==PC_OK);
+    CHECK(passive(0,NORMAL,320,264,1)==PC_OK);
+    CHECK(passive(15,NORMAL,320,264,1)==PC_TRY);
+    CHECK(passive(0,NORMAL,320,264,0)==PC_NA);
     CHECK(passive(0,FLAT)==PC_WEAK);
     CHECK(passive(0,CONST)==PC_UNSURE);
     CHECK(passive(0,FLICKER)==PC_MOVING);
@@ -230,8 +242,12 @@ int main(int argc,char**argv){
     CHECK(argc>=2);
     std::ifstream input(argv[1],std::ios::binary);
     img.assign(std::istreambuf_iterator<char>(input),{});
-    CHECK(!img.empty() && img.size()%(320*224)==0);
-    printf("input=%s frames=%zu\n",argv[1],img.size()/(320*224));
+    if (std::string(argv[1]).find(".rgb")==std::string::npos) {
+        vector<unsigned char> mono;mono.swap(img);
+        for(auto c:mono)img.insert(img.end(),3,c);
+    }
+    CHECK(!img.empty() && img.size()%frame_bytes==0);
+    printf("input=%s frames=%zu\n",argv[1],img.size()/frame_bytes);
     bool moving=argc>3 && std::string(argv[2])=="--live";
     if(argc>3 && (std::string(argv[2])=="--replay" || moving)) {
         std::ofstream out(argv[3]);
@@ -246,38 +262,62 @@ int main(int argc,char**argv){
         }
         CHECK(out.good());return 0;
     }
+    if(argc>2 && std::string(argv[2])=="--colour") {
+        auto original=img;
+        for(int channel=0;channel<3;channel++) {
+            img=original;
+            for(size_t i=0;i<img.size();++i) if(i%3!=channel) img[i]=0;
+            int r=trial(0,11,0,NORMAL);
+            printf("channel=%d result=%d phase=%u\n",channel,r,vmode_in.sampler_phase);
+            CHECK(r==NT_APPLY && distance32(vmode_in.sampler_phase,11)<=1);
+        }
+        img=original;
+        for(auto &x:img)x/=32;
+        CHECK(trial(6,11,0,NORMAL)==NT_WEAK);
+        img=original;
+        CHECK(trial(0,11,1,DRIFT)==NT_RATE);
+        puts("PASS isolated RGB, dim and drift");
+        return 0;
+    }
     if(argc>2 && std::string(argv[2])!="--passive" && std::string(argv[2])!="--motion"){
+        // A saved phase can be anywhere. Exercise both wrap-around and
+        // the uncalibrated 1.22 factory setting used on a fresh board.
+        unsigned start=std::string(argv[2])=="--factory"?16:0;
+        printf("start=%u\n",start);
         unsigned set=0,keep=0,decline=0,maxerr=0,worse=0;
         for (unsigned k=0;k<32;k++){
-            int r=trial(0,k,1,NORMAL);
+            int r=trial(start,k,1,NORMAL);
             unsigned err=distance32(k,vmode_in.sampler_phase);
             if(r==NT_APPLY) ++set;
             else if(r==NT_KEEP) ++keep;
             else ++decline;
             maxerr=std::max(maxerr,err);
-            worse+=err>distance32(k,0);
+            worse+=err>distance32(k,start);
             printf("still target=%02u result=%d phase=%02u error=%u\n",k,r,vmode_in.sampler_phase,err);
         }
+        CHECK(worse==0 && maxerr<=2 && decline==0);
         printf("freeze apply=%u keep=%u declined=%u max_error=%u worsened=%u\n",set,keep,decline,maxerr,worse);
-        if(img.size()>320*224){
-            unsigned count[9]={}, worst=0,unsafe=0;
+        if(img.size()>frame_bytes){
+            unsigned count[NT_UNSURE+1]={}, worst=0,unsafe=0;
             for(unsigned k=0;k<32;k++){
-                int r=trial(0,k,1,LIVE);
+                int r=trial(start,k,1,LIVE);
+                CHECK(r==NT_APPLY || vmode_in.sampler_phase==start);
                 ++count[r];
                 unsigned error=distance32(k,vmode_in.sampler_phase);
                 if(r==NT_APPLY){
                     worst=std::max(worst,error);
-                    unsafe+=error>distance32(k,0);
+                    unsafe+=error>distance32(k,start);
                 }
                 printf("live target=%02u result=%d phase=%02u error=%u\n",k,r,vmode_in.sampler_phase,error);
             }
+            CHECK(!unsafe && !count[NT_APPLY]);
             printf("motion apply=%u keep=%u weak=%u unstable=%u max_applied_error=%u worsened=%u\n",
                    count[1],count[2],count[3],count[4],worst,unsafe);
         }
         printf("external frames checked=%u\n",frames);return 0;
     }
     if(argc>2 && std::string(argv[2])=="--motion") {
-        unsigned counts[8]={};
+        unsigned counts[PC_RATE+1]={};
         for(int i=-16;i<16;++i) {
             unsigned status=passive(i,LIVE);
             ++counts[status];
@@ -316,7 +356,7 @@ int main(int argc,char**argv){
     precise=false;
     CHECK(trial(0,13,1,NORMAL,640,240,262)==NT_SIGNAL);
     CHECK(trial(0,13,1,NORMAL,320,480,525)==NT_SIGNAL);
-    for(auto c:vector<std::pair<Fault,int>>{{FLAT,NT_WEAK},{CONST,NT_WEAK},{MOTION,NT_MOVING},
+    for(auto c:vector<std::pair<Fault,int>>{{FLAT,NT_WEAK},{CONST,NT_UNSURE},{MOTION,NT_MOVING},
         {TIMEOUT,NT_TIMEOUT},{LOSS,NT_SIGNAL},{SOURCE,NT_SIGNAL},{HOLE,NT_SIGNAL},
         {CANCEL,NT_CANCEL},{ADC,NT_ADC},{CHANGE,NT_SIGNAL},{FLICKER,NT_MOVING}}){
         int r=trial(7,15,0,c.first);
@@ -324,6 +364,7 @@ int main(int argc,char**argv){
         CHECK(r==c.second);
     }
     int drift=trial(0,11,1,DRIFT);
-    printf("one pixel/line mismatch (exploratory) result=%d phase=%u\n",drift,vmode_in.sampler_phase);
+    CHECK(drift==NT_RATE);
+    printf("one pixel/line mismatch result=%d phase=%u\n",drift,vmode_in.sampler_phase);
     printf("PASS %u frame attempts, %u capture cycles, all completed bins compared\n",frames,cycles);
 }

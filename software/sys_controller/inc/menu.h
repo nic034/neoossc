@@ -20,6 +20,8 @@
 #ifndef MENU_H_
 #define MENU_H_
 
+extern unsigned char hdr10_flag;
+
 #include <stdbool.h>
 #include "alt_types.h"
 #include "sysconfig.h"
@@ -134,6 +136,8 @@ menunavi* get_current_menunavi();
 void init_menu();
 void render_osd_page();
 void open_auto_tune(void);
+void open_resolution(void);
+void resolution_shape(mode_data_t *out, vm_proc_config_t *proc);
 void refresh_rgb_menu(void);
 bool diag_menu_active(void);
 void diag_sample_input(void);

@@ -27,9 +27,6 @@
 #include "pll_reconfig_regs.h"
 
 // sys_ctrl bits
-#define LT_ACTIVE                   (1<<15)
-#define LT_ARMED                    (1<<14)
-#define LT_MODE_OFFS                12
 #define NG_WIDE_PAL                 (1u<<16)
 #define NG_SLOW_LOCK                (1u<<17)
 #define NG_SYNC_MASK                (NG_WIDE_SYNC | NG_WIDE_PAL | NG_SLOW_LOCK)
@@ -45,7 +42,6 @@
 #define VIDGEN_OFF                  (1<<1)
 #define AV_RESET_N                  (1<<0)
 
-#define LT_CTRL_MASK                0xf000
 
 #define HDMITX_MODE_MASK            0x00040000
 #define PLL_ACTIVECLK_MASK          0x00080000
@@ -105,7 +101,14 @@ typedef struct {
     uint8_t osd_status_timeout;
     uint8_t osd_highlight_color;
     uint8_t phase_hotkey_enable;
+    uint8_t boot_last;
+    uint8_t last_saved;  // 0 = unknown, 1..15 = internal, 128..227 = SD
 } settings_t;
+
+extern uint8_t active_sd_slot; // one based, zero for internal profiles
+extern uint8_t phase_marks[];
+void phase_confirmed(void);
+int remember_save(uint8_t encoded);
 
 typedef struct {
     uint8_t iv_x;

@@ -33,7 +33,6 @@ module sc_config_top(
     // SC interface
     input [31:0] fe_status_i,
     input [31:0] fe_status2_i,
-    input [31:0] lt_status_i,
     input [31:0] rgb_meter_i,
     output [31:0] hv_in_config_o,
     output [31:0] hv_in_config2_o,
@@ -51,17 +50,11 @@ module sc_config_top(
     input vclk,
     input [3:0] shmask_xpos,
     input [3:0] shmask_ypos,
-    output [10:0] shmask_data,
-    // Lumacode interface
-    input lumacode_clk_i,
-    input [7:0] lumacode_addr_i,
-    input lumacode_rden_i,
-    output [31:0] lumacode_data_o
+    output [10:0] shmask_data
 );
 
 localparam FE_STATUS_REGNUM =      10'h0;
 localparam FE_STATUS2_REGNUM =     10'h1;
-localparam LT_STATUS_REGNUM =      10'h2;
 localparam HV_IN_CONFIG_REGNUM =   10'h3;
 localparam HV_IN_CONFIG2_REGNUM =  10'h4;
 localparam HV_IN_CONFIG3_REGNUM =  10'h5;
@@ -77,7 +70,7 @@ localparam SL_CONFIG3_REGNUM =     10'he;
 localparam RGB_METER_REGNUM =      10'hf;
 
 localparam SHMASK_DATA_OFFSET =    10'h100;
-localparam LUMACODE_RAM_OFFSET =   10'h200;
+localparam SHMASK_DATA_END =   10'h200;
 
 reg [31:0] config_reg[HV_IN_CONFIG_REGNUM:SL_CONFIG3_REGNUM] /* synthesis ramstyle = "logic" */;
 
@@ -90,7 +83,7 @@ altsyncram shmask_array_inst (
     .clock0 (clk_i),
     .clock1 (vclk),
     .data_a (avalon_s_writedata[10:0]),
-    .wren_a (avalon_s_chipselect && avalon_s_write && (avalon_s_address >= SHMASK_DATA_OFFSET) && (avalon_s_address < LUMACODE_RAM_OFFSET)),
+    .wren_a (avalon_s_chipselect && avalon_s_write && (avalon_s_address >= SHMASK_DATA_OFFSET) && (avalon_s_address < SHMASK_DATA_END)),
     .q_b (shmask_data),
     .aclr0 (1'b0),
     .aclr1 (1'b0),
@@ -128,8 +121,6 @@ defparam
     shmask_array_inst.width_b = 11,
     shmask_array_inst.width_byteena_a = 1;
 
-// RGBS-only build: retain Qsys interface and MMIO address reservation.
-assign lumacode_data_o = 32'd0;
 
 genvar i;
 generate
@@ -160,7 +151,6 @@ always @(*) begin
         case (avalon_s_address)
             FE_STATUS_REGNUM: avalon_s_readdata = fe_status_i;
             FE_STATUS2_REGNUM: avalon_s_readdata = fe_status2_i;
-            LT_STATUS_REGNUM: avalon_s_readdata = lt_status_i;
             RGB_METER_REGNUM: avalon_s_readdata = rgb_meter_i;
             default: avalon_s_readdata = 32'h00000000;
         endcase

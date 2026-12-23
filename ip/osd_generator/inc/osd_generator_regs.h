@@ -41,7 +41,8 @@ typedef union {
         uint8_t osd_rsv:3;
         uint8_t status_black:1;
         uint8_t diag_tiles:1;
-        uint8_t osd_rsv_high:6;
+        uint8_t delta_badge:1;
+        uint8_t osd_rsv_high:5;
     } __attribute__((packed, __may_alias__));
     uint32_t data;
 } osd_config_reg;
@@ -60,6 +61,8 @@ typedef struct {
     osd_config_reg osd_config;
     osd_enable_color_reg osd_sec_enable[OSD_CHAR_SECTIONS];
     osd_enable_color_reg osd_row_color;
+    uint32_t vu; // write only, compact stereo overlay at word 0xf4
+    uint32_t alert; // write only, lower Auto Tune card at word 0xf5
 } __attribute__((packed, __may_alias__)) osd_regs;
 
 #endif //OSD_GENERATOR_REGS_H_

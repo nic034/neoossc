@@ -74,15 +74,27 @@ extern alt_u16 rc_keymap_default[REMOTE_MAX_KEYS];
 extern avconfig_t tc;
 extern alt_u8 vm_sel;
 extern char target_profile_name[USERDATA_NAME_LEN+1];
+extern char cur_profile_name[];
 
 tvp_input_t target_tvp;
 tvp_sync_input_t target_tvp_sync;
 alt_u8 target_type;
+extern const ypbpr_to_rgb_csc_t csc_coeffs[];
+
+// TVP7002 converts component inputs to RGB before the FPGA samples them.
+static void component_matrix(unsigned setting)
+{
+    unsigned matrix = setting < 2 ? setting : (target_type == VIDEO_HDTV);
+    tvp_sel_csc(&csc_coeffs[matrix]);
+}
+
+
 alt_u8 update_cur_vm;
 
 // Default settings
 const settings_t ts_default = {
     .def_input = AV1_RGBs,
+    .boot_last = 1,
     .osd_enable = 1,
     .osd_status_timeout = 1,
     .osd_highlight_color = 0,
@@ -160,6 +172,9 @@ int neo_phase_hint(void) { return phase_hint; }
 static void phase_status(void);
 static void phase_reset(void);
 static void phase_start_status(void);
+static uint8_t reminder_seen, reminder_active;
+static uint32_t reminder_start, acquisition_start;
+static void show_reminder(void);
 
 
 
@@ -171,6 +186,7 @@ void ui_disp_menu(alt_u8 osd_mode)
     osd->osd_config.highlight_color = 2+ts.osd_highlight_color;
 
     if ((osd_mode == 1) || (ts.osd_enable == 2)) {
+        osd->osd_config.delta_badge=0;
         strncpy((char*)osd->osd_array.data[0][0], menu_row1, OSD_CHAR_COLS);
         strncpy((char*)osd->osd_array.data[1][0], menu_row2, OSD_CHAR_COLS);
         osd->osd_row_color.mask = 0;
@@ -261,12 +277,14 @@ void ui_disp_status(alt_u8 refresh_osd_timer) {
         osd->osd_config.enable=0;
         update_osd_size(&vmode_out);
         osd->osd_sec_enable[1].mask = 0;
+        osd->osd_config.y_offset=3;
         osd->osd_config.status_black = cm.sync_active;
+        osd->osd_config.delta_badge=0;
 
-        if (cm.sync_active && (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs)) {
+        if (cm.sync_active && input_supported(cm.avinput)) {
             osd->osd_config.highlight_color = 2; /* green, not a voltage reading */
             strncpy((char*)osd->osd_array.data[0][0],
-                    cm.avinput == AV1_RGBs ? "TV AV1 RGBS" : "TV AV3 RGBS", OSD_CHAR_COLS);
+                    cm.avinput == AV1_RGBs ? "TV AV1 RGBS" : cm.avinput == AV3_RGBs ? "TV AV3 RGBS" : avinput_str[cm.avinput], OSD_CHAR_COLS);
             strncpy((char*)osd->osd_array.data[1][0], row1, OSD_CHAR_COLS);
             strncpy((char*)osd->osd_array.data[2][0], row2, OSD_CHAR_COLS);
             /* HSYNC width is counted on the fixed 27 MHz measurement clock. */
@@ -282,6 +300,7 @@ void ui_disp_status(alt_u8 refresh_osd_timer) {
             osd->osd_sec_enable[1].mask = 0xc7; // phase, sync strategy and lock
             neogeo_meter_visible = 1;
             phase_status();
+            if (reminder_active) show_reminder();
             if (tune_report) {
                 refresh_osd_timer=1;
                 tune_report=0;
@@ -329,6 +348,19 @@ inline void SetupAudio(tx_mode_t mode)
     }
 }
 
+// Session only. The IT6613 sends metadata, the pixel pipeline stays SDR.
+unsigned char hdr10_flag;
+static unsigned char hdr_sent;
+static void refresh_hdr(tx_mode_t mode)
+{
+    unsigned active = hdr10_flag && mode != TX_DVI && cm.sync_active &&
+                      (sys_ctrl & VIDGEN_OFF);
+    if (active == hdr_sent) return;
+    if (active) HDMITX_SetHDRInfoFrame(2); // CTA-861 ST 2084, descriptor type 0
+    else EnableGPInfoFrame(FALSE, NULL);
+    hdr_sent = active;
+}
+
 inline void TX_enable(tx_mode_t mode)
 {
     // shut down TX before setting new config
@@ -336,6 +368,7 @@ inline void TX_enable(tx_mode_t mode)
     DisableVideoOutput();
     EnableAVIInfoFrame(FALSE, NULL);
     EnableGPInfoFrame(FALSE, NULL);
+    hdr_sent = 0;
 
     //Setup TX configuration
     //TODO: set pclk target and VIC dynamically
@@ -349,6 +382,7 @@ inline void TX_enable(tx_mode_t mode)
 
     SetupAudio(mode);
 
+    refresh_hdr(mode);
     // start TX
     SetAVMute(FALSE);
 }
@@ -492,7 +526,7 @@ static uint32_t sync_diag_source(void)
 
 static bool sync_diag_read_now(sync_diag_sample_t *sample)
 {
-    if (cm.avinput != AV1_RGBs && cm.avinput != AV3_RGBs)
+    if (!input_supported(cm.avinput))
         return false;
 
     for (unsigned attempt = 0; attempt < 2; ++attempt) {
@@ -509,7 +543,7 @@ static bool sync_diag_read_now(sync_diag_sample_t *sample)
             .h_total = (sys_ctrl & VIDGEN_OFF) ? vmode_in.timings.h_total & 0xfffu : 0,
             .hsync_ticks = timing.hsync_width,
             .line_tolerance = applied_tolerance & 0x7fu,
-            .flags = (cm.avinput == AV3_RGBs ? SYNC_DIAG_AV3 : SYNC_DIAG_AV1) |
+            .flags = (input_port(cm.avinput)-1u) |
                      (fe.interlace_flag ? SYNC_DIAG_INTERLACED : 0) |
                      (valid ? SYNC_DIAG_VALID : 0) |
                      (fe.wide_lock ? SYNC_DIAG_WIDE_LOCK : 0) |
@@ -621,6 +655,9 @@ status_t get_status(tvp_sync_input_t syncinput)
     if ((tc.pre_coast != cm.cc.pre_coast) || (tc.post_coast != cm.cc.post_coast))
         tvp_set_hpllcoast(tc.pre_coast, tc.post_coast);
 
+    if (component_input(cm.avinput) && tc.ypbpr_cs != cm.cc.ypbpr_cs)
+        component_matrix(tc.ypbpr_cs);
+
     if (tc.video_lpf != cm.cc.video_lpf)
         set_lpf(tc.video_lpf);
 
@@ -729,15 +766,10 @@ void update_sc_config()
 
     misc_config.mask_br = avconfig->mask_br;
     misc_config.mask_color = avconfig->mask_color;
-    misc_config.reverse_lpf = 0; /* Legacy profile field, hardware removed. */
     misc_config.shmask_enable = (shmask_mode != 0 && !neogeo_mask_bypass);
     misc_config.shmask_iv_x = shmask.iv_x;
     misc_config.shmask_iv_y = shmask.iv_y;
-    misc_config.lumacode_mode = 0;
-    misc_config.panasonic_hack = avconfig->panasonic_hack;
     misc_config.neogeo_effect = neogeo_effect_config(avconfig, neogeo_mode_active());
-    /*misc_config.lm_deint_mode = 0;
-    misc_config.nir_even_offset = 0;*/
 
     // set default/custom scanline interval
     sl_def_iv_y = (vm_conf.y_rpt > 0) ? vm_conf.y_rpt : 1;
@@ -787,7 +819,6 @@ void update_sc_config()
         sl_config.sl_l_overlay = lines >> 24;
     }
     sl_config.sl_method = avconfig->sl_method;
-    sl_config.sl_altern = avconfig->sl_altern;
     sl_config3.sl_hybr_str = avconfig->sl_hybr_str;
 
     // disable scanlines if configured so
@@ -879,6 +910,7 @@ void program_mode()
         vm_conf.si_pclk_mult = 0;
         return;
     }
+    resolution_shape(&vmode_out,&vm_conf);
     vmode_changed = !(cm.id == retval);
     cm.id = retval;
     vm_sel = cm.id;
@@ -932,6 +964,7 @@ void program_mode()
                      (alt_8)(cm.cc.clamp_offset-SIGNED_NUMVAL_ZERO),
                      vmode_changed);
     set_lpf(cm.cc.video_lpf);
+    if (component_input(cm.avinput)) component_matrix(cm.cc.ypbpr_cs);
 
     set_sampler_phase(video_modes_plm[cm.id].sampler_phase, 0);
 
@@ -1001,12 +1034,13 @@ void set_sampler_phase(uint8_t sampler_phase, uint8_t update_sc) {
 static void phase_status(void)
 {
     static const char *const labels[] = {
-        "Not checked", "Checking phase", "Auto Tune: OK", "Try Auto Tune!",
-        "Low detail", "Image moving", "Auto Tune: ?", "Phase: N/A"
+        "Not checked", "Checking phase", "Phase looks OK", "Phase offset?",
+        "Low detail", "Image moving", "Auto Tune: ?", "Phase: N/A", "Check H. rate"
     };
     static const char *const reports[] = {
         [NT_APPLY]="Phase set OK", [NT_KEEP]="Phase kept", [NT_MOVING]="measures",
-        [NT_WEAK]="Low detail", [NT_TIMEOUT]="Timeout", [NT_ADC]="Check ADC"
+        [NT_WEAK]="Low detail", [NT_TIMEOUT]="Timeout", [NT_ADC]="Check ADC",
+        [NT_RATE]="Check H. rate", [NT_UNSURE]="Phase uncertain"
     };
     if (!neogeo_meter_visible || menu_active || !cm.sync_active) return;
     char phase[OSD_CHAR_COLS+1];
@@ -1027,11 +1061,121 @@ static void phase_reset(void)
     phase_stop(PC_IDLE);
 }
 
+// Phase 16 can also be the result of a successful calibration.
+// Store the connector and the value in the profile, never write at startup.
+static uint8_t phase_token(void)
+{
+    return 0x80 | (cm.avinput==AV3_RGBs ? 0x40 : 0) |
+           (video_modes_plm[cm.id].sampler_phase & 31);
+}
+
+void phase_confirmed(void)
+{
+    extern const int num_video_modes_plm;
+    if (cm.sync_active && cm.id>=0 && cm.id<num_video_modes_plm &&
+        (cm.avinput==AV1_RGBs || cm.avinput==AV3_RGBs))
+        phase_marks[cm.id]=phase_token();
+}
+
+// The OSD reuses the first half of rows 16..20 below a separate line
+// split. Its origin is in scaled font pixels. Keep the status panel
+// at its original size and clear the split before handing RAM to menus.
+static void show_reminder(void)
+{
+    static const char lines[5][OSD_CHAR_COLS+1] = {
+        "    WARNING:",
+        "   PLEASE USE",
+        "  NEO AUTO TUNE",
+        "TO ADJUST PHASE!",
+        " PRESS 0 TO OPEN"
+    };
+    unsigned w=vmode_out.timings.h_active, h=vmode_out.timings.v_active;
+    unsigned sy=0, sx=0;
+    // Alert cells are 12, 24 or 48 output pixels. Keep the 240p and
+    // Line2x layouts proportional and the normal info bubble unchanged.
+    while (sy<2 && (208u<<(sy+1))<=h) ++sy;
+    while (sx<2 && (228u<<(sx+1))<=w && sx<sy+(w>2*h)) ++sx;
+    // Place the 136 x 48 panel about the active image center. dx/dy
+    // are twice the pixel scale. The horizontal product adds one pixel.
+    unsigned dx=3u<<sx, dy=3u<<sy;
+    if (w<72*dx || h<52*dy) {
+        osd->alert=0;
+        return;
+    }
+    unsigned left=(w-2+dx/2)/dx-64;
+    unsigned top=(h+dy/2)/dy-20;
+    unsigned y=((top-4)*dy+1)/2;
+    // The top eight rows need 72 lines at 1x. Lift the status block
+    // only on short outputs so both messages remain legible.
+    if (y<100) osd->osd_config.y_offset=1;
+    if (y<76) {
+        top=4+(152+dy-1)/dy;
+        y=((top-4)*dy+1)/2;
+    }
+    unsigned split=(y-1)>>3;
+    if (left>255 || top>255 || split>255) {
+        osd->alert=0;
+        return;
+    }
+    for (unsigned i=0;i<5;++i)
+        memcpy((char*)osd->osd_array.data[16+i][0],lines[i],OSD_CHAR_COLS);
+    // The first warning glyph lives at character row 16 (pixel 128).
+    osd->alert=(1u<<31)|(split<<20)|(sy<<18)|(sx<<16)|
+               (((top-128u)&255u)<<8)|left;
+}
+
+static void reminder_tick(void)
+{
+    if (!reminder_active) return;
+    int visible=cm.sync_active && !menu_active && !diag_menu_active() &&
+        neogeo_meter_visible && osd->osd_config.status_black;
+    uint32_t now=alt_timestamp();
+    if (visible && phase_state==PC_TRY && neo_tune_locked() &&
+        (uint32_t)(now-reminder_start)<3u*TIMER_0_FREQ) {
+        // The short setting applies to the upper status only.
+        if (!ts.osd_status_timeout && (uint32_t)(now-acquisition_start)>=2u*TIMER_0_FREQ &&
+            osd->osd_sec_enable[0].mask) {
+            osd->osd_sec_enable[0].mask=0;
+            osd->osd_sec_enable[1].mask=0;
+        }
+        return;
+    }
+    reminder_active=0;
+    osd->alert=0;
+    if (visible) osd->osd_config.y_offset=3;
+    osd->osd_config.status_timeout=ts.osd_status_timeout;
+    if (visible && !ts.osd_status_timeout) {
+        osd->osd_sec_enable[0].mask=0;
+        osd->osd_sec_enable[1].mask=0;
+    }
+}
+
 static void phase_start_status(void)
 {
     if (!menu_active && !diag_menu_active() && ts.osd_enable && ts.osd_status_timeout!=3) {
         phase_begin();
+        acquisition_start=alt_timestamp();
         phase_status();
+    }
+}
+
+// One advisory per power cycle, only after seven valid captures. A default
+// phase alone is not evidence that the source would benefit from tuning.
+static void phase_advise(void)
+{
+    if (reminder_seen || !ts.osd_enable || ts.osd_status_timeout==3 ||
+        !neo_tune_locked() || vmode_in.sampler_phase!=DEF_PHASE ||
+        phase_marks[cm.id]==phase_token())
+        return;
+    const fe_status_reg fe = {.data=sc->fe_status.data};
+    if ((sys_ctrl & NG_WIDE_SYNC) && (!fe.wide_lock || fe.wide_recovered))
+        return;
+    reminder_seen=reminder_active=1;
+    reminder_start=alt_timestamp();
+    show_reminder();
+    if (!ts.osd_status_timeout) {
+        osd->osd_config.status_timeout=1;
+        osd->osd_config.status_refresh=1;
     }
 }
 
@@ -1045,10 +1189,45 @@ static void phase_status_tick(void)
     else
         phase_poll(0);
     if (phase_state!=prior) {
+        if (prior==PC_BUSY && phase_state==PC_TRY) phase_advise();
         if (phase_state!=PC_IDLE)
             phase_hint=phase_state==PC_OK ? 1 : phase_state==PC_TRY ? -1 : 0;
         phase_status();
     }
+}
+
+uint8_t active_sd_slot;
+
+int remember_save(uint8_t encoded)
+{
+    uint8_t old=ts.last_saved;
+    if (old==encoded && encoded>=128) return 0;
+    ts.last_saved=encoded;
+    int err=write_userdata(INIT_CONFIG_SLOT);
+    if (err) ts.last_saved=old;
+    return err;
+}
+
+// A failed read can already have copied a subset of a profile into RAM.
+// Restore defaults before trying the global slot. Never write during boot.
+static void boot_profile(void)
+{
+    uint8_t fallback=input_profiles[AV_TESTPAT];
+    if (fallback>MAX_PROFILE) fallback=0;
+    profile_sel=fallback;
+    uint8_t chosen=ts.boot_last==1 ? ts.last_saved : 0;
+    if (chosen>=128 && chosen<=128+MAX_SD_PROFILE) {
+        sd_profile_sel_menu=chosen-128;
+        if (!load_profile_sd()) return;
+        set_default_profile(0);
+    } else if (chosen && chosen<=MAX_PROFILE+1) {
+        if (!read_userdata(chosen-1,0)) {
+            profile_sel=chosen-1;
+            return;
+        }
+        set_default_profile(0);
+    }
+    if (read_userdata(fallback,0)) set_default_profile(0);
 }
 
 int load_profile() {
@@ -1061,9 +1240,10 @@ int load_profile() {
     }
     if (retval == 0) {
         profile_sel = profile_sel_menu;
+        active_sd_slot = 0;
 
         // Change the input if the new profile demands it.
-        if (tc.link_av == AV1_RGBs || tc.link_av == AV3_RGBs)
+        if (input_supported(tc.link_av))
             target_input = tc.link_av;
 
         // Update profile link (also prevents the change of input from inducing a profile load).
@@ -1084,9 +1264,14 @@ int save_profile() {
     }
     if (retval == 0) {
         profile_sel = profile_sel_menu;
+        active_sd_slot = 0;
 
         input_profiles[ts.profile_link ? cm.avinput : AV_TESTPAT] = profile_sel;
-        write_userdata(INIT_CONFIG_SLOT);
+        retval=remember_save(profile_sel+1);
+        if (retval) {
+            set_func_ret_msg("Boot not saved");
+            return 1;
+        }
     }
 
     return retval;
@@ -1178,9 +1363,12 @@ int init_hw()
     init_menu();
 
     // Load initconfig and profile
-    read_userdata(INIT_CONFIG_SLOT, 0);
-    profile_sel = input_profiles[AV_TESTPAT]; // Global profile
-    read_userdata(profile_sel, 0);
+    if (read_userdata(INIT_CONFIG_SLOT, 0)) {
+        set_default_settings();
+        memset(input_profiles,0,sizeof(input_profiles));
+    }
+    if (ts.boot_last>1) ts.boot_last=0;
+    boot_profile();
     applied_tolerance = tc.linelen_tol;
     tvp_set_linelen_tol(applied_tolerance);
     tvp_set_hpllcoast(tc.pre_coast, tc.post_coast);
@@ -1208,7 +1396,7 @@ void print_vm_stats() {
     if (!menu_active) {
         osd->osd_config.status_black = 0;
         memset((void*)osd->osd_array.data, 0, sizeof(osd_char_array));
-        read_userdata(profile_sel, 1);
+        if (!active_sd_slot) read_userdata(profile_sel, 1);
 
         sniprintf((char*)osd->osd_array.data[row][0], OSD_CHAR_COLS, "Mode preset:");
         sniprintf((char*)osd->osd_array.data[row][1], OSD_CHAR_COLS, "%s", vmode_out.name);
@@ -1225,7 +1413,7 @@ void print_vm_stats() {
         row++;
 
         sniprintf((char*)osd->osd_array.data[++row][0], OSD_CHAR_COLS, "Profile:");
-        sniprintf((char*)osd->osd_array.data[row][1], OSD_CHAR_COLS, "%u: %s", profile_sel, (target_profile_name[0] == 0) ? "<empty>" : target_profile_name);
+        sniprintf((char*)osd->osd_array.data[row][1], OSD_CHAR_COLS, active_sd_slot ? "SD %u: %s" : "%u: %s", active_sd_slot ? active_sd_slot-1 : profile_sel, active_sd_slot ? cur_profile_name : (target_profile_name[0] == 0) ? "<empty>" : target_profile_name);
         sniprintf((char*)osd->osd_array.data[++row][0], OSD_CHAR_COLS, "FW:");
         sniprintf((char*)osd->osd_array.data[row][1], OSD_CHAR_COLS, "%u.%.2u" FW_SUFFIX, FW_VER_MAJOR, FW_VER_MINOR);
         sniprintf((char*)osd->osd_array.data[++row][0], OSD_CHAR_COLS, "FW date:");
@@ -1251,11 +1439,58 @@ void update_settings(int init_setup) {
     }
     if (init_setup) {
         target_input = (ts.def_input == AV_LAST) ? last_input : ts.def_input;
-        if (target_input != AV1_RGBs && target_input != AV3_RGBs)
+        if (!input_supported(target_input))
             target_input = AV1_RGBs;
     }
 
     memcpy(&cs, &ts, sizeof(settings_t));
+}
+
+// One sample per loop, alternating L/R. Keep the two channels independent.
+// Step thresholds are for the uncalibrated auxiliary input, before HDMI.
+static void stereo_tick(void)
+{
+    static uint8_t level[2],peak[2],hold[2],valid,failed;
+    if (tc.stereo_meter!=1 || !pcm1862_active || !cm.sync_active ||
+        !ts.osd_enable || menu_active || diag_menu_active() ||
+        input_port(cm.avinput)!=1 || input_interlaced || (sys_ctrl&NT_ENABLE)) {
+        if (valid) osd->vu=0;
+        pcm_monitor_stop();
+        valid=failed=0;
+        for (int i=0;i<2;i++) level[i]=peak[i]=hold[i]=0;
+        return;
+    }
+    if (failed) return;
+    int sample;
+    int channel=pcm_monitor_read(&sample);
+    if (channel<0) {
+        pcm_monitor_stop();
+        osd->vu=0;
+        failed=1;
+        return;
+    }
+    if (!channel) return;
+    unsigned i=channel-1;
+    unsigned magnitude=sample<0 ? -sample : sample;
+    static const uint16_t thresholds[15]={64,96,144,216,324,486,729,1094,
+        1641,2462,3693,5540,8310,12465,18700};
+    unsigned bars=0;
+    while (bars<15 && magnitude>=thresholds[bars]) ++bars;
+    if (bars>=level[i]) level[i]=bars;
+    else --level[i];
+    if (bars>=peak[i]) {
+        peak[i]=bars;
+        hold[i]=12;
+    } else if (hold[i]) --hold[i];
+    else --peak[i];
+    valid|=1u<<i;
+    if (valid!=3) return;
+    unsigned width=vmode_out.timings.h_active, height=vmode_out.timings.v_active;
+    unsigned sx=width>=1280 ? 2 : width>=608 ? 1 : 0;
+    unsigned sy=height>=896 ? 2 : height>=400 ? 1 : 0;
+    if (width<160 || height<64) { osd->vu=0; return; }
+    osd->vu=(1u<<31)|(sy<<29)|(sx<<27)|(((width>>sx)-68u)<<16)|
+        (peak[1]<<12)|(level[1]<<8)|(peak[0]<<4)|level[0];
 }
 
 int main(int argc, char **argv, char **envp)
@@ -1313,7 +1548,7 @@ int main(int argc, char **argv, char **envp)
             auto_input_keep_current = (cs.auto_input == AUTO_CURRENT_INPUT || auto_input_current_ctr < AUTO_CURRENT_MAX_COUNT);
 
             if (!auto_input_keep_current)
-                target_input = cm.avinput == AV1_RGBs ? AV3_RGBs : AV1_RGBs;
+                target_input = next_source(cm.avinput);
 
             auto_input_ctr++;
 
@@ -1340,16 +1575,18 @@ int main(int argc, char **argv, char **envp)
         }
 
         // Reject unsupported saved/remote input IDs before indexing profile tables.
-        if (target_input != AV1_RGBs && target_input != AV3_RGBs)
+        if (!input_supported(target_input))
             target_input = AV1_RGBs;
 
         // Only auto load profile when input is manually changed or when sync is active after automatic switch.
         if ((target_input != cm.avinput && man_input_change) || (auto_input_changed && cm.sync_active))  {
             // The input changed, so load the appropriate profile if
             // input->profile link is enabled
-            if (cs.profile_link && (profile_sel != input_profiles[target_input])) {
+            if (cs.profile_link && input_profiles[target_input]<=MAX_PROFILE &&
+                (active_sd_slot || profile_sel != input_profiles[target_input]) &&
+                !read_userdata(input_profiles[target_input], 0)) {
                 profile_sel = input_profiles[target_input];
-                read_userdata(profile_sel, 0);
+                active_sd_slot=0;
             }
 
             auto_input_changed = 0;
@@ -1357,21 +1594,19 @@ int main(int argc, char **argv, char **envp)
 
         if (target_input != cm.avinput ||
             (target_input == AV3_RGBs && tc.av3_alt_rgb != cm.cc.av3_alt_rgb)) {
-            const int scart = target_input == AV1_RGBs;
-            target_tvp_sync = scart ? TVP_SOG2 : TVP_CS_A;
-            if (scart || tc.av3_alt_rgb == 1) {
-                target_tvp = TVP_INPUT1;
-                target_ths = THS_INPUT_B;
-                target_pcm = PCM_INPUT4;
-            } else if (tc.av3_alt_rgb == 2) {
-                target_tvp = TVP_INPUT1;
-                target_ths = THS_INPUT_A;
-                target_pcm = PCM_INPUT3;
-            } else {
-                target_tvp = TVP_INPUT3;
-                target_ths = THS_STANDBY;
-                target_pcm = PCM_INPUT2;
-            }
+            const int component = component_input(target_input);
+            const video_format format = component ? FORMAT_YPbPr :
+                target_input == AV2_RGsB ? FORMAT_RGsB : FORMAT_RGBS;
+            // Match the 1.22 analog switches, including alternate AV3 RGB cabling.
+            unsigned port = input_port(target_input);
+            if (target_input == AV3_RGBs && (tc.av3_alt_rgb==1 || tc.av3_alt_rgb==2))
+                port = tc.av3_alt_rgb;
+            target_tvp_sync = target_input == AV1_RGBs ? TVP_SOG2 :
+                              target_input == AV3_RGBs ? TVP_CS_A :
+                              port == 3 ? TVP_SOG3 : TVP_SOG1;
+            target_tvp = port == 3 ? TVP_INPUT3 : TVP_INPUT1;
+            target_ths = port == 1 ? THS_INPUT_B : port == 2 ? THS_INPUT_A : THS_STANDBY;
+            target_pcm = port == 1 ? PCM_INPUT4 : port == 2 ? PCM_INPUT3 : PCM_INPUT2;
 
             printf("### SWITCH MODE TO %s ###\n", avinput_str[target_input]);
 
@@ -1387,11 +1622,11 @@ int main(int argc, char **argv, char **envp)
             ths_source_sel(target_ths, (cm.cc.video_lpf > 1) ? (VIDEO_LPF_MAX-cm.cc.video_lpf) : THS_LPF_BYPASS);
             tvp_powerdown();
             DisableAudioOutput();
-            if (pcm1862_active)
+            if (pcm1862_active && !pcm_monitor_stop())
                 pcm_source_sel(target_pcm);
-            tvp_source_sel(target_tvp, target_tvp_sync, FORMAT_RGBS);
+            tvp_source_sel(target_tvp, target_tvp_sync, format);
             cm.clkcnt = 0; //TODO: proper invalidate
-            sys_ctrl &= ~VSYNC_I_TYPE; /* RGBS sync separator only. */
+            sys_ctrl &= ~VSYNC_I_TYPE; /* Separate VS is unused on RGBS and sync-on-green. */
             IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
             strncpy(row1, avinput_str[cm.avinput], LCD_ROW_LEN+1);
             input_interlaced = false;
@@ -1492,15 +1727,18 @@ int main(int argc, char **argv, char **envp)
             }
         }
 
+        refresh_hdr(tc.tx_mode);
         phase_status_tick();
+        reminder_tick();
+        stereo_tick();
         neogeo_update_rgb_meter();
         if (!menu_active && !diag_menu_active() && !input_interlaced &&
-            (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs))
+            input_supported(cm.avinput))
             lcd_idle_tick(cm.sync_active);
         while (alt_timestamp() < start_ts + MAINLOOP_INTERVAL_US*(TIMER_0_FREQ/1000000)) {}
 
         // restart timer if past half-range
-        if (tune_timer_restart(start_ts) && !SPI_Timer_Status()) {
+        if (!reminder_active && tune_timer_restart(start_ts) && !SPI_Timer_Status()) {
             alt_timestamp_start();
             SPI_Timer_Off();
             if (auto_input_timestamp > start_ts)

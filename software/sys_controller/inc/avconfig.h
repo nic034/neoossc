@@ -84,6 +84,30 @@ typedef enum {
     AV_LAST         = 10
 } avinput_t;
 
+// Only the analog routes wired below can be selected by profiles or the remote.
+static inline int component_input(avinput_t input)
+{
+    return input == AV1_YPBPR || input == AV2_YPBPR || input == AV3_YPBPR;
+}
+
+static inline int input_supported(avinput_t input)
+{
+    return component_input(input) || input == AV2_RGsB || input == AV1_RGBs || input == AV3_RGBs;
+}
+
+static inline unsigned input_port(avinput_t input)
+{
+    return input <= AV1_YPBPR ? 1 : input <= AV2_RGsB ? 2 : 3;
+}
+
+static inline avinput_t next_source(avinput_t input)
+{
+    return input_port(input)==1 ? AV2_YPBPR : input_port(input)==2 ? AV3_RGBs : AV1_RGBs;
+}
+
+// reserved_profile_N preserves the previous byte layout and item IDs only.
+// No retired value controls the hardware or enables HDR upon profile load.
+
 typedef struct {
     alt_u8 r_f_off;
     alt_u8 g_f_off;
@@ -98,9 +122,9 @@ typedef struct {
     /* P-LM mode options */
     alt_u8 pm_240p;
     alt_u8 pm_384p;
-    alt_u8 pm_480i;
+    alt_u8 reserved_profile_4;
     alt_u8 pm_480p;
-    alt_u8 pm_1080i;
+    alt_u8 reserved_profile_6;
     alt_u8 pt_mode;
     alt_u8 l2_mode;
     alt_u8 l3_mode;
@@ -117,7 +141,7 @@ typedef struct {
     alt_u8 tvp_hpll2x;
     alt_u8 adc_pll_bw;
     alt_u8 fpga_pll_bw;
-    alt_u8 panasonic_hack;
+    alt_u8 reserved_profile_66;
     alt_u8 o480p_pbox;
     alt_u8 hdmi_pr2x_disable;
 
@@ -126,7 +150,7 @@ typedef struct {
     alt_u8 sl_type;
     alt_u8 sl_hybr_str;
     alt_u8 sl_method;
-    alt_u8 sl_altern;
+    alt_u8 reserved_profile_27;
     alt_u8 sl_str;
     alt_u8 sl_id;
     alt_u8 sl_cust_l_str[6];
@@ -135,11 +159,11 @@ typedef struct {
     alt_u8 sl_cust_iv_y;
     alt_u8 mask_br;
     alt_u8 mask_color;
-    alt_u8 reverse_lpf;
+    alt_u8 reserved_profile_36;
     alt_u8 shmask_mode;
     alt_u8 shmask_str;
-    alt_u8 lumacode_mode;
-    alt_u8 lumacode_pal;
+    alt_u8 reserved_profile_39;
+    alt_u8 reserved_profile_40;
 
     /* AFE settings */
     alt_u8 sync_vth;
@@ -166,8 +190,8 @@ typedef struct {
     alt_u8 tx_mode;
     alt_u8 hdmi_itc;
     alt_u8 hdmi_ar;
-    alt_u8 hdmi_hdr;
-    alt_u8 hdmi_vrr;
+    alt_u8 reserved_profile_60;
+    alt_u8 reserved_profile_61;
     alt_u8 full_tx_setup;
     alt_u8 av3_alt_rgb;
     avinput_t link_av;
@@ -177,6 +201,7 @@ typedef struct {
     alt_u8 ng_soften;
     alt_u8 ng_wide_sync;  // 0 off, 1 AES 264p, 2 explicit AES PAL 312p, 3 generic arcade
     alt_u8 ng_sync_policy;
+    alt_u8 stereo_meter;
 } __attribute__((packed)) avconfig_t;
 
 int set_default_profile(int update_cc);

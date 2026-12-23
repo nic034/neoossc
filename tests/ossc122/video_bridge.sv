@@ -53,14 +53,15 @@ module video_bridge #(
         .HS_i(input_h), .VS_i(input_v), .HSYNC_i(measure_h), .VSYNC_i(measure_v),
         .DE_i(1'b0), .FID_i(1'b0), .sogref_update_i(sog_update), .vsync_i_type(!BOARD_RGBS),
         .hv_in_config(h_in), .hv_in_config2(v_in), .hv_in_config3(ext_in),
-        .misc_config(BOARD_RGBS ? {aes_wide, aes_pal, 1'b0, misc[28:0]} : misc), .lumacode_data(32'd0),
+        .misc_config(BOARD_RGBS ? {aes_wide, aes_pal, 1'b0, misc[28:0]} : misc),
         .R_o(captured[23:16]), .G_o(captured[15:8]), .B_o(captured[7:0]),
         .HSYNC_o(cap_hs), .VSYNC_o(cap_vs), .DE_o(cap_de), .FID_o(fid),
         .interlace_flag(interlaced), .datavalid_o(valid), .xpos_o(x_in), .ypos_o(y_in),
         .vtotal(input_lines), .frame_change(frame_change), .sof_scaler(),
-        .pcnt_field(field_clocks), .hsync_width(), .sync_active(sync),
-        .lumacode_addr(), .lumacode_rden()
-`ifndef NEOOSSC_STOCK122
+        .pcnt_field(field_clocks), .hsync_width(), .sync_active(sync)
+`ifdef NEOOSSC_STOCK122
+        , .lumacode_data(32'd0), .lumacode_addr(), .lumacode_rden()
+`else
         , .rgb_meter_o(),
         .wide_sync_locked(wide_locked), .wide_sync_recovered()
 `endif
@@ -77,8 +78,12 @@ module video_bridge #(
     scanconverter #(.EMIF_ENABLE(0), .NUM_LINE_BUFFERS(BOARD_RGBS ? 2 : 32)) converter (
         .PCLK_CAP_i(pclk_in), .PCLK_OUT_i(pclk_out), .reset_n(reset_n),
         .R_i(captured[23:16]), .G_i(captured[15:8]), .B_i(captured[7:0]),
-        .HSYNC_i(cap_hs), .VSYNC_i(cap_vs), .DE_i(cap_de), .FID_i(PROGRESSIVE ? 1'b1 : fid),
-        .datavalid_i(valid), .interlaced_in_i(!PROGRESSIVE && interlaced), .frame_change_i(frame_change),
+        .HSYNC_i(cap_hs), .VSYNC_i(cap_vs), .DE_i(cap_de),
+`ifdef NEOOSSC_STOCK122
+        .FID_i(PROGRESSIVE ? 1'b1 : fid), .interlaced_in_i(!PROGRESSIVE && interlaced),
+        .lt_active(1'b0), .lt_mode(2'd0),
+`endif
+        .datavalid_i(valid), .frame_change_i(frame_change),
         .xpos_i(x_in), .ypos_i(y_in), .h_in_active(h_in[23:12]),
         .hv_out_config(h_out), .hv_out_config2({v_out[31] & !PROGRESSIVE, v_out[30:0]}), .hv_out_config3(ext_out),
         .xy_out_config(xy), .xy_out_config2(crop), .misc_config(misc),
@@ -88,12 +93,16 @@ module video_bridge #(
         .PCLK_o(out_clk), .R_o(converted[23:16]), .G_o(converted[15:8]), .B_o(converted[7:0]),
         .HSYNC_o(out_hs), .VSYNC_o(out_vs), .DE_o(out_de), .xpos_o(), .ypos_o(),
         .x_ctr_shmask(), .y_ctr_shmask(), .shmask_data(11'd0), .resync_strobe(resync),
-        .lt_active(1'b0), .lt_mode(2'd0), .emif_br_clk(1'b0), .emif_br_reset(1'b0),
+        .emif_br_clk(1'b0), .emif_br_reset(1'b0),
         .emif_rd_addr(), .emif_rd_read(), .emif_rd_rdata(256'd0), .emif_rd_waitrequest(1'b0),
         .emif_rd_readdatavalid(1'b0), .emif_rd_burstcount(),
         .emif_wr_addr(), .emif_wr_write(), .emif_wr_wdata(), .emif_wr_waitrequest(1'b0), .emif_wr_burstcount()
     );
+`ifdef NEOOSSC_STOCK122
     assign source_even = converter.src_fid == 1'b0;
+`else
+    assign source_even = 1'b0;
+`endif
 
     always @(posedge pclk_out) begin
         rgb <= converted;

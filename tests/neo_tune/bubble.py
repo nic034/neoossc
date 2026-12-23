@@ -75,8 +75,10 @@ class Family(b.Controls):
 
 if __name__ == '__main__':
     firmware, root = map(Path, sys.argv[1:])
+    rgb = firmware.read_bytes()[6:13] in (b"n4synct", b"n4syncu")
+    fixture = Path(__file__).with_name("breakrev-rgb.txt" if rgb else "breakrev-2700.txt")
     table = [list(map(int, row.split())) for row in
-             Path(__file__).with_name('breakrev-2700.txt').read_text().splitlines()]
+             fixture.read_text().splitlines()]
     for case in ('apply', 'unstable', 'pal', 'arcade'):
         folder = root/case
         folder.mkdir(parents=True, exist_ok=True)

@@ -38,11 +38,9 @@ avconfig_t tc;
 const avconfig_t tc_default = {
     .pm_240p = 1,
     .pm_384p = 1,
-    .pm_480i = 1,
-    .pm_1080i = 1,
     .l3_mode = 1,
     .clamp_offset = SIGNED_NUMVAL_ZERO,
-    .sl_altern = 1,
+    .ypbpr_cs = 2, // auto by source timing
     .sync_vth = DEFAULT_SYNC_VTH,
     .linelen_tol = 96, /* AES wide sync is the fresh-profile default */
     .vsync_thold = DEFAULT_VSYNC_THOLD,
@@ -87,21 +85,27 @@ int set_default_profile(int update_cc)
 }
 
 int reset_profile() {
+    active_sd_slot=0;
     set_default_profile(0);
 
     return 0;
 }
 
 int load_profile_sd() {
-    return read_userdata_sd(sd_profile_sel_menu, 0);
+    int result=read_userdata_sd(sd_profile_sel_menu, 0);
+    if (!result) active_sd_slot=sd_profile_sel_menu+1;
+    return result;
 }
 
 int save_profile_sd() {
     int retval;
 
     retval = write_userdata_sd(sd_profile_sel_menu);
-    if (retval == 0)
-        write_userdata_sd(SD_INIT_CONFIG_SLOT);
+    if (retval == 0) {
+        active_sd_slot=sd_profile_sel_menu+1;
+        retval=remember_save(128+sd_profile_sel_menu);
+        if (!retval) retval=write_userdata_sd(SD_INIT_CONFIG_SLOT);
+    }
 
     return retval;
 }
