@@ -11,14 +11,17 @@ HOME = ['Video input >', 'AES Wide Sync >', 'Neo Auto Tune', 'Picture >',
 
 
 class Menu(b.Controls):
-    def __init__(self, path):
+    def __init__(self, path, boot_enabled=True):
+        self.boot_hint = "On  OK to change" if boot_enabled else "Off OK to change"
         super().__init__(("OSSC fw. 1.22n4s", "Nic034 / Delta I"), (), (264, False, 59.59))
         self.path = path
         self.actions = [
             (b.KEY_MENU, 'home'), (b.KEY_DOWN, 'wide'), (b.KEY_OK, 'sync'),
             (BACK, 'wide'), (b.KEY_DOWN, 'phase'), (RIGHT, 'aes'), (RIGHT, 'cps'),
             (b.KEY_OK, 'blocked'), (b.KEY_DOWN, 'leave'), (b.KEY_DOWN, 'profiles'),
-            (b.KEY_OK, 'load'), (b.KEY_DOWN, 'save'), (b.KEY_OK, 'confirm'),
+            (b.KEY_OK, 'load'), (b.KEY_UP, 'reset'), (b.KEY_UP, 'link'),
+            (b.KEY_UP, 'boot'), (b.KEY_DOWN, 'link'), (b.KEY_DOWN, 'reset'),
+            (b.KEY_DOWN, 'load'), (b.KEY_DOWN, 'save'), (b.KEY_OK, 'confirm'),
             (BACK, 'cancel'), (BACK, 'profiles'), (b.KEY_DOWN, 'expert'),
             (b.KEY_OK, 'advanced'), (BACK, 'expert'), (BACK, 'closed'), (ZERO, 'phase'),
             (BACK, 'closed')]
@@ -72,6 +75,10 @@ class Menu(b.Controls):
             assert cell(bus,1) == 'AES wide 264p'
         if step == 'sync': assert cell(bus,1) == 'Selected'
         if step == 'advanced': assert cell(bus,6,0) == 'Firmware >'
+        if step in ('load','reset','link','boot','save','confirm','cancel'):
+            assert cell(bus,4,0) == 'Boot last save'
+            assert bus.osd_rmask & (1<<4) and cell(bus,4) == self.boot_hint
+            if step == 'boot': assert lcd == ('Boot last save',self.boot_hint)
         if step == 'confirm': assert lcd == ('Save profile','OK to save 0')
         if step == 'cancel': assert lcd[0] == 'Save profile' and 'OK to' not in lcd[1]
         raster = rgb_preview((20, 32, 54), (), 0, 0, 0)
@@ -83,6 +90,11 @@ if __name__ == '__main__':
     firmware, folder = map(Path, sys.argv[1:])
     folder.mkdir(parents=True, exist_ok=True)
     probe = Menu(folder)
-    run_fast(firmware, probe, folder, frames=510)
+    run_fast(firmware, probe, folder, frames=610)
     assert not probe.actions and not probe.last
+    from startup import boot
+    disabled = Menu(folder, boot_enabled=False)
+    disabled.actions = disabled.actions[:15]
+    run_fast(firmware, disabled, folder, frames=405, cpu_image=boot(firmware, {}, {14:0}))
+    assert not disabled.actions and not disabled.last
     print('PASS home, sync, three help panels, early rejection, cancel, shortcut')
