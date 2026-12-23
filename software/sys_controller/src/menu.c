@@ -1104,8 +1104,6 @@ void write_option_value(const menuitem_t *item, int func_called, int retval)
                     sniprintf(menu_row2, LCD_ROW_LEN+1, "Failed (%d)", retval);
                 else
                     strlcpy(menu_row2, func_ret_status, LCD_ROW_LEN+1);
-            } else if (item->type==OPT_FUNC_CALL && item->fun.f==boot_last_toggle) {
-                strlcpy(menu_row2,ts.boot_last ? "On  OK to change" : "Off OK to change",LCD_ROW_LEN+1);
             } else if (item->fun.arg_info) {
                 item->fun.arg_info->df(*item->fun.arg_info->data);
             } else {
@@ -1150,6 +1148,9 @@ void refresh_rgb_menu(void)
 // No profile reads or hardware actions while browsing the summary.
 static const char *quick_hint(const menuitem_t *item)
 {
+    // A no-argument action otherwise has no visible value until OK is pressed.
+    if (item->type==OPT_FUNC_CALL && item->fun.f==boot_last_toggle)
+        return ts.boot_last ? "On  OK to change" : "Off OK to change";
     if (navi[navlvl].m==&menu_main) {
         if (item->type==OPT_FUNC_CALL) {
             if (item->fun.f==start_diag_capture) duration_disp(duration_index);
