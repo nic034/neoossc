@@ -111,3 +111,76 @@ int pcm1862_init()
 
     return 1;
 }
+
+// PCM186x SLAS831D tables 36, 97-99. The second ADC may NEVER monitor
+// either channel already selected by the primary ADC. On PCB 1.8 use
+// a separate copy of AV1 audio on AV3 IN (VINL2 and VINR2).
+#include "i2c_opencores_regs.h"
+
+static int monitor_cmd(unsigned cmd, unsigned byte)
+{
+    if (cmd & I2C_OPENCORES_CR_WR_MSK)
+        IOWR_I2C_OPENCORES_TXR(I2CA_BASE,byte);
+    IOWR_I2C_OPENCORES_CR(I2CA_BASE,cmd);
+    for (unsigned n=0;n<2048;n++) {
+        unsigned sr=IORD_I2C_OPENCORES_SR(I2CA_BASE);
+        if (sr & I2C_OPENCORES_SR_TIP_MSK) continue;
+        if ((sr & I2C_OPENCORES_SR_AL_MSK) ||
+            ((cmd & I2C_OPENCORES_CR_WR_MSK) && (sr & I2C_OPENCORES_SR_RXNACK_MSK))) break;
+        return 0;
+    }
+    IOWR_I2C_OPENCORES_CR(I2CA_BASE,I2C_OPENCORES_CR_STO_MSK);
+    return -1;
+}
+
+static int monitor_reg(unsigned reg, int value)
+{
+    const unsigned start=I2C_OPENCORES_CR_STA_MSK|I2C_OPENCORES_CR_WR_MSK;
+    if (monitor_cmd(start,PCM1862_BASE<<1) ||
+        monitor_cmd(I2C_OPENCORES_CR_WR_MSK,reg)) return -1;
+    if (value>=0)
+        return monitor_cmd(I2C_OPENCORES_CR_STO_MSK|I2C_OPENCORES_CR_WR_MSK,value);
+    if (monitor_cmd(start,(PCM1862_BASE<<1)|1) ||
+        monitor_cmd(I2C_OPENCORES_CR_STO_MSK|I2C_OPENCORES_CR_RD_MSK|I2C_OPENCORES_CR_NACK_MSK,0))
+        return -1;
+    return IORD_I2C_OPENCORES_RXR(I2CA_BASE)&255;
+}
+
+static unsigned monitor_channel;
+
+int pcm_monitor_stop(void)
+{
+    if (!monitor_channel) return 0;
+    if (monitor_reg(PCM1862_ADC2CONFIG,0)) return -1;
+    monitor_channel=0;
+    return monitor_reg(0x58,0);
+}
+
+// A channel settles for a full main loop before sampling. The latches
+// are instantaneous, so these bars show relative activity, not dBFS.
+int pcm_monitor_read(int *sample)
+{
+    if (!monitor_channel) {
+        if (monitor_reg(PCM1862_PAGESEL,-1)!=0 ||
+            monitor_reg(PCM1862_ADC1L,-1)!=0x48 ||
+            monitor_reg(PCM1862_ADC1R,-1)!=0x48) return -1;
+        monitor_channel=3;
+        return monitor_reg(PCM1862_ADC2CONFIG,3) ? -1 : 0;
+    }
+    unsigned ch=monitor_channel;
+    unsigned sel=8|(ch-1); // high-pass data, DC_CH is zero-based
+    if (monitor_reg(0x58,sel) || monitor_reg(0x58,sel|16)) return -1;
+    int ready=0;
+    for (int n=0;n<3;n++) {
+        ready=monitor_reg(0x58,-1);
+        if (ready<0) return -1;
+        if (ready&64) break;
+    }
+    if (!(ready&64)) return -1;
+    int lo=monitor_reg(0x59,-1), hi=monitor_reg(0x5a,-1);
+    if (lo<0 || hi<0) return -1;
+    *sample=(int16_t)((hi<<8)|lo);
+    monitor_channel=7-ch;
+    if (monitor_reg(PCM1862_ADC2CONFIG,monitor_channel)) return -1;
+    return ch-2;
+}

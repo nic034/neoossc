@@ -15,8 +15,8 @@ avconfig_t tc;
 static const size_t owned[] = {
     offsetof(avconfig_t, sl_mode), offsetof(avconfig_t, sl_type),
     offsetof(avconfig_t, sl_hybr_str), offsetof(avconfig_t, sl_method),
-    offsetof(avconfig_t, sl_altern), offsetof(avconfig_t, sl_str),
-    offsetof(avconfig_t, sl_id), offsetof(avconfig_t, reverse_lpf),
+    offsetof(avconfig_t, sl_str),
+    offsetof(avconfig_t, sl_id),
     offsetof(avconfig_t, shmask_mode), offsetof(avconfig_t, shmask_str)
 };
 
@@ -45,8 +45,8 @@ static void check_values(const avconfig_t *c, int p)
     assert(c->sl_str == strength[p]);
     assert(c->sl_hybr_str == hybrid[p]);
     assert(c->shmask_mode == mask[p]);
-    assert(c->sl_type == type[p] && c->sl_method == 0 && c->sl_altern == 0);
-    assert(c->sl_id == 0 && c->reverse_lpf == 0 && c->shmask_str == 7);
+    assert(c->sl_type == type[p] && c->sl_method == 0);
+    assert(c->sl_id == 0 && c->shmask_str == 7);
     assert(c->sl_str <= SCANLINESTR_MAX);
     assert(c->shmask_str <= SCANLINESTR_MAX);
     assert(c->sl_hybr_str <= SL_HYBRIDSTR_MAX);

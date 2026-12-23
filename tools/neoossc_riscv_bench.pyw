@@ -1609,6 +1609,9 @@ class Ossc112Bus(RiscvBus):
                     self.osd_writes += 1
                     if idx == 0 and (val & 2):
                         self.osd_timeout_ticks = (120,300,600,0)[(val >> 3)&3]
+                        # RTL clears the refresh pulse on the following idle clock.
+                        # A later read/modify/write must not restart this timer.
+                        self.osd_config &= ~2
                     self._event('osd-'+attr, address, val)
                     result = None
             else:
@@ -1760,6 +1763,33 @@ def composite_guest_osd(ppm, bus, width=320, height=224):
                         start = 3 * (y * width + x0)
                         for offset, glyph in runs:
                             pixels[start + offset:start + offset + len(glyph)] = glyph
+    alert = getattr(bus, "osd_alert", 0)
+    if alert >> 31 and status_black and not diag_tiles:
+        # One pixel of horizontal latency in the alert's multiplier.
+        dx, dy = 3 << (alert >> 16 & 3), 3 << (alert >> 18 & 3)
+        left = ((alert & 255)*dx + 1)//2 + 1
+        top = (((128+(alert >> 8)) & 255)*dy+1)//2
+        x1, x2 = max(0, left-2*dx), min(width, left+66*dx)
+        if x1 < x2:
+            for y in range(max(0,top-2*dy),min(height,top+22*dy)):
+                start = 3*(y*width+x1)
+                pixels[start:start+3*(x2-x1)] = bytes((0,0,255))*(x2-x1)
+            for row in range(5):
+                ink = bytes((255,255,255 if row%2 else 0))
+                for cy in range(8):
+                    line = bytearray()
+                    for col in range(16):
+                        glyph = bus.osd_chars[(16+row)*32+col]
+                        bits = OSSC_CHAR_ROM[glyph*8+7-cy]
+                        for x in range(8):
+                            repeat = (dx+1-((x+alert)&1))//2
+                            line.extend((ink if bits & (128>>x) else b'\0\0\xff')*repeat)
+                    y0 = top+((row*8+cy)*dy+1-((alert>>8)&1))//2
+                    for y in range(y0,min(height,y0+(dy+1-((cy+(alert>>8))&1))//2)):
+                        start = 3*(y*width+left)
+                        count = min(len(line),3*(width-left))
+                        if count>0:
+                            pixels[start:start+count] = line[:count]
     return prefix + pixels
 
 
@@ -2923,6 +2953,8 @@ class Ossc122Bus(Ossc112Bus):
 
     def __init__(self, flash, timer_scale, *, app_length=FW122_APP_LENGTH, boot_lcd=FW122_STOCK_LCD):
         super().__init__()
+        self.osd_vu = 0
+        self.osd_alert = 0
         self.flash = flash
         self.app_length = app_length
         self.boot_lcd = boot_lcd
@@ -3066,6 +3098,12 @@ class Ossc122Bus(Ossc112Bus):
             else:
                 self.lumacode_ram[index] = rv_u32(write)
                 self._event('lumacode', address, self.lumacode_ram[index])
+            return None
+        if not fetch and address == 0x243d4 and count == 4 and write is not None:
+            self.osd_alert = rv_u32(write)
+            return None
+        if not fetch and address == 0x243d0 and count == 4 and write is not None:
+            self.osd_vu = rv_u32(write)
             return None
         if not fetch and address + count <= self.REUSED_REGISTER_END.get(address, address):
             result = super().access(address, count, write=write)

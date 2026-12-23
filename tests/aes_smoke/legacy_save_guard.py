@@ -49,7 +49,7 @@ def main():
 
     menu, ok, down = 0x3E4D, 0x3E1D, 0x3ECD
 
-    compact = firmware.read_bytes()[6:13] == b"n4syncm"
+    compact = firmware.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu")
 
     class LegacyControls(fast_session.LiveControls):
         def __init__(self, item_index):

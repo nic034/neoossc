@@ -53,8 +53,10 @@ localparam OSD_ROW_LSEC_ENABLE_REGNUM = 8'hf1;
 localparam OSD_ROW_RSEC_ENABLE_REGNUM = 8'hf2;
 localparam OSD_ROW_COLOR_REGNUM =       8'hf3;
 
+localparam OSD_VU_REGNUM = 8'hf4;
+localparam OSD_ALERT_REGNUM = 8'hf5;
 reg [31:0] osd_config;
-reg [31:0] config_reg[OSD_ROW_LSEC_ENABLE_REGNUM:OSD_ROW_COLOR_REGNUM] /* synthesis ramstyle = "logic" */;
+reg [31:0] config_reg[OSD_ROW_LSEC_ENABLE_REGNUM:OSD_ALERT_REGNUM] /* synthesis ramstyle = "logic" */;
 
 reg [11:0] xpos_osd_area_scaled, xpos_text_scaled;
 reg [10:0] ypos_osd_area_scaled, ypos_text_scaled;
@@ -81,8 +83,38 @@ wire [2:0] highlight_color = osd_config[20:18];
 wire diag_tiles = osd_config[25];
 wire status_black = diag_tiles || (osd_config[24] && !menu_active);
 
-wire [11:0] xpos_scaled_w = (xpos >> x_size)-({3'h0, x_offset} << 3);
-wire [10:0] ypos_scaled_w = (ypos >> y_size)-({3'h0, y_offset} << 3);
+// Use the same character RAM and font for the lower alert. The CPU
+// programs a line split above its top edge. A frame snapshot avoids
+// changing scale midway through a scan. The first column is in the margin.
+wire [31:0] alert_ctrl = config_reg[OSD_ALERT_REGNUM];
+reg [31:0] alert_meta, alert_sync, alert_frame;
+reg alert_line;
+always @(posedge vclk) begin
+    alert_meta <= alert_ctrl;
+    alert_sync <= alert_meta;
+    if (xpos==0 && ypos==1) alert_frame <= alert_sync;
+    alert_line <= alert_frame[31] && status_black && !diag_tiles &&
+                  (ypos[10:3] >= alert_frame[27:20]);
+end
+// The alert alone uses 1.5x, 3x or 6x. For 0 <= p < 4096,
+// (2731*p)>>12 is floor(2*p/3). Use fixed-point products in parallel
+// with line selection. Their one-pixel horizontal delay is inside the
+// side margin. Keep the original status, menu and QR pipeline unchanged.
+(* multstyle = "dsp" *) reg [23:0] alert_x_product;
+(* multstyle = "dsp" *) reg [22:0] alert_y_product;
+always @(posedge vclk) begin
+    alert_x_product <= xpos * 12'd2731;
+    alert_y_product <= ypos * 12'd2731;
+end
+wire [11:0] alert_x = (alert_x_product[23:12] >> alert_frame[17:16]) -
+                      {4'd0,alert_frame[7:0]};
+wire [10:0] alert_y = (alert_y_product[22:12] >> alert_frame[19:18]) -
+                      {{3{alert_frame[15]}},alert_frame[15:8]};
+wire [11:0] xpos_scaled_w = alert_line ? alert_x : (xpos >> x_size)-{6'd0,x_offset,3'b0};
+wire [10:0] ypos_scaled_w = alert_line ? alert_y : (ypos >> y_size)-{5'd0,y_offset,3'b0};
+// Only the five dedicated left-hand rows are visible below the split.
+wire [31:0] rows_left = alert_line ? 32'h001f0000 : config_reg[OSD_ROW_LSEC_ENABLE_REGNUM];
+wire [31:0] rows_right = alert_line ? 32'd0 : config_reg[OSD_ROW_RSEC_ENABLE_REGNUM];
 wire [7:0] rom_rdaddr;
 wire [0:7] char_data[7:0];
 wire [4:0] char_row = (ypos_text_scaled >> 3);
@@ -93,7 +125,9 @@ wire [9:0] char_idx = 32*char_row + char_col;
 // the register-bank lookup on the 165 MHz pixel clock.
 wire [7:0] osd_area_y_next = ypos_text_scaled[7:0] + 8'd4;
 wire [4:0] osd_area_row_next = osd_area_y_next[7:3];
-reg [4:0] osd_area_row, osd_area_border_row;
+reg [4:0] osd_area_row;
+reg [31:0] area_left, area_right;
+reg row_highlight;
 
 assign avalon_s_waitrequest_n = 1'b1;
 
@@ -122,6 +156,110 @@ char_rom char_rom_inst (
 // >          |  ENABLE  | ENABLE  | ENABLE  | ENABLE  | ENABLE  | ENABLE |
 // >          |  INDEX   |  INDEX  |         |         |         |        |
 // >          |          |         | CHARROM | CHARROM | CHAR_PX | COLOR  |
+// Compact stereo monitor. One write packs both channels, peak markers,
+// left origin, scale and enable. Sample once per frame outside its area.
+wire [31:0] vu_ctrl = config_reg[OSD_VU_REGNUM];
+reg [31:0] vu_meta, vu_sync, vu_frame;
+reg [11:0] vu_x1, vu_x2;
+reg [10:0] vu_y1;
+reg [3:0] vu_y2;
+reg vu_line2;
+reg [3:0] vu_level3, vu_peak3;
+reg [3:0] vu_segment3;
+reg vu_mark3, vu_gap3, vu_bar3, vu_letter3;
+reg [2:0] vu_color4, vu_color5, vu_color6;
+reg [6:3] vu_hit;
+wire [5:0] vu_x = vu_x2[5:0];
+// Two pixels of color and one gap per segment. Constant lookup avoids
+// synthesizing a divider on the 165 MHz clock. Index 0 is the left edge.
+localparam [63:0] VU_MARK = 64'h0002492492492480;
+localparam [63:0] VU_GAP = VU_MARK << 2;
+localparam [255:0] VU_SEGMENTS = {48'b0, 12'heee,12'hddd,12'hccc,12'hbbb,
+    12'haaa,12'h999,12'h888,12'h777,12'h666,12'h555,12'h444,12'h333,
+    12'h222,12'h111,12'h000,28'b0};
+wire vu_l = (vu_y2>=3 && vu_y2<=7) && (vu_x==2 || (vu_y2==7 && (vu_x==3 || vu_x==4)));
+wire vu_r = (vu_y2>=9 && vu_y2<=13) &&
+    (vu_x==2 || (vu_x==3 && (vu_y2==9 || vu_y2==11)) ||
+     (vu_x==4 && (vu_y2==10 || vu_y2>=12)));
+
+always @(posedge vclk) begin
+    vu_meta <= vu_ctrl;
+    vu_sync <= vu_meta;
+    if (xpos==0 && ypos==1) vu_frame <= vu_sync;
+
+    vu_x1 <= xpos >> vu_frame[28:27];
+    vu_y1 <= ypos >> vu_frame[30:29];
+    vu_x2 <= vu_x1 - {1'b0,vu_frame[26:16]};
+    vu_y2 <= vu_y1[3:0];
+    vu_line2 <= vu_y1>=2 && vu_y1<15 && vu_frame[31] &&
+                render_enable && !menu_active && !diag_tiles && to_ctr_ms==0;
+    vu_hit[3] <= vu_line2 && vu_x2<56;
+    vu_hit[6:4] <= vu_hit[5:3];
+    vu_letter3 <= vu_l || vu_r;
+    vu_bar3 <= vu_x>=7 && vu_x<52 &&
+               ((vu_y2>=4 && vu_y2<=6) || (vu_y2>=10 && vu_y2<=12));
+    vu_segment3 <= VU_SEGMENTS[4*vu_x+:4];
+    vu_gap3 <= VU_GAP[vu_x];
+    vu_mark3 <= VU_MARK[vu_x];
+    vu_level3 <= vu_y2[3] ? vu_frame[11:8] : vu_frame[3:0];
+    vu_peak3 <= vu_y2[3] ? vu_frame[15:12] : vu_frame[7:4];
+
+    if (vu_letter3 || (vu_bar3 && vu_mark3 && vu_segment3+4'd1==vu_peak3))
+        vu_color4 <= BG_WHITE;
+    else if (!vu_bar3 || vu_gap3 || vu_segment3>=vu_level3)
+        vu_color4 <= BG_BLACK;
+    else if (vu_segment3>=13) vu_color4 <= 3'b100;
+    else if (vu_segment3>=11) vu_color4 <= BG_YELLOW;
+    else vu_color4 <= 3'b010;
+    vu_color5 <= vu_color4;
+    vu_color6 <= vu_color5;
+end
+
+// Delta Island menu badge, 16 x 16 OSD pixels. White surround, black
+// base and left sail, cyan right sail. Attach below the 8 home rows.
+// Reuse the normal glyph pipeline at row 9, columns 2..13 for the name.
+reg [11:0] badge_x;
+reg [10:0] badge_y;
+reg [6:2] badge_hit;
+reg [3:0] badge_col;
+reg [6:2] badge_name, badge_text;
+reg [15:0] black, cyan;
+reg [2:0] badge3, badge4, badge5, badge6;
+always @(posedge vclk) begin
+    badge_x <= xpos >> x_size;
+    badge_y <= ypos >> y_size;
+    badge_hit[2] <= render_enable && menu_active && osd_config[26] && !diag_tiles &&
+                    badge_x>=20 && badge_x<140 && badge_y>=92 && badge_y<108;
+    badge_name[2] <= badge_x>=36;
+    badge_name[6:3] <= badge_name[5:2];
+    badge_text[2] <= badge_x>=40 && badge_x<136 && badge_y>=96 && badge_y<104;
+    badge_text[6:3] <= badge_text[5:2];
+    badge_hit[6:3] <= badge_hit[5:2];
+    badge_col <= badge_x[3:0]-4'd4;
+    case (badge_y[3:0]-4'd12)
+        4'd0: {black,cyan} <= 32'h0000_0000;
+        4'd1: {black,cyan} <= 32'h0000_0100;
+        4'd2: {black,cyan} <= 32'h0040_0100;
+        4'd3: {black,cyan} <= 32'h0040_0300;
+        4'd4: {black,cyan} <= 32'h0060_0300;
+        4'd5: {black,cyan} <= 32'h0060_0700;
+        4'd6: {black,cyan} <= 32'h0070_0700;
+        4'd7: {black,cyan} <= 32'h0070_0e00;
+        4'd8: {black,cyan} <= 32'h0078_0c00;
+        4'd9: {black,cyan} <= 32'h0078_1800;
+        4'd10: {black,cyan} <= 32'h003c_1000;
+        4'd11: {black,cyan} <= 32'h020c_2000;
+        4'd12: {black,cyan} <= 32'h0fc6_4000;
+        4'd13: {black,cyan} <= 32'h1ff2_0000;
+        4'd14: {black,cyan} <= 32'h7ffc_0000;
+        4'd15: {black,cyan} <= 32'h0000_0000;
+    endcase
+    badge3 <= black[badge_col] ? BG_BLACK : cyan[badge_col] ? 3'b011 : BG_WHITE;
+    badge4 <= badge3;
+    badge5 <= badge4;
+    badge6 <= badge5;
+end
+
 integer idx, pp_idx;
 always @(posedge vclk) begin
     xpos_text_scaled <= xpos_scaled_w;
@@ -130,7 +268,10 @@ always @(posedge vclk) begin
     xpos_osd_area_scaled <= xpos_text_scaled + 3'h4;
     ypos_osd_area_scaled <= ypos_text_scaled + 3'h4;
     osd_area_row <= osd_area_row_next;
-    osd_area_border_row <= osd_area_row_next == 0 ? 5'd0 : osd_area_row_next - 5'd1;
+    area_left <= rows_left | (rows_left<<1);
+    area_right <= rows_right | (rows_right<<1);
+    row_highlight <= alert_line ? !y_ptr[5][3] :
+                     config_reg[OSD_ROW_COLOR_REGNUM][y_ptr[5][7:3]];
 
     x_ptr[2] <= xpos_text_scaled[7:0];
     y_ptr[2] <= ypos_text_scaled[7:0];
@@ -140,9 +281,9 @@ always @(posedge vclk) begin
     end
 
     osd_text_act_lsec_x_hit <= (xpos_text_scaled < 8*CHAR_COLS);
-    osd_text_act_lsec_en <= config_reg[OSD_ROW_LSEC_ENABLE_REGNUM][ypos_text_scaled/8];
+    osd_text_act_lsec_en <= rows_left[ypos_text_scaled/8];
     osd_text_act_rsec_x_hit <= (xpos_text_scaled >= 8*(CHAR_COLS+CHAR_SEC_SEPARATOR)) & (xpos_text_scaled < 8*(2*CHAR_COLS+CHAR_SEC_SEPARATOR));
-    osd_text_act_rsec_en <= config_reg[OSD_ROW_RSEC_ENABLE_REGNUM][ypos_text_scaled/8];
+    osd_text_act_rsec_en <= rows_right[ypos_text_scaled/8];
     osd_text_act_y_hit <= (ypos_text_scaled < 8*CHAR_ROWS);
     osd_text_act_pp[3] <= render_enable &
                           (menu_active || (to_ctr_ms > 0)) &
@@ -152,9 +293,10 @@ always @(posedge vclk) begin
     end
 
     osd_act_lsec_x_hit <= (xpos_osd_area_scaled/8 < (CHAR_COLS+1));
-    osd_act_lsec_en <= config_reg[OSD_ROW_LSEC_ENABLE_REGNUM][osd_area_border_row];
+    // The upper four pixels of an isolated row share the preceding border.
+    osd_act_lsec_en <= area_left[osd_area_row];
     osd_act_rsec_x_hit <= (xpos_osd_area_scaled/8 >= (CHAR_COLS+1)) & (xpos_osd_area_scaled/8 < (2*CHAR_COLS+CHAR_SEC_SEPARATOR+1));
-    osd_act_rsec_en <= (config_reg[OSD_ROW_RSEC_ENABLE_REGNUM][osd_area_border_row] | config_reg[OSD_ROW_RSEC_ENABLE_REGNUM][osd_area_row]);
+    osd_act_rsec_en <= area_right[osd_area_row];
     osd_act_y_hit <= (ypos_osd_area_scaled < 8*(CHAR_ROWS+1));
     osd_act_pp[4] <= render_enable &
                      (menu_active || (to_ctr_ms > 0)) &
@@ -178,11 +320,18 @@ always @(posedge vclk) begin
         tile_pixel <= tile_modules_q[{1'b0, y_ptr[5][2], x_ptr[5][2]}];
     end
 
-    osd_enable <= osd_act_pp[6];
+    osd_enable <= osd_act_pp[6] || vu_hit[6] || badge_hit[6];
 
-    if (osd_text_act_pp[6]) begin
+    if (badge_hit[6]) begin
+        osd_color <= badge_name[6] ? ((badge_text[6] && char_px) ? BG_WHITE : BG_BLACK) : badge6;
+    end else if (vu_hit[6]) begin
+        osd_color <= vu_color6;
+    end else if (alert_line) begin
+        osd_color <= (osd_text_act_pp[6] && char_px) ?
+                     (row_highlight ? BG_YELLOW : BG_WHITE) : BG_BLUE;
+    end else if (osd_text_act_pp[6]) begin
         if (char_px) begin
-            osd_color <= (!status_black && config_reg[OSD_ROW_COLOR_REGNUM][char_row]) ? highlight_color : BG_WHITE;
+            osd_color <= (!status_black && row_highlight) ? highlight_color : BG_WHITE;
         end else begin
             osd_color <= status_black ? BG_BLACK : BG_BLUE;
         end
@@ -235,7 +384,7 @@ end
 
 genvar i;
 generate
-    for (i=OSD_ROW_LSEC_ENABLE_REGNUM; i <= OSD_ROW_COLOR_REGNUM; i++) begin : gen_reg
+    for (i=OSD_ROW_LSEC_ENABLE_REGNUM; i <= OSD_ALERT_REGNUM; i++) begin : gen_reg
         always @(posedge clk_i or posedge rst_i) begin
             if (rst_i) begin
                 config_reg[i] <= 0;
@@ -260,8 +409,8 @@ always @(*) begin
     if (avalon_s_chipselect && avalon_s_read) begin
         case (avalon_s_address)
             OSD_CONFIG_REGNUM:              avalon_s_readdata = osd_config;
-            OSD_ROW_LSEC_ENABLE_REGNUM:     avalon_s_readdata = config_reg[OSD_ROW_LSEC_ENABLE_REGNUM];
-            OSD_ROW_RSEC_ENABLE_REGNUM:     avalon_s_readdata = config_reg[OSD_ROW_RSEC_ENABLE_REGNUM];
+            OSD_ROW_LSEC_ENABLE_REGNUM:     avalon_s_readdata = rows_left;
+            OSD_ROW_RSEC_ENABLE_REGNUM:     avalon_s_readdata = rows_right;
             OSD_ROW_COLOR_REGNUM:           avalon_s_readdata = config_reg[OSD_ROW_COLOR_REGNUM];
             default:                        avalon_s_readdata = 32'h00000000;
         endcase

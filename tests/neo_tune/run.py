@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the firmware + RTL bench. Optional paths are raw 320x224 green frames."""
+"""Run the firmware + RTL bench. Optional paths are 320x224 RGB24 (.rgb) or green (.g8) frames."""
 import argparse, os, shlex, subprocess as sp, tempfile
 from pathlib import Path
 here = Path(__file__).resolve().parent
@@ -18,4 +18,5 @@ with tempfile.TemporaryDirectory(prefix='neo-bench-') as td:
     if args.replay:
         sp.run([obj/'Vneo_tune',args.source,'--live' if args.live else '--replay',args.replay],check=True)
     for path in args.scenes:
-        sp.run([obj/'Vneo_tune',path,'external'],check=True)
+        for mode in ('external', '--factory'):
+            sp.run([obj/'Vneo_tune',path,mode],check=True)

@@ -352,7 +352,7 @@ int main(int argc,char**argv) {
   {625, 5000, GROUP_576I, 1, 576},
  };
  for(unsigned i=0;i<sizeof(standard)/sizeof(standard[0]);i++){
-  avconfig_t c={.pm_240p=1,.pm_480i=1};
+  avconfig_t c={.pm_240p=1};
   mode_data_t in={0},out={0};vm_proc_config_t cfg={0};
   in.timings.v_total=standard[i].lines;
   in.timings.v_hz_x100=standard[i].field_rate;
@@ -376,8 +376,9 @@ int main(int argc,char**argv) {
  const unsigned mask_words = check_masks();
  check_beam();
  for(unsigned i=0;i<menu_neogeo_frame.num_items;i++)assert(strlen(menu_neogeo_frame.items[i].name)<=16);
- assert(menu_main.num_items==7);assert(menu_neogeo_color.num_items==3);
- assert(strcmp(menu_main.items[6].name,"Diagnostics")==0);
+ assert(menu_main.num_items==8);assert(menu_neogeo_color.num_items==3);
+ assert(strcmp(menu_main.items[6].name,"Resolution")==0);
+ assert(strcmp(menu_main.items[7].name,"Diagnostics")==0);
  assert(menu_main.items[6].type==OPT_FUNC_CALL && menu_main.items[6].fun.f);
  for(unsigned i=0;i<menu_main.num_items;i++)assert(strlen(menu_main.items[i].name)<=16);
  for(unsigned i=0;i<menu_neogeo_color.num_items;i++){

@@ -179,16 +179,11 @@ int parse_control()
 
     int i, prof_x10=0, ret;
     alt_u32 btn_vec, btn_vec_prev=1;
-    alt_u8 pt_only = 0;
     avinput_t man_target_input = AV_LAST;
     char *pos;
     unsigned uart_rx_arg;
 
-    // one for each video_group
-    alt_u8* pmcfg_ptr[] = { &pt_only, &tc.pm_240p, &tc.pm_240p, &tc.pm_384p, &tc.pm_480i, &tc.pm_480i, &tc.pm_480p, &tc.pm_480p, &pt_only, &tc.pm_1080i, &pt_only };
-    alt_u8 valid_pm[] = { 0x1, 0x3f, 0x3f, 0x7, 0xf, 0xf, 0x7, 0x7, 0x1, 0x3, 0x1 };
-
-    avinput_t next_input = (cm.avinput == AV1_RGBs) ? AV3_RGBs : AV1_RGBs;
+    avinput_t next_input = next_source(cm.avinput);
 
     if (remote_code)
         printf("RCODE: 0x%.4lx, %d\n", remote_code, remote_rpt);
@@ -206,12 +201,12 @@ int parse_control()
     switch (i) {
         case RC_BTN1: man_target_input = AV1_RGBs; break;
         case RC_BTN4: break;
-        case RC_BTN7: break;
-        case RC_BTN2: break;
-        case RC_BTN5: break;
+        case RC_BTN7: man_target_input = AV1_YPBPR; break;
+        case RC_BTN2: man_target_input = AV2_YPBPR; break;
+        case RC_BTN5: man_target_input = AV2_RGsB; break;
         case RC_BTN3: break;
         case RC_BTN6: man_target_input = AV3_RGBs; break;
-        case RC_BTN9: break;
+        case RC_BTN9: man_target_input = AV3_YPBPR; break;
         case RC_BTN0:
             if (!menu_active) {
                 profile_sel_menu=profile_sel;
@@ -320,45 +315,16 @@ int parse_control()
             }
             break;
         case RC_LM_MODE:
-            strncpy(menu_row1, "Linemult mode:", LCD_ROW_LEN+1);
-            strncpy(menu_row2, "press 1-6", LCD_ROW_LEN+1);
-            osd->osd_config.menu_active = 1;
-            ui_disp_menu(1);
-
-            while (1) {
-                btn_vec = IORD_ALTERA_AVALON_PIO_DATA(PIO_1_BASE) & RC_MASK;
-                for (i = RC_BTN1; i < REMOTE_MAX_KEYS; i++) {
-                    if (btn_vec == rc_keymap[i])
-                        break;
-                }
-
-                if (video_modes_plm[cm.id].group > GROUP_1080P) {
-                    printf("WARNING: Corrupted mode (id %d)\n", cm.id);
-                    break;
-                }
-
-                if (i <= RC_BTN6) {
-                    if ((1<<i) & valid_pm[video_modes_plm[cm.id].group]) {
-                        *pmcfg_ptr[video_modes_plm[cm.id].group] = i;
-                    } else {
-                        sniprintf(menu_row2, LCD_ROW_LEN+1, "%ux unsupported", i+1);
-                        ui_disp_menu(1);
-                        usleep(500000);
-                    }
-                    break;
-                } else if (i == RC_BACK) {
-                    break;
-                }
-
-                usleep(WAITLOOP_SLEEP_US);
+            if (!menu_active && remote_rpt==1) {
+                profile_sel_menu=profile_sel;
+                open_resolution();
             }
-            menu_active = 0;
-            osd->osd_config.menu_active = 0;
-            ui_disp_status(0);
             break;
         case RC_PHASE_MINUS:
         case RC_PHASE_PLUS:
-            if (ts.phase_hotkey_enable) {
+            if (ts.phase_hotkey_enable && cm.sync_active) {
+                extern const int num_video_modes_plm;
+                if (cm.id<0 || cm.id>=num_video_modes_plm) break;
                 if (i == RC_PHASE_MINUS)
                     video_modes_plm[cm.id].sampler_phase = video_modes_plm[cm.id].sampler_phase ? (video_modes_plm[cm.id].sampler_phase - 1) : SAMPLER_PHASE_MAX;
                 else
@@ -368,6 +334,7 @@ int parse_control()
                     tc_sampler_phase = video_modes_plm[cm.id].sampler_phase;
 
                 set_sampler_phase(video_modes_plm[cm.id].sampler_phase, 1);
+                phase_confirmed();
 
                 if (!menu_active) {
                     strncpy((char*)osd->osd_array.data[0][0], menu_advtiming.items[10].name, OSD_CHAR_COLS);
@@ -445,7 +412,7 @@ Button_Check:
         if (pos != NULL) {
             *pos = 0;
             if (sscanf(uart_rx_buf, "input %u", &uart_rx_arg) == 1) {
-                if (uart_rx_arg == AV1_RGBs || uart_rx_arg == AV3_RGBs) {
+                if (uart_rx_arg < AV_LAST && input_supported(uart_rx_arg)) {
                     man_target_input = uart_rx_arg;
                     dd_printf("Input %u selected\n", uart_rx_arg);
                 } else {

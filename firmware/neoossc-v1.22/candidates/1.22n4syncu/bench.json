@@ -1,0 +1,699 @@
+{
+  "scope": "RISC-V execution, modeled peripherals and completed primary slot copy in memory",
+  "digital_video_rtl_checked": true,
+  "candidate_sha256": "46782b56ad9a1213be6f1c0ed8a539561b5fd9ccfc379f905bab211b578cb429",
+  "official_sha256": "69bf03c86ba873c90a5ebcdbef104bd7707253351f03d42ffd925463fb9d5d76",
+  "booted_restored_official": true,
+  "full_flash_restored_byte_for_byte": true,
+  "preserved_profiles": true,
+  "empty_secondary_rejected": true,
+  "physical_hardware_qualified": false,
+  "cases": {
+    "neogeo": {
+      "official": {
+        "boot": [
+          "OSSC fw. 1.22",
+          "2014-2026  marqs"
+        ],
+        "external_video": true,
+        "wide_flags": 0,
+        "screen": [
+          "AV1_RGBS 264-p",
+          "15.73kHz 59.59Hz"
+        ],
+        "source": [
+          264,
+          false,
+          59.59
+        ],
+        "active_output": [
+          720,
+          480
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          1043137370,
+          503586873,
+          486
+        ],
+        "scaler_registers": [
+          1043137370,
+          251658297,
+          285458675,
+          1043137370,
+          503586873,
+          486,
+          1966800,
+          268435456,
+          196616,
+          2147483648,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 1,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          0,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      },
+      "candidate": {
+        "boot": [
+          "OSSC fw. 1.22n4s",
+          "Nic034 / Delta I"
+        ],
+        "external_video": true,
+        "wide_flags": 2048,
+        "screen": [
+          "AV1_RGBS 264-p",
+          "15.73kHz 59.59Hz"
+        ],
+        "source": [
+          264,
+          false,
+          59.59
+        ],
+        "active_output": [
+          640,
+          448
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          942146304,
+          470032440,
+          518
+        ],
+        "scaler_registers": [
+          471073152,
+          234881052,
+          587456771,
+          942146304,
+          470032440,
+          518,
+          1835648,
+          285212672,
+          196616,
+          0,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 1,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          0,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      },
+      "video_bridge": {
+        "sync": "1",
+        "input_lines": "264",
+        "interlaced": "0",
+        "field_clocks": "453086",
+        "output": "640x448",
+        "complete_frames": "4",
+        "nonblack": "1433600",
+        "tmds_pixels": "1433600",
+        "tmds_errors": "0",
+        "parallel_preview": "neogeo-bridge.ppm"
+      }
+    },
+    "neogeo-mame": {
+      "official": {
+        "boot": [
+          "OSSC fw. 1.22",
+          "2014-2026  marqs"
+        ],
+        "external_video": true,
+        "wide_flags": 0,
+        "screen": [
+          "AV1_RGBS 264-p",
+          "15.62kHz 59.18Hz"
+        ],
+        "source": [
+          264,
+          false,
+          59.18560606060606
+        ],
+        "active_output": [
+          720,
+          480
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          1043137370,
+          503586873,
+          486
+        ],
+        "scaler_registers": [
+          1043137370,
+          251658297,
+          285458675,
+          1043137370,
+          503586873,
+          486,
+          1966800,
+          268435456,
+          196616,
+          2147483648,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 1,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          0,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      },
+      "candidate": {
+        "boot": [
+          "OSSC fw. 1.22n4s",
+          "Nic034 / Delta I"
+        ],
+        "external_video": true,
+        "wide_flags": 2048,
+        "screen": [
+          "AV1_RGBS 264-p",
+          "15.62kHz 59.18Hz"
+        ],
+        "source": [
+          264,
+          false,
+          59.18560606060606
+        ],
+        "active_output": [
+          640,
+          448
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          942146304,
+          470032440,
+          518
+        ],
+        "scaler_registers": [
+          471073152,
+          234881052,
+          587456771,
+          942146304,
+          470032440,
+          518,
+          1835648,
+          285212672,
+          196616,
+          0,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 1,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          0,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      },
+      "video_bridge": {
+        "sync": "1",
+        "input_lines": "264",
+        "interlaced": "0",
+        "field_clocks": "456172",
+        "output": "640x448",
+        "complete_frames": "4",
+        "nonblack": "1433600",
+        "tmds_pixels": "1433600",
+        "tmds_errors": "0",
+        "parallel_preview": "neogeo-mame-bridge.ppm"
+      }
+    },
+    "pal-progressive": {
+      "official": {
+        "boot": [
+          "OSSC fw. 1.22",
+          "2014-2026  marqs"
+        ],
+        "external_video": true,
+        "wide_flags": 0,
+        "screen": [
+          "AV1_RGBS 312-p",
+          "15.60kHz 50.00Hz"
+        ],
+        "source": [
+          312,
+          false,
+          50
+        ],
+        "active_output": [
+          720,
+          576
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          1059914592,
+          604299333,
+          614
+        ],
+        "scaler_registers": [
+          1059914592,
+          301989957,
+          285491507,
+          1059914592,
+          604299333,
+          614,
+          2360016,
+          268435456,
+          196616,
+          2147483648,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 1,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          0,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      },
+      "candidate": {
+        "boot": [
+          "OSSC fw. 1.22n4s",
+          "Nic034 / Delta I"
+        ],
+        "external_video": true,
+        "wide_flags": 2048,
+        "screen": [
+          "AV1_RGBS 312-p",
+          "15.60kHz 50.00Hz"
+        ],
+        "source": [
+          312,
+          false,
+          50
+        ],
+        "active_output": [
+          720,
+          576
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          1059914592,
+          604299333,
+          614
+        ],
+        "scaler_registers": [
+          1059914592,
+          301989957,
+          285491507,
+          1059914592,
+          604299333,
+          614,
+          2360016,
+          268435456,
+          196616,
+          0,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 1,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          0,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      },
+      "video_bridge": {
+        "sync": "1",
+        "input_lines": "312",
+        "interlaced": "0",
+        "field_clocks": "539981",
+        "output": "720x576",
+        "complete_frames": "4",
+        "nonblack": "2073600",
+        "tmds_pixels": "2073600",
+        "tmds_errors": "0",
+        "parallel_preview": "pal-progressive-bridge.ppm"
+      }
+    },
+    "525i": {
+      "official": {
+        "boot": [
+          "OSSC fw. 1.22",
+          "2014-2026  marqs"
+        ],
+        "external_video": true,
+        "wide_flags": 0,
+        "screen": [
+          "AV1_RGBS 525-i",
+          "15.73kHz 59.94Hz"
+        ],
+        "source": [
+          525,
+          true,
+          59.94
+        ],
+        "active_output": [
+          720,
+          480
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          1043137370,
+          503585337,
+          486
+        ],
+        "scaler_registers": [
+          1043137370,
+          2399141945,
+          285458675,
+          1043137370,
+          503585337,
+          486,
+          1966800,
+          268435456,
+          196616,
+          2147483648,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 1,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          0,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      },
+      "candidate": {
+        "boot": [
+          "OSSC fw. 1.22n4s",
+          "Nic034 / Delta I"
+        ],
+        "external_video": false,
+        "wide_flags": 2048,
+        "screen": [
+          "AV1_RGBS",
+          "Progressive only"
+        ],
+        "source": [
+          525,
+          true,
+          59.94
+        ],
+        "active_output": [
+          720,
+          480
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          1043137370,
+          503585340,
+          486
+        ],
+        "scaler_registers": [
+          0,
+          0,
+          98304,
+          1043137370,
+          503585340,
+          486,
+          0,
+          0,
+          196616,
+          0,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 0,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          2,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      }
+    },
+    "625i": {
+      "official": {
+        "boot": [
+          "OSSC fw. 1.22",
+          "2014-2026  marqs"
+        ],
+        "external_video": true,
+        "wide_flags": 0,
+        "screen": [
+          "AV1_RGBS 625-i",
+          "15.62kHz 50.00Hz"
+        ],
+        "source": [
+          625,
+          true,
+          50
+        ],
+        "active_output": [
+          720,
+          576
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          1059914592,
+          604299845,
+          614
+        ],
+        "scaler_registers": [
+          1059914592,
+          2449473605,
+          285491507,
+          1059914592,
+          604299845,
+          614,
+          2360016,
+          268435456,
+          196616,
+          2147483648,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 1,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          0,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      },
+      "candidate": {
+        "boot": [
+          "OSSC fw. 1.22n4s",
+          "Nic034 / Delta I"
+        ],
+        "external_video": false,
+        "wide_flags": 2048,
+        "screen": [
+          "AV1_RGBS",
+          "Progressive only"
+        ],
+        "source": [
+          625,
+          true,
+          50
+        ],
+        "active_output": [
+          720,
+          480
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          1043137370,
+          503585340,
+          486
+        ],
+        "scaler_registers": [
+          0,
+          0,
+          98304,
+          1043137370,
+          503585340,
+          486,
+          0,
+          0,
+          196616,
+          0,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 0,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          2,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      }
+    },
+    "arcade-cps2": {
+      "candidate": {
+        "boot": [
+          "OSSC fw. 1.22n4s",
+          "Nic034 / Delta I"
+        ],
+        "external_video": true,
+        "wide_flags": 0,
+        "screen": [
+          "Arcade RGBS",
+          "Selected"
+        ],
+        "source": [
+          262,
+          false,
+          59.63740458015267
+        ],
+        "active_output": [
+          720,
+          480
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          1043137370,
+          503584825,
+          486
+        ],
+        "scaler_registers": [
+          1043137370,
+          251658297,
+          285458675,
+          1043137370,
+          503584825,
+          486,
+          1966800,
+          268435456,
+          196616,
+          0,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 1,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          0,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      },
+      "video_bridge": {
+        "sync": "1",
+        "input_lines": "262",
+        "interlaced": "0",
+        "field_clocks": "452724",
+        "output": "720x480",
+        "complete_frames": "4",
+        "nonblack": "1728000",
+        "tmds_pixels": "1728000",
+        "tmds_errors": "0",
+        "parallel_preview": "arcade-cps2-bridge.ppm"
+      }
+    },
+    "aes-pal-slow": {
+      "candidate": {
+        "boot": [
+          "OSSC fw. 1.22n4s",
+          "Nic034 / Delta I"
+        ],
+        "external_video": true,
+        "wide_flags": 198656,
+        "screen": [
+          "Wide strategy",
+          "Slow + adaptive"
+        ],
+        "source": [
+          312,
+          false,
+          50.080128205128204
+        ],
+        "active_output": [
+          720,
+          576
+        ],
+        "output_interlaced": false,
+        "output_timing_registers": [
+          1059914592,
+          604299333,
+          614
+        ],
+        "scaler_registers": [
+          1059914592,
+          301989957,
+          285491507,
+          1059914592,
+          604299333,
+          614,
+          2360016,
+          268435456,
+          196616,
+          0,
+          0,
+          2359296
+        ],
+        "transmitter_clock_control": 1,
+        "avi_infoframe": [
+          18,
+          72,
+          8,
+          0,
+          0
+        ],
+        "flash_status": 92,
+        "empty_secondary_rejected": false
+      },
+      "video_bridge": {
+        "sync": "1",
+        "input_lines": "312",
+        "interlaced": "0",
+        "field_clocks": "539136",
+        "output": "720x576",
+        "complete_frames": "4",
+        "nonblack": "2073600",
+        "tmds_pixels": "2073600",
+        "tmds_errors": "0",
+        "parallel_preview": "aes-pal-slow-bridge.ppm"
+      }
+    }
+  }
+}

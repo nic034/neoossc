@@ -4220,11 +4220,9 @@ index 0000000..ac5d1f2
 +    end
 +endmodule
 diff --git a/rtl/scanconverter.v b/rtl/scanconverter.v
-index 2b37d23..5b20371 100644
 --- a/rtl/scanconverter.v
 +++ b/rtl/scanconverter.v
-@@ -97,9 +97,9 @@ localparam PP_LINEBUF_START     = PP_MASK_END;
- localparam PP_LINEBUF_LENGTH    = 1;
+@@ -91,7 +91,7 @@
  localparam PP_LINEBUF_END       = PP_LINEBUF_START + PP_LINEBUF_LENGTH;
  localparam PP_SRCSEL_START      = PP_LINEBUF_END;
 -localparam PP_SRCSEL_LENGTH     = 1;
@@ -4234,9 +4232,7 @@ index 2b37d23..5b20371 100644
 +localparam PP_SHMASK_START      = PP_SRCSEL_END-1;
  localparam PP_SHMASK_LENGTH     = 3;
  localparam PP_SHMASK_END        = PP_SHMASK_START + PP_SHMASK_LENGTH;
- localparam PP_Y_CALC_START      = PP_SRCSEL_END;
-@@ -191,6 +191,17 @@ reg [3:0] y_ctr;
- reg line_id;
+@@ -172,4 +172,15 @@
  reg ypos_pp_init;
  
 +// Unsigned saturating subtraction: reuse the borrow from one 9-bit subtractor.
@@ -4252,9 +4248,7 @@ index 2b37d23..5b20371 100644
 +
  reg sl_method;
  reg [3:0] sl_str;
- reg [7:0] sl_str_thold, Y_sl_str, R_sl_str, G_sl_str, B_sl_str;
-@@ -202,13 +213,19 @@ reg [9:0] Y;
- wire [8:0] Y_sl_hybr_ref_pre, R_sl_hybr_ref_pre, G_sl_hybr_ref_pre, B_sl_hybr_ref_pre;
+@@ -182,5 +193,11 @@
  wire [8:0] Y_sl_hybr_ref, R_sl_hybr_ref, G_sl_hybr_ref, B_sl_hybr_ref;
  
 -reg [4:0] R_shmask_str, G_shmask_str, B_shmask_str;
@@ -4267,25 +4261,21 @@ index 2b37d23..5b20371 100644
 +wire [4:0] B_shmask_str = B_shmask_str_pipe[SHMASK_DELAY];
  wire [8:0] R_shmask_mult, G_shmask_mult, B_shmask_mult;
  
- wire [7:0] R_vg, G_vg, B_vg;
+@@ -188,5 +205,5 @@
  wire [7:0] R_linebuf, G_linebuf, B_linebuf;
  wire [7:0] R_ng, G_ng, B_ng;
 -neogeo_pixel neogeo_pixel_u (
 +neogeo_pixel_pipeline neogeo_pixel_u (
      .clk(PCLK_OUT_i), .reset_n(reset_n),
      .visible_i(DE_pp[PP_SRCSEL_START] & ~mask_enable_pp[PP_SRCSEL_START]),
-     .config_i(misc_config[30:25]),
-@@ -573,7 +590,7 @@ always @(posedge PCLK_OUT_i) begin
-         lt_box_enable_pp[pp_idx] <= lt_box_enable_pp[pp_idx-1];
+@@ -520,5 +537,5 @@
      end
  
 -    /* ---------- Source selection (1 cycle) ---------- */
 +    /* ---------- Capture the selected RGB after the CRT pipeline ---------- */
      R_pp[PP_SRCSEL_END] <= R_ng;
      G_pp[PP_SRCSEL_END] <= G_ng;
-     B_pp[PP_SRCSEL_END] <= B_ng;
-@@ -583,15 +600,15 @@ always @(posedge PCLK_OUT_i) begin
-     Y <= {1'b0, Y_rb_tmp} + {1'b0, G_pp[PP_Y_CALC_START+1], 1'b0};
+@@ -530,13 +547,13 @@
  
      /* ---------- Shadow mask calculation (3 cycles) ---------- */
 -    R_shmask_str <= shmask_data[10] ? 
@@ -4308,9 +4298,7 @@ index 2b37d23..5b20371 100644
 +    end
  
      // Cycle 3
-     R_pp[PP_SHMASK_END] <= MISC_SHMASK_ENABLE ? (R_shmask_mult[8] ? 8'hff : R_shmask_mult[7:0]) : R_pp[PP_SHMASK_START+2];
-@@ -623,16 +640,16 @@ always @(posedge PCLK_OUT_i) begin
-     sl_str_thold <= {sl_str, 4'hf};
+@@ -566,14 +583,14 @@
  
      // Cycle 3
 -    Y_sl_str <= ({1'b0, sl_str_thold} < Y_sl_hybr_ref) ? 8'h0 : sl_str_thold - Y_sl_hybr_ref[7:0];
@@ -4332,4 +4320,3 @@ index 2b37d23..5b20371 100644
 +    B_pp[PP_SLGEN_START+4] <= draw_sl_pp[PP_SLGEN_START+3] ? ng_sat_sub(B_pp[PP_SLGEN_START+3], {1'b0, B_sl_str}) : B_pp[PP_SLGEN_START+3];
  
      // Cycle 5
-     R_pp[PP_SLGEN_END] <= (draw_sl_pp[PP_SLGEN_START+4] & sl_method) ? R_sl_mult : R_pp[PP_SLGEN_START+4];
