@@ -147,6 +147,10 @@ void read_controls() {
     if (rc_disable || (remote_rpt == 0) || ((remote_rpt > 1) && (remote_rpt < 6)) || (remote_rpt == remote_rpt_prev))
         remote_code = 0;
 
+    // Repeat arrows for navigation, never repeat a confirmation or a menu exit.
+    if (remote_rpt>1 && (remote_code==rc_keymap[RC_OK] || remote_code==rc_keymap[RC_BACK] ||
+                         remote_code==rc_keymap[RC_MENU] || remote_code==rc_keymap[RC_BTN0]))
+        remote_code=0;
     remote_rpt_prev = remote_rpt;
 
     if (btn_code_prev == 0) {
@@ -208,7 +212,12 @@ int parse_control()
         case RC_BTN3: break;
         case RC_BTN6: man_target_input = AV3_RGBs; break;
         case RC_BTN9: break;
-        case RC_BTN0: break;
+        case RC_BTN0:
+            if (!menu_active) {
+                profile_sel_menu=profile_sel;
+                open_auto_tune();
+            }
+            break;
         case RC_MENU:
             menu_active = !menu_active;
             osd->osd_config.menu_active = menu_active;

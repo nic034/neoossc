@@ -8,10 +8,32 @@ module neo_tune(
     input [10:0] height,
     input [7:0] green,
     input enable, request,
+    input [1:0] tap,
     input [2:0] index,
     input [31:0] meter,
     output [31:0] result
 );
+// Private measurement path only. Tap is held from before arming to the
+// end of a capture. Align all three raw ADC clocks with the selected pixel.
+// Tap 0 = displayed pixel, 1 = previous ADC clock, 2 = following ADC clock.
+reg [1:0] tap0, tap1;
+reg [7:0] previous, center, pixel_green;
+reg [10:0] x0, y0, px, py;
+reg valid0, pixel_valid;
+always @(posedge cap_clk) begin
+    tap0 <= tap;
+    tap1 <= tap0;
+    previous <= center;
+    center <= green;
+    pixel_green <= tap1 == 1 ? previous : tap1 == 2 ? green : center;
+    x0 <= x;
+    y0 <= y;
+    valid0 <= valid;
+    px <= x0;
+    py <= y0;
+    pixel_valid <= valid0;
+end
+
 reg req0,req1,ok0,ok1;
 reg running, finished, failed;
 reg [8:0] next_x, next_y;
@@ -25,24 +47,24 @@ reg [2:0] wr0,wr1,wr2, index0,index1,tag;
 reg zero0,zero1;
 reg frozen, edge_ok, edge_delayed;
 wire [7:0] mean = pair_sum[8:1];
-wire first = (x==0 && y==0);
+wire first = (px==0 && py==0);
 // Use the checked local position for boundaries. This keeps the external
 // coordinate bus off the vertical counter enable path.
 wire eol = (next_x==319 && width==320) || (next_x==383 && width==384);
 wire eof = eol && ({2'b0,next_y}+11'd1 == height);
 wire legal = (width==320 || width==384) && height>=200 && height<=288;
-wire sample = valid && (running || (first && !finished && !failed && last==0));
+wire sample = pixel_valid && (running || (first && !finished && !failed && last==0));
 // No simultaneous read/write of a live bin: valid revisits are 8+ clocks
 // apart. Overwrite all bins once on the first row instead of clearing RAM.
 always @(posedge cap_clk) begin
     index0 <= index;
     index1 <= index0;
     tag <= index1;
-    ram_q <= sums[finished ? index1 : x[2:0]];
+    ram_q <= sums[finished ? index1 : px[2:0]];
     prev <= ram_q;
-    wr0 <= x[2:0];
+    wr0 <= px[2:0];
     wr1 <= wr0;
-    zero0 <= (x<8 && y==0);
+    zero0 <= (px<8 && py==0);
     zero1 <= zero0;
     // Register the adder separately from the M9K input register at 165 MHz.
     wr2 <= wr1;
@@ -57,8 +79,8 @@ always @(posedge cap_clk or negedge reset_n)
 // eight positions of each row. Slots 0..7 are still advanced for those pixels.
 always @(posedge cap_clk) begin
     if (sample) begin
-        history <= {history[55:0],green};
-        pair_sum <= {1'b0,history[63:56]} + {1'b0,green};
+        history <= {history[55:0],pixel_green};
+        pair_sum <= {1'b0,history[63:56]} + {1'b0,pixel_green};
         mid <= history[31:24];
     end
     delta <= mid >= mean ? mid-mean : mean-mid;
@@ -77,12 +99,12 @@ always @(posedge cap_clk or negedge reset_n) begin
         if (!ok1 || !legal) failed<=1;
         take <= {take[1:0],sample};
         last <= {last[1:0],sample && eof};
-        if (valid && running && eol) next_y <= next_y+1'b1;
+        if (pixel_valid && running && eol) next_y <= next_y+1'b1;
         if (sample) begin
-            if (x != {2'b0,next_x} || y != {2'b0,next_y}) failed<=1;
+            if (px != {2'b0,next_x} || py != {2'b0,next_y}) failed<=1;
             next_x <= eol ? 9'd0 : next_x+1'b1;
             running <= !eof;
-            edge_ok <= (x>=8);
+            edge_ok <= (px>=8);
         end
         edge_delayed <= edge_ok;
         frozen<=finished;

@@ -25,7 +25,7 @@ def run():
     display_actions=menu[menu.index('static int n3_display('):menu.index('static int n3_mask(')]
     display_menu=menu[menu.index('MENU(menu_n3_displays,'):menu.index('MENU(menu_n3_presets,')]
     sync_actions=menu[menu.index('static int n3_sync_aes('):menu.index('static int n3_display(')]
-    sync_menu=block(menu,menu.index('MENU(menu_n3_sync,')) + '))'
+    sync_menu=menu[menu.index('static uint8_t tune_target;'):menu.index('static int start_tune(void);')]+block(menu,menu.index('MENU(menu_n3_sync,')) + '))'
     mask_actions=menu[menu.index('static int n3_mask(unsigned'):menu.index('MENU(menu_n3_source,')]
     mask_menu=menu[menu.index('MENU(menu_n3_masks,'):menu.index('MENU(menu_n3_look,')]
     home=menu[menu.index('MENU(menu_main,'):menu.index('menunavi navi[]')]
@@ -64,6 +64,10 @@ def run():
 #include "neogeo_video.h"
 #include "neogeo_menu.h"
 #include "neogeo_presets.h"
+#include "neo_rate.h"
+#include <string.h>
+#define LCD_ROW_LEN 16
+char menu_row2[LCD_ROW_LEN+1];
 extern mode_data_t video_modes_plm[];extern const int num_video_modes_plm;
 avmode_t cm;avconfig_t tc;alt_u8 vm_edit,vm_sel,update_cur_vm;
 alt_u16 tc_h_samplerate,tc_h_samplerate_adj,tc_h_synclen,tc_h_bporch,tc_h_active;
@@ -72,6 +76,7 @@ void set_func_ret_msg(char *s){(void)s;}
 static void value_disp(alt_u8 v){(void)v;}
 static void sl_str_disp(alt_u8 v){(void)v;}
 static void vm_tweak(alt_u16 *v){(void)v;}
+static const arg_info_t duration_arg={0};
 static int start_diag_capture(void){return 0;}
 /* Menu routing marker. tests/neo_tune/cpu.py executes the firmware callback. */
 static int start_tune(void){return 42;}
@@ -83,7 +88,7 @@ static const char* const mask_color_desc[]={"Black","Blue","Green","Cyan","Red",
 '''+ '\n'.join(re.findall(r'static const char\* const (?:ng_\w+|pm_240p|pm_480i|l5_fmt)_desc\[\] = .*?;',menu))+'\n'+callbacks+'''
 /* Legacy pages are link fixtures, their bodies are outside this harness. */
 const menu_t menu_scanlines={0},menu_postproc={0},menu_sync={0},menu_vinput_opt={0},menu_settings={0},menu_advanced={0},menu_advtiming={0};
-const menu_t menu_n3_source={0},menu_n3_presets={0},menu_n3_format={0},menu_n3_look={0};
+const menu_t menu_n3_source={0},menu_n3_presets={0},menu_n3_format={0},menu_n3_look={0},menu_n3_expert={0};
 '''+vm_select+timing_select+timing_menu+sync_actions+sync_menu+display_actions+display_menu+mask_actions+mask_menu+home+'\n#include "'+str(APP/'src/shmask_arrays.c')+'"\n'+'''
 static shmask_data_arr custom;
 unsigned test_mask_count=SHMASKS_SIZE;

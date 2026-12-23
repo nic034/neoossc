@@ -37,6 +37,8 @@ static void lcd_cmd(alt_u8 cmd, alt_u16 postdelay) {
     usleep(postdelay);
 }
 
+static char displayed[2][LCD_ROW_LEN];
+
 void st7032_init()
 {
     sys_ctrl &= ~(LCD_CS_N|LCD_RS);
@@ -53,78 +55,47 @@ void st7032_init()
     lcd_cmd(0x01,CLEARDELAY); // clear display
     lcd_cmd(0x06,WRDELAY);    // entry mode set
     lcd_cmd(0x02,CLEARDELAY); // return home
+    memset(displayed,' ',sizeof(displayed));
 
+    sys_ctrl |= LCD_CS_N;
+    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+}
+
+// The DDRAM cursor can be addressed directly. A status refresh should not
+// blank the LCD or change the caller's buffers. Share the cache with idle
+// scrolling so a short menu line always erases the entire old suffix.
+static void write_span(unsigned row, unsigned start, const char *text, unsigned length)
+{
+    char *old=displayed[row];
+    unsigned first=LCD_ROW_LEN, end=0;
+    for (unsigned col=start;col<LCD_ROW_LEN;++col) {
+        char c=col-start<length ? text[col-start] : ' ';
+        if (old[col]!=c) {
+            old[col]=c;
+            if (first==LCD_ROW_LEN) first=col;
+            end=col+1;
+        }
+    }
+    if (!end) return;
+    sys_ctrl &= ~(LCD_CS_N | LCD_RS);
+    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+    lcd_cmd((row ? 0xc0 : 0x80) | first, WRDELAY);
+    sys_ctrl |= LCD_RS;
+    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+    for (unsigned i=first;i<end;++i)
+        lcd_cmd(old[i],WRDELAY);
     sys_ctrl |= LCD_CS_N;
     IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
 }
 
 void st7032_write(char *row1, char *row2)
 {
-    alt_u8 i, rowlen;
-
-    sys_ctrl &= ~(LCD_CS_N|LCD_RS);
-    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-
-    lcd_cmd(0x01,CLEARDELAY); // clear display
-    usleep(400); // additional delay for copycat lcd module
-
-    // Set RS to enter data write mode
-    sys_ctrl |= LCD_RS;
-    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-
-    //ensure no empty row
-    rowlen = strnlen(row1, LCD_ROW_LEN);
-    if (rowlen == 0) {
-        strncpy(row1, " ", LCD_ROW_LEN+1);
-        rowlen++;
-    }
-
-    for (i=0; i<rowlen; i++)
-        lcd_cmd(row1[i],WRDELAY);
-
-    // second row
-    sys_ctrl &= ~LCD_RS;
-    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-    lcd_cmd((1<<7)|0x40,WRDELAY);
-
-    sys_ctrl |= LCD_RS;
-    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-
-    //ensure no empty row
-    rowlen = strnlen(row2, LCD_ROW_LEN);
-    if (rowlen == 0) {
-        strncpy(row2, " ", LCD_ROW_LEN+1);
-        rowlen++;
-    }
-
-    for (i=0; i<rowlen; i++)
-        lcd_cmd(row2[i],WRDELAY);
-
-    sys_ctrl |= LCD_CS_N;
-    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+    write_span(0,0,row1,strnlen(row1,LCD_ROW_LEN));
+    write_span(1,0,row2,strnlen(row2,LCD_ROW_LEN));
 }
 
-// ST7032 display shift would move both rows. Update only the visible
-// second-row window and keep the first row and backlight untouched.
 void st7032_idle_row(const char *window, int mark_no_sync)
 {
-    sys_ctrl &= ~(LCD_CS_N | LCD_RS);
-    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-    if (mark_no_sync) {
-        // AV1_RGBS and AV3_RGBS each occupy the first eight columns.
-        lcd_cmd(0x88, WRDELAY);
-        sys_ctrl |= LCD_RS;
-        IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-        for (const char *s = " NO SYNC"; *s; ++s)
-            lcd_cmd(*s, WRDELAY);
-        sys_ctrl &= ~LCD_RS;
-        IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-    }
-    lcd_cmd(0xc0, WRDELAY);
-    sys_ctrl |= LCD_RS;
-    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
-    for (unsigned i = 0; i < LCD_ROW_LEN; ++i)
-        lcd_cmd(window[i], WRDELAY);
-    sys_ctrl |= LCD_CS_N;
-    IOWR_ALTERA_AVALON_PIO_DATA(PIO_0_BASE, sys_ctrl);
+    if (mark_no_sync) write_span(0,8," NO SYNC",8);
+    write_span(1,0,window,LCD_ROW_LEN);
 }

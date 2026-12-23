@@ -74,6 +74,34 @@ int main(void)
     sync_diag_observe(&capture, 1, &unlocked);
     assert(capture.lost && (capture.latest.flags & SYNC_DIAG_VALID));
 
+    // QR freezes on the first loss. The status panel must keep counting.
+    capture=(sync_diag_capture_t){0};
+    sync_diag_observe(&capture,1,&stable);
+    sync_diag_observe(&capture,1,&stable);
+    assert(sync_health_stable(&capture.health));
+    sync_diag_observe(&capture,1,&loss);
+    sync_diag_observe(&capture,1,&loss);
+    sync_diag_observe(&capture,1,&stable);
+    sync_diag_observe(&capture,1,&loss);
+    assert(capture.health.drops==2 && !sync_health_stable(&capture.health));
+    const unsigned refs[][2]={{264,456192},{264,453024},{312,539136},{312,535392},{262,452736}};
+    for (unsigned i=0;i<5;i++) {
+        unsigned lines=refs[i][0],ticks=refs[i][1],bound=ticks/(4*lines);
+        sync_diag_sample_t a=stable;
+        a.field_ticks=ticks; a.v_total=lines;
+        capture=(sync_diag_capture_t){0};
+        sync_diag_observe(&capture,1,&a);
+        assert(!sync_health_stable(&capture.health));
+        a.field_ticks+=bound;
+        sync_diag_observe(&capture,1,&a);
+        assert(sync_health_stable(&capture.health));
+        assert(sync_health_reference(&capture.health,lines,ticks));
+        assert(!sync_health_reference(&capture.health,lines+1,ticks));
+        ++a.field_ticks;
+        sync_diag_observe(&capture,1,&a);
+        assert(!sync_health_stable(&capture.health));
+        assert(!sync_health_reference(&capture.health,lines,ticks));
+    }
     puts("Sync diagnostic capture and single QR report: passed");
     return 0;
 }

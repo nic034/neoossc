@@ -4,7 +4,17 @@ Local laboratory build for the OSSC Classic 1.8.x, EP4CE15E22C8. Based on
 [OSSC v1.22 by marqs and contributors](https://github.com/marqs85/ossc/tree/v1.22).
 NeoOSSC LCD signature by Nic034 / Delta Island. Physical qualification is pending.
 
-## What to select under RGBS settings
+## Home menu in 1.22-n4syncm
+
+- **RGBS source** selects AV1 SCART or AV3 RGBS and input switching.
+- **AES Wide Sync** selects the sync preset and strategy described below.
+- **Neo Auto Tune** shows help when highlighted. Press **0** from the game to jump to Phase only.
+- **Picture** groups quick looks, screen size, color, masks and scanlines. Manual AES timing is under Screen size → Line multiply.
+- **Profiles** groups flash and SD load/save, input linking and reset. Saving or resetting requires a second OK. BACK cancels the pending confirmation.
+- **Advanced** groups analog video, sync filters, custom masks, HDMI, audio, OSD and firmware maintenance.
+- **Diagnostics** runs [Signal Check](SYNC_DIAGNOSTICS.md) for 5, 30 or 60 seconds. The summary opens automatically. OK shows the QR. Right repeats the test.
+
+## What to select under AES Wide Sync
 
 - **AES wide sync** for 264p. New settings enable Adaptive. A profile missing
   field 74 uses Fixed to retain the previous tolerance behavior.
@@ -87,7 +97,7 @@ video or rollback test was performed. Keep the known working firmware.
 
 ## Neo Auto Tune
 
-Select **RGBS settings > Neo Auto Tune** with a detailed, stationary image.
+Select **Menu > Neo Auto Tune** with a detailed, stationary image.
 The player now samples a full active frame into eight spatial bins. The
 RISC-V searches phase on demand and validates the result before changing
 the in-memory preset. Back or Menu cancels. See [Neo Auto Tune](NEO_AUTO_TUNE.md)

@@ -10,10 +10,16 @@ class Probe(b.Controls):
         super().__init__(("OSSC fw. 1.22n4s","Nic034 / Delta I"),(),(264,False,59.59))
         self.table,self.case=table,case
         self.last=None
+        self.prompt_seen=False
+        self.home_tune=False
         self.seen=[]
         self.changes=[]
         self.phases=[]
         self.capture=-1
+    def menu_keys(self):
+        if self.home_tune:
+            return (b.KEY_MENU,b.KEY_DOWN,b.KEY_DOWN,b.KEY_OK)
+        return (b.KEY_MENU,b.KEY_UP,b.KEY_UP,b.KEY_OK,b.KEY_UP,b.KEY_OK)
     def poll(self,bus,cycle,remote_ready,log):
         frame=round(cycle*FPS/CLOCK_HZ)
         if not cycle:
@@ -44,9 +50,16 @@ class Probe(b.Controls):
                 return real_read(addr,count,**kw)
             bus.read=handle
         if frame==130:
-            for k in (b.KEY_MENU,b.KEY_UP,b.KEY_UP,b.KEY_OK,b.KEY_UP,b.KEY_OK):
+            # The passive startup check has its own meter requests. Start
+            # the manual replay at capture zero, independently of those.
+            self.capture=-1
+            self.phases.clear()
+            for k in self.menu_keys():
                 self.remote.put_nowait(k)
         lines=tuple(x.strip() for x in bus.lcd.lines())
+        if lines==('PAUSE THE IMAGE!', 'OK GO  BACK EXIT') and not self.prompt_seen:
+            self.prompt_seen=True
+            self.remote.put_nowait(b.KEY_OK)
         if self.last!=lines:
             self.last=lines
             self.seen.append(lines)
@@ -67,6 +80,7 @@ if __name__=='__main__':
         out=output/case
         out.mkdir(parents=True,exist_ok=True)
         probe=Probe(bins,case)
+        probe.home_tune=firmware.read_bytes()[6:13]==b"n4syncm"
         run_fast(firmware,probe,out,frames=450)
         print(case,probe.phases,hex(probe.pio),probe.adc,hex(probe.h))
         assert not probe.pio>>27

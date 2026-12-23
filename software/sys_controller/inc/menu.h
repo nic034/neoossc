@@ -133,6 +133,8 @@ typedef int (*load_func)(char*, char*);
 menunavi* get_current_menunavi();
 void init_menu();
 void render_osd_page();
+void open_auto_tune(void);
+void refresh_rgb_menu(void);
 bool diag_menu_active(void);
 void diag_sample_input(void);
 void display_menu(alt_u8 forcedisp);

@@ -82,7 +82,7 @@ def boot(path, physical, target, label, directory, signal, *, taps=()):
         "transmitter_clock_control": transmitter.get((0, 0x59)),
         "avi_infoframe": [transmitter.get((1, index)) for index in range(0x58, 0x5d)],
         "flash_status": cpu.bus.flash_status,
-        "empty_secondary_rejected": ("<Launch 2nd FW >", "Failed (-1)") in controls.screens,
+        "empty_secondary_rejected": any((label, "Failed (-1)") in controls.screens for label in ("<Launch 2nd FW >", "Boot 2nd image")),
     }
 
 
@@ -130,7 +130,7 @@ def main():
     baseline = open_image(args.backup).raw if args.backup else b"\xff" * SIZE
     official = open_image(args.official)
     candidate = open_image(args.candidate)
-    signature = "Nic034 / Delta I" if candidate.version.endswith("n4sync") else LAB_LCD[1]
+    signature = "Nic034 / Delta I" if candidate.version.endswith(("n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm")) else LAB_LCD[1]
     expected_lcd = ("OSSC fw. " + candidate.version.replace("-", ""))[:16], signature
     original = update_primary(baseline, official)
     updated = update_primary(original, candidate)
@@ -150,7 +150,7 @@ def main():
                      taps=(KEY_AV1,))
         lab = boot(args.candidate, updated, expected_lcd, "candidate-" + label, args.output, signal)
         assert stock["screen"][0].endswith(lcd), stock
-        if signal[1] and candidate.version.endswith("n4sync"):
+        if signal[1] and candidate.version.endswith(("n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm")):
             assert lab["screen"][1] == "Progressive only" and not lab["external_video"], lab
             results[label] = {"official": stock, "candidate": lab}
             continue
@@ -160,10 +160,11 @@ def main():
             for field in ("output_timing_registers", "transmitter_clock_control", "avi_infoframe"):
                 assert stock[field] == lab[field], (label, field, stock[field], lab[field])
         results[label] = {"official": stock, "candidate": lab}
-    if candidate.version.endswith("n4sync"):
+    if candidate.version.endswith(("n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm")):
         # MAME cps1.h and cps2.cpp: 8 MHz, 512 clocks x 262 lines.
         # Use the actual remote path, not injected profile fields.
-        sync_menu = (KEY_MENU, KEY_UP, KEY_UP, KEY_OK)
+        sync_menu = ((KEY_MENU, KEY_DOWN, KEY_OK) if candidate.version.endswith("n4syncm")
+                     else (KEY_MENU, KEY_UP, KEY_UP, KEY_OK))
         for label, signal, keys, flags in (
             ("arcade-cps2", (262, False, 8e6 / (512 * 262)), (KEY_DOWN,)*2 + (KEY_OK,), 0),
             ("aes-pal-slow", (312, False, 6e6 / (384 * 312)),
@@ -179,7 +180,9 @@ def main():
     assert recovered == results["525i"]["official"], recovered
     if all(byte == 0xff for byte in updated[0x80000:PROFILES]):
         empty_secondary = boot(args.candidate, updated, expected_lcd, "empty-secondary", args.output, cases[0][1],
-                               taps=(KEY_MENU, KEY_DOWN, KEY_OK, KEY_DOWN, KEY_OK, KEY_UP, KEY_OK))
+                               taps=((KEY_MENU, KEY_UP, KEY_UP, KEY_OK, KEY_UP, KEY_OK, KEY_DOWN, KEY_OK)
+                                     if candidate.version.endswith("n4syncm") else
+                                     (KEY_MENU, KEY_DOWN, KEY_OK, KEY_DOWN, KEY_OK, KEY_UP, KEY_OK)))
         assert empty_secondary["empty_secondary_rejected"], empty_secondary
     else:
         empty_secondary = None

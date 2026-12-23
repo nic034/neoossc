@@ -27,6 +27,7 @@
 #include "neogeo_video.h"
 #include "sync_diagnostic.h"
 #include "av_controller.h"
+#include "neo_rate.h"
 #include "firmware.h"
 #include "userdata.h"
 #include "neogeo_userdata.h"
@@ -49,8 +50,9 @@ extern settings_t ts;
 extern mode_data_t vmode_out;
 extern mode_data_t video_modes_plm[];
 extern alt_u32 remote_code;
+extern alt_u8 remote_rpt;
 extern alt_u16 rc_keymap[REMOTE_MAX_KEYS];
-extern alt_u8 profile_sel_menu, sd_profile_sel_menu;
+extern alt_u8 profile_sel, profile_sel_menu, sd_profile_sel_menu;
 extern alt_u8 update_cur_vm;
 extern uint8_t sl_def_iv_x, sl_def_iv_y;
 extern char target_profile_name[USERDATA_NAME_LEN+1];
@@ -243,28 +245,18 @@ MENU(menu_audio, P99_PROTECT({ \
     { "Mono mode",                              OPT_AVCONFIG_SELECTION,  { .sel = { &tc.audio_mono,      OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "Pre-ADC gain",                           OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.audio_gain,     OPT_NOWRAP, 0, AUDIO_GAIN_MAX, aud_db_disp } } },
 }))
-#define AUDIO_MENU { LNG("Audio options  >","ｵｰﾃﾞｨｵｵﾌﾟｼｮﾝ     >"),                  OPT_SUBMENU,            { .sub = { &menu_audio, NULL, NULL } } },
-
 MENU(menu_settings, P99_PROTECT({ \
-    { LNG("Link input->prof","Link input->prof"),   OPT_AVCONFIG_SELECTION, { .sel = { &ts.profile_link,  OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
-    { "Autodetect input",                          OPT_AVCONFIG_SELECTION, { .sel = { &ts.auto_input,     OPT_WRAP, SETTING_ITEM(auto_input_desc) } } },
-    { "LCD BL timeout",                         OPT_AVCONFIG_SELECTION, { .sel = { &ts.lcd_bl_timeout,  OPT_WRAP, SETTING_ITEM(lcd_bl_timeout_desc) } } },
-    { "OSD",                                    OPT_AVCONFIG_SELECTION, { .sel = { &ts.osd_enable,   OPT_WRAP,   SETTING_ITEM(osd_enable_desc) } } },
-    { "OSD status disp.",                       OPT_AVCONFIG_SELECTION, { .sel = { &ts.osd_status_timeout,   OPT_WRAP,   SETTING_ITEM(osd_status_desc) } } },
-    { "OSD cursor color",                       OPT_AVCONFIG_SELECTION, { .sel = { &ts.osd_highlight_color,   OPT_WRAP,   SETTING_ITEM(osd_color_desc) } } },
-    { "Phase hotkey",                           OPT_AVCONFIG_SELECTION, { .sel = { &ts.phase_hotkey_enable,  OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
-    AUDIO_MENU
-    { LNG("<Load profile >","<ﾌﾟﾛﾌｧｲﾙﾛｰﾄﾞ    >"),   OPT_FUNC_CALL,         { .fun = { load_profile, &profile_arg_info } } },
-    { LNG("<Save profile >","<ﾌﾟﾛﾌｧｲﾙｾｰﾌﾞ    >"),  OPT_FUNC_CALL,          { .fun = { save_profile, &profile_arg_info } } },
-    { "<SD load prof>" ,                         OPT_FUNC_CALL,          { .fun = { load_profile_sd, &sd_profile_arg_info } } },
-    { "<SD save prof>" ,                         OPT_FUNC_CALL,          { .fun = { save_profile_sd, &sd_profile_arg_info } } },
-    { LNG("<Reset profile>","<ｾｯﾃｲｦｼｮｷｶ    >"),  OPT_FUNC_CALL,          { .fun = { reset_profile, NULL } } },
-    //{ LNG("<Import sett.  >","<ｾｯﾃｲﾖﾐｺﾐ      >"), OPT_FUNC_CALL,        { .fun = { import_userdata, NULL } } },
-    //{ LNG("<Export sett.  >","<ｾｯﾃｲｶｷｺﾐ      >"), OPT_FUNC_CALL,        { .fun = { export_userdata, NULL } } },
-    { LNG("<Fw. update    >","<ﾌｧｰﾑｳｪｱｱｯﾌﾟﾃﾞｰﾄ>"), OPT_CUSTOMMENU,         { .cstm = { &cstm_fw_update } } },
-    { "<Launch 2nd FW >",                        OPT_FUNC_CALL,        { .fun = { fw_init_secondary, NULL } } },
+    { "Menu display", OPT_AVCONFIG_SELECTION, { .sel = { &ts.osd_enable, OPT_WRAP, SETTING_ITEM(osd_enable_desc) } } },
+    { "Info bubble time", OPT_AVCONFIG_SELECTION, { .sel = { &ts.osd_status_timeout, OPT_WRAP, SETTING_ITEM(osd_status_desc) } } },
+    { "Cursor color", OPT_AVCONFIG_SELECTION, { .sel = { &ts.osd_highlight_color, OPT_WRAP, SETTING_ITEM(osd_color_desc) } } },
+    { "LCD backlight", OPT_AVCONFIG_SELECTION, { .sel = { &ts.lcd_bl_timeout, OPT_WRAP, SETTING_ITEM(lcd_bl_timeout_desc) } } },
+    { "Phase hotkeys", OPT_AVCONFIG_SELECTION, { .sel = { &ts.phase_hotkey_enable, OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
 }))
 
+MENU(menu_firmware, P99_PROTECT({ \
+    { "Update from SD", OPT_CUSTOMMENU, { .cstm = { &cstm_fw_update } } },
+    { "Boot 2nd image", OPT_FUNC_CALL, { .fun = { fw_init_secondary, NULL } } },
+}))
 
 /* Changes the mask of the current optimized mode, not the acquisition timings. */
 static int neogeo_frame(unsigned width)
@@ -328,6 +320,10 @@ static int n3_sync_arcade(void)
 static int n3_display(unsigned width, unsigned mask)
 {
     int i;
+    if (tc.ng_wide_sync==NG_ARCADE) {
+        set_func_ret_msg("Use AES preset");
+        return 1;
+    }
     if (!cm.sync_active || !cm.progressive ||
         (cm.avinput != AV1_RGBs && cm.avinput != AV3_RGBs) ||
         cm.totlines < 260 || cm.totlines > 266) {
@@ -347,16 +343,8 @@ static int n3_display(unsigned width, unsigned mask)
     neogeo_reset_mask_ab();
     update_cur_vm = 1;
     if (vm_edit == i) {
-        tc_h_samplerate = video_modes_plm[i].timings.h_total;
-        tc_h_samplerate_adj = video_modes_plm[i].timings.h_total_adj;
-        tc_h_synclen = video_modes_plm[i].timings.h_synclen;
-        tc_h_bporch = video_modes_plm[i].timings.h_backporch;
-        tc_h_active = video_modes_plm[i].timings.h_active;
-        tc_v_synclen = video_modes_plm[i].timings.v_synclen;
-        tc_v_bporch = video_modes_plm[i].timings.v_backporch;
-        tc_v_active = video_modes_plm[i].timings.v_active;
-        tc_h_mask = video_modes_plm[i].mask.h;
-        tc_v_mask = video_modes_plm[i].mask.v;
+        vm_sel=i;
+        vm_select();
     }
     return 0;
 }
@@ -387,6 +375,7 @@ static int n3_mask_ab(void)
 MENU(menu_n3_source, P99_PROTECT({ \
     { "AV1 SCART", OPT_FUNC_CALL, { .fun = { n3_av1, NULL } } },
     { "AV3 RGBS", OPT_FUNC_CALL, { .fun = { n3_av3, NULL } } },
+    { "Auto input", OPT_AVCONFIG_SELECTION, { .sel = { &ts.auto_input, OPT_WRAP, SETTING_ITEM(auto_input_desc) } } },
     { "AV3 RGB wiring", OPT_AVCONFIG_SELECTION, { .sel = { &tc.av3_alt_rgb, OPT_WRAP, SETTING_ITEM(av3_alt_rgb_desc) } } },
 }))
 MENU(menu_n3_displays, P99_PROTECT({ \
@@ -396,13 +385,17 @@ MENU(menu_n3_displays, P99_PROTECT({ \
     { "<CRT dots 320>", OPT_FUNC_CALL, { .fun = { n3_dots, NULL } } },
 }))
 MENU(menu_n3_presets, P99_PROTECT({ \
-    { "240p displays >", OPT_SUBMENU, { .sub = { &menu_n3_displays, NULL, NULL } } },
-    { "Profiles/setup >", OPT_SUBMENU, { .sub = { &menu_settings, NULL, NULL } } },
+    { "Load profile", OPT_FUNC_CALL, { .fun = { load_profile, &profile_arg_info } } },
+    { "Save profile", OPT_FUNC_CALL, { .fun = { save_profile, &profile_arg_info } } },
+    { "Load from SD", OPT_FUNC_CALL, { .fun = { load_profile_sd, &sd_profile_arg_info } } },
+    { "Save to SD", OPT_FUNC_CALL, { .fun = { save_profile_sd, &sd_profile_arg_info } } },
+    { "Link to input", OPT_AVCONFIG_SELECTION, { .sel = { &ts.profile_link, OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
+    { "Reset profile", OPT_FUNC_CALL, { .fun = { reset_profile, NULL } } },
 }))
 MENU(menu_n3_format, P99_PROTECT({ \
     { "Visible area >", OPT_SUBMENU, { .sub = { &menu_neogeo_frame, NULL, NULL } } },
     { "Line multiply >", OPT_SUBMENU, { .sub = { &menu_lm, NULL, NULL } } },
-    { "Output >", OPT_SUBMENU, { .sub = { &menu_output, NULL, NULL } } },
+    { "AES layouts >", OPT_SUBMENU, { .sub = { &menu_n3_displays, NULL, NULL } } },
 }))
 MENU(menu_n3_masks, P99_PROTECT({ \
     { "No mask", OPT_FUNC_CALL, { .fun = { n3_mask_off, NULL } } },
@@ -416,35 +409,57 @@ MENU(menu_n3_masks, P99_PROTECT({ \
 }))
 MENU(menu_n3_look, P99_PROTECT({ \
     { "Quick looks >", OPT_SUBMENU, { .sub = { &menu_neogeo_crt, NULL, NULL } } },
+    { "Screen size >", OPT_SUBMENU, { .sub = { &menu_n3_format, NULL, NULL } } },
+    { "Color >", OPT_SUBMENU, { .sub = { &menu_neogeo_color, NULL, NULL } } },
     { "CRT masks >", OPT_SUBMENU, { .sub = { &menu_n3_masks, NULL, NULL } } },
-    { "Advanced masks >", OPT_SUBMENU, { .sub = { &menu_postproc, NULL, NULL } } },
     { "Scanlines >", OPT_SUBMENU, { .sub = { &menu_scanlines, NULL, NULL } } },
-    { "<Mask A/B>", OPT_FUNC_CALL, { .fun = { n3_mask_ab, NULL } } },
 }))
+MENU(menu_n3_expert, P99_PROTECT({ \
+    { "Analog video >", OPT_SUBMENU, { .sub = { &menu_vinput_opt, NULL, NULL } } },
+    { "Sync filters >", OPT_SUBMENU, { .sub = { &menu_sync, NULL, NULL } } },
+    { "Custom masks >", OPT_SUBMENU, { .sub = { &menu_postproc, NULL, NULL } } },
+    { "HDMI output >", OPT_SUBMENU, { .sub = { &menu_output, NULL, NULL } } },
+    { "Audio >", OPT_SUBMENU, { .sub = { &menu_audio, NULL, NULL } } },
+    { "OSD and remote >", OPT_SUBMENU, { .sub = { &menu_settings, NULL, NULL } } },
+    { "Firmware >", OPT_SUBMENU, { .sub = { &menu_firmware, NULL, NULL } } },
+}))
+static uint8_t tune_target;
+static void tune_target_disp(alt_u8 target)
+{
+    static const char *const names[]={"Phase only    >", "<AES 384+Phase>", "< CPS2 512+Phase"};
+    strncpy(menu_row2,names[target<=RATE_CPS2 ? target : 0],LCD_ROW_LEN+1);
+}
+static const arg_info_t tune_arg={&tune_target,RATE_CPS2,tune_target_disp};
 static int start_tune(void);
 MENU(menu_n3_sync, P99_PROTECT({ \
-    { "<AES default>", OPT_FUNC_CALL, { .fun = { n3_sync_aes, NULL } } },
-    { "<AES wide sync>", OPT_FUNC_CALL, { .fun = { n3_sync_wide, NULL } } },
-    { "<Arcade RGBS>", OPT_FUNC_CALL, { .fun = { n3_sync_arcade, NULL } } },
-    { "<AES PAL wide>", OPT_FUNC_CALL, { .fun = { n3_sync_pal, NULL } } },
+    { "AES standard", OPT_FUNC_CALL, { .fun = { n3_sync_aes, NULL } } },
+    { "AES wide sync", OPT_FUNC_CALL, { .fun = { n3_sync_wide, NULL } } },
+    { "Arcade RGBS", OPT_FUNC_CALL, { .fun = { n3_sync_arcade, NULL } } },
+    { "AES PAL wide", OPT_FUNC_CALL, { .fun = { n3_sync_pal, NULL } } },
     { "Wide strategy", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_sync_policy, OPT_WRAP, SETTING_ITEM(ng_policy_desc) } } },
-    { "Analog video >", OPT_SUBMENU, { .sub = { &menu_vinput_opt, NULL, NULL } } },
-    { "Sync options >", OPT_SUBMENU, { .sub = { &menu_sync, NULL, NULL } } },
-    { "Neo Auto Tune", OPT_FUNC_CALL, { .fun = { start_tune, NULL } } },
 }))
 
 enum {
-    DIAG_CAPTURE_SECONDS = 5,
+    HEALTH_ROWS = 21,
     DIAG_RESULT_ROWS = SYNC_DIAG_TILES + 2,
     DIAG_LCD_SPLIT = 14,
 };
 
-static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_RESULT, TUNE_RUNNING, TUNE_RESULT } diag_view;
+static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_STATUS, DIAG_RESULT, TUNE_PROMPT, TUNE_SETTLE, TUNE_RUNNING, TUNE_CONFIRM, TUNE_RESULT } diag_view;
 static sync_diag_capture_t diag_capture;
 static uint32_t diag_saved_osd_config;
 static uint32_t diag_ticks_left, diag_tick_rate;
 static alt_timestamp_type diag_last_tick;
 static unsigned diag_countdown;
+static const uint8_t durations[]={5,30,60};
+static uint8_t duration_index;
+
+static void duration_disp(alt_u8 i)
+{
+    sniprintf(menu_row2,LCD_ROW_LEN+1,"%s%us test%s",i?"< ":"  ",
+              (unsigned)durations[i],i<2?" >":"");
+}
+static const arg_info_t duration_arg={&duration_index,2,duration_disp};
 
 bool diag_menu_active(void)
 {
@@ -494,26 +509,153 @@ static void show_diag_result(void)
 }
 
 static unsigned tune_progress;
-static int start_tune(void)
+static neo_rate_plan rate_plan;
+extern const mode_data_t video_modes_plm_default[];
+extern mode_data_t vmode_in;
+
+// Reuse the diagnostic timer. The menu states are mutually exclusive.
+static void countdown_start(uint32_t ticks)
 {
-    if (neo_tune_begin()!=NT_MORE) {
-        set_func_ret_msg("Use 320/384 cols");
-        return 1;
+    diag_ticks_left=ticks;
+    diag_last_tick=alt_timestamp();
+}
+
+static unsigned countdown_seconds(void)
+{
+    const alt_timestamp_type now=alt_timestamp();
+    const alt_timestamp_type elapsed=now-(now<diag_last_tick?0:diag_last_tick);
+    diag_last_tick=now;
+    if (elapsed>=diag_ticks_left) return 0;
+    diag_ticks_left-=elapsed;
+    return 1+(diag_ticks_left-1)/diag_tick_rate;
+}
+
+static void rate_finish(int keep)
+{
+    if (!rate_plan.active) return;
+    if (keep) rate_plan.active=0;
+    else {
+        rate_undo(&rate_plan,video_modes_plm);
+        update_cur_vm=1;
     }
-    diag_saved_osd_config=osd->osd_config.data;
+}
+
+static int rate_live(void)
+{
+    return rate_source(&rate_plan,&cm) && cm.id==rate_plan.id &&
+        vmode_in.timings.h_total==rate_plan.total && !vmode_in.timings.h_total_adj;
+}
+
+static void tune_title(void)
+{
     diag_view=TUNE_RUNNING;
-    osd->osd_config.enable=1;
     tune_progress=0;
     strlcpy(menu_row1,"Neo Auto Tune",LCD_ROW_LEN+1);
     strlcpy(menu_row2,"Hold still 01/26",LCD_ROW_LEN+1);
     ui_disp_menu(1);
+}
+
+static const char tune_prompt[][OSD_CHAR_COLS+1] = {
+    "   IMPORTANT:",
+    "",
+    "  PLEASE PAUSE",
+    "   THE IMAGE!",
+    "",
+    "  OK   - START",
+    "  BACK - CANCEL"
+};
+enum { TUNE_PROMPT_ROWS = sizeof(tune_prompt)/sizeof(tune_prompt[0]) };
+
+// Passing NULL from the help panel only inspects the current configuration.
+// Revalidate on both OK presses. Only the second may stage a rate edit.
+static char *tune_check(neo_rate_plan *plan)
+{
+    if (!cm.sync_active || !cm.progressive || (cm.avinput!=AV1_RGBs && cm.avinput!=AV3_RGBs))
+        return "RGBS sync needed";
+    if (!tune_target) {
+        if (vmode_in.timings.h_active!=320 && vmode_in.timings.h_active!=384)
+            return "Use 320/384 cols";
+        if (vmode_in.timings.v_active<200 || vmode_in.timings.v_active>288 ||
+            cm.totlines<250 || cm.totlines>320)
+            return "Use 240p/288p";
+        return NULL;
+    }
+    switch (rate_stage(plan,tune_target,&cm,&tc,video_modes_plm,
+                       video_modes_plm_default,num_video_modes_plm)) {
+        case RATE_READY: return NULL;
+        case RATE_NEED_SYNC: return "RGBS sync needed";
+        case RATE_WRONG_LINES: return tune_target==RATE_AES ? "Need 264p AES" : "Need 262p CPS2";
+        case RATE_WRONG_PRESET: return tune_target==RATE_AES ? "Use AES preset" : "Use Arcade RGBS";
+        case RATE_BAD_GEOMETRY: return "Check timings";
+        default: return "Check line mode";
+    }
+}
+
+static int start_tune(void)
+{
+    char *reason=tune_check(NULL);
+    if (reason) { set_func_ret_msg(reason); return 1; }
+    diag_saved_osd_config=osd->osd_config.data;
+    diag_view=TUNE_PROMPT;
+    osd->osd_config.enable=0;
+    osd->osd_config.diag_tiles=0;
+    osd->osd_config.status_black=0;
+    update_osd_size(&vmode_out);
+    for (unsigned i=0; i<TUNE_PROMPT_ROWS; ++i)
+        strncpy((char*)osd->osd_array.data[i][0],tune_prompt[i],OSD_CHAR_COLS);
+    osd->osd_sec_enable[0].mask=(1u<<TUNE_PROMPT_ROWS)-1;
+    osd->osd_sec_enable[1].mask=0;
+    osd->osd_config.highlight_color=6; // Yellow heading
+    osd->osd_row_color.mask=1;
+    osd->osd_config.enable=1;
+    strlcpy(menu_row1,"PAUSE THE IMAGE!",LCD_ROW_LEN+1);
+    strlcpy(menu_row2,"OK GO  BACK EXIT",LCD_ROW_LEN+1);
+    lcd_write(menu_row1,menu_row2);
     return 0;
+}
+
+static int begin_tune(void)
+{
+    diag_tick_rate=alt_timestamp_freq();
+    if (!diag_tick_rate) { set_func_ret_msg("Timer error"); return 1; }
+    char *reason=tune_check(&rate_plan);
+    if (reason) { set_func_ret_msg(reason); return 1; }
+    if (!rate_plan.active && neo_tune_begin()!=NT_MORE) {
+        set_func_ret_msg("Use 320/384 cols");
+        return 1;
+    }
+    osd->osd_config.enable=1;
+    if (rate_plan.active) {
+        diag_view=TUNE_SETTLE;
+        update_cur_vm=1;
+        countdown_start(diag_tick_rate/5);
+        sniprintf(menu_row1,LCD_ROW_LEN+1,"H total %u",(unsigned)rate_plan.total);
+        strlcpy(menu_row2,"Checking lock...",LCD_ROW_LEN+1);
+        ui_disp_menu(1);
+    } else tune_title();
+    return 0;
+}
+
+static void confirm_rate(unsigned seconds)
+{
+    diag_countdown=seconds;
+    sniprintf(menu_row1,LCD_ROW_LEN+1,"H%u P%02u  %2us",(unsigned)rate_plan.total,
+              (unsigned)vmode_in.sampler_phase,seconds);
+    strlcpy(menu_row2,"OK yes   BACK no",LCD_ROW_LEN+1);
+    ui_disp_menu(1);
 }
 
 static void poll_tune(int cancel)
 {
-    unsigned step, phase;
-    int result=neo_tune_poll(cancel,&step,&phase);
+    unsigned step=0,phase=0;
+    int result=NT_SIGNAL;
+    if (diag_view==TUNE_SETTLE) {
+        if (cancel) { rate_finish(0); return; }
+        if (rate_source(&rate_plan,&cm)) {
+            if (countdown_seconds()) return;
+            if (rate_live() && neo_tune_begin()==NT_MORE) { tune_title(); return; }
+        }
+    } else result=neo_tune_poll(cancel,&step,&phase);
     if (result==NT_MORE && step==tune_progress) return;
     if (result==NT_MORE) {
         tune_progress=step;
@@ -521,9 +663,23 @@ static void poll_tune(int cancel)
     } else {
         static const char *const msg[]={"","Phase set","Kept phase","Low detail",
             "Unstable","Signal changed","Timeout","Check ADC","Cancelled"};
+        if (rate_plan.active && (result==NT_APPLY || result==NT_KEEP)) {
+            if (rate_live()) {
+                diag_view=TUNE_CONFIRM;
+                countdown_start(12*diag_tick_rate);
+                confirm_rate(12);
+                return;
+            }
+            result=NT_SIGNAL;
+        }
         diag_view=TUNE_RESULT;
         strlcpy(menu_row1,msg[result],LCD_ROW_LEN+1);
-        sniprintf(menu_row2,LCD_ROW_LEN+1,"Phase %02u   BACK",phase);
+        if (rate_plan.active) {
+            rate_finish(0);
+            strlcpy(menu_row2,"Restored    BACK",LCD_ROW_LEN+1);
+        } else if (result==NT_MOVING || result==NT_WEAK)
+            strlcpy(menu_row2,result==NT_MOVING?"Pause game  BACK":"Use text    BACK",LCD_ROW_LEN+1);
+        else sniprintf(menu_row2,LCD_ROW_LEN+1,"Phase %02u   BACK",phase);
     }
     ui_disp_menu(1);
 }
@@ -545,40 +701,136 @@ static int start_diag_capture(void)
     }
 
     diag_capture = (sync_diag_capture_t){0};
-    diag_saved_osd_config = osd->osd_config.data;
-    diag_view = DIAG_CAPTURING;
-    osd->osd_config.enable = 1;
-    show_diag_countdown(DIAG_CAPTURE_SECONDS);
-    diag_ticks_left = DIAG_CAPTURE_SECONDS * diag_tick_rate;
-    diag_last_tick = alt_timestamp();
+    if (diag_view!=DIAG_STATUS) diag_saved_osd_config=osd->osd_config.data;
+    diag_view=DIAG_CAPTURING;
+    osd->osd_config.data=diag_saved_osd_config;
+    osd->osd_config.enable=1;
+    const unsigned seconds=durations[duration_index];
+    show_diag_countdown(seconds);
+    countdown_start(seconds*diag_tick_rate);
     return 0;
+}
+
+enum { INFO_ONLY, SINGLE, DOUBLE, CHECK, UNKNOWN };
+
+static void health_row(unsigned row, const char *label, const char *value, unsigned grade)
+{
+    char field[OSD_CHAR_COLS]={0};
+    strncpy((char*)osd->osd_array.data[row][0],label,OSD_CHAR_COLS);
+    strncpy(field,value,grade==INFO_ONLY ? OSD_CHAR_COLS : 13);
+    if (grade!=INFO_ONLY) {
+        field[13]=grade==CHECK ? '!' : grade==UNKNOWN ? '-' : 3; // ROM heart
+        if (grade==DOUBLE) field[14]=3;
+    }
+    memcpy((char*)osd->osd_array.data[row][1],field,OSD_CHAR_COLS);
+}
+
+static void show_signal_check(void)
+{
+    const sync_health_t *h=&diag_capture.health;
+    const sync_diag_sample_t *v=&h->last_valid;
+    const unsigned seconds=durations[duration_index];
+    const unsigned lines=v->v_total;
+    const bool wide=tc.ng_wide_sync==NG_WIDE_264 || tc.ng_wide_sync==NG_WIDE_312;
+    const bool arcade=tc.ng_wide_sync==NG_ARCADE;
+    const unsigned target=arcade ? 262 : tc.ng_wide_sync==NG_WIDE_312 ? 312 : 264;
+    // 27 MHz ticks per field. Timings are references, not board identification.
+    const bool matches=arcade ? sync_health_reference(h,262,452736) :
+        target==312 ? (sync_health_reference(h,312,539136) || sync_health_reference(h,312,535392)) :
+        (sync_health_reference(h,264,456192) || sync_health_reference(h,264,453024));
+    const bool stable=sync_health_stable(h);
+    const bool wrong=!arcade && lines!=target;
+    const bool ok=stable && !wrong;
+    const bool available=h->good!=0;
+    const bool active=available && cm.sync_active && cm.progressive && !h->interrupted;
+    const int hint=active && stable ? neo_phase_hint() : 0;
+    const char *status=!available ? (h->interlaced ? "INTERLACED" : "NO SIGNAL") :
+        wrong ? "CHECK MODE" : h->drops ? "SYNC LOSS" : h->recovered ? "RECOVERED" :
+        h->unlocked ? "NO WIDE LOCK" : h->incomplete ? "INCOMPLETE" :
+        !stable ? "UNSTABLE" : "STABLE";
+    const unsigned quality=stable ? DOUBLE : SINGLE;
+    const unsigned timing=matches ? quality : UNKNOWN;
+    char text[OSD_CHAR_COLS+1];
+    diag_view=DIAG_STATUS;
+    osd->osd_config.enable=0;
+    osd->osd_config.diag_tiles=0;
+    osd->osd_config.status_black=0;
+    osd->osd_config.highlight_color=6;
+    osd->osd_config.x_offset=3;
+    osd->osd_config.y_offset=3;
+    update_osd_size(&vmode_out);
+    health_row(0," NEOOSSC"," SIGNAL CHECK",INFO_ONLY);
+    sniprintf(text,sizeof(text)," %u sec snapshot",seconds);
+    health_row(1,cm.avinput==AV3_RGBs ? " AV3 / RGBS" : " AV1 / SCART",text,INFO_ONLY);
+    health_row(3," Sync status",status,ok ? (matches?DOUBLE:SINGLE) : CHECK);
+    if (available) {
+        sniprintf(text,sizeof(text)," %up RGBS",lines);
+        health_row(5," Input mode",text,wrong?CHECK:lines==target?quality:UNKNOWN);
+        unsigned hz100=(2700000000u+v->field_ticks/2)/v->field_ticks;
+        sniprintf(text,sizeof(text)," %u.%02u Hz",hz100/100,hz100%100);
+        health_row(6," Refresh rate",text,timing);
+        unsigned khz100=(unsigned)((2700000ull*lines+v->field_ticks/2)/v->field_ticks);
+        sniprintf(text,sizeof(text)," %u.%02u kHz",khz100/100,khz100%100);
+        health_row(7," Line frequency",text,timing);
+        unsigned hs=(v->hsync_ticks*100u+13u)/27u;
+        sniprintf(text,sizeof(text)," %u.%02u us",hs/100,hs%100);
+        health_row(8," H-sync width",text,UNKNOWN);
+    } else {
+        health_row(5," Input mode"," No RGBS",CHECK);
+        health_row(6," Refresh rate"," N/A",UNKNOWN);
+        health_row(7," Line frequency"," N/A",UNKNOWN);
+        health_row(8," H-sync width"," N/A",UNKNOWN);
+    }
+    const bool wide_issue=!active || h->unlocked || h->recovered || h->drops;
+    health_row(10," AES Wide Sync",!wide ? " Off" : !active ? " No lock" :
+               !(v->flags & SYNC_DIAG_WIDE_LOCK) ? " Unlocked" :
+               h->drops || h->unlocked ? " Reacquired" : h->recovered ? " Recovered" : " Locked",
+               !wide ? UNKNOWN : wide_issue ? CHECK : quality);
+    sniprintf(text,sizeof(text)," %u detected",(unsigned)h->drops);
+    health_row(11," Sync drops",h->drops ? text : available ? " None seen" : " N/A",
+               h->drops ? CHECK : !available ? UNKNOWN : quality);
+    sniprintf(text,sizeof(text)," %u",(unsigned)v->h_total);
+    health_row(13," Samples / line",available && v->h_total ? text : " N/A",
+               matches && ((arcade && v->h_total==512) || (target==264 && v->h_total==384)) ? SINGLE : UNKNOWN);
+    sniprintf(text,sizeof(text)," %02u / 31",(unsigned)vmode_in.sampler_phase);
+    health_row(14," Phase",active ? text : " N/A",UNKNOWN);
+    health_row(15," Neo Auto Tune",hint>0 ? " Phase OK" : hint<0 ? " Try tuning" : " Not checked",
+               hint>0 ? SINGLE : hint<0 ? CHECK : UNKNOWN);
+    sniprintf(text,sizeof(text)," seen in %u sec",seconds);
+    health_row(17,ok ? " No sync issues" : wrong && available ? " Check preset" : " Check source",
+                  ok ? text : wrong && available ? " and retest" : " and cable",INFO_ONLY);
+    health_row(19,diag_capture.have_sample ? " OK  Show QR" : " No QR data"," >   Retest",INFO_ONLY);
+    health_row(20," BACK  Exit","",INFO_ONLY);
+    for (unsigned i=0;i<HEALTH_ROWS;i++)
+        if (i==2 || i==4 || i==9 || i==12 || i==16 || i==18) health_row(i,"","",INFO_ONLY);
+    osd->osd_row_color.mask=9u | (!ok ? (1u<<17) : 0) | (h->drops ? (1u<<11) : 0) |
+        ((wide && wide_issue) ? (1u<<10) : 0) | (hint<0 ? (1u<<15) : 0);
+    osd->osd_sec_enable[0].mask=osd->osd_sec_enable[1].mask=(1u<<HEALTH_ROWS)-1;
+    osd->osd_config.enable=1;
+    strlcpy(menu_row1,status,LCD_ROW_LEN+1);
+    strlcpy(menu_row2,diag_capture.have_sample ? "OK QR   > RETEST" : "> RETEST    BACK",LCD_ROW_LEN+1);
+    lcd_write(menu_row1,menu_row2);
 }
 
 static void update_diag_countdown(void)
 {
-    const alt_timestamp_type now = alt_timestamp();
-    // The main loop may restart the timestamp timer at its half-range.
-    const alt_timestamp_type elapsed = now - (now < diag_last_tick ? 0 : diag_last_tick);
-    diag_last_tick = now;
-    if (elapsed >= diag_ticks_left) {
-        show_diag_result();
+    const unsigned seconds=countdown_seconds();
+    if (!seconds) {
+        show_signal_check();
         return;
     }
-
-    diag_ticks_left -= elapsed;
-    const unsigned seconds = 1 + (diag_ticks_left - 1) / diag_tick_rate;
     if (seconds != diag_countdown)
         show_diag_countdown(seconds);
 }
 
 MENU(menu_main, P99_PROTECT({ \
     { "RGBS source >", OPT_SUBMENU, { .sub = { &menu_n3_source, NULL, NULL } } },
-    { "Neo Geo presets>", OPT_SUBMENU, { .sub = { &menu_n3_presets, NULL, NULL } } },
-    { "Framing / zoom >", OPT_SUBMENU, { .sub = { &menu_n3_format, NULL, NULL } } },
-    { "CRT rendering >", OPT_SUBMENU, { .sub = { &menu_n3_look, NULL, NULL } } },
-    { "Color >", OPT_SUBMENU, { .sub = { &menu_neogeo_color, NULL, NULL } } },
-    { "RGBS settings >", OPT_SUBMENU, { .sub = { &menu_n3_sync, NULL, NULL } } },
-    { "Diagnostics", OPT_FUNC_CALL, { .fun = { start_diag_capture, NULL } } },
+    { "AES Wide Sync >", OPT_SUBMENU, { .sub = { &menu_n3_sync, NULL, NULL } } },
+    { "Neo Auto Tune", OPT_FUNC_CALL, { .fun = { start_tune, &tune_arg } } },
+    { "Picture >", OPT_SUBMENU, { .sub = { &menu_n3_look, NULL, NULL } } },
+    { "Profiles >", OPT_SUBMENU, { .sub = { &menu_n3_presets, NULL, NULL } } },
+    { "Advanced >", OPT_SUBMENU, { .sub = { &menu_n3_expert, NULL, NULL } } },
+    { "Diagnostics", OPT_FUNC_CALL, { .fun = { start_diag_capture, &duration_arg } } },
 }))
 
 // Five slots leave room for nested Neo Geo settings and custom menus.
@@ -611,7 +863,10 @@ void write_option_value(const menuitem_t *item, int func_called, int retval)
 {
     switch (item->type) {
         case OPT_AVCONFIG_SELECTION:
-            strncpy(menu_row2, item->sel.setting_str[*(item->sel.data)], LCD_ROW_LEN+1);
+            // Imported profiles can contain values outside the current menu.
+            if (*item->sel.data<item->sel.min || *item->sel.data>item->sel.max)
+                strlcpy(menu_row2,"Invalid setting",LCD_ROW_LEN+1);
+            else strncpy(menu_row2, item->sel.setting_str[*item->sel.data], LCD_ROW_LEN+1);
             break;
         case OPT_AVCONFIG_NUMVALUE:
             item->num.df(*(item->num.data));
@@ -640,11 +895,102 @@ void write_option_value(const menuitem_t *item, int func_called, int retval)
     }
 }
 
+// Use the existing navigation stack so BACK and MENU work exactly as usual.
+void open_auto_tune(void)
+{
+    if (menu_active || diag_menu_active()) return;
+    unsigned tune=0;
+    while (tune<menu_main.num_items && (menu_main.items[tune].type!=OPT_FUNC_CALL ||
+           menu_main.items[tune].fun.f!=start_tune)) ++tune;
+    if (tune==menu_main.num_items) return;
+    tune_target=RATE_OFF;
+    navi[0]=(menunavi){&menu_main,tune};
+    navlvl=0;
+    cstm_f=NULL;
+    menu_active=1;
+    osd->osd_config.menu_active=1;
+    render_osd_page();
+}
+
+static bool quick_page(void)
+{
+    return navi[navlvl].m==&menu_main || navi[navlvl].m==&menu_n3_sync;
+}
+
+void refresh_rgb_menu(void)
+{
+    if (menu_active && quick_page()) refresh_osd();
+}
+
+// No profile reads or hardware actions while browsing the summary.
+static const char *quick_hint(const menuitem_t *item)
+{
+    if (navi[navlvl].m==&menu_main) {
+        if (item->type==OPT_FUNC_CALL) {
+            if (item->fun.f==start_diag_capture) duration_disp(duration_index);
+            else tune_target_disp(tune_target);
+            return menu_row2;
+        }
+        const menu_t *page=item->sub.menu;
+        if (page==&menu_n3_source) return cm.avinput==AV1_RGBs ? "AV1 SCART" :
+            cm.avinput==AV3_RGBs ? "AV3 RGBS" : "No input";
+        if (page==&menu_n3_presets) {
+            sniprintf(menu_row2,LCD_ROW_LEN+1,"Profile %u",(unsigned)profile_sel);
+            return menu_row2;
+        }
+        if (page==&menu_n3_look) return tc.pm_240p<=5 ? pm_240p_desc[tc.pm_240p] : "Check mode";
+        if (page==&menu_n3_expert) return "Video / system";
+        if (page==&menu_n3_sync) {
+            static const char *const modes[]={"AES default","AES wide 264p","AES wide 312p","Arcade RGBS"};
+            return tc.ng_wide_sync<=NG_ARCADE ? modes[tc.ng_wide_sync] : "Check sync";
+        }
+    } else if (navi[navlvl].m==&menu_n3_sync && item->type==OPT_FUNC_CALL) {
+        if (item->fun.f==n3_sync_aes) return tc.ng_wide_sync==NG_WIDE_OFF ? "Selected" : "Standard AES";
+        if (item->fun.f==n3_sync_wide) return tc.ng_wide_sync==NG_WIDE_264 ? "Selected" : "264p Neo Geo";
+        if (item->fun.f==n3_sync_pal) return tc.ng_wide_sync==NG_WIDE_312 ? "Selected" : "312p Neo Geo";
+        if (item->fun.f==n3_sync_arcade) return tc.ng_wide_sync==NG_ARCADE ? "Selected" : "CPS2 / arcade";
+    }
+    return NULL;
+}
+
+static const menuitem_t *pending_profile;
+static uint32_t help_mask;
+static void tune_help(void)
+{
+    if (!ts.osd_enable) return;
+    // Leave room for overscan and cap the block at the 30-row OSD RAM.
+    unsigned rows=vmode_out.timings.v_active>>(3+osd->osd_config.y_size);
+    unsigned margin=osd->osd_config.y_offset+2;
+    if (rows<margin+menu_main.num_items+5) return;
+    rows-=margin;
+    if (rows>OSD_CHAR_ROWS) rows=OSD_CHAR_ROWS;
+    const unsigned y=rows-4;
+    const char *reason=tune_check(NULL);
+    const char *const lines[4][2]={
+        {"NEO AUTO TUNE","< > Change mode"},
+        {tune_target==RATE_AES ? "Neo Geo 264p" : tune_target==RATE_CPS2 ? "CPS2 262p" : "320 or 384 cols",
+         tune_target==RATE_AES ? "384 clocks/line" : tune_target==RATE_CPS2 ? "512 clocks/line" : "Keep sample rate"},
+        {tune_target ? "Set sample rate" : "Find best phase",
+         tune_target ? "Then tune phase" : "On paused detail"},
+        {reason ? "Unavailable" : "Pause the game", reason ? reason : "OK: pause guide"}
+    };
+    for (unsigned i=0;i<4;i++)
+        for (unsigned j=0;j<2;j++)
+            strncpy((char*)osd->osd_array.data[y+i][j],lines[i][j],OSD_CHAR_COLS);
+    help_mask=15u<<y;
+    osd->osd_sec_enable[0].mask|=help_mask;
+    osd->osd_sec_enable[1].mask|=help_mask;
+    osd->osd_row_color.mask|=(1u<<y) | (reason ? 8u<<y : 0);
+}
+
 void render_osd_page() {
     int i;
     const menuitem_t *item;
     uint32_t row_mask[2] = {0, 0};
 
+    pending_profile=NULL;
+    help_mask=0;
+    if (menu_active) update_osd_size(&vmode_out);
     if (!menu_active || (ts.osd_enable != 1))
         return;
 
@@ -653,8 +999,10 @@ void render_osd_page() {
         strncpy((char*)osd->osd_array.data[i][0], item->name, OSD_CHAR_COLS);
         row_mask[0] |= (1<<i);
 
-        if ((item->type != OPT_SUBMENU) && (item->type != OPT_CUSTOMMENU) && (item->type != OPT_FUNC_CALL)) {
-            write_option_value(item, 0, 0);
+        const char *hint=quick_hint(item);
+        if (hint || item->type<OPT_SUBMENU) {
+            if (!hint) write_option_value(item, 0, 0);
+            else if (hint!=menu_row2) strlcpy(menu_row2,hint,LCD_ROW_LEN+1);
             strncpy((char*)osd->osd_array.data[i][1], menu_row2, OSD_CHAR_COLS);
             row_mask[1] |= (1<<i);
         }
@@ -680,22 +1028,45 @@ void display_menu(alt_u8 forcedisp)
     }
 
     if (diag_menu_active()) {
-        if (!remote_code || (code != PREV_MENU && remote_code != rc_keymap[RC_MENU])) {
-            if (diag_view == DIAG_CAPTURING)
-                update_diag_countdown();
-            else if (diag_view == TUNE_RUNNING) poll_tune(0);
+        int back=code==PREV_MENU || remote_code==rc_keymap[RC_MENU];
+        const bool start = diag_view==TUNE_PROMPT && !back;
+        if (diag_view==DIAG_STATUS && !back) {
+            if (code==OPT_SELECT && diag_capture.have_sample) show_diag_result();
+            else if (code==VAL_PLUS && remote_rpt==1) start_diag_capture();
             return;
         }
-
-        if (diag_view == TUNE_RUNNING) poll_tune(1);
+        if (diag_view==TUNE_PROMPT) {
+            // Held OK generates repeats. Only a fresh press may start sampling.
+            if (!back && (code!=OPT_SELECT || remote_rpt!=1)) return;
+        } else if (diag_view==TUNE_CONFIRM) {
+            unsigned seconds=countdown_seconds();
+            int valid=seconds && rate_live() && neo_tune_locked();
+            if (valid && !back && code!=OPT_SELECT) {
+                if (seconds!=diag_countdown) confirm_rate(seconds);
+                return;
+            }
+            rate_finish(valid && code==OPT_SELECT && !back);
+        } else {
+            if (diag_view==TUNE_RUNNING || diag_view==TUNE_SETTLE) poll_tune(back);
+            else if (!back && diag_view==DIAG_CAPTURING) update_diag_countdown();
+            if (!back) return;
+        }
         diag_view = DIAG_IDLE;
         osd->osd_config.data = diag_saved_osd_config;
         update_osd_size(&vmode_out);
+        if (start) {
+            retval=begin_tune();
+            if (diag_menu_active()) return;
+            func_called=1;
+        }
         render_osd_page();
         code = NO_ACTION;
     } else if (!forcedisp && !remote_code) {
         return;
     }
+
+    if (pending_profile && code==PREV_MENU) code=NO_ACTION;
+    if (code!=OPT_SELECT) pending_profile=NULL;
 
     // Custom menu function
     if ((cstm_f != NULL) && (code != PREV_MENU)) {
@@ -710,8 +1081,12 @@ void display_menu(alt_u8 forcedisp)
     switch (code) {
     case PREV_PAGE:
     case NEXT_PAGE:
-        if ((item->type == OPT_FUNC_CALL) || (item->type == OPT_SUBMENU) || (item->type == OPT_CUSTOMMENU))
-            osd->osd_sec_enable[1].mask &= ~(1<<navi[navlvl].mp);
+        if (item->type>=OPT_SUBMENU) {
+            const char *hint=quick_hint(item);
+            if (hint && ts.osd_enable==1)
+                strncpy((char*)osd->osd_array.data[navi[navlvl].mp][1],hint,OSD_CHAR_COLS);
+            else osd->osd_sec_enable[1].mask &= ~(1u<<navi[navlvl].mp);
+        }
 
         if (code == PREV_PAGE)
             navi[navlvl].mp = (navi[navlvl].mp == 0) ? navi[navlvl].m->num_items-1 : (navi[navlvl].mp-1);
@@ -753,6 +1128,19 @@ void display_menu(alt_u8 forcedisp)
                 return;
                 break;
             case OPT_FUNC_CALL:
+                if (pending_profile!=item && (item->fun.f==save_profile ||
+                    item->fun.f==save_profile_sd || item->fun.f==reset_profile)) {
+                    pending_profile=item;
+                    if (item->fun.f==reset_profile)
+                        set_func_ret_msg("OK to reset");
+                    else
+                        sniprintf(func_ret_status,LCD_ROW_LEN+1,"OK to save %u",
+                                  (unsigned)*item->fun.arg_info->data);
+                    retval=1;
+                    func_called=1;
+                    break;
+                }
+                pending_profile=NULL;
                 retval = item->fun.f();
                 if (diag_menu_active())
                     return;
@@ -810,19 +1198,23 @@ void display_menu(alt_u8 forcedisp)
 
     // Generate menu text
     item = &navi[navlvl].m->items[navi[navlvl].mp];
-    const bool diag_item = item->type == OPT_FUNC_CALL && item->fun.f == start_diag_capture;
-    strncpy(menu_row1, item->name, LCD_ROW_LEN+1);
-    write_option_value(item, func_called, retval);
-    if (diag_item && !func_called)
-        strlcpy(menu_row2, "OK to capture", LCD_ROW_LEN+1);
-    else if (!navlvl && item->type == OPT_SUBMENU)
-        sniprintf(menu_row2, LCD_ROW_LEN+1, "Neo Geo %u/%u", (unsigned)navi[0].mp+1, (unsigned)menu_main.num_items);
+    if (func_called && quick_page()) render_osd_page();
+    const char *hint=func_called ? NULL : quick_hint(item);
+    strncpy(menu_row1,item->name,LCD_ROW_LEN+1);
+    if (!hint) write_option_value(item,func_called,retval);
+    else if (hint!=menu_row2) strlcpy(menu_row2,hint,LCD_ROW_LEN+1);
+    if (help_mask) {
+        osd->osd_sec_enable[0].mask&=~help_mask;
+        osd->osd_sec_enable[1].mask&=~help_mask;
+        help_mask=0;
+    }
     strncpy((char*)osd->osd_array.data[navi[navlvl].mp][1], menu_row2, OSD_CHAR_COLS);
     osd->osd_row_color.mask = (1<<navi[navlvl].mp);
-    if (func_called || diag_item || ((item->type >= OPT_SUBMENU) && (item->type <= OPT_FUNC_CALL) && item->fun.arg_info != NULL))
+    if (func_called || hint || ((item->type >= OPT_SUBMENU) && (item->type <= OPT_FUNC_CALL) && item->fun.arg_info != NULL))
         osd->osd_sec_enable[1].mask |= (1<<navi[navlvl].mp);
 
     ui_disp_menu(0);
+    if (item->type==OPT_FUNC_CALL && item->fun.f==start_tune) tune_help();
 }
 
 void set_func_ret_msg(char *msg) {
@@ -830,6 +1222,32 @@ void set_func_ret_msg(char *msg) {
 }
 
 void update_osd_size(mode_data_t *vm_out) {
+    if (diag_view==TUNE_PROMPT) {
+        // Fit the 8x8 glyphs with a one-cell margin, even in passthrough.
+        unsigned size=0;
+        while (size<3 && ((OSD_CHAR_COLS+2)*8u<<(size+1))<=vm_out->timings.h_active &&
+               ((TUNE_PROMPT_ROWS+2)*8u<<(size+1))<=vm_out->timings.v_active)
+            ++size;
+        unsigned cols=vm_out->timings.h_active>>(size+3);
+        unsigned rows=vm_out->timings.v_active>>(size+3);
+        unsigned left=cols>OSD_CHAR_COLS ? (cols-OSD_CHAR_COLS)/2 : 0;
+        unsigned top=rows>TUNE_PROMPT_ROWS ? (rows-TUNE_PROMPT_ROWS)/2 : 0;
+        osd->osd_config.x_offset=left>7 ? 7 : left;
+        osd->osd_config.y_offset=top>7 ? 7 : top;
+        osd->osd_config.x_size=size;
+        osd->osd_config.y_size=size;
+        return;
+    }
+    if (!vm_out->timings.v_active || !vm_out->ar.h) return;
+    if (diag_view==DIAG_STATUS || (menu_active && !diag_menu_active() && quick_page())) {
+        // Fit both 16-character sections and the help panel at the largest scale.
+        unsigned scale=0;
+        while (scale<3 && (38u*8u<<(scale+1))<=vm_out->timings.h_active &&
+               ((diag_view==DIAG_STATUS?25u:18u)*8u<<(scale+1))<=vm_out->timings.v_active) ++scale;
+        osd->osd_config.x_size=scale;
+        osd->osd_config.y_size=scale;
+        return;
+    }
     const bool diag_result = diag_view == DIAG_RESULT;
     uint8_t osd_size = diag_result ? vm_out->timings.v_active >= 2 * (16 + 8 * DIAG_RESULT_ROWS)
                                    : vm_out->timings.v_active / 700;

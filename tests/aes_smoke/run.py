@@ -100,11 +100,12 @@ def navigate(firmware, cache, output):
                 def row_text(row, section):
                     start = row * 32 + section * 16
                     return bytes(bus.osd_chars[start:start + 16]).split(b"\0")[0].decode("ascii").strip()
+                self.bubble = row_text(7, 0) == "AES WIDE SYNC"
                 self.meter_view = {
                     "r_voltage": row_text(3, 0), "r_adc": row_text(3, 1),
                     "g_voltage": row_text(4, 0), "g_adc": row_text(4, 1),
                     "b_voltage": row_text(5, 0), "b_adc": row_text(5, 1),
-                    "s_width": row_text(6, 0), "s_lock": row_text(6, 1),
+                    "s_width": row_text(6, 0), "s_lock": row_text(7 if self.bubble else 6, 1),
                     "black_panel": bool(bus.osd_config & (1 << 24)),
                 }
                 # Render the just-observed OSD register state. The live preview
@@ -113,20 +114,20 @@ def navigate(firmware, cache, output):
                 self.meter_frame = model["composite_guest_osd"](raster, bus, 640, 448)
             if (self.meter_view is not None and bus.has_guest_osd() and
                     bus.osd_rmask & (1 << 6) and self.wide_phase < 4):
-                start = 6 * 32 + 16
+                start = (7 if self.bubble else 6) * 32 + 16
                 sync_label = bytes(bus.osd_chars[start:start + 16]).split(b"\0")[0].decode("ascii").strip()
                 if self.wide_phase == 0:
                     bus.scan_status[0] |= 1 << 13
                     self.wide_phase = 1
-                elif self.wide_phase == 1 and sync_label == "AES WIDE SYNC":
+                elif self.wide_phase == 1 and sync_label == ("ON - Locked" if self.bubble else "AES WIDE SYNC"):
                     raster = fast_session.rgb_preview((0, 0, 255), (), 0, 0, 0)
                     self.wide_frame = model["composite_guest_osd"](raster, bus, 640, 448)
                     bus.scan_status[0] |= 1 << 14
                     self.wide_phase = 2
-                elif self.wide_phase == 2 and sync_label == "AES WIDE SYNC*":
+                elif self.wide_phase == 2 and sync_label == ("ON - Recovered" if self.bubble else "AES WIDE SYNC*"):
                     bus.scan_status[0] &= ~(1 << 13 | 1 << 14)
                     self.wide_phase = 3
-                elif self.wide_phase == 3 and sync_label == "SYNC LOCKED":
+                elif self.wide_phase == 3 and sync_label == ("ON - Armed" if self.bubble else "SYNC LOCKED"):
                     self.wide_phase = 4
             if self.meter_view is not None and not bus.has_guest_osd():
                 self.status_hidden = True
@@ -147,8 +148,10 @@ def navigate(firmware, cache, output):
                     return super().poll(bus, cycle, remote_ready, log)
                 self.started = True
                 # Home -> AES wide sync -> home -> CRT looks -> LCD BGR.
-                for key in ([menu] + [down] * 5 + [ok, down, ok, back] +
-                            [up] * 2 + [ok, ok] + [down] * 6 + [ok]):
+                route = ([menu, down, ok, down, ok, back, down, down] if
+                         firmware.read_bytes()[6:13] == b"n4syncm" else
+                         [menu] + [down] * 5 + [ok, down, ok, back] + [up] * 2)
+                for key in route + [ok, ok] + [down] * 6 + [ok]:
                     self.remote.put(key)
             return super().poll(bus, cycle, remote_ready, log)
 
@@ -164,7 +167,7 @@ def navigate(firmware, cache, output):
     register = bus.chips["TVP7002"].registers.get((0, 0x3D))
     words = list(bus.shadow_mask_ram[:3])
     actions = {
-        "aes_wide_sync": any(lcd[0].strip() == "<AES wide sync>" and
+        "aes_wide_sync": any(lcd[0].strip() in ("<AES wide sync>", "AES wide sync") and
                              lcd[1].strip() == "Done" for lcd in controls.visited),
         "lcd_bgr": any(lcd[0].strip() == "<LCD BGR>" and
                        lcd[1].strip() == "Done" for lcd in controls.visited),
@@ -187,7 +190,7 @@ def navigate(firmware, cache, output):
                               ["ADC 255!", "ADC 128", "ADC 064"],
         "sync_label_and_width": controls.meter_view is not None and
                                 controls.meter_view["s_width"] == "S : 4.63 us" and
-                                controls.meter_view["s_lock"] == "SYNC LOCKED",
+                                controls.meter_view["s_lock"] == ("ON - Armed" if controls.bubble else "SYNC LOCKED"),
         "sync_black_panel": controls.meter_view is not None and controls.meter_view["black_panel"],
         "wide_status_only_when_locked": controls.wide_phase == 4,
         "startup_status_osd_hidden": controls.no_sync_seen,
@@ -262,7 +265,7 @@ def main():
     diagnostic = json.loads(next(iter(diagnostics)).read_text()) if len(diagnostics) == 1 else {}
     report["boot"] = {"passed": boot_code == 0 and
                       diagnostic.get("status") == "pass" and
-                      diagnostic.get("image", {}).get("suffix") in ("n3aesw", "n4sync"),
+                      diagnostic.get("image", {}).get("suffix") in ("n3aesw", "n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm"),
                       "exit_code": boot_code,
                       "diagnostic": str(next(iter(diagnostics))) if len(diagnostics) == 1 else None}
     print(("PASS " if report["boot"]["passed"] else "FAIL ") + "firmware_boot", flush=True)

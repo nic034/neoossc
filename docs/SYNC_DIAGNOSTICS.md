@@ -1,15 +1,42 @@
 # Diagnostics de synchronisation NeoOSSC
 
-1. Sur la télécommande, ouvrir **Menu**, choisir **Diagnostics** et appuyer sur **OK**.
-2. Pendant les cinq secondes affichées, refaire la manipulation qui provoque
-   le problème. Si le défaut est permanent, laisser simplement la capture se terminer.
-3. Scanner ou photographier le QR qui s’affiche automatiquement et le partager
-   avec le nom de la console ou de la carte. Si l’écran reste noir, recopier les
-   deux fragments affichés sur le LCD, du préfixe `N2-` jusqu’au dernier caractère
-   avant **BACK**.
+## Lancer Signal Check sur le firmware 1.22-n4syncm
 
-**Back** ou **Menu** arrête le diagnostic ou ferme le QR. Un nouvel **OK**
-sur **Diagnostics** lance une nouvelle capture.
+1. Dans **Menu → Diagnostics**, choisir **5, 30 ou 60 secondes** avec gauche et droite. La durée initiale est de 5 secondes. Un test long permet de surveiller un défaut intermittent.
+2. Appuyer sur **OK** et reproduire le défaut. La vidéo continue normalement. Il est inutile de mettre le jeu en pause pour tester la synchro.
+3. Le bilan **Signal Check** apparaît automatiquement. Le temps affiché est celui de la fenêtre terminée. **Droite** relance la même durée et **BACK** revient au menu.
+4. Appuyer sur **OK** pour obtenir le QR unique. Si la sortie HDMI est illisible, utiliser le LCD. Une fois le bilan affiché, appuyer sur **OK** et recopier les deux fragments du préfixe `N2-` au dernier caractère avant **BACK**. **BACK** ou **MENU** permet aussi d’annuler le compte à rebours ou de fermer le QR.
+
+Les anciens firmwares qui affichent directement le QR après cinq secondes gardent leur fonctionnement initial.
+
+## Interpréter le bilan
+
+- **♥** indique une correspondance ponctuelle ou partielle. Pour la phase, il s’agit seulement d’une comparaison locale favorable avec les deux échantillons voisins lors du précédent contrôle passif. Ce test ne déplace pas la phase.
+- **♥♥** indique que le critère de la ligne est satisfait sur l’ensemble de la fenêtre. Un double cœur sur la fréquence exige en plus une correspondance avec le profil de référence.
+- **!** signale un contrôle à faire. Une perte de synchro et une récupération interne du détecteur Wide sont des événements distincts. Un épisode de perte continu compte pour une seule coupure.
+- **–** indique une information brute, un réglage inactif ou un contrôle indisponible. La largeur HSYNC et le numéro de phase ne suffisent pas à noter la netteté. La valeur de phase va de 0 à 31.
+
+**STABLE** signifie que les observations progressives sont cohérentes pendant la fenêtre. Le diagnostic exige au moins deux observations, des compteurs renseignés, le même nombre de lignes et le même total horizontal. L’écart maximal entre périodes mesurées ne doit pas dépasser un quart de ligne. Une interruption, un échantillon manquant, une récupération Wide ou un défaut de verrouillage Wide lorsque celui-ci est activé empêche la double note. **CHECK MODE** invite à vérifier le choix AES 264p ou PAL 312p. Un signal arcade stable hors des références garde une appréciation de stabilité sans validation de sa fréquence.
+
+### Repères de fréquence
+
+Les compteurs utilisent l’horloge de référence de 27 MHz de l’OSSC. Pour chaque famille, la période minimale et la période maximale doivent toutes deux se trouver à moins d’un quart de ligne de la même référence, borne incluse. Ce choix reprend le seuil de cohérence du diagnostic N2. C’est une règle du banc de test, sans valeur de certification constructeur.
+
+| Famille et horloge simulée | Total H × V | Horizontal | Vertical | Ticks par image |
+|---|---:|---:|---:|---:|
+| Neo Geo 24,000 MHz | 384 × 264 | 15,625 kHz | 59,1856 Hz | 456192 |
+| Neo Geo 24,167828 MHz | 384 × 264 | 15,7343 kHz | 59,5995 Hz | 453024 |
+| PAL, modèle 24,000 MHz | 384 × 312 | 15,625 kHz | 50,0801 Hz | 539136 |
+| PAL, modèle 24,167828 MHz | 384 × 312 | 15,7343 kHz | 50,4303 Hz | 535392 |
+| Arcade, timing CPS2 à 8 MHz | 512 × 262 | 15,625 kHz | 59,6374 Hz | 452736 |
+
+Les paramètres Neo Geo à 24 MHz viennent de [MAME 0.276, horloges](https://github.com/mamedev/mame/blob/mame0276/src/mame/neogeo/neogeo.h) et [totaux](https://github.com/mamedev/mame/blob/mame0276/src/mame/neogeo/neogeo_spr.h). Le second oscillateur vient du [banc AES](../tests/sync_rtl/test_aes.cpp). Les deux variantes PAL sont des projections à 312 lignes, à confirmer sur une AES PAL physique. Le cas CPS2 utilise les [constantes de MAME](https://github.com/mamedev/mame/blob/mame0276/src/mame/capcom/cps1.h) et [leur utilisation dans CPS2](https://github.com/mamedev/mame/blob/mame0276/src/mame/capcom/cps2.cpp). Une concordance seule ne permet pas d’identifier la carte.
+
+La fréquence verticale est 27 000 000 divisée par le nombre de ticks. Le résultat multiplié par le nombre de lignes donne la fréquence horizontale. Ces deux valeurs partagent la même mesure. La ligne **Samples / line** indique la configuration de l’OSSC. Aucun taux optimal universel n’est déduit. Le bilan utilise le dernier relevé progressif valide même si le signal a ensuite disparu.
+
+## Contenu du QR
+
+Le format N2 reste identique. Le nombre de coupures, les cœurs, la durée et les indications de phase sont locaux. Pour les partager aussi, photographier le bilan avant d’ouvrir le QR.
 
 Le rapport contient le relevé à la fin de la capture. Si la synchro ou un
 verrouillage Wide décroche, il conserve le premier décrochage et le dernier
@@ -110,13 +137,14 @@ Avec Python 3, Unicorn, Pillow, la bibliothèque système ZBar, Verilator,
 Make et un compilateur C++, lancer depuis la racine du dépôt
 
 ```sh
+python3 tests/neo_tune/signal_check.py chemin/firmware.bin /tmp/neoossc-signal
 python3 tests/ossc122/test_sync_qr.py
 python3 tests/sync_transition/run_tests.py
 python3 tests/ossc122/run_diagnostic_qr.py chemin/firmware.bin /tmp/neoossc-qr
 ```
 
-Le premier test vérifie les valeurs de référence et le calcul des fréquences.
-Son test photo nécessite Pillow et zxing-cpp. Le deuxième teste le contrôleur
+La première commande mesure les trois durées et la relance. Le test du décodeur vérifie les valeurs de référence et le calcul des fréquences.
+Son test photo nécessite Pillow et zxing-cpp. Le test de transition vérifie le contrôleur
 C. Le dernier test démarre le contrôleur du BIN dans un modèle des périphériques.
 Il envoie les touches de la télécommande, simule une réception stable, une
 absence de signal, une perte, puis une perte suivie d’une reprise. Il vérifie

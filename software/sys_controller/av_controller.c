@@ -154,6 +154,12 @@ static uint8_t neogeo_meter_visible;
 static uint32_t neogeo_meter_last;
 static uint32_t neogeo_meter_last_gain;
 static uint8_t neogeo_sync_last;
+static uint8_t tune_report;
+static int8_t phase_hint;
+int neo_phase_hint(void) { return phase_hint; }
+static void phase_status(void);
+static void phase_reset(void);
+static void phase_start_status(void);
 
 
 
@@ -182,13 +188,36 @@ void ui_disp_menu(alt_u8 osd_mode)
 static void neogeo_update_sync_status(void)
 {
     const fe_status_reg fe = {.data = sc->fe_status.data};
-    const uint8_t quality = fe.wide_lock ? (fe.wide_recovered ? 2 : 1) : 0;
-    if (quality == neogeo_sync_last)
-        return;
-    neogeo_sync_last = quality;
-    strncpy((char*)osd->osd_array.data[6][1],
-            quality == 2 ? "AES WIDE SYNC*" : quality == 1 ? "AES WIDE SYNC" : "SYNC LOCKED",
-            OSD_CHAR_COLS);
+    const unsigned enabled = sys_ctrl & NG_WIDE_SYNC;
+    const unsigned pal = !!(sys_ctrl & NG_WIDE_PAL);
+    const unsigned policy = (sys_ctrl & NG_SLOW_LOCK) ? NG_SLOW :
+                            tc.ng_sync_policy==NG_ADAPTIVE ? NG_ADAPTIVE : NG_FIXED;
+    // The control bit arms the detector. Only the FPGA can report lock.
+    const unsigned state = !enabled ? 0 : !fe.wide_lock ? 1 : fe.wide_recovered ? 3 : 2;
+    const unsigned key = state | (pal<<2) | (policy<<3);
+    if (key == neogeo_sync_last) return;
+    neogeo_sync_last = key;
+    static const char *const states[] = {"OFF", "ON - Armed", "ON - Locked", "ON - Recovered"};
+    static const char *const strategies[] = {"Fixed", "Adaptive", "Slow lock"};
+    char mode[OSD_CHAR_COLS+1];
+    if (enabled)
+        sniprintf(mode,sizeof(mode),"%up %s",pal ? 312u : 264u,strategies[policy]);
+    else
+        strlcpy(mode,"Standard sync",sizeof(mode));
+    strncpy((char*)osd->osd_array.data[6][1],mode,OSD_CHAR_COLS);
+    strncpy((char*)osd->osd_array.data[7][1],states[state],OSD_CHAR_COLS);
+}
+
+// The OSD reads all 16 cells, including bytes after a C string terminator.
+static void meter_channel(unsigned row, char channel, unsigned sample, unsigned fine,
+                          unsigned clipped)
+{
+    char text[OSD_CHAR_COLS+1];
+    sniprintf(text,sizeof(text),"%c : ~%u mVpp",channel,
+              (unsigned)neogeo_meter_mvpp(sample, cm.cc.col.c_gain, fine));
+    strncpy((char*)osd->osd_array.data[row][0],text,OSD_CHAR_COLS);
+    sniprintf(text,sizeof(text),"ADC %03u%c",sample,clipped ? '!' : ' ');
+    strncpy((char*)osd->osd_array.data[row][1],text,OSD_CHAR_COLS);
 }
 
 /* Update the observed ADC swing and its approximate TVP input voltage without
@@ -200,6 +229,7 @@ static void neogeo_update_rgb_meter(void)
     if (!neogeo_meter_visible || menu_active || !cm.sync_active)
         return;
     neogeo_update_sync_status();
+    if (sys_ctrl & (1u<<31)) return; /* Keep RGB readings while the meter is shared. */
     v = (sc->fe_status.data & 0x80000000u) ? sc->rgb_meter : 0;
     gain_key = (uint32_t)cm.cc.col.c_gain |
                ((uint32_t)cm.cc.col.r_f_gain << 8) |
@@ -218,25 +248,18 @@ static void neogeo_update_rgb_meter(void)
     r = (v >> 16) & 255u;
     g = (v >> 8) & 255u;
     b = v & 255u;
-    sniprintf((char*)osd->osd_array.data[3][0], OSD_CHAR_COLS, "R : ~%u mVpp",
-              (unsigned)neogeo_meter_mvpp(r, cm.cc.col.c_gain, cm.cc.col.r_f_gain));
-    sniprintf((char*)osd->osd_array.data[4][0], OSD_CHAR_COLS, "G : ~%u mVpp",
-              (unsigned)neogeo_meter_mvpp(g, cm.cc.col.c_gain, cm.cc.col.g_f_gain));
-    sniprintf((char*)osd->osd_array.data[5][0], OSD_CHAR_COLS, "B : ~%u mVpp",
-              (unsigned)neogeo_meter_mvpp(b, cm.cc.col.c_gain, cm.cc.col.b_f_gain));
-    sniprintf((char*)osd->osd_array.data[3][1], OSD_CHAR_COLS, "ADC %03u%c",
-              r, (v & (1u<<26)) ? '!' : ' ');
-    sniprintf((char*)osd->osd_array.data[4][1], OSD_CHAR_COLS, "ADC %03u%c",
-              g, (v & (1u<<25)) ? '!' : ' ');
-    sniprintf((char*)osd->osd_array.data[5][1], OSD_CHAR_COLS, "ADC %03u%c",
-              b, (v & (1u<<24)) ? '!' : ' ');
+    meter_channel(3,'R',r,cm.cc.col.r_f_gain,v & (1u<<26));
+    meter_channel(4,'G',g,cm.cc.col.g_f_gain,v & (1u<<25));
+    meter_channel(5,'B',b,cm.cc.col.b_f_gain,v & (1u<<24));
     osd->osd_sec_enable[1].mask |= 7u<<3;
 }
 
 void ui_disp_status(alt_u8 refresh_osd_timer) {
     if (!menu_active) {
-        if (refresh_osd_timer)
-            osd->osd_config.status_refresh = 1;
+        // The text RAM is shared with the menu. Publish only complete rows.
+        const unsigned enabled=osd->osd_config.enable;
+        osd->osd_config.enable=0;
+        update_osd_size(&vmode_out);
         osd->osd_sec_enable[1].mask = 0;
         osd->osd_config.status_black = cm.sync_active;
 
@@ -249,12 +272,20 @@ void ui_disp_status(alt_u8 refresh_osd_timer) {
             /* HSYNC width is counted on the fixed 27 MHz measurement clock. */
             const unsigned hsync_centi_us =
                 ((unsigned)cm.hsync_width * 100u + 13u) / (TVP_EXTCLK_HZ / 1000000u);
-            sniprintf((char*)osd->osd_array.data[6][0], OSD_CHAR_COLS,
-                      "S : %u.%.2u us", hsync_centi_us / 100u, hsync_centi_us % 100u);
-            osd->osd_row_color.mask = 127;
-            osd->osd_sec_enable[0].mask = 127;
-            osd->osd_sec_enable[1].mask = 1u<<6;
+            char width[OSD_CHAR_COLS+1];
+            sniprintf(width,sizeof(width),"S : %u.%.2u us",hsync_centi_us/100u,hsync_centi_us%100u);
+            strncpy((char*)osd->osd_array.data[6][0],width,OSD_CHAR_COLS);
+            strncpy((char*)osd->osd_array.data[7][0],"AES WIDE SYNC",OSD_CHAR_COLS);
+            strncpy((char*)osd->osd_array.data[0][1],"NEO AUTO TUNE",OSD_CHAR_COLS);
+            osd->osd_row_color.mask = 255;
+            osd->osd_sec_enable[0].mask = 255;
+            osd->osd_sec_enable[1].mask = 0xc7; // phase, sync strategy and lock
             neogeo_meter_visible = 1;
+            phase_status();
+            if (tune_report) {
+                refresh_osd_timer=1;
+                tune_report=0;
+            }
             neogeo_sync_last = 0xff;
             neogeo_meter_last = 0xffffffffu;
             neogeo_update_rgb_meter();
@@ -269,6 +300,9 @@ void ui_disp_status(alt_u8 refresh_osd_timer) {
             neogeo_meter_visible = 0;
             osd->osd_sec_enable[0].mask = 0;
         }
+        osd->osd_config.enable=enabled;
+        if (refresh_osd_timer)
+            osd->osd_config.status_refresh=1;
         lcd_write((char*)&row1, (char*)&row2);
     }
 }
@@ -809,6 +843,7 @@ void neogeo_reset_mask_ab(void)
 // Configure TVP7002 and scan converter logic based on the video mode
 void program_mode()
 {
+    phase_reset();
     int retval, fpga_pll_config_changed, vmode_changed;
     alt_u8 h_syncinlen, v_syncinlen, macrovis, hdmitx_pclk_level, osd_x_size, osd_y_size;
     alt_u32 h_hz, h_synclen_px, pclk_i_hz, dotclk_hz, pll_h_total;
@@ -835,11 +870,11 @@ void program_mode()
 
     sniprintf(row1, LCD_ROW_LEN+1, "%s %u-%c", avinput_str[cm.avinput], (unsigned)cm.totlines, cm.progressive ? 'p' : 'i');
     sniprintf(row2, LCD_ROW_LEN+1, "%u.%.2ukHz %u.%.2uHz", (unsigned)(h_hz/1000), (unsigned)((h_hz%1000)/10), (unsigned)(vmode_in.timings.v_hz_x100/100), (unsigned)(vmode_in.timings.v_hz_x100%100));
-    ui_disp_status(1);
 
     retval = get_pure_lm_mode(&cm.cc, &vmode_in, &vmode_out, &vm_conf, neogeo_mode_active());
 
     if (retval == -1) {
+        ui_disp_status(1);
         printf ("ERROR: no suitable mode preset found\n");
         vm_conf.si_pclk_mult = 0;
         return;
@@ -927,6 +962,10 @@ void program_mode()
         SetupAudio(cm.cc.tx_mode);
 #endif
     }
+    // Publish the phase programmed for this mode, after the ADC setup.
+    ui_disp_status(1);
+    phase_start_status();
+    refresh_rgb_menu();
 }
 
 static unsigned tune_adc;
@@ -934,6 +973,8 @@ void set_sampler_phase(uint8_t sampler_phase, uint8_t update_sc) {
     uint32_t sample_rng_x1000;
     uint8_t tvp_phase;
 
+    tune_report=0;
+    phase_hint=0;
     vmode_in.sampler_phase = sampler_phase;
 
     if (vm_conf.h_skip == 0) {
@@ -956,6 +997,59 @@ void set_sampler_phase(uint8_t sampler_phase, uint8_t update_sc) {
 }
 
 #include "neo_tune_io.h"
+
+static void phase_status(void)
+{
+    static const char *const labels[] = {
+        "Not checked", "Checking phase", "Auto Tune: OK", "Try Auto Tune!",
+        "Low detail", "Image moving", "Auto Tune: ?", "Phase: N/A"
+    };
+    static const char *const reports[] = {
+        [NT_APPLY]="Phase set OK", [NT_KEEP]="Phase kept", [NT_MOVING]="measures",
+        [NT_WEAK]="Low detail", [NT_TIMEOUT]="Timeout", [NT_ADC]="Check ADC"
+    };
+    if (!neogeo_meter_visible || menu_active || !cm.sync_active) return;
+    char phase[OSD_CHAR_COLS+1];
+    sniprintf(phase,sizeof(phase),"Phase %02u/31",(unsigned)vmode_in.sampler_phase);
+    // Wrap the 17-character message. Row 1 still identifies the input.
+    if (tune_report==NT_MOVING) {
+        strncpy((char*)osd->osd_array.data[0][0],phase,OSD_CHAR_COLS);
+        strncpy((char*)osd->osd_array.data[1][1],"Unstable",OSD_CHAR_COLS);
+    } else {
+        strncpy((char*)osd->osd_array.data[1][1],phase,OSD_CHAR_COLS);
+    }
+    strncpy((char*)osd->osd_array.data[2][1],tune_report ? reports[tune_report] : labels[phase_state],OSD_CHAR_COLS);
+}
+
+static void phase_reset(void)
+{
+    tune_report=0;
+    phase_stop(PC_IDLE);
+}
+
+static void phase_start_status(void)
+{
+    if (!menu_active && !diag_menu_active() && ts.osd_enable && ts.osd_status_timeout!=3) {
+        phase_begin();
+        phase_status();
+    }
+}
+
+static void phase_status_tick(void)
+{
+    unsigned prior=phase_state;
+    if (prior==PC_IDLE) return;
+    if (!cm.sync_active || menu_active || diag_menu_active() || !neogeo_meter_visible ||
+        (prior!=PC_NA && phase_initial!=vmode_in.sampler_phase))
+        phase_reset();
+    else
+        phase_poll(0);
+    if (phase_state!=prior) {
+        if (phase_state!=PC_IDLE)
+            phase_hint=phase_state==PC_OK ? 1 : phase_state==PC_TRY ? -1 : 0;
+        phase_status();
+    }
+}
 
 int load_profile() {
     int retval;
@@ -1283,6 +1377,7 @@ int main(int argc, char **argv, char **envp)
 
             neogeo_reset_mask_ab();
             cm.avinput = target_input;
+            phase_reset();
             cm.sync_active = 0;
             show_no_signal();
             acquisition = (ng_acquisition_t){0};
@@ -1363,6 +1458,8 @@ int main(int argc, char **argv, char **envp)
                     program_mode();
                     SetupAudio(cm.cc.tx_mode);
                 } else {
+                    phase_reset();
+                    phase_hint=0;
                     printf("Sync lost\n");
                     cm.clkcnt = 0; //TODO: proper invalidate
                     show_no_signal();
@@ -1371,6 +1468,7 @@ int main(int argc, char **argv, char **envp)
                     strncpy(row1, avinput_str[cm.avinput], LCD_ROW_LEN+1);
                     strncpy(row2, input_interlaced ? "Progressive only" : "    NO SYNC", LCD_ROW_LEN+1);
                     ui_disp_status(1);
+                    refresh_rgb_menu();
                     // Set auto_input_timestamp
                     auto_input_timestamp = alt_timestamp();
                     auto_input_ctr = 0;
@@ -1394,6 +1492,7 @@ int main(int argc, char **argv, char **envp)
             }
         }
 
+        phase_status_tick();
         neogeo_update_rgb_meter();
         if (!menu_active && !diag_menu_active() && !input_interlaced &&
             (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs))
@@ -1401,7 +1500,7 @@ int main(int argc, char **argv, char **envp)
         while (alt_timestamp() < start_ts + MAINLOOP_INTERVAL_US*(TIMER_0_FREQ/1000000)) {}
 
         // restart timer if past half-range
-        if ((start_ts > 0x7fffffff) && !SPI_Timer_Status()) {
+        if (tune_timer_restart(start_ts) && !SPI_Timer_Status()) {
             alt_timestamp_start();
             SPI_Timer_Off();
             if (auto_input_timestamp > start_ts)
