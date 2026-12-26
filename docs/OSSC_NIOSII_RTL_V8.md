@@ -49,4 +49,4 @@ Le mode strict reste `NOT_QUALIFIED` / `flash_permission=false` en toutes circon
 
 ## Prochaine extension
 
-Le développement du banc continue sur l'assemblage frontend + `scanconverter` sous simulateur, les primitives RAM/multiplication Quartus, l'horloge dual-clock et les signaux RGB/HS/VS/DE de la sortie HDMI numérique. La reconstruction Nios II officielle du FPGA doit être isolée de la simple inspection du conteneur de mise à jour `.bin`. Le portage VIDEOREF reste en pause.
+Le développement du banc continue sur l'assemblage frontend + `scanconverter` sous simulateur, les primitives RAM/multiplication Quartus, l'horloge dual-clock et les signaux RGB/HS/VS/DE de la sortie HDMI numérique. La reconstruction Nios II officielle du FPGA doit être isolée de la simple inspection du conteneur de mise à jour `.bin`.

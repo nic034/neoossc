@@ -1,7 +1,7 @@
 # NeoOSSC M9K guardrail lot — 2026-11-21
 
 ## Source checkpoint and provenance
-At start of this lot the newest visible `main` commit was `a2d102a5b85facd5d8ac8c2f4ebd9f262684eead` (a Videoref-related commit in the same repository). Existing OSSC scripts were read directly from `main` before modification: `tools/m9k_oracle_audit.py`, `tools/test_m9k_oracle_audit.py`, and `.github/workflows/capture-native-regression.yml`. No existing emulator was replaced.
+At start of this lot the newest visible `main` commit was `a2d102a5b85facd5d8ac8c2f4ebd9f262684eead`. Existing OSSC scripts were read directly from `main` before modification: `tools/m9k_oracle_audit.py`, `tools/test_m9k_oracle_audit.py`, and `.github/workflows/capture-native-regression.yml`. No existing emulator was replaced.
 
 ## Changes
 - Added a negative regression for an unsupported M9K region (`0x16000`).

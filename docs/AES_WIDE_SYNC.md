@@ -8,20 +8,6 @@ in force. Legacy profiles without the wide field are upgraded only when their
 analog settings match the old AES defaults (65/3/3). Manually tuned profiles
 keep their settings.
 
-## Videoref reference
-
-Videoref-4K introduced **Wide Tolerance** as an opt-in Video ADC setting
-for difficult sources such as Neo Geo and Atari 2600/7800. Version 1.9.9.6
-also changed field detection in that mode. The official 1.99.30 archive
-matched the published SHA-256. Its `videorefup.bin` has the VIDEOREF Pro update
-header and the other members are FPGA configuration files. No identifiable
-Wide Tolerance function was recovered. A read-only comparison across the
-public 1.0.6, 1.0.8, 1.0.9, 1.9.9.5, 1.9.9.6 and 1.99.30 archives likewise
-found no recoverable sync code. NeoOSSC's implementation is derived from the
-published behavior and the OSSC video path.
-Videoref release notes
-· [Package analysis](VIDEOREF_199300_ANALYSIS.md) · [Comparison bench](VIDEOREF_WIDE_BINARY_PROBE.md)
-
 ## How it works
 
 - **Analog acquisition.** The TVP7002 line-length tolerance is 96 with

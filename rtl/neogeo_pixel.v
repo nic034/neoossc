@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Authored OSSC artistic processing; no recovered VIDEOREF algorithm.
+// Original OSSC artistic processing.
 // Combinational RGB path: no added raster latency. History is local to visible rows.
 module neogeo_pixel (
  input clk, reset_n, visible_i,

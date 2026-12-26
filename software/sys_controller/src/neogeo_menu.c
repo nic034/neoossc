@@ -52,10 +52,10 @@ static int neogeo_lcd_bgr(void)
 MENU(menu_neogeo_crt, P99_PROTECT({ \
     { "<Clean pixels>", OPT_FUNC_CALL, { .fun = { neogeo_pixels, NULL } } },
     { "<Arcade lines>", OPT_FUNC_CALL, { .fun = { neogeo_arcade, NULL } } },
+    { "<Arcade beam>",  OPT_FUNC_CALL, { .fun = { neogeo_arcade_beam, NULL } } },
     { "<RGB grille>",   OPT_FUNC_CALL, { .fun = { neogeo_rgb_grille, NULL } } },
     { "<Beam + grille>", OPT_FUNC_CALL, { .fun = { neogeo_beam_grille, NULL } } },
     { "<Beam + slot>",   OPT_FUNC_CALL, { .fun = { neogeo_beam_slot, NULL } } },
     { "<LCD RGB>", OPT_FUNC_CALL, { .fun = { neogeo_lcd_rgb, NULL } } },
     { "<LCD BGR>", OPT_FUNC_CALL, { .fun = { neogeo_lcd_bgr, NULL } } },
-    { "<Arcade beam>",  OPT_FUNC_CALL, { .fun = { neogeo_arcade_beam, NULL } } },
 }))

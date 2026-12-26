@@ -58,6 +58,7 @@ typedef struct {
 
 int fw_init_secondary();
 int fw_update(char *dirname, char *filename);
-void fw_update_commit(uint32_t* cluster_idx, uint32_t bytes_to_copy, uint16_t fs_csize, uint16_t fs_startsec, uint32_t flash_addr);
+void fw_update_commit(uint32_t* cluster_idx, uint32_t bytes_to_copy, uint16_t fs_csize,
+                      uint32_t fs_startsec, uint32_t flash_addr, uint32_t expected_crc);
 
 #endif

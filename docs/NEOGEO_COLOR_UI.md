@@ -72,8 +72,8 @@ Son timing réel et son occupation FPGA doivent encore être mesurés sous Quart
 | Digital levels | Full range, Lift shadows, Contrast, Dim 15/16 |
 | H softening | Off, Light, Medium, Soft |
 
-Les gamma sont des courbes artistiques originales, pas des tables VIDEOREF ni une
-calibration d'écran. Chaque courbe comporte dix-sept points à pas de seize
+Les gamma sont des courbes artistiques originales, sans calibration d'écran.
+Chaque courbe comporte dix-sept points à pas de seize
 codes, interpolés linéairement avec arrondi ; le code 255 conserve l'extrémité
 255. Le fichier `tests/neogeo_pixel/knots.json` consigne les points et les
 exposants. Les trois canaux utilisent la même courbe.
@@ -132,8 +132,7 @@ de blocs, pas des acquisitions Neo Geo ou des captures HDMI.
 
 Le banc AES NTSC/PAL reste validé pour les sorties logiques normalisées de
 l'ADC, les parasites synthétiques, la perte et la réacquisition. Il ne démontre
-pas la tolérance à toutes les formes CSYNC AES non standard. Le mode VIDEOREF
-Wide Tolerance est documenté mais son algorithme n'est pas reconstitué.
+pas la tolérance à toutes les formes CSYNC AES non standard.
 
 Les prochains critères sont une forme CSYNC traçable à une mesure ou à un
 schéma précis, l'extraction ADC et son coast, puis les cas de détection de

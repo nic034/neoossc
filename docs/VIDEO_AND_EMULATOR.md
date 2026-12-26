@@ -24,8 +24,7 @@ then be adjusted separately. **Balanced RGB** is another mask choice;
 RGB-level and gamma controls are under **Color**. **Beam** applies a short
 horizontally filtered history that resets at a blanking or cropped boundary.
 These are NeoOSSC effects developed for the OSSC video path. The LCD
-subpixel order follows a feature named in the Videoref 4K release notes,
-but its implementation is an OSSC mask pattern, not a recovered shader.
+subpixel order is implemented as an OSSC mask pattern.
 
 The lab build preserves the original integer level and gamma mapping through a LUT and pipelines the horizontal filter. It delays pixel coordinates, sync, data enable, and mask gains to match the five additional pixel clocks. Capture, external sync and HDMI timing on the physical board must still be checked. [Timing and simulation evidence](../tools/firstfit/BUILD-1.22n3r-2026-11-29.md)
 

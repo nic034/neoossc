@@ -13,7 +13,7 @@
     " cf442cb77d99880d8e02fd7e8e5477a9899b81d5 ip/ibex_qsys/ibex (remotes/origin/quartus_fixes)",
     " 1f38f6a6163cca08953f26711fb547b1961a7439 ip/ibex_qsys/riscv-dbg (remotes/origin/quartus_fixes)"
   ],
-  "scope": "Existing OSSC CRT effects configured through a new menu; no recovered Videoref application code.",
+  "scope": "Existing OSSC CRT effects configured through a new menu.",
   "validation": {
     "host_c_debug_asan_ubsan": "passed; leak detection disabled",
     "host_c_release_Os": "passed",

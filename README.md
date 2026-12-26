@@ -10,9 +10,11 @@ NeoOSSC is a custom firmware and development bench for **OSSC Classic PCB 1.8.x*
 
 The [1.22-n4synct LAB changes](docs/NEO_AUTO_TUNE.md) add RGB contrast measurements and a five-second **Resolution** trial via the LM key. The initial Neo Geo phase remains 16/31. Run **Neo Auto Tune → Phase only** on a paused detailed scene for your own console. Physical qualification is pending.
 
-**CRT rendering → Quick looks** now includes **Arcade beam**, using the existing scanline engine without an RGB mask. The [VIDEOREF CE HDR10 review](docs/VIDEOREF_CE_HDR10_PORT_REVIEW.md) explains why the current **PQ signal test** is not a full HDR10 mode.
+Latest dated LAB image: [1.22-n4syncu candidate and checks](firmware/neoossc-v1.22/candidates/1.22n4syncu/20261226-195123Z/README.md).
 
-**Advanced → HDMI / EDID** shows the current HDMI settings and the display's advertised EDID capabilities. Press OK to reread the display; use Back to return to the menu. The page reports software configuration and sink capabilities, not measurements from an HDMI analyzer.
+**CRT rendering → Quick looks** now includes **Arcade beam**, using the existing scanline engine without an RGB mask. The current **PQ signal test** sends an experimental HDMI InfoFrame; it does not convert the picture to HDR10.
+
+**Infos → HDMI output / EDID** shows the current HDMI settings and the display's advertised EDID capabilities. Use Left and Right for the other information pages, OK to reread the display, and Back to return to the menu. The page reports software configuration and sink capabilities, not measurements from an HDMI analyzer.
 
 The earlier [1.22-n4syncm LAB notes](firmware/neoossc-v1.22/candidates/1.22n4syncm/README.md) cover the previous menu and tests. **AES Wide Sync** and **Neo Auto Tune** are on the home screen. Press **0** with the menu closed for a shortcut to phase adjustment. Pause on a detailed scene in an optimized 320- or 384-column progressive mode. The controller checks up to 26 frames before changing the phase in RAM. Back or Menu cancels. [How the phase search works](docs/NEO_AUTO_TUNE.md) · [1.22n4sync LAB results and image identification](firmware/neoossc-v1.22/candidates/1.22n4sync/README.md)
 
@@ -43,6 +45,8 @@ Open [NeoOSSC_Windows11.pyw](NeoOSSC_Windows11.pyw) with Python 3.11+ and Tkinte
 | Back up, verify and program classic OSSC 1.8 over JTAG | [OSSC JTAG for Windows](tools/ossc-jtag/README.md) |
 | Build the RISC-V CPU, FPGA bitstream and full BIN | [Linux/WSL build guide](firmware/neoossc-v1.22/BUILD.md) |
 | Inspect image structure, CRCs and flash bounds | [Image checker](tools/check_update_image.py) |
+| Check the on-device SD update flow and progress | [SD updater](docs/SD_UPDATE_SAFETY.md) |
+| Audit FPGA logic use and timing | [Logic audit](docs/FPGA_LOGIC_AUDIT.md) |
 | Check PAL, 525i and recovery from the official 1.22 | [RGBS and recovery bench](docs/OSSC18_FW122_QUALIFICATION.md) |
 | Compare Quartus utilization and timing | [Quartus report parser](tools/quartus_resources.py), [FirstFit experiments](tools/firstfit/README.md) |
 | Run emulator performance and loading regressions | [QA runner](tools/neoossc_qa.py) |

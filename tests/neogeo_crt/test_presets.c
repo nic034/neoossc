@@ -99,6 +99,10 @@ int main(void)
 
     /* Call the production menu table's real function pointers. */
     assert(menu_neogeo_crt.num_items == NEOGEO_CRT_PRESET_COUNT);
+    const unsigned menu_presets[] = {NEOGEO_CRT_PIXELS, NEOGEO_CRT_ARCADE,
+        NEOGEO_CRT_ARCADE_BEAM, NEOGEO_CRT_RGB_GRILLE,
+        NEOGEO_CRT_BEAM_GRILLE, NEOGEO_CRT_BEAM_SLOT,
+        NEOGEO_CRT_LCD_RGB, NEOGEO_CRT_LCD_BGR};
     for (p = 0; p < menu_neogeo_crt.num_items; ++p) {
         const menuitem_t *item = &menu_neogeo_crt.items[p];
         assert(strlen(item->name) <= 16);
@@ -106,7 +110,7 @@ int main(void)
         assert(item->fun.arg_info == NULL);
         tc = before;
         assert(item->fun.f() == 0);
-        check_values(&tc, p);
+        check_values(&tc, menu_presets[p]);
         check_unowned(&before, &tc);
     }
     puts("PASS: all eight production menu actions call the intended presets");

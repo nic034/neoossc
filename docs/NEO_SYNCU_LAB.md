@@ -126,8 +126,7 @@ signaling test, off by default and session-only. The IT6613 sends an
 HDMI DRM InfoFrame with EOTF 2 and zero mastering data. This does not
 convert SDR to HDR or supply BT.2020, 10-bit color, EDID negotiation or
 VRR. An SDR picture may look wrong with PQ enabled. Keep it off for play.
-The implementation uses the OSSC transmitter driver. No VIDEOREF controller
-code was recovered or imported.
+The implementation uses the OSSC transmitter driver.
 
 Interlaced modes, Lumacode, reverse LPF, BFI, latency testing, alternating
 scanlines and Panasonic Hack are outside this build. Retired controls are
@@ -221,6 +220,37 @@ tests, and the pixel-level video RTL bench. Physical cold boot, HDMI,
 analog acquisition and recovery remain unqualified for this candidate.
 YCbCr444 output still uses BT.601 for HD; use the default RGB444 during
 this LAB test. CPS2 requires the Arcade RGBS mode to avoid AES presets.
+
+## Infos menu (local LAB work)
+
+The home menu now has **Infos** below **Diagnostics**. Left/right moves
+between five pages; OK refreshes the selected page, and Back returns to the
+menu. The Delta Island badge and label move down one text row. The first
+two pages refresh from a short rolling window of front-end sync readings.
+The HDMI page reads the display EDID on entry or OK only.
+
+- **AV1 / SCART:** selected input, front-end route, lock, measured field
+  height/rate, and configured sampling phase, sample count and video LPF.
+- **Sync / quality:** measured field and line rates, sync pulse width,
+  Wide Sync lock, observed drops and an advisory Auto Tune hint. A short
+  window without enough valid samples reports `Collecting`.
+- **HDMI output / EDID:** configured transmitter mode and audio request,
+  current output raster/rate and advertised display capabilities. EDID is
+  sink data, not a measurement of actual received picture or sound.
+- **System / audio:** firmware and selected profile, detected audio ADC,
+  configured HDMI audio rate, and input. This hardware page does not claim
+  to measure audio or RGB amplitude.
+- **Credits:** original OSSC author and source, NeoOSSC author and fork,
+  [Nic034 on X](https://x.com/nic0344), Delta Island forum, and the
+  project's license.
+
+The Quick looks menu places **Arcade lines** next to **Arcade beam**. These
+are distinct existing presets: the latter selects the beam scanline curve.
+This changes navigation only; it does not change the preset algorithms.
+The audit also keeps border color/level in **Picture → Screen size → Visible
+area**, mask strength in **Picture → CRT masks**, and HDMI/EDID in **Infos**.
+The duplicate entries in **Advanced → Custom masks** and **Advanced** are
+removed. All affected profile fields and their saved values are unchanged.
 
 ## Original n4syncu candidate identification
 

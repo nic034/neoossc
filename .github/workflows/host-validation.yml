@@ -36,8 +36,7 @@ jobs:
             video_chain_v50_ci.phase-traces/
           if-no-files-found: ignore
       - run: python tests/update_image/test_image.py
-      - run: VERILATOR='python -m verilator' python research/videoref/test_raw_lut.py
-      - run: python research/videoref/test_memories.py
+      - run: VERILATOR='python -m verilator' python tests/hw_crc32/run_tests.py
       - name: RV32E monofichier host regression (not FPGA qualification)
         run: python tools/neoossc_riscv_bench.pyw --self-test
       - name: Partial authentic RAM replay after EPCQ2 register integration (not boot qualification)

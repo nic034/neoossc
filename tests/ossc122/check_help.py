@@ -35,23 +35,23 @@ def run(folder, build):
     print('PASS both help columns, complete upper glyphs and background',y)
     assert cfg & (1<<26)
     logo=raster('badge',cfg,mask,0)
-    assert set(logo.crop((46,184,78,216)).tobytes())=={0,3,7}
+    assert set(logo.crop((46,200,78,232)).tobytes())=={0,3,7}
     assert set(raster('hidden',cfg | 1<<26 | 1<<25,0,0).tobytes())=={26}
-    assert set(logo.crop((86,192,278,208)).tobytes())=={0,7}
-    assert set(logo.crop((46,216,278,236)).tobytes())=={26}
+    assert set(logo.crop((86,208,278,224)).tobytes())=={0,7}
+    assert set(logo.crop((46,232,278,252)).tobytes())=={26}
     for scale,w,h in [(0,320,224),(0,320,240),(1,640,480),(2,1280,720),(2,1920,1080)]:
         # Match the guest's menu size and help margin. Use the same RAM
         # and verify that the banner ends before the first help border.
         pixels=1<<scale
         config=(cfg&~(15<<11)) | (scale<<11) | (scale<<13)
         help_row=min(30,h//(8*pixels)-5)-4
-        raster_mask=255 | (15<<help_row)
+        raster_mask=511 | (15<<help_row)
         page=raster(f'menu-{w}-{h}',config,raster_mask,0,w,h)
         def block(x,y,x2,y2):
             return set(page.crop((x*pixels+6,y*pixels,x2*pixels+6,y2*pixels)).tobytes())
-        assert block(20,92,36,108)=={0,3,7},(w,h)
-        assert block(40,96,136,104)=={0,7},(w,h)
-        assert block(20,108,140,20+help_row*8)=={26},(w,h)
+        assert block(20,100,36,116)=={0,3,7},(w,h)
+        assert block(40,104,136,112)=={0,7},(w,h)
+        assert block(20,116,140,20+help_row*8)=={26},(w,h)
     print('PASS Delta Island signature, 224/240/448/480/720/1080, hidden for QR')
     # The normal 8-row panel must keep exactly the same pixels when
     # the warning uses the lower region of the shared character RAM.

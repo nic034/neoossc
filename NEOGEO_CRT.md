@@ -1,7 +1,6 @@
 # OSSC Neo Geo CRT — 0.1.0, lot 001
 
-> Reprise au lot 002 : voir [PORTAGE_VIDEOREF.md](PORTAGE_VIDEOREF.md). Le banc RTL
-> du post-traitement externe est maintenant exécuté ; la compilation Quartus
+> Le banc RTL du post-traitement externe est maintenant exécuté ; la compilation Quartus
 > et les essais matériels restent à faire. Ce document décrit le lot initial.
 
 ## Résultat
@@ -9,8 +8,7 @@
 Première base de développement pour OSSC classique, cible matérielle 1.8,
 avec un menu **Neo Geo CRT** et trois actions de rendu. Ce lot configure les
 moteurs de scanlines et de masques déjà présents dans l'OSSC. Il ne contient
-aucun bloc récupéré du firmware Videoref et ne constitue pas un portage
-fonctionnel de celui-ci. Les réglages proposés sont des points de départ
+aucun bloc externe récupéré. Les réglages proposés sont des points de départ
 artistiques ; ils ne sont pas issus de mesures d'un tube d'arcade.
 
 Base : https://github.com/marqs85/ossc, branche `v1-series`, commit
@@ -127,8 +125,8 @@ Les sous-modules sont déjà inclus dans l'archive, même sans métadonnées Git
    horizontal léger si le budget FPGA et la mémoire le permettent.
 5. Ajouter des réglages de cadrage Neo Geo 304/320 séparés des effets, après
    validation des timings AES/MVS retenus. Ne pas imposer une cadence de 60 Hz.
-6. Réutiliser un bloc du projet REA VIDEOREF seulement après identification
-   fonctionnelle et preuve d'équivalence. Les effets VIDEOREF ne sont pas encore identifiés.
+6. Réutiliser un bloc externe seulement après identification fonctionnelle,
+   vérification de sa licence et preuve d'équivalence.
 
 ## Reprise et licence
 

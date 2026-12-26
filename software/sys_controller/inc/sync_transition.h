@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 /* A bounded guard for SD progressive/interlaced changes. The five agreeing
- * classifications are inspired by the observed VIDEOREF5X controller behavior;
+ * classifications use the observed input timing behavior;
  * these line ranges and the timeout are specific to the OSSC frontend. */
 #define SYNC_IP_REQUIRED_VOTES 5
 #define SYNC_IP_MAX_HOLD_POLLS 20

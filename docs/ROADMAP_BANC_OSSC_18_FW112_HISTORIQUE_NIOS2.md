@@ -8,7 +8,7 @@
 
 # Feuille de route — banc d'émulation OSSC 1.8 / firmware 1.12
 
-> Dernière mise à jour : 15 novembre 2026. **Périmètre prioritaire : l'outil d'émulation ; portage Videoref 4K/NeoOSSC suspendu** jusqu'à nouvel ordre.
+> Dernière mise à jour : 15 novembre 2026. **Périmètre prioritaire : l'outil d'émulation ; autres travaux de portage suspendus** jusqu'à nouvel ordre.
 >
 > Cible matérielle stricte : **OSSC classique PCB 1.8**, firmware de départ **officiel 1.12**, variante audio `1.12-aud`. Référence des sources 1.12 : [marqs85/ossc, commit `429b0f7`](https://github.com/marqs85/ossc/tree/429b0f720178f98e96b7ab63ff79934ed6026536). **Ne pas confondre** avec la base de développement 1.22 / RISC-V présente par ailleurs dans ce dépôt.
 
@@ -120,10 +120,10 @@
 
 **Sortie attendue** : dossier d'acceptation et limites connues ; **aucune certitude absolue sans essais physiques**, même si toutes les simulations passent.
 
-### P9 — Reprise du portage VIDEOREF (en attente)
+### P9 — Reprise des travaux de recherche (en attente)
 
 - [ ] **NE PAS REPRENDRE MAINTENANT.** Reprendre seulement sur demande : effets CRT, masques, cadrage, synchronisation Neo Geo ; partir de la source stock 1.12 pour les tests d'upgrade et isoler la base expérimentale 1.22.
-- [ ] Exiger la preuve de reconstruction algorithme par algorithme ; les LUT A03–A06 de l'archive stage 6 ne constituent pas un traitement VIDEOREF identifié ni intégré.
+- [ ] Exiger la preuve de reconstruction algorithme par algorithme ; les LUT A03–A06 de l'archive stage 6 ne constituent pas un traitement vidéo identifié ni intégré.
 
 ## 3. Ordre de travail recommandé et critères de passage
 
@@ -151,7 +151,6 @@ Toute PR/évolution du banc doit enregistrer : **version du script + commit sour
 - [Banc Nios II v8.1 publié](OSSC_NIOSII_RTL_V8.md).
 - [Banc hôte initial](OSSC_VIRTUAL_BENCH.md).
 - [Compatibilité matérielle 1.8 / firmware 1.12](OSSC18_FW112_COMPATIBILITY.md).
-- [Conservation et limites des étapes VIDEOREF A03–A06](STAGE6_VIDEOREF_A06_IMPORT.md).
 
 La feuille de route sera tenue à jour à chaque véritable validation ; cocher uniquement lorsqu'un artefact ou une trace indépendante prouve l'achèvement.
 
@@ -171,7 +170,7 @@ La v8 a été récupérée depuis `NeoOSSC_NiosII_Banc_v8.zip` (SHA-256
 **P0 reste ouvert** : publication à effectuer par Nicolas conformément à `AGENTS.md`, puis exécution CI, contrôle Windows natif et double-clic. Aucun commit/push créé pendant cette reprise.
 **P1 reste bloquant** : retrouver/reconstruire l'image programme Nios II 1.12 traçable.
 **P4 reste ouvert** : Icarus et RTL officiel non exécutés pendant cette reprise.
-Le portage VIDEOREF reste en attente. Aucun démarrage stock 1.12 ni flashage validé.
+Le portage des traitements externes reste en attente. Aucun démarrage stock 1.12 ni flashage validé.
 
 ## Historique — préparation frontend RTL v8.1
 

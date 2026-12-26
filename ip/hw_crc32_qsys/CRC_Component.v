@@ -13,14 +13,14 @@
 */
 
 /*  
-  This component supports 8, 16, 24, and 32 bit little endian data
+  This NeoOSSC configuration accepts one 8-bit little-endian data write
   and any CRC standard between 1 to 128 bits.  Through parameterization
   you can change the CRC standard which will take effect after you
   regenerate your system in SOPC Builder.
 
   Register Map:
   000 -> reset the CRC peripheral to the inital value (data and byte enables ignored)
-  001 -> data write between 1-32 bits
+  001 -> one byte of data (byteenable 0001)
   010 -> reserved
   011 -> reserved
   100 -> read bits 1-32 of the crc result
@@ -31,10 +31,9 @@
   Write latency = 0
   Read latency = 1
 
-  Note:  This component uses four blocks of eight bits of data in cascade.
-         To improve the timing of logic you can create seperate cascades
-         for 8, 16, 24, and 32 bit data which will allow for smaller area
-         and a shorter combinational depth.  Since CRC logic consumes power
+  Note:  This configuration uses one eight-bit cascade. The updater writes
+         every byte separately; this trades update speed for FPGA area while
+         retaining the same CRC32 result. Since CRC logic consumes power
          even when not in use you can also add a logic disable feature using
          the chipselect signal.  Even though the registered CRC value is
          held constant when the circuit is not in use the input data will
@@ -112,8 +111,8 @@ module CRC_Component (clk,
 
   reg [crc_width-1:0] crc_value;
   wire [crc_width-1:0] poly = polynomial;
-  wire [crc_width-1:0] cascade [3:0];
-  wire [7:0] block0_data, block1_data, block2_data, block3_data;
+  wire [crc_width-1:0] cascade;
+  wire [7:0] block0_data;
   wire [crc_width-1:0] result, result_xored;
   wire [31:0] mux_result;
   reg [31:0] readdata;
@@ -129,26 +128,18 @@ module CRC_Component (clk,
     for(index = 0; index < 8; index = index + 1)
     begin: input_reflection
       assign block0_data[index] = writedata[7-index];
-      assign block1_data[index] = writedata[15-index];
-      assign block2_data[index] = writedata[23-index];
-      assign block3_data[index] = writedata[31-index];
     end
   end
   else
   begin
     assign block0_data = writedata[7:0];
-    assign block1_data = writedata[15:8];
-    assign block2_data = writedata[23:16];
-    assign block3_data = writedata[31:24];
   end
   endgenerate
 
 
   /* 
-    Control for the registered events.  It assumes that either 8, 16, 24, or 32
-    bit data is being written using byte enables.  It is important that the data
-    be in little endian format and no gaps of byte enables be present (like
-    1011 or 1101 for example)
+    Control for registered events. The updater always supplies one byte on
+    lane zero. Other byte enables are deliberately ignored.
   */
   always @ (posedge clk or posedge reset)
   begin
@@ -164,36 +155,16 @@ module CRC_Component (clk,
       end
       else if(write && chipselect && (address == 3'b001))
       begin
-		if(byteenable == 4'b0001) // 8 bit data input
-        begin
-          crc_value <= cascade[0];
-        end
-        else if(byteenable == 4'b0011) // 16 bit data input
-        begin
-          crc_value <= cascade[1];
-        end
-        else if(byteenable == 4'b0111) // 24 bit data input
-        begin
-          crc_value <= cascade[2];
-        end
-        else if(byteenable == 4'b1111) // 32 bit data input
-        begin
-          crc_value <= cascade[3];
-        end
+        if(byteenable == 4'b0001) // One byte per Avalon write.
+          crc_value <= cascade;
       end
     end
   end
 
 
-  /* four stages of cascade blocks (each block is crc_width x 8 bits) */
-  XOR_Shift_Block cascade_block0(.block_input(crc_value), .poly(poly), .data_input(block0_data), .block_output(cascade[0]));
+  /* One byte-wide stage replaces the four parallel stages. */
+  XOR_Shift_Block cascade_block0(.block_input(crc_value), .poly(poly), .data_input(block0_data), .block_output(cascade));
     defparam cascade_block0.crc_width = crc_width;
-  XOR_Shift_Block cascade_block1(.block_input(cascade[0]), .poly(poly), .data_input(block1_data), .block_output(cascade[1]));
-    defparam cascade_block1.crc_width = crc_width;
-  XOR_Shift_Block cascade_block2(.block_input(cascade[1]), .poly(poly), .data_input(block2_data), .block_output(cascade[2]));
-    defparam cascade_block2.crc_width = crc_width;
-  XOR_Shift_Block cascade_block3(.block_input(cascade[2]), .poly(poly), .data_input(block3_data), .block_output(cascade[3]));
-    defparam cascade_block3.crc_width = crc_width;
 
 
 

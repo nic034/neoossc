@@ -7,7 +7,7 @@ from bubble import cell, RIGHT, BACK
 
 ZERO, LEFT = 0x3ec9, 0x3ead
 HOME = ['Video input >', 'AES Wide Sync >', 'Neo Auto Tune', 'Picture >',
-        'Profiles >', 'Advanced >', 'Resolution', 'Diagnostics']
+        'Profiles >', 'Advanced >', 'Resolution', 'Diagnostics', 'Infos']
 
 
 class Menu(b.Controls):
@@ -57,7 +57,7 @@ class Menu(b.Controls):
         if step in ('phase', 'aes', 'cps', 'blocked'):
             assert lcd[0] == 'Neo Auto Tune'
             pos = bus.osd_lmask.bit_length()-4
-            assert pos > len(HOME) and bus.osd_lmask == bus.osd_rmask == (255 | (15 << pos))
+            assert pos > len(HOME) and bus.osd_lmask == bus.osd_rmask == (511 | (15 << pos))
             assert cell(bus, pos, 0) == 'NEO AUTO TUNE'
             assert cell(bus, pos+1) == {'phase':'Keep sample rate','aes':'384 clocks/line',
                                         'cps':'512 clocks/line','blocked':'512 clocks/line'}[step]
@@ -65,13 +65,13 @@ class Menu(b.Controls):
             if step == 'phase':
                 assert cell(bus,pos+1,0) == 'Recommended'
                 assert bus.osd_config & (1<<26)
-                assert cell(bus,9,0)=='DELTA ISLAND'
+                assert cell(bus,10,0)=='DELTA ISLAND'
                 (self.path/'help.chars').write_text(' '.join(map(str,bus.osd_chars))+' '+str(bus.osd_colors))
                 (self.path/'help.cfg').write_text(f'{bus.osd_config} {bus.osd_lmask}')
             if step == 'blocked': assert lcd[1] == 'Need 262p CPS2'
         if step in ('home','wide','leave','profiles','expert'):
-            assert [cell(bus,i,0) for i in range(8)] == HOME
-            assert bus.osd_lmask == bus.osd_rmask == 255
+            assert [cell(bus,i,0) for i in range(9)] == HOME
+            assert bus.osd_lmask == bus.osd_rmask == 511
             assert cell(bus,1) == 'AES wide 264p'
         if step == 'sync': assert cell(bus,1) == 'Selected'
         if step == 'advanced': assert cell(bus,6,0) == 'Firmware >'

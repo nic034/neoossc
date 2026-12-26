@@ -26,4 +26,4 @@ profile fields and timing-table indices preserve the layout of saved profiles.
 
 The host tests cover the AES framing engine and the restored standard modes.
 See the [current RGBS and hardware qualification](../../docs/OSSC18_FW122_QUALIFICATION.md),
-[previous full-build evidence](../../docs/AES_ACQUISITION_METER.md) and [VIDEOREF analysis](../../docs/VIDEOREF_199300_ANALYSIS.md).
+[previous full-build evidence](../../docs/AES_ACQUISITION_METER.md).

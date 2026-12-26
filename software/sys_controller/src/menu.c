@@ -56,6 +56,7 @@ extern alt_u8 remote_rpt;
 extern alt_u16 rc_keymap[REMOTE_MAX_KEYS];
 extern alt_u8 profile_sel, profile_sel_menu, sd_profile_sel_menu;
 extern alt_u8 update_cur_vm;
+extern alt_u8 pcm1862_active;
 extern uint8_t sl_def_iv_x, sl_def_iv_y;
 extern char target_profile_name[USERDATA_NAME_LEN+1];
 extern volatile osd_regs *osd;
@@ -238,9 +239,6 @@ MENU(menu_scanlines, P99_PROTECT({ \
 MENU(menu_postproc, P99_PROTECT({ \
     { "Shadow mask",                             OPT_AVCONFIG_SELECTION, { .sel = { &tc.shmask_mode, OPT_WRAP,   SETTING_ITEM(shmask_mode_desc) } } },
     { "<Custom shmask>",                         OPT_CUSTOMMENU,         { .cstm = { &cstm_shmask_load } } },
-    { "Mask strength",                          OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.shmask_str,  OPT_NOWRAP, 0, SCANLINESTR_MAX, sl_str_disp } } },
-    { "Border color",                            OPT_AVCONFIG_SELECTION, { .sel = { &tc.mask_color,  OPT_NOWRAP,   SETTING_ITEM(mask_color_desc) } } },
-    { LNG("Border brightn.","ﾏｽｸｱｶﾙｻ"),           OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.mask_br,     OPT_NOWRAP, 0, HV_MASK_MAX_BR, value_disp } } },
 }))
 
 static const char *const stereo_desc[]={"Off","AV1 OUT > AV3"};
@@ -491,13 +489,11 @@ MENU(menu_n3_look, P99_PROTECT({ \
     { "CRT masks >", OPT_SUBMENU, { .sub = { &menu_n3_masks, NULL, NULL } } },
     { "Scanlines >", OPT_SUBMENU, { .sub = { &menu_scanlines, NULL, NULL } } },
 }))
-static int start_hdmi_status(void);
 MENU(menu_n3_expert, P99_PROTECT({ \
     { "Analog video >", OPT_SUBMENU, { .sub = { &menu_vinput_opt, NULL, NULL } } },
     { "Sync filters >", OPT_SUBMENU, { .sub = { &menu_sync, NULL, NULL } } },
     { "Custom masks >", OPT_SUBMENU, { .sub = { &menu_postproc, NULL, NULL } } },
     { "HDMI output >", OPT_SUBMENU, { .sub = { &menu_output, NULL, NULL } } },
-    { "HDMI / EDID", OPT_FUNC_CALL, { .fun = { start_hdmi_status, NULL } } },
     { "Audio >", OPT_SUBMENU, { .sub = { &menu_audio, NULL, NULL } } },
     { "OSD and remote >", OPT_SUBMENU, { .sub = { &menu_settings, NULL, NULL } } },
     { "Firmware >", OPT_SUBMENU, { .sub = { &menu_firmware, NULL, NULL } } },
@@ -524,8 +520,11 @@ enum {
     DIAG_LCD_SPLIT = 14,
 };
 
-static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_STATUS, DIAG_RESULT, TUNE_PROMPT, TUNE_SETTLE, TUNE_RUNNING, TUNE_CONFIRM, TUNE_RESULT, OUTPUT_WAIT, OUTPUT_CONFIRM, HDMI_STATUS } diag_view;
+static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_STATUS, DIAG_RESULT, TUNE_PROMPT, TUNE_SETTLE, TUNE_RUNNING, TUNE_CONFIRM, TUNE_RESULT, OUTPUT_WAIT, OUTPUT_CONFIRM, INFO_PAGES } diag_view;
 static sync_diag_capture_t diag_capture;
+static sync_diag_capture_t info_capture;
+static uint8_t info_page;
+static unsigned info_ticks;
 static uint32_t diag_saved_osd_config;
 static uint32_t diag_ticks_left, diag_tick_rate;
 static alt_timestamp_type diag_last_tick;
@@ -549,6 +548,14 @@ void diag_sample_input(void)
 {
     if (diag_view == DIAG_CAPTURING)
         sync_diag_sample_input(&diag_capture);
+    else if (diag_view == INFO_PAGES && info_page < 2) {
+        // A short rolling window describes the current signal, not an old test.
+        if (++info_ticks >= 200) {
+            info_capture = (sync_diag_capture_t){0};
+            info_ticks = 0;
+        }
+        sync_diag_sample_input(&info_capture);
+    }
 }
 
 static void show_diag_result(void)
@@ -1229,7 +1236,7 @@ static void show_hdmi_status(void)
         }
     }
 
-    diag_view = HDMI_STATUS;
+    diag_view = INFO_PAGES;
     osd->osd_config.enable = 0;
     osd->osd_config.diag_tiles = 0;
     osd->osd_config.status_black = 0;
@@ -1238,7 +1245,7 @@ static void show_hdmi_status(void)
     osd->osd_config.y_offset = 3;
     update_osd_size(&vmode_out);
     for (unsigned i = 0; i < 19; ++i) health_row(i, "", "", INFO_ONLY);
-    health_row(0, " HDMI OUTPUT", " LIVE / MODE", INFO_ONLY);
+    health_row(0, " HDMI OUTPUT", " INFO 3/5", INFO_ONLY);
     health_row(1, " TX mode", cm.cc.tx_mode == TX_DVI ? " DVI" :
                cm.cc.tx_mode == TX_HDMI_YCBCR444 ? " YCbCr444" : " RGB444", INFO_ONLY);
     if (cm.sync_active) {
@@ -1297,19 +1304,163 @@ static void show_hdmi_status(void)
     }
     health_row(17, " EDID", !valid ? " Invalid / absent" :
                sink.cta_valid ? " Base + CTA OK" : " Base only", INFO_ONLY);
-    health_row(18, " OK Refresh", " BACK Exit", INFO_ONLY);
+    health_row(18, " < Prev OK Read", "> Next BACK Exit", INFO_ONLY);
     osd->osd_row_color.mask = 1u | (1u<<8);
     osd->osd_sec_enable[0].mask = osd->osd_sec_enable[1].mask = (1u<<19)-1;
     osd->osd_config.enable = 1;
-    strlcpy(menu_row1, "HDMI / EDID", LCD_ROW_LEN+1);
-    strlcpy(menu_row2, valid ? "OK: refresh" : "EDID unavailable", LCD_ROW_LEN+1);
+    strlcpy(menu_row1, "Infos 3/5 HDMI", LCD_ROW_LEN+1);
+    strlcpy(menu_row2, valid ? "< > OK refresh" : "EDID unavailable", LCD_ROW_LEN+1);
     lcd_write(menu_row1, menu_row2);
 }
 
-static int start_hdmi_status(void)
+static void info_begin(const char *title, const char *number)
 {
-    diag_saved_osd_config = osd->osd_config.data;
-    show_hdmi_status();
+    osd->osd_config.enable=0;
+    osd->osd_config.diag_tiles=0;
+    osd->osd_config.status_black=0;
+    osd->osd_config.delta_badge=0;
+    osd->osd_config.highlight_color=6;
+    osd->osd_config.x_offset=3;
+    osd->osd_config.y_offset=3;
+    update_osd_size(&vmode_out);
+    for (unsigned i=0;i<19;i++) health_row(i,"","",INFO_ONLY);
+    health_row(0,title,number,INFO_ONLY);
+}
+
+static void info_end(const char *lcd_title)
+{
+    health_row(18," < Prev OK Read","> Next BACK Exit",INFO_ONLY);
+    osd->osd_row_color.mask=1u;
+    osd->osd_sec_enable[0].mask=osd->osd_sec_enable[1].mask=(1u<<19)-1;
+    osd->osd_config.enable=1;
+    strlcpy(menu_row1,lcd_title,LCD_ROW_LEN+1);
+    strlcpy(menu_row2,"< > page OK read",LCD_ROW_LEN+1);
+    lcd_write(menu_row1,menu_row2);
+}
+
+static void show_info_page(void)
+{
+    char text[OSD_CHAR_COLS+1];
+    const sync_health_t *h=&info_capture.health;
+    const sync_diag_sample_t *v=&h->last_valid;
+    const bool scart=cm.avinput==AV1_RGBs;
+    const bool live=cm.sync_active && h->good && v->field_ticks && v->v_total;
+    const bool stable=live && sync_health_stable(h);
+    if (info_page==2) {
+        show_hdmi_status(); // EDID I2C is read only on entry or OK.
+        return;
+    }
+    if (info_page==0) {
+        info_begin(" AV1 / SCART"," INFO 1/5");
+        health_row(2," Selected input",scart ? " AV1 RGBS" : " Not AV1",INFO_ONLY);
+        health_row(3," SCART path", " THS -> TVP7002",INFO_ONLY);
+        health_row(4," Sync source",scart ? " SOG2 / RGBS" : " N/A",INFO_ONLY);
+        health_row(6," Video lock",!scart ? " N/A" : cm.sync_active ? " Active" : " No signal",INFO_ONLY);
+        health_row(7," Scan type",!scart || !cm.sync_active ? " N/A" : cm.progressive ? " Progressive" : " Interlaced",INFO_ONLY);
+        if (live && scart) {
+            sniprintf(text,sizeof(text)," %u lines",(unsigned)v->v_total);
+            health_row(8," Field height",text,INFO_ONLY);
+            sniprintf(text,sizeof(text)," %u.%02u Hz",(unsigned)(2700000000ull/v->field_ticks/100),
+                      (unsigned)((2700000000ull/v->field_ticks)%100));
+            health_row(9," Field rate",text,INFO_ONLY);
+        } else {
+            health_row(8," Field height"," N/A",INFO_ONLY);
+            health_row(9," Field rate"," N/A",INFO_ONLY);
+        }
+        sniprintf(text,sizeof(text)," %u / 31",(unsigned)vmode_in.sampler_phase);
+        health_row(11," Sample phase",scart ? text : " N/A",INFO_ONLY);
+        sniprintf(text,sizeof(text)," %u",(unsigned)vmode_in.timings.h_total);
+        health_row(12," Samples / line",scart ? text : " N/A",INFO_ONLY);
+        health_row(13," Video LPF",tc.video_lpf<6 ? video_lpf_desc[tc.video_lpf] : " Unknown",INFO_ONLY);
+        health_row(15," RGB levels"," Not measured",INFO_ONLY);
+        health_row(16," SCART audio"," See System",INFO_ONLY);
+        health_row(17," Signal facts"," Live / config",INFO_ONLY);
+        info_end("Infos 1/5 AV1");
+    } else if (info_page==1) {
+        info_begin(" SYNC / QUALITY"," INFO 2/5");
+        health_row(2," Input",!input_supported(cm.avinput) ? " None" :
+                   cm.avinput==AV1_RGBs ? " AV1 SCART" : cm.avinput==AV3_RGBs ? " AV3 RGBS" : " Other",INFO_ONLY);
+        health_row(3," Sync state",!cm.sync_active ? " No signal" : !h->good ? " Collecting" :
+                   stable ? " Stable" : " Check signal",INFO_ONLY);
+        if (live) {
+            unsigned hz100=(unsigned)((2700000000ull+v->field_ticks/2)/v->field_ticks);
+            sniprintf(text,sizeof(text)," %u.%02u Hz",hz100/100,hz100%100);
+            health_row(5," Field rate",text,INFO_ONLY);
+            unsigned khz100=(unsigned)((2700000ull*v->v_total+v->field_ticks/2)/v->field_ticks);
+            sniprintf(text,sizeof(text)," %u.%02u kHz",khz100/100,khz100%100);
+            health_row(6," Line rate",text,INFO_ONLY);
+            sniprintf(text,sizeof(text)," %u",(unsigned)v->v_total);
+            health_row(7," Lines / field",text,INFO_ONLY);
+            sniprintf(text,sizeof(text)," %u.%02u us",(unsigned)((v->hsync_ticks*100u/27u)/100),
+                      (unsigned)((v->hsync_ticks*100u/27u)%100));
+            health_row(8," H-sync width",text,INFO_ONLY);
+        } else {
+            for (unsigned row=5;row<=8;row++)
+                health_row(row,row==5 ? " Field rate" : row==6 ? " Line rate" :
+                           row==7 ? " Lines / field" : " H-sync width"," N/A",INFO_ONLY);
+        }
+        health_row(10," Wide setting",tc.ng_wide_sync==NG_WIDE_264 ? " AES 264p" :
+                   tc.ng_wide_sync==NG_WIDE_312 ? " AES PAL" :
+                   tc.ng_wide_sync==NG_ARCADE ? " Arcade" : " Standard",INFO_ONLY);
+        health_row(11," Wide lock",!live ? " N/A" :
+                   !(v->flags&SYNC_DIAG_WIDE_ENABLED) ? " Not enabled" :
+                   (v->flags&SYNC_DIAG_WIDE_LOCK) ? " Locked" : " Unlocked",INFO_ONLY);
+        sniprintf(text,sizeof(text)," %u / %u",(unsigned)h->good,(unsigned)h->drops);
+        health_row(12," Good / drops",text,INFO_ONLY);
+        health_row(13," Recovery",h->recovered ? " Observed" : " None seen",INFO_ONLY);
+        health_row(15," Window", " Recent samples",INFO_ONLY);
+        health_row(16," Confidence",!live || h->good<2 ? " Collecting" : stable ? " Stable window" : " Check / retry",INFO_ONLY);
+        health_row(17," Auto Tune",!live ? " N/A" : neo_phase_hint()==PH_TRY ? " Recommended" :
+                   neo_phase_hint()==PH_SCAN ? " Scan passed" : " See Diagnostics",INFO_ONLY);
+        info_end("Infos 2/5 Sync");
+    } else if (info_page==3) {
+        info_begin(" SYSTEM / AUDIO"," INFO 4/5");
+        sniprintf(text,sizeof(text)," %u.%02u" FW_SUFFIX,FW_VER_MAJOR,FW_VER_MINOR);
+        health_row(2," Firmware",text,INFO_ONLY);
+        sniprintf(text,sizeof(text),active_sd_slot ? " SD %u" : " Internal %u",
+                  (unsigned)(active_sd_slot ? active_sd_slot-1 : profile_sel));
+        health_row(3," Active profile",text,INFO_ONLY);
+        health_row(4," Source",cm.avinput==AV1_RGBs ? " AV1 SCART" :
+                   cm.avinput==AV3_RGBs ? " AV3 RGBS" : " Other",INFO_ONLY);
+        health_row(6," Audio ADC",pcm1862_active ? " Detected" : " Not detected",INFO_ONLY);
+        health_row(7," Audio level"," Not measured",INFO_ONLY);
+        health_row(8," HDMI audio",cm.cc.tx_mode==TX_DVI || !cm.sync_active ? " Off" :
+                   tc.audio_dw_sampl ? " Config 48 kHz" : " Config 96 kHz",INFO_ONLY);
+        health_row(9," Audio input",cm.avinput==AV1_RGBs ? " AV1 analog" : " Other input",INFO_ONLY);
+        health_row(11," Output mode",cm.cc.tx_mode==TX_DVI ? " DVI" : " HDMI",INFO_ONLY);
+        health_row(12," Signal",cm.sync_active ? " Active" : " No input",INFO_ONLY);
+        health_row(14," Notes"," Audio presence",INFO_ONLY);
+        health_row(15,""," is not sampled",INFO_ONLY);
+        health_row(17," EDID / HDMI"," Previous page",INFO_ONLY);
+        info_end("Infos 4/5 Sys");
+    } else {
+        info_begin(" CREDITS"," INFO 5/5");
+        health_row(2," Original OSSC","Markus Hiienkari",INFO_ONLY);
+        health_row(3," Author name"," marqs",INFO_ONLY);
+        health_row(4," Source", " github.com/",INFO_ONLY);
+        health_row(5,"", " marqs85/ossc",INFO_ONLY);
+        health_row(7," NeoOSSC fork", " Nic034",INFO_ONLY);
+        health_row(8," Source", " github.com/",INFO_ONLY);
+        health_row(9,"", " nic034/neoossc",INFO_ONLY);
+        health_row(10," X page", " x.com/nic0344",INFO_ONLY);
+        health_row(12," Delta Island", " Community forum",INFO_ONLY);
+        health_row(13," Website", "delta-island.com",INFO_ONLY);
+        health_row(14,"", " /forum",INFO_ONLY);
+        health_row(16," Original credits", " See OSSC repo",INFO_ONLY);
+        health_row(17," Source license", " GPLv3+",INFO_ONLY);
+        info_end("Infos 5/5 Credit");
+    }
+}
+
+static int start_info_pages(void)
+{
+    diag_saved_osd_config=osd->osd_config.data;
+    info_capture=(sync_diag_capture_t){0};
+    info_ticks=0;
+    info_page=0;
+    diag_view=INFO_PAGES;
+    sync_diag_sample_input(&info_capture);
+    show_info_page();
     return 0;
 }
 
@@ -1333,6 +1484,7 @@ MENU(menu_main, P99_PROTECT({ \
     { "Advanced >", OPT_SUBMENU, { .sub = { &menu_n3_expert, NULL, NULL } } },
     { "Resolution", OPT_FUNC_CALL, { .fun = { start_resolution, &resolution_arg } } },
     { "Diagnostics", OPT_FUNC_CALL, { .fun = { start_diag_capture, &duration_arg } } },
+    { "Infos", OPT_FUNC_CALL, { .fun = { start_info_pages, NULL } } },
 }))
 
 // Five slots leave room for nested Neo Geo settings and custom menus.
@@ -1440,6 +1592,7 @@ static const char *quick_hint(const menuitem_t *item)
         if (item->type==OPT_FUNC_CALL) {
             if (item->fun.f==start_diag_capture) duration_disp(duration_index);
             else if (item->fun.f==start_resolution) resolution_disp(resolution_index);
+            else if (item->fun.f==start_info_pages) strlcpy(menu_row2,"5 info pages < >",LCD_ROW_LEN+1);
             else tune_target_disp(tune_target);
             return menu_row2;
         }
@@ -1526,10 +1679,10 @@ void render_osd_page() {
     }
 
     // Leave room between the badge and the four help rows, even in 240p.
-    if (navi[navlvl].m==&menu_main && menu_main.num_items==8 &&
+    if (navi[navlvl].m==&menu_main && menu_main.num_items==9 &&
         osd->osd_config.x_offset==3 && osd->osd_config.y_offset==3 &&
         (vmode_out.timings.v_active >> osd->osd_config.y_size)>=176) {
-        memcpy((char*)&osd->osd_array.data[9][0][2],"DELTA ISLAND",12);
+        memcpy((char*)&osd->osd_array.data[10][0][2],"DELTA ISLAND",12);
         osd->osd_config.delta_badge=1;
     }
     osd->osd_sec_enable[0].mask = row_mask[0];
@@ -1564,8 +1717,22 @@ void display_menu(alt_u8 forcedisp)
         int back=code==PREV_MENU || remote_code==rc_keymap[RC_MENU];
         const bool start = diag_view==TUNE_PROMPT && !back;
         bool close=false;
-        if (diag_view==HDMI_STATUS && !back) {
-            if (code==OPT_SELECT && remote_rpt==1) show_hdmi_status();
+        if (diag_view==INFO_PAGES && !back) {
+            if (remote_rpt==1 && code==VAL_MINUS) {
+                info_page=(info_page+4)%5;
+                info_capture=(sync_diag_capture_t){0};
+                info_ticks=0;
+                show_info_page();
+            } else if (remote_rpt==1 && code==VAL_PLUS) {
+                info_page=(info_page+1)%5;
+                info_capture=(sync_diag_capture_t){0};
+                info_ticks=0;
+                show_info_page();
+            } else if (remote_rpt==1 && code==OPT_SELECT) {
+                info_capture=(sync_diag_capture_t){0};
+                info_ticks=0;
+                show_info_page();
+            } else if (info_page<2 && info_ticks%50==0) show_info_page();
             return;
         }
         if (diag_view==DIAG_STATUS && !back) {
@@ -1815,12 +1982,12 @@ void update_osd_size(mode_data_t *vm_out) {
         return;
     }
     if (!vm_out->timings.v_active || !vm_out->ar.h) return;
-    if (diag_view==DIAG_STATUS || diag_view==HDMI_STATUS ||
+    if (diag_view==DIAG_STATUS || diag_view==INFO_PAGES ||
         (menu_active && !diag_menu_active() && quick_page())) {
         // Fit both 16-character sections and the help panel at the largest scale.
         unsigned scale=0;
         while (scale<3 && (38u*8u<<(scale+1))<=vm_out->timings.h_active &&
-               ((diag_view==DIAG_STATUS?25u:diag_view==HDMI_STATUS?21u:18u)*8u<<(scale+1))<=vm_out->timings.v_active) ++scale;
+               ((diag_view==DIAG_STATUS?25u:diag_view==INFO_PAGES?21u:18u)*8u<<(scale+1))<=vm_out->timings.v_active) ++scale;
         osd->osd_config.x_size=scale;
         osd->osd_config.y_size=scale;
         return;

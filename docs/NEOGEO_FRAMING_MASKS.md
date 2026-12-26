@@ -1,8 +1,7 @@
 # Lot 004 — cadrage et masques CRT, sources ng02
 
 Ce lot réimplémente une partie des changements locaux perdus. Il ajoute du
-code de contrôle et des motifs originaux pour le moteur OSSC existant ; aucune
-routine ou table de traitement Videoref récupérée n'est activée.
+code de contrôle et des motifs originaux pour le moteur OSSC existant.
 
 ## Utilisation dans le firmware
 

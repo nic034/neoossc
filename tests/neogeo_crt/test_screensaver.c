@@ -24,5 +24,25 @@ int main(void)
     s.idle_since -= 100 + 122u*hz + 1;
     s.moved_at -= 100 + 122u*hz + 1;
     assert(neo_screensaver_step(&s, hz/10, hz, 1920, 1080, 1, 0) & 0x80000000u);
-    puts("PASS 60 s activation, bounce, immediate cancellation, timer rebase");
+
+    // Main-loop eligibility: opening the menu, acquiring sync and pressing
+    // the remote each remove the icon and restart a full idle interval.
+    neo_screensaver_t transitions = {0};
+    uint32_t t = 0;
+    assert(!neo_screensaver_step(&transitions, t, hz, 720, 480, 1, 0));
+    t += 60u*hz;
+    assert(neo_screensaver_step(&transitions, t, hz, 720, 480, 1, 0));
+    assert(!neo_screensaver_step(&transitions, ++t, hz, 720, 480, 0, 0)); // menu opens
+    assert(!neo_screensaver_step(&transitions, ++t, hz, 720, 480, 1, 0)); // menu closes
+    t += 59u*hz;
+    assert(!neo_screensaver_step(&transitions, t, hz, 720, 480, 1, 0));
+    t += hz;
+    assert(neo_screensaver_step(&transitions, t, hz, 720, 480, 1, 0));
+    assert(!neo_screensaver_step(&transitions, ++t, hz, 720, 480, 0, 0)); // signal returns
+    assert(!neo_screensaver_step(&transitions, ++t, hz, 720, 480, 1, 0)); // signal lost
+    t += 60u*hz;
+    assert(neo_screensaver_step(&transitions, t, hz, 720, 480, 1, 0));
+    assert(!neo_screensaver_step(&transitions, ++t, hz, 720, 480, 1, 1)); // remote
+    assert(!neo_screensaver_step(&transitions, ++t, hz, 720, 480, 1, 0));
+    puts("PASS 60 s activation, bounce, menu/sync/remote transitions, timer rebase");
 }

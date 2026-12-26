@@ -2,8 +2,8 @@
 
 Intégration demandée par Nicolas dans `nic034/neoossc`, sur la base de
 `NeoOSSC_v81_RTL_execute_20261115.zip`. Les 55 empreintes du manifeste de
-livraison ont été vérifiées avant intégration. Les autres travaux du dépôt,
-dont le lot REA VIDEOREF 010 et le banc hôte distinct, sont conservés.
+livraison ont été vérifiées avant intégration. Les autres travaux du dépôt
+et le banc hôte distinct sont conservés.
 
 ## Tests réexécutés avant publication
 

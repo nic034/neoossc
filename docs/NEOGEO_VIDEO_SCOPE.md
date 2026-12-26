@@ -7,7 +7,6 @@ Cible actuelle : OSSC classique 1.8, base `nic034/neoossc`.
 > Périmètre précisé : [Neo Geo RGBS uniquement](NEOGEO_RGBS_SCOPE.json).
 > La sortie HDMI OSSC et les cinq effets restent retenus ; les fonctions
 > exclusivement 4K ou liées aux autres entrées sont écartées.
-> Recherche de tables : [audit mémoire A02](VIDEOREF_MEMORY_AUDIT_A02.md).
 
 ## État et choix de travail
 
@@ -19,10 +18,9 @@ Cible actuelle : OSSC classique 1.8, base `nic034/neoossc`.
 | Couleurs, niveaux, petites tables gamma | Gain/offset analogiques par canal dans le pilote TVP7002 | Ajouter ou récupérer un chemin numérique LUT RGB ; aucune LUT gamma générique RGB n'est identifiée dans ce scanconverter |
 | Adoucissement horizontal et faisceau | Profil vertical réalisable en partie par scanlines personnalisées ; LPF analogique et reverse LPF existants | Qualifier un petit filtre horizontal et son placement dans le pipeline ; le reverse LPF existant est un renforcement, pas ce filtre |
 
-Les blocs VIDEOREF correspondant à ces cinq fonctions restent à identifier. La
-logique CE/Pro A01 ne leur est pas attribuée. Une fonctionnalité construite à
-partir d'OSSC devra être décrite comme telle ; une équivalence VIDEOREF exige un
-bloc source identifié et des comparaisons fonctionnelles et temporelles.
+Une fonctionnalité construite à partir d'OSSC devra être décrite comme telle.
+Toute équivalence avec un traitement externe exige un bloc source identifié et
+des comparaisons fonctionnelles et temporelles.
 
 ## 1. Scanlines : intensité, alternance, profil
 
@@ -146,9 +144,9 @@ mélange de deux versions de table pendant l'affichage.
 ## 5. Adoucissement horizontal et faisceau léger
 
 Le LPF analogique existant et le reverse LPF ne suffisent pas à démontrer un
-filtre horizontal numérique équivalent au VIDEOREF. Étudier un noyau FIR très
+filtre horizontal numérique. Étudier un noyau FIR très
 court, par exemple `[1,2,1]/4`, comme **référence de conception OSSC** à comparer,
-pas comme un algorithme VIDEOREF retrouvé.
+sans l'attribuer à un algorithme externe retrouvé.
 
 Contraintes : force nulle transparente, somme des poids conservant un aplat,
 arrondis bornés, traitement des bords, aucun mélange entre deux lignes et
@@ -167,7 +165,7 @@ Tests : impulsion, marche noir/blanc, damier, texte, aplat, première/dernière
 colonne et changements de ligne. Vérifier que l'intensité, la largeur et les
 bords sont stables lors des changements de multiplicateur.
 
-## Recherche ciblée dans la reconstruction VIDEOREF
+## Recherche ciblée dans les blocs vidéo externes
 
 | Axe recherché | Indices structurels à suivre | Preuve à obtenir avant portage |
 |---|---|---|
@@ -189,7 +187,7 @@ restent des frontières explicites de l'analyse.
 2. Définir et tester les trois familles de masques.
 3. Qualifier les LUT couleur/niveaux/gamma et leur chargement.
 4. Qualifier le filtre horizontal et le profil de faisceau léger.
-5. Pour chaque lot, distinguer origine OSSC, bloc VIDEOREF identifié, proposition
+5. Pour chaque lot, distinguer origine OSSC, bloc externe identifié, proposition
    nouvelle, test numérique, simulation du pipeline et essai matériel.
 
 La compilation C isolée de la boucle réelle de colonnes passe désormais

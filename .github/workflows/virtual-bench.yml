@@ -3,12 +3,12 @@ on:
   push:
     paths:
       - 'tools/neoossc_virtual_bench.pyw'
-      - 'research/videoref/a06/**'
+      - 'research/videoref/**'
       - '.github/workflows/virtual-bench.yml'
   pull_request:
     paths:
       - 'tools/neoossc_virtual_bench.pyw'
-      - 'research/videoref/a06/**'
+      - 'research/videoref/**'
       - '.github/workflows/virtual-bench.yml'
 permissions:
   contents: read
@@ -20,6 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install verilator==5.48.0
       - name: Python source check
         run: |
           python -m py_compile tools/neoossc_virtual_bench.pyw
@@ -28,3 +29,7 @@ jobs:
         run: python tools/neoossc_virtual_bench.pyw --selftest
       - name: Compile standalone A06 C model
         run: gcc -std=c11 -O2 -Wall -Wextra -Werror -fsyntax-only research/videoref/a06/alm_lut_model.c
+      - name: Check archived reconstruction fixtures
+        run: |
+          VERILATOR='python -m verilator -CFLAGS -std=c++20' python research/videoref/test_raw_lut.py
+          python research/videoref/test_memories.py

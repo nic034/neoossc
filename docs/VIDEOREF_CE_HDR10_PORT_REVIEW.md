@@ -68,7 +68,7 @@ portage direct sur le bus RGB 8 bits de l'OSSC.
 
 ## Diagnostic HDMI / EDID ajouté
 
-**Advanced → HDMI / EDID** affiche la configuration de sortie courante
+**Infos → HDMI output / EDID** affiche la configuration de sortie courante
 (mode, raster, fréquence calculée à partir de l'horloge de sortie, audio
 configuré, requête PQ) et, séparément, ce que le téléviseur annonce à
 l'OSSC. L'EDID est lu à l'ouverture et avec OK. Le parseur contrôle l'en-tête

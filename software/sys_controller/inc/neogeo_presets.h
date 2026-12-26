@@ -16,7 +16,7 @@ typedef enum {
     NEOGEO_CRT_PRESET_COUNT
 } neogeo_crt_preset_t;
 
-/* Visual starting points, not measured CRT or Videoref emulations.
+/* Visual starting points, not measured CRT emulations.
  * Invalid requests return -1 without writing to config. Successful requests
  * change only effects settings; source timing, sampling, audio and TX stay put.
  * Saving uses the normal OSSC profile mechanism; no new persistent field.
@@ -24,7 +24,7 @@ typedef enum {
 int neogeo_crt_apply(avconfig_t *config, neogeo_crt_preset_t preset);
 
 /* RGBS profiles use the TVP7002 line-length tolerance and H-PLL coast
- * registers. AES Wide is an OSSC tuning point, not VIDEOREF code or a measured
+ * registers. AES Wide is an OSSC tuning point, not a measured
  * optimum. No analog amplitude calibration is implied. */
 typedef enum {
     NEOGEO_SYNC_STANDARD = 0, NEOGEO_SYNC_AES,

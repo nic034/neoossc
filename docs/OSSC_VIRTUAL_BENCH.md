@@ -3,7 +3,7 @@
 Objectif : pouvoir tester les changements NeoOSSC hors du matériel physique, avec
 un **panneau OSSC interactif**, des menus, des scénarios Neo Geo RGBS, un aperçu
 RGB/CRT et des diagnostics de registres. Ce banc est développé **en parallèle**
-du portage VIDEOREF et du backport OSSC officiel `v1.12` destiné au PCB 1.8.
+du backport OSSC officiel `v1.12` destiné au PCB 1.8.
 
 ## Prototype immédiatement utilisable
 
@@ -48,7 +48,7 @@ Le prototype affiche :
 Il ne faut **pas** présenter le prototype 0 comme « émulateur OSSC v1.12 » au sens
 binaire, « HDMI identique », « acquisition AES wide tolerance validée » ou « sans
 risque de flash ». C'est un **simulateur fonctionnel hôte**. Les masques sont
-un aperçu artistique, pas un transfert d'un algorithme VIDEOREF identifié.
+un aperçu artistique.
 
 ## Feuille de route proposée
 
@@ -84,5 +84,5 @@ un aperçu artistique, pas un transfert d'un algorithme VIDEOREF identifié.
 - Le premier port binaire et son affichage doivent faire l'objet d'une
   qualification de fidélité par traces. Ne jamais flasher pour tester le banc.
 
-L'état logiciel du stage 6 ne change pas : aucun algorithme VIDEOREF identifié
-n'est intégré et aucune image NeoOSSC n'est actuellement flashable.
+L'état logiciel du stage 6 ne change pas : aucune image NeoOSSC n'est
+actuellement flashable.

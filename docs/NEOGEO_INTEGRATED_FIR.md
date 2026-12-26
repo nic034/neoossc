@@ -47,4 +47,3 @@ frontières ; elle ne constitue pas une acquisition AES 320/304.
 La synthèse et le placement Quartus, le chemin ADC/tampon de lignes, le lien
 CPU, la synchro AES analogique et le retour sans JTAG restent à qualifier.
 Ces contrôles ne permettent pas encore de publier un binaire flashable.
-Aucun algorithme vidéo récupéré du Videoref n'a été ajouté par ce lot.

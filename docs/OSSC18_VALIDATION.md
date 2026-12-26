@@ -8,7 +8,7 @@ des périphériques. Le RBF est identique à celui du précédent candidat
 les aperçus vidéo, la synchro simulée et les menus « AES wide sync » et
 « LCD BGR », qui pilotent le registre TVP7002 3Dh et la RAM du masque
 simulés. Il ne valide pas la carte physique. Voir les [mesures de build et du
-banc](N3AES_BUILD_AND_SMOKE_2026-12-20.md) et l'[analyse 1.99.30](VIDEOREF_199300_ANALYSIS.md).
+banc](N3AES_BUILD_AND_SMOKE_2026-12-20.md).
 
 Les sections « lot 003 » ci-dessous décrivent les contrôles historiques.
 
@@ -72,14 +72,7 @@ polarité, utilisation CSYNC ou vidéo composite pour S, extraction analogique,
 coast, clamp et stabilité PLL. Aucune tolérance électrique n'est déduite de la
 seule réussite de Verilator.
 
-## Wide Tolerance du Videoref
-
-La note officielle confirme un mode
-Wide Tolerance pour les sources à synchro difficile, dont Neo Geo. Les
-notes expérimentales
-mentionnent aussi des ajustements de détection des trames. Elles ne donnent
-pas son algorithme. L'[analyse du paquet 1.99.30](VIDEOREF_199300_ANALYSIS.md)
-n'a pas récupéré cette fonction.
+## AES wide sync
 
 Le préréglage **AES wide sync** règle la tolérance horizontale du TVP7002
 à 96 et active la récupération numérique de la cadence Neo Geo sur le FPGA.
@@ -141,4 +134,4 @@ navigation, masques, cadrage, faisceau et aperçus) ont été perdues lors du
 nettoyage automatique du 14 novembre. Ce lot est reconstruit depuis le dernier
 commit publié. Ces fonctions et leurs anciens journaux ne sont pas présentés
 comme disponibles dans cette révision ; leur code doit être réimplémenté puis
-revalidé. Les préréglages 0.1.0 et les analyses VIDEOREF déjà publiées sont conservés.
+revalidé. Les préréglages 0.1.0 et les analyses historiques sont conservés.

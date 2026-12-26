@@ -220,8 +220,8 @@ always @(posedge vclk) begin
 end
 
 // Delta Island menu badge, 16 x 16 OSD pixels. White surround, black
-// base and left sail, cyan right sail. Attach below the 8 home rows.
-// Reuse the normal glyph pipeline at row 9, columns 2..13 for the name.
+// base and left sail, cyan right sail. Attach below the 9 home rows.
+// Reuse the normal glyph pipeline at row 10, columns 2..13 for the name.
 reg [11:0] badge_x;
 reg [10:0] badge_y;
 reg [6:2] badge_hit;
@@ -241,14 +241,14 @@ always @(posedge vclk) begin
     badge_y <= saver_frame[31] ? (ypos >> saver_frame[24:23]) - saver_frame[22:12] : ypos >> y_size;
     badge_hit[2] <= saver_frame[31] ? (!menu_active && !diag_tiles && badge_x<16 && badge_y<16) :
                     (render_enable && menu_active && osd_config[26] && !diag_tiles &&
-                     badge_x>=20 && badge_x<140 && badge_y>=92 && badge_y<108);
+                     badge_x>=20 && badge_x<140 && badge_y>=100 && badge_y<116);
     badge_name[2] <= !saver_frame[31] && badge_x>=36;
     badge_name[6:3] <= badge_name[5:2];
-    badge_text[2] <= !saver_frame[31] && badge_x>=40 && badge_x<136 && badge_y>=96 && badge_y<104;
+    badge_text[2] <= !saver_frame[31] && badge_x>=40 && badge_x<136 && badge_y>=104 && badge_y<112;
     badge_text[6:3] <= badge_text[5:2];
     badge_hit[6:3] <= badge_hit[5:2];
     badge_col <= saver_frame[31] ? badge_x[3:0] : badge_x[3:0]-4'd4;
-    case (saver_frame[31] ? badge_y[3:0] : badge_y[3:0]-4'd12)
+    case (saver_frame[31] ? badge_y[3:0] : badge_y[3:0]-4'd4)
         4'd0: {black,cyan} <= 32'h0000_0000;
         4'd1: {black,cyan} <= 32'h0000_0100;
         4'd2: {black,cyan} <= 32'h0040_0100;

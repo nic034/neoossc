@@ -13,7 +13,7 @@ Voir `docs/OSSC18_FW122_QUALIFICATION.md`. Les travaux de migration antérieurs 
 
 ## Périmètre fonctionnel
 
-Neo Geo RGBS → traitement RGB → HDMI sur OSSC 1.8 : scanlines, masques CRT, cadrage 320/304, couleur/gamma par petites tables et faisceau horizontal léger. Courbure, halo étendu, rémanence et rendu 4K60 sont hors du premier lot. Distinguer les effets originaux NeoOSSC des algorithmes effectivement reconstitués du Videoref.
+Neo Geo RGBS → traitement RGB → HDMI sur OSSC 1.8 : scanlines, masques CRT, cadrage 320/304, couleur/gamma par petites tables et faisceau horizontal léger. Courbure, halo étendu, rémanence et rendu 4K60 sont hors du premier lot. Documenter la provenance des effets intégrés.
 
 ## Gestion des commits
 
