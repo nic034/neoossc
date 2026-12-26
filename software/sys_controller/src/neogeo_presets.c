@@ -13,7 +13,8 @@ int neogeo_crt_apply(avconfig_t *config, neogeo_crt_preset_t preset)
     config->sl_mode = (preset == NEOGEO_CRT_PIXELS ||
                        preset == NEOGEO_CRT_LCD_RGB ||
                        preset == NEOGEO_CRT_LCD_BGR) ? 0 : 1;
-    config->sl_type = (preset == NEOGEO_CRT_BEAM_GRILLE ||
+    config->sl_type = (preset == NEOGEO_CRT_ARCADE_BEAM ||
+                       preset == NEOGEO_CRT_BEAM_GRILLE ||
                        preset == NEOGEO_CRT_BEAM_SLOT) ? SL_TYPE_BEAM : 0;
     config->sl_method = 0;        /* Multiplication */
     config->sl_id = 0;            /* Top */

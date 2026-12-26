@@ -350,7 +350,7 @@ def build(args, run):
         old = "set_global_assignment -name SEED 7\n"
         if settings.count(old) != 1:
             raise BuildError("Unexpected CRT seed in Neo Auto Tune build")
-        seed = 17 if suffix == "n4syncu" else 11
+        seed = args.seed if args.seed is not None else (17 if suffix == "n4syncu" else 11)
         qsf.write_text(settings.replace(old, f"set_global_assignment -name SEED {seed}\n"))
         run.data["seed"] = seed
     if getattr(args, 'gamma_rom_study', False):
@@ -477,6 +477,7 @@ def main(argv=None):
                                help="Build the source baseline for timing comparisons")
     parser.add_argument('--gamma-rom-study', action='store_true', help='Etude P2 isolée, Fitter/STA seulement, aucun BIN')
     parser.add_argument("--suffix", help="Suffixe dans firmware.h, déduit si unique")
+    parser.add_argument("--seed", type=int, help="Graine du placeur pour la famille Neo Auto Tune (1 à 100)")
     parser.add_argument("--quartus-root", type=Path, help="Dossier 24.1std contenant quartus/")
     parser.add_argument("--picolibc", type=Path, help="Dossier contenant picolibc.specs et include/")
     parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 1, 4), help="Jobs GNU make en parallèle")
@@ -489,6 +490,8 @@ def main(argv=None):
         parser.error("Exécuter ce banc sous Linux ou WSL2.")
     if args.jobs < 1:
         parser.error("--jobs doit être supérieur à zéro.")
+    if args.seed is not None and not 1 <= args.seed <= 100:
+        parser.error("--seed doit être compris entre 1 et 100.")
     if args.gamma_rom_study and (args.patch or args.verify_boot or args.emulator_cache):
         parser.error('--gamma-rom-study est incompatible avec --patch et les options émulateur.')
     if args.emulator_cache and not args.verify_boot:

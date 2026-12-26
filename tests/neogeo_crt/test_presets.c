@@ -36,11 +36,11 @@ static void check_unowned(const avconfig_t *before, const avconfig_t *after)
 
 static void check_values(const avconfig_t *c, int p)
 {
-    static const unsigned char mode[] = {0, 1, 1, 1, 1, 0, 0};
-    static const unsigned char strength[] = {7, 7, 5, 7, 7, 7, 7};
-    static const unsigned char hybrid[] = {0, 8, 8, 8, 8, 0, 0};
-    static const unsigned char mask[] = {0, 0, SHMASK_NG_RGB, SHMASK_NG_RGB, SHMASK_NG_SLOT, SHMASK_NG_RGB, SHMASK_NG_BGR};
-    static const unsigned char type[] = {0, 0, 0, SL_TYPE_BEAM, SL_TYPE_BEAM, 0, 0};
+    static const unsigned char mode[] = {0, 1, 1, 1, 1, 0, 0, 1};
+    static const unsigned char strength[] = {7, 7, 5, 7, 7, 7, 7, 7};
+    static const unsigned char hybrid[] = {0, 8, 8, 8, 8, 0, 0, 8};
+    static const unsigned char mask[] = {0, 0, SHMASK_NG_RGB, SHMASK_NG_RGB, SHMASK_NG_SLOT, SHMASK_NG_RGB, SHMASK_NG_BGR, 0};
+    static const unsigned char type[] = {0, 0, 0, SL_TYPE_BEAM, SL_TYPE_BEAM, 0, 0, SL_TYPE_BEAM};
     assert(c->sl_mode == mode[p]);
     assert(c->sl_str == strength[p]);
     assert(c->sl_hybr_str == hybrid[p]);
@@ -81,7 +81,7 @@ int main(void)
             }
         }
     }
-    puts("PASS: all seven 240p looks preserve non-effect bytes and satisfy values");
+    puts("PASS: all eight 240p looks preserve non-effect bytes and satisfy values");
     puts("PASS: repeated applications are idempotent");
     puts("PASS: preset transitions do not inherit stale effect values");
 
@@ -109,7 +109,7 @@ int main(void)
         check_values(&tc, p);
         check_unowned(&before, &tc);
     }
-    puts("PASS: all seven production menu actions call the intended presets");
+    puts("PASS: all eight production menu actions call the intended presets");
     /* Each preset owns three ADC settings and one FPGA recovery setting. */
     const unsigned char triples[NEOGEO_SYNC_COUNT][3] = {{6,1,0},{65,3,3},{96,3,3}};
     for (unsigned seed=0; seed<256; ++seed) {

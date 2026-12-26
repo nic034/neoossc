@@ -10,6 +10,10 @@ NeoOSSC is a custom firmware and development bench for **OSSC Classic PCB 1.8.x*
 
 The [1.22-n4synct LAB changes](docs/NEO_AUTO_TUNE.md) add RGB contrast measurements and a five-second **Resolution** trial via the LM key. The initial Neo Geo phase remains 16/31. Run **Neo Auto Tune → Phase only** on a paused detailed scene for your own console. Physical qualification is pending.
 
+**CRT rendering → Quick looks** now includes **Arcade beam**, using the existing scanline engine without an RGB mask. The [VIDEOREF CE HDR10 review](docs/VIDEOREF_CE_HDR10_PORT_REVIEW.md) explains why the current **PQ signal test** is not a full HDR10 mode.
+
+**Advanced → HDMI / EDID** shows the current HDMI settings and the display's advertised EDID capabilities. Press OK to reread the display; use Back to return to the menu. The page reports software configuration and sink capabilities, not measurements from an HDMI analyzer.
+
 The earlier [1.22-n4syncm LAB notes](firmware/neoossc-v1.22/candidates/1.22n4syncm/README.md) cover the previous menu and tests. **AES Wide Sync** and **Neo Auto Tune** are on the home screen. Press **0** with the menu closed for a shortcut to phase adjustment. Pause on a detailed scene in an optimized 320- or 384-column progressive mode. The controller checks up to 26 frames before changing the phase in RAM. Back or Menu cancels. [How the phase search works](docs/NEO_AUTO_TUNE.md) · [1.22n4sync LAB results and image identification](firmware/neoossc-v1.22/candidates/1.22n4sync/README.md)
 
 Select **Menu → Diagnostics**. Choose 5, 30 or 60 seconds with Left and Right. Press OK and reproduce the issue. Signal Check shows the result automatically. Right repeats the test. OK displays the QR code. If HDMI drops out, the LCD shows the same report as text. **Back** cancels the capture or closes the result. [Analyze a photo or LCD text](docs/SYNC_DIAGNOSTICS.md#analyse-sur-pc) · [Python decoder](tools/analyze_sync_qr.py)

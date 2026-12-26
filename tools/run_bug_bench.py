@@ -9,6 +9,7 @@ import sys
 import time
 ROOT=Path(__file__).resolve().parents[1]
 STAGES=[('presets','tests/neogeo_crt/run_tests.py'),
+        ('hdmi_edid','tests/hdmi_edid/run_tests.py'),
         ('columns','tests/neogeo_crt/run_column_tests.py'),
         ('framing_masks','tests/neogeo_crt/run_framing_tests.py'),
         ('pixel_effects','tests/neogeo_pixel/run_tests.py'),

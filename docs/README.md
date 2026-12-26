@@ -10,6 +10,8 @@
 | Interpret the temporary RGB acquisition readout | [AES acquisition meter](AES_ACQUISITION_METER.md) |
 | Review PAL, 525i and return to the official 1.22 | [OSSC 1.8 qualification](OSSC18_FW122_QUALIFICATION.md) |
 | Inspect the supplied VIDEOREF 1.99.30 firmware evidence | [VIDEOREF package analysis](VIDEOREF_199300_ANALYSIS.md) |
+| Check the CE HDR10 port constraints and the current PQ test | [CE HDR10 review](VIDEOREF_CE_HDR10_PORT_REVIEW.md) |
+| Read the current HDMI output and display EDID | [HDMI / EDID diagnostic](VIDEOREF_CE_HDR10_PORT_REVIEW.md) |
 | Reproduce the successful Quartus timing run | [Quartus timing report](../tools/firstfit/BUILD-1.22n3r-2026-11-29.md) |
 | Trace the fixed sources and official firmware references | [Firmware references](../firmware/README.md) |
 

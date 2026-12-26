@@ -45,6 +45,13 @@ def run():
             subprocess.run(header_command, check=True)
             subprocess.run([header_output], check=True, env=env)
 
+            saver_output = str(Path(tmp) / (name + "-screensaver"))
+            saver_command = [CC, *FLAGS, *opts, "-I" + str(APP / "inc"),
+                             str(ROOT / "tests/neogeo_crt/test_screensaver.c"),
+                             str(APP / "src/neo_screensaver.c"), "-o", saver_output]
+            subprocess.run(saver_command, check=True)
+            subprocess.run([saver_output], check=True, env=env)
+
     # Guard the integration contracts, not just the standalone preset helper.
     menu = (APP / "src/menu.c").read_text()
     main_menu = menu.split("MENU(menu_n3_look,", 1)[1].split("// Five levels", 1)[0]

@@ -134,20 +134,31 @@ wire signed [8:0] Y_OFFSET = xy_out_config[31:23];
 // selection. Only thin lines are overlaid, leaving the live game visible.
 wire [11:0] grid_x = xpos_pp[PP_TP_START-1];
 wire [10:0] grid_y = ypos_pp[PP_TP_START-1];
-wire signed [12:0] grid_x_signed = $signed({1'b0, grid_x});
-wire signed [11:0] grid_y_signed = $signed({1'b0, grid_y});
-wire signed [13:0] image_x_end = X_OFFSET + $signed({1'b0, X_SIZE}) - 14'sd1;
-wire signed [12:0] image_y_end = Y_OFFSET + $signed({1'b0, Y_SIZE}) - 13'sd1;
+reg signed [13:0] image_x_end;
+reg signed [12:0] image_y_end;
+// Compute the slow-changing window endpoints outside the pixel comparison path.
+always @(posedge PCLK_OUT_i) begin
+    image_x_end <= X_OFFSET + $signed({1'b0, X_SIZE}) - 14'sd1;
+    image_y_end <= Y_OFFSET + $signed({1'b0, Y_SIZE}) - 13'sd1;
+end
+// Compare the previous pipeline coordinate, then combine the registered
+// decisions at the original frame_image stage. This preserves pixel alignment.
+reg image_x_inside, image_y_inside, image_x_edge, image_y_edge;
 reg frame_outer, frame_image, frame_quarters;
 always @(posedge PCLK_OUT_i) begin
+    image_x_inside <= $signed({1'b0, xpos_pp[PP_TP_START-2]}) >= X_OFFSET &&
+                      $signed({1'b0, xpos_pp[PP_TP_START-2]}) <= image_x_end;
+    image_y_inside <= $signed({1'b0, ypos_pp[PP_TP_START-2]}) >= Y_OFFSET &&
+                      $signed({1'b0, ypos_pp[PP_TP_START-2]}) <= image_y_end;
+    image_x_edge <= $signed({1'b0, xpos_pp[PP_TP_START-2]}) == X_OFFSET ||
+                    $signed({1'b0, xpos_pp[PP_TP_START-2]}) == image_x_end;
+    image_y_edge <= $signed({1'b0, ypos_pp[PP_TP_START-2]}) == Y_OFFSET ||
+                    $signed({1'b0, ypos_pp[PP_TP_START-2]}) == image_y_end;
     frame_outer <= FRAME_GRID &&
         (grid_x == 12'd2 || grid_x == H_ACTIVE-12'd3 ||
          grid_y == 11'd2 || grid_y == V_ACTIVE-11'd3);
     frame_image <= FRAME_GRID &&
-        ((grid_x_signed >= X_OFFSET && grid_x_signed <= image_x_end &&
-          (grid_y_signed == Y_OFFSET || grid_y_signed == image_y_end)) ||
-         (grid_y_signed >= Y_OFFSET && grid_y_signed <= image_y_end &&
-          (grid_x_signed == X_OFFSET || grid_x_signed == image_x_end)));
+        ((image_x_inside && image_y_edge) || (image_y_inside && image_x_edge));
     frame_quarters <= FRAME_GRID &&
         (grid_x == (H_ACTIVE >> 2) || grid_x == (H_ACTIVE >> 1) ||
          grid_x == (H_ACTIVE - (H_ACTIVE >> 2)) ||

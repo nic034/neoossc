@@ -25,6 +25,7 @@
 #include "neogeo_menu.h"
 #include "neogeo_presets.h"
 #include "neogeo_video.h"
+#include "hdmi_edid_summary.h"
 #include "sync_diagnostic.h"
 #include "av_controller.h"
 #include "neo_rate.h"
@@ -35,6 +36,7 @@
 #include "lcd.h"
 #include "sdcard.h"
 #include "tvp7002.h"
+#include "it6613_drv.h"
 #include "ff.h"
 #include "file.h"
 #include "sys/alt_timestamp.h"
@@ -217,7 +219,7 @@ MENU(menu_lm, P99_PROTECT({ \
 static const char* const hdr_desc[] = {"Off", "PQ flag only"};
 MENU(menu_output, P99_PROTECT({ \
     { LNG("TX mode","TXﾓｰﾄﾞ"),                  OPT_AVCONFIG_SELECTION, { .sel = { &tc.tx_mode,         OPT_WRAP, SETTING_ITEM(tx_mode_desc) } } },
-    { "HDR10 metadata", OPT_AVCONFIG_SELECTION, { .sel = { &hdr10_flag, OPT_NOWRAP, SETTING_ITEM(hdr_desc) } } },
+    { "PQ signal test", OPT_AVCONFIG_SELECTION, { .sel = { &hdr10_flag, OPT_NOWRAP, SETTING_ITEM(hdr_desc) } } },
     { "HDMI ITC",                              OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_itc,        OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "HDMI Aspect flag",                      OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_ar,         OPT_WRAP, SETTING_ITEM(hdmi_ar_desc) } } },
     { "Line2x pbox",                       OPT_AVCONFIG_SELECTION, { .sel = { &tc.o480p_pbox,       OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
@@ -252,6 +254,7 @@ MENU(menu_audio, P99_PROTECT({ \
 MENU(menu_settings, P99_PROTECT({ \
     { "Menu display", OPT_AVCONFIG_SELECTION, { .sel = { &ts.osd_enable, OPT_WRAP, SETTING_ITEM(osd_enable_desc) } } },
     { "Info bubble time", OPT_AVCONFIG_SELECTION, { .sel = { &ts.osd_status_timeout, OPT_WRAP, SETTING_ITEM(osd_status_desc) } } },
+    { "Delta saver 60s", OPT_AVCONFIG_SELECTION, { .sel = { &ts.delta_saver, OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "Cursor color", OPT_AVCONFIG_SELECTION, { .sel = { &ts.osd_highlight_color, OPT_WRAP, SETTING_ITEM(osd_color_desc) } } },
     { "LCD backlight", OPT_AVCONFIG_SELECTION, { .sel = { &ts.lcd_bl_timeout, OPT_WRAP, SETTING_ITEM(lcd_bl_timeout_desc) } } },
     { "Phase hotkeys", OPT_AVCONFIG_SELECTION, { .sel = { &ts.phase_hotkey_enable, OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
@@ -488,11 +491,13 @@ MENU(menu_n3_look, P99_PROTECT({ \
     { "CRT masks >", OPT_SUBMENU, { .sub = { &menu_n3_masks, NULL, NULL } } },
     { "Scanlines >", OPT_SUBMENU, { .sub = { &menu_scanlines, NULL, NULL } } },
 }))
+static int start_hdmi_status(void);
 MENU(menu_n3_expert, P99_PROTECT({ \
     { "Analog video >", OPT_SUBMENU, { .sub = { &menu_vinput_opt, NULL, NULL } } },
     { "Sync filters >", OPT_SUBMENU, { .sub = { &menu_sync, NULL, NULL } } },
     { "Custom masks >", OPT_SUBMENU, { .sub = { &menu_postproc, NULL, NULL } } },
     { "HDMI output >", OPT_SUBMENU, { .sub = { &menu_output, NULL, NULL } } },
+    { "HDMI / EDID", OPT_FUNC_CALL, { .fun = { start_hdmi_status, NULL } } },
     { "Audio >", OPT_SUBMENU, { .sub = { &menu_audio, NULL, NULL } } },
     { "OSD and remote >", OPT_SUBMENU, { .sub = { &menu_settings, NULL, NULL } } },
     { "Firmware >", OPT_SUBMENU, { .sub = { &menu_firmware, NULL, NULL } } },
@@ -519,7 +524,7 @@ enum {
     DIAG_LCD_SPLIT = 14,
 };
 
-static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_STATUS, DIAG_RESULT, TUNE_PROMPT, TUNE_SETTLE, TUNE_RUNNING, TUNE_CONFIRM, TUNE_RESULT, OUTPUT_WAIT, OUTPUT_CONFIRM } diag_view;
+static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_STATUS, DIAG_RESULT, TUNE_PROMPT, TUNE_SETTLE, TUNE_RUNNING, TUNE_CONFIRM, TUNE_RESULT, OUTPUT_WAIT, OUTPUT_CONFIRM, HDMI_STATUS } diag_view;
 static sync_diag_capture_t diag_capture;
 static uint32_t diag_saved_osd_config;
 static uint32_t diag_ticks_left, diag_tick_rate;
@@ -1209,6 +1214,105 @@ static void show_signal_check(void)
     lcd_write(menu_row1,menu_row2);
 }
 
+/* EDID is sent by the display to the OSSC. The upper rows describe the
+ * OSSC's current output, while the lower rows show advertised sink data. */
+static void show_hdmi_status(void)
+{
+    uint8_t block[128];
+    hdmi_edid_summary_t sink;
+    bool valid = GetEDIDData(0, block) && hdmi_edid_parse_base(block, &sink) == 0;
+    char text[OSD_CHAR_COLS+1];
+    if (valid) {
+        unsigned count = sink.extension_count < 4 ? sink.extension_count : 4;
+        for (unsigned i = 1; i <= count; ++i) {
+            if (GetEDIDData(i, block)) hdmi_edid_parse_cta(block, &sink);
+        }
+    }
+
+    diag_view = HDMI_STATUS;
+    osd->osd_config.enable = 0;
+    osd->osd_config.diag_tiles = 0;
+    osd->osd_config.status_black = 0;
+    osd->osd_config.delta_badge = 0;
+    osd->osd_config.x_offset = 3;
+    osd->osd_config.y_offset = 3;
+    update_osd_size(&vmode_out);
+    for (unsigned i = 0; i < 19; ++i) health_row(i, "", "", INFO_ONLY);
+    health_row(0, " HDMI OUTPUT", " LIVE / MODE", INFO_ONLY);
+    health_row(1, " TX mode", cm.cc.tx_mode == TX_DVI ? " DVI" :
+               cm.cc.tx_mode == TX_HDMI_YCBCR444 ? " YCbCr444" : " RGB444", INFO_ONLY);
+    if (cm.sync_active) {
+        sniprintf(text, sizeof(text), " %ux%u", (unsigned)vmode_out.timings.h_active,
+                  (unsigned)vmode_out.timings.v_active);
+        health_row(2, " Raster", text, INFO_ONLY);
+        uint32_t pixels = (uint32_t)vmode_out.timings.h_total * vmode_out.timings.v_total;
+        unsigned hz100 = pixels && cm.pclk_o_hz ?
+            (unsigned)(((uint64_t)cm.pclk_o_hz * 100u + pixels/2) / pixels) :
+            vmode_out.timings.v_hz_x100;
+        sniprintf(text, sizeof(text), " %u.%02u Hz", hz100/100, hz100%100);
+        health_row(3, " Mode rate", text, INFO_ONLY);
+    } else {
+        health_row(2, " Raster", " No signal", INFO_ONLY);
+        health_row(3, " Mode rate", " N/A", INFO_ONLY);
+    }
+    health_row(4, " Audio config", cm.cc.tx_mode == TX_DVI || !cm.sync_active ? " Off" :
+               tc.audio_dw_sampl ? " PCM 2ch 48k" : " PCM 2ch 96k", INFO_ONLY);
+    health_row(5, " PQ request", hdr10_flag && cm.cc.tx_mode != TX_DVI && cm.sync_active ?
+               " Test only" : " Off", INFO_ONLY);
+    health_row(6, " Pixel path", " 8-bit SDR", INFO_ONLY);
+    health_row(8, " DISPLAY EDID", " SINK -> OSSC", INFO_ONLY);
+    health_row(9, " Monitor", valid && sink.name[0] ? sink.name : valid ? " Unnamed" : " Read failed", INFO_ONLY);
+    if (valid && sink.preferred_width) {
+        sniprintf(text, sizeof(text), " %ux%u",
+                  (unsigned)sink.preferred_width, (unsigned)sink.preferred_height);
+        health_row(10, " Preferred", text, INFO_ONLY);
+        sniprintf(text, sizeof(text), " %u.%02u Hz",
+                  (unsigned)(sink.preferred_hz_x100/100),
+                  (unsigned)(sink.preferred_hz_x100%100));
+        health_row(11, " Pref. rate", text, INFO_ONLY);
+    } else {
+        health_row(10, " Preferred", valid ? " Not listed" : " Unknown", INFO_ONLY);
+    }
+    if (valid && sink.cta_valid) {
+        if (sink.pcm_channels)
+            sniprintf(text, sizeof(text), " %uch LPCM", sink.pcm_channels);
+        else
+            strlcpy(text, sink.basic_audio ? " Basic audio" : " Not listed", sizeof(text));
+        health_row(12, " Sink audio", text, INFO_ONLY);
+        if (sink.pcm_channels)
+            sniprintf(text, sizeof(text), " %s / %s",
+                      sink.pcm_rates & 4 ? "Yes" : "No",
+                      sink.pcm_rates & 16 ? "Yes" : "No");
+        else
+            strlcpy(text, " Unknown", sizeof(text));
+        health_row(13, " PCM 48/96k", text, INFO_ONLY);
+        health_row(14, " HDR PQ", sink.pq ? " Supported" : " Not listed", INFO_ONLY);
+        health_row(15, " BT.2020 RGB", sink.bt2020_rgb ? " Supported" : " Not listed", INFO_ONLY);
+        health_row(16, " HLG", sink.hlg ? " Supported" : " Not listed", INFO_ONLY);
+    } else {
+        health_row(12, " Sink audio", " Not listed", INFO_ONLY);
+        health_row(13, " PCM 48/96k", " Unknown", INFO_ONLY);
+        health_row(14, " HDR PQ", " Unknown", INFO_ONLY);
+        health_row(15, " BT.2020 RGB", " Unknown", INFO_ONLY);
+    }
+    health_row(17, " EDID", !valid ? " Invalid / absent" :
+               sink.cta_valid ? " Base + CTA OK" : " Base only", INFO_ONLY);
+    health_row(18, " OK Refresh", " BACK Exit", INFO_ONLY);
+    osd->osd_row_color.mask = 1u | (1u<<8);
+    osd->osd_sec_enable[0].mask = osd->osd_sec_enable[1].mask = (1u<<19)-1;
+    osd->osd_config.enable = 1;
+    strlcpy(menu_row1, "HDMI / EDID", LCD_ROW_LEN+1);
+    strlcpy(menu_row2, valid ? "OK: refresh" : "EDID unavailable", LCD_ROW_LEN+1);
+    lcd_write(menu_row1, menu_row2);
+}
+
+static int start_hdmi_status(void)
+{
+    diag_saved_osd_config = osd->osd_config.data;
+    show_hdmi_status();
+    return 0;
+}
+
 static void update_diag_countdown(void)
 {
     const unsigned seconds=countdown_seconds();
@@ -1460,6 +1564,10 @@ void display_menu(alt_u8 forcedisp)
         int back=code==PREV_MENU || remote_code==rc_keymap[RC_MENU];
         const bool start = diag_view==TUNE_PROMPT && !back;
         bool close=false;
+        if (diag_view==HDMI_STATUS && !back) {
+            if (code==OPT_SELECT && remote_rpt==1) show_hdmi_status();
+            return;
+        }
         if (diag_view==DIAG_STATUS && !back) {
             if (code==OPT_SELECT && diag_capture.have_sample) show_diag_result();
             else if (code==VAL_PLUS && remote_rpt==1) start_diag_capture();
@@ -1707,11 +1815,12 @@ void update_osd_size(mode_data_t *vm_out) {
         return;
     }
     if (!vm_out->timings.v_active || !vm_out->ar.h) return;
-    if (diag_view==DIAG_STATUS || (menu_active && !diag_menu_active() && quick_page())) {
+    if (diag_view==DIAG_STATUS || diag_view==HDMI_STATUS ||
+        (menu_active && !diag_menu_active() && quick_page())) {
         // Fit both 16-character sections and the help panel at the largest scale.
         unsigned scale=0;
         while (scale<3 && (38u*8u<<(scale+1))<=vm_out->timings.h_active &&
-               ((diag_view==DIAG_STATUS?25u:18u)*8u<<(scale+1))<=vm_out->timings.v_active) ++scale;
+               ((diag_view==DIAG_STATUS?25u:diag_view==HDMI_STATUS?21u:18u)*8u<<(scale+1))<=vm_out->timings.v_active) ++scale;
         osd->osd_config.x_size=scale;
         osd->osd_config.y_size=scale;
         return;

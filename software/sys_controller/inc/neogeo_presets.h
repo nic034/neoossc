@@ -12,6 +12,7 @@ typedef enum {
     NEOGEO_CRT_BEAM_SLOT,
     NEOGEO_CRT_LCD_RGB,
     NEOGEO_CRT_LCD_BGR,
+    NEOGEO_CRT_ARCADE_BEAM,
     NEOGEO_CRT_PRESET_COUNT
 } neogeo_crt_preset_t;
 

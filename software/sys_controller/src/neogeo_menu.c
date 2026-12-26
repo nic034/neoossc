@@ -15,6 +15,11 @@ static int neogeo_arcade(void)
     return neogeo_crt_apply(&tc, NEOGEO_CRT_ARCADE);
 }
 
+static int neogeo_arcade_beam(void)
+{
+    return neogeo_crt_apply(&tc, NEOGEO_CRT_ARCADE_BEAM);
+}
+
 static int neogeo_rgb_grille(void)
 {
     return neogeo_crt_apply(&tc, NEOGEO_CRT_RGB_GRILLE);
@@ -52,4 +57,5 @@ MENU(menu_neogeo_crt, P99_PROTECT({ \
     { "<Beam + slot>",   OPT_FUNC_CALL, { .fun = { neogeo_beam_slot, NULL } } },
     { "<LCD RGB>", OPT_FUNC_CALL, { .fun = { neogeo_lcd_rgb, NULL } } },
     { "<LCD BGR>", OPT_FUNC_CALL, { .fun = { neogeo_lcd_bgr, NULL } } },
+    { "<Arcade beam>",  OPT_FUNC_CALL, { .fun = { neogeo_arcade_beam, NULL } } },
 }))
