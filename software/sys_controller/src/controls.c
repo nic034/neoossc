@@ -173,8 +173,8 @@ void read_controls() {
 
 int parse_control()
 {
-    // Let display_menu handle Back and Menu during the diagnostic.
-    if (diag_menu_active())
+    // Let display_menu handle Back and Menu while editing or confirming a frame.
+    if (diag_menu_active() || frame_preview_pending())
         return 0;
 
     int i, prof_x10=0, ret;

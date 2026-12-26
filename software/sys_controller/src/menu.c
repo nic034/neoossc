@@ -441,14 +441,17 @@ static int frame_grid_toggle(void)
     set_func_ret_msg(neogeo_frame_grid_toggle() ? "Grid on" : "Grid off");
     return 1;
 }
+static void begin_frame_preview(void);
+static int apply_frame_preview(void);
+
 static int frame_reset(void)
 {
+    begin_frame_preview();
     if (vmode_out.timings.v_active==480 && tc.ng_480_fit==0)
         tc.ng_480_fit=1;
     tc.ng_frame_x=tc.ng_frame_y=16;
     tc.ng_crop_left=tc.ng_crop_right=tc.ng_crop_top=tc.ng_crop_bottom=0;
-    refresh_framing();
-    set_func_ret_msg("Frame reset");
+    if (!apply_frame_preview()) set_func_ret_msg("Frame reset");
     return 1;
 }
 MENU(menu_n3_frame, P99_PROTECT({ \
@@ -612,6 +615,8 @@ static struct {
     unsigned height, lines, width_out, height_out;
     uint32_t field;
 } prior_output;
+static bool frame_preview;
+static enum { TRIAL_RESOLUTION, TRIAL_FRAMING, TRIAL_FRAMING_CLOSE } output_trial_kind;
 
 static int pal_input(void) { return cm.totlines>=300; }
 
@@ -732,12 +737,18 @@ static int output_source(void)
          (cm.totlines>=300 && cm.totlines<=320));
 }
 
-static int output_trial(int quick)
+static bool output_source_unchanged(void)
+{
+    return output_source() && cm.avinput==prior_output.input &&
+        cm.totlines==prior_output.lines &&
+        nt_dist(cm.pcnt_field,prior_output.field)<=prior_output.field/500;
+}
+
+static int check_output_trial(bool quick, bool framing)
 {
     diag_tick_rate=alt_timestamp_freq();
     if (!output_source() || !diag_tick_rate) {
-        restore_output();
-        set_func_ret_msg("Need 240p/288p");
+        set_func_ret_msg(framing ? "Need 240p Line2x" : "Need 240p/288p");
         return 1;
     }
     // Compute the real line-multiplier timing before touching the transmitter.
@@ -749,6 +760,12 @@ static int output_trial(int quick)
     int aes=tc.ng_wide_sync!=NG_ARCADE && neogeo_aes_signal_supported(
         cm.avinput,cm.progressive,cm.totlines,cm.clkcnt,TVP_EXTCLK_HZ);
     if (get_pure_lm_mode(&tc,&in,&out,&proc,aes)<0) goto unsupported;
+    if (framing && (out.group!=GROUP_240P || proc.y_rpt!=1 ||
+        (out.timings.v_active!=448 && out.timings.v_active!=480) ||
+        proc.x_size<576 || proc.y_size<416)) {
+        set_func_ret_msg("Need 240p Line2x");
+        return 1;
+    }
     resolution_shape(&out,&proc);
     const sync_timings_t *t=&out.timings;
     if ((quick && t->v_active!=requested_height) || !t->h_synclen ||
@@ -758,17 +775,72 @@ static int output_trial(int quick)
         goto unsupported;
     prior_output.width_out=t->h_active;
     prior_output.height_out=t->v_active;
+    return 0;
+unsupported:
+    set_func_ret_msg("Mode unavailable");
+    return 1;
+}
+
+static void begin_output_trial(void)
+{
     diag_saved_osd_config=osd->osd_config.data;
     osd->osd_config.delta_badge=0;
     diag_view=OUTPUT_WAIT;
     diag_countdown=0;
     countdown_start(diag_tick_rate);
+}
+
+static int output_trial(int quick)
+{
+    if (check_output_trial(quick, false)) {
+        restore_output();
+        return 1;
+    }
+    output_trial_kind=TRIAL_RESOLUTION;
+    begin_output_trial();
     update_cur_vm=1;
     return 0;
-unsupported:
+}
+
+bool frame_preview_pending(void) { return frame_preview; }
+
+static void begin_frame_preview(void)
+{
+    if (!frame_preview) {
+        remember_output();
+        frame_preview=true;
+    }
+}
+
+static void cancel_frame_preview(void)
+{
+    frame_preview=false;
     restore_output();
-    set_func_ret_msg("Mode unavailable");
-    return 1;
+    refresh_framing();
+}
+
+static int apply_frame_preview(void)
+{
+    if (check_output_trial(false, true)) {
+        cancel_frame_preview();
+        return 1;
+    }
+    refresh_framing();
+    return 0;
+}
+
+static bool confirm_frame_preview(bool close)
+{
+    if (!frame_preview) return false;
+    frame_preview=false;
+    if (tc.ng_480_fit==prior_output.fit &&
+        tc.ng_frame_x==prior_output.frame_x && tc.ng_frame_y==prior_output.frame_y &&
+        tc.ng_crop_left==prior_output.crop_left && tc.ng_crop_right==prior_output.crop_right &&
+        tc.ng_crop_top==prior_output.crop_top && tc.ng_crop_bottom==prior_output.crop_bottom)
+        return false;
+    output_trial_kind=close ? TRIAL_FRAMING_CLOSE : TRIAL_FRAMING;
+    begin_output_trial();
+    return true;
 }
 
 static int start_resolution(void)
@@ -801,7 +873,10 @@ static void output_prompt(unsigned seconds)
     osd->osd_config.enable=1;
     osd->osd_config.diag_tiles=0;
     update_osd_size(&vmode_out);
-    sniprintf(menu_row1,LCD_ROW_LEN+1,"Keep %ux%u?",prior_output.width_out,prior_output.height_out);
+    if (output_trial_kind==TRIAL_RESOLUTION)
+        sniprintf(menu_row1,LCD_ROW_LEN+1,"Keep %ux%u?",prior_output.width_out,prior_output.height_out);
+    else
+        strlcpy(menu_row1,"Keep framing?",LCD_ROW_LEN+1);
     sniprintf(menu_row2,LCD_ROW_LEN+1,"OK keep BACK  %us",seconds);
     ui_disp_menu(1);
     osd->osd_row_color.mask=1;
@@ -810,9 +885,7 @@ static void output_prompt(unsigned seconds)
 // Wait for program_mode to finish before accepting a new OK or starting 5 s.
 static int poll_output(int back, int accept)
 {
-    int live=output_source() && cm.avinput==prior_output.input &&
-        cm.totlines==prior_output.lines &&
-        nt_dist(cm.pcnt_field,prior_output.field)<=prior_output.field/500;
+    bool live=output_source_unchanged();
     unsigned seconds=countdown_seconds();
     int applied=!update_cur_vm && cm.cc.pm_240p==tc.pm_240p &&
         vmode_out.timings.h_active==prior_output.width_out &&
@@ -833,7 +906,8 @@ static int poll_output(int back, int accept)
         }
     }
     restore_output();
-    update_cur_vm=1;
+    if (output_trial_kind==TRIAL_RESOLUTION) update_cur_vm=1;
+    else refresh_framing();
     return 0;
 }
 
@@ -1358,6 +1432,14 @@ void render_osd_page() {
     osd->osd_sec_enable[1].mask = row_mask[1];
 }
 
+static void close_menu(void)
+{
+    menu_active=0;
+    osd->osd_config.menu_active=0;
+    cstm_f=NULL;
+    ui_disp_status(0);
+}
+
 void display_menu(alt_u8 forcedisp)
 {
     menucode_id code = NO_ACTION;
@@ -1365,6 +1447,7 @@ void display_menu(alt_u8 forcedisp)
     alt_u8 *val, val_wrap, val_min, val_max;
     alt_u16 *val_u16, val_u16_min, val_u16_max;
     int i, func_called = 0, retval = 0;
+    bool frame_error=false;
 
     for (i=RC_OK; i < RC_INFO; i++) {
         if (remote_code == rc_keymap[i]) {
@@ -1376,6 +1459,7 @@ void display_menu(alt_u8 forcedisp)
     if (diag_menu_active()) {
         int back=code==PREV_MENU || remote_code==rc_keymap[RC_MENU];
         const bool start = diag_view==TUNE_PROMPT && !back;
+        bool close=false;
         if (diag_view==DIAG_STATUS && !back) {
             if (code==OPT_SELECT && diag_capture.have_sample) show_diag_result();
             else if (code==VAL_PLUS && remote_rpt==1) start_diag_capture();
@@ -1383,6 +1467,7 @@ void display_menu(alt_u8 forcedisp)
         }
         if (diag_view==OUTPUT_WAIT || diag_view==OUTPUT_CONFIRM) {
             if (poll_output(back,code==OPT_SELECT && remote_rpt==1)) return;
+            close=output_trial_kind==TRIAL_FRAMING_CLOSE;
         } else if (diag_view==TUNE_PROMPT) {
             // Held OK generates repeats. Only a fresh press may start sampling.
             if (!back && (code!=OPT_SELECT || remote_rpt!=1)) return;
@@ -1401,6 +1486,10 @@ void display_menu(alt_u8 forcedisp)
         }
         diag_view = DIAG_IDLE;
         osd->osd_config.data = diag_saved_osd_config;
+        if (close) {
+            close_menu();
+            return;
+        }
         update_osd_size(&vmode_out);
         if (start) {
             retval=begin_tune();
@@ -1409,8 +1498,21 @@ void display_menu(alt_u8 forcedisp)
         }
         render_osd_page();
         code = NO_ACTION;
-    } else if (!forcedisp && !remote_code) {
-        return;
+    } else {
+        if (frame_preview && !output_source_unchanged()) {
+            cancel_frame_preview();
+            if (remote_code==rc_keymap[RC_MENU]) {
+                close_menu();
+                return;
+            }
+            render_osd_page();
+            forcedisp=1;
+        }
+        if (remote_code==rc_keymap[RC_MENU] && frame_preview) {
+            if (!confirm_frame_preview(true)) close_menu();
+            return;
+        }
+        if (!forcedisp && !remote_code) return;
     }
 
     if (pending_profile && code==PREV_MENU) code=NO_ACTION;
@@ -1447,12 +1549,10 @@ void display_menu(alt_u8 forcedisp)
                 cstm_f = NULL;
             else
                 navlvl--;
+            if (confirm_frame_preview(false)) return;
             render_osd_page();
         } else {
-            menu_active = 0;
-            osd->osd_config.menu_active = 0;
-            cstm_f = NULL;
-            ui_disp_status(0);
+            if (!confirm_frame_preview(true)) close_menu();
             return;
         }
         break;
@@ -1461,6 +1561,7 @@ void display_menu(alt_u8 forcedisp)
             case OPT_SUBMENU:
                 if (navlvl+1 >= sizeof(navi)/sizeof(navi[0]))
                     break;
+                if (item->sub.menu!=&menu_n3_frame && confirm_frame_preview(false)) return;
                 if (item->sub.arg_f)
                     item->sub.arg_f();
 
@@ -1505,31 +1606,30 @@ void display_menu(alt_u8 forcedisp)
             case OPT_AVCONFIG_SELECTION:
             case OPT_AVCONFIG_NUMVALUE:
                 val = item->sel.data;
-                int frame_adjust=val==&tc.ng_frame_x || val==&tc.ng_frame_y ||
+                bool frame_adjust=val==&tc.ng_480_fit ||
+                    val==&tc.ng_frame_x || val==&tc.ng_frame_y ||
                     val==&tc.ng_crop_left || val==&tc.ng_crop_right ||
                     val==&tc.ng_crop_top || val==&tc.ng_crop_bottom;
-                int change_output=val==&tc.pm_240p || val==&tc.ng_480_fit ||
-                    (frame_adjust && vmode_out.timings.v_active==448) ||
+                bool change_output=val==&tc.pm_240p ||
                     (val==&tc.l5_fmt && tc.pm_240p==4);
-                if (change_output) {
-                    if (remote_rpt!=1) break;
-                    remember_output();
-                }
+                if (change_output && remote_rpt!=1) break;
                 val_wrap = item->sel.wrap_cfg;
                 val_min = item->sel.min;
                 val_max = item->sel.max;
-                alt_u8 old_value=*val;
-
+                alt_u8 new_value;
                 if (code == VAL_MINUS)
-                    *val = (*val > val_min) ? (*val-1) : (val_wrap ? val_max : val_min);
+                    new_value = (*val > val_min) ? (*val-1) : (val_wrap ? val_max : val_min);
                 else
-                    *val = (*val < val_max) ? (*val+1) : (val_wrap ? val_min : val_max);
-                if (*val==old_value) break;
+                    new_value = (*val < val_max) ? (*val+1) : (val_wrap ? val_min : val_max);
+                if (*val==new_value) break;
+                if (frame_adjust) begin_frame_preview();
+                else if (change_output) remember_output();
+                *val=new_value;
                 if (change_output) {
-                    if (val!=&tc.ng_480_fit) requested_height=0;
+                    requested_height=0;
                     if (!output_trial(0)) return;
                 } else if (frame_adjust) {
-                    refresh_framing();
+                    frame_error=apply_frame_preview()!=0;
                 }
                 break;
             case OPT_AVCONFIG_NUMVAL_U16:
@@ -1568,7 +1668,8 @@ void display_menu(alt_u8 forcedisp)
     if (func_called && quick_page()) render_osd_page();
     const char *hint=func_called ? NULL : quick_hint(item);
     strncpy(menu_row1,item->name,LCD_ROW_LEN+1);
-    if (!hint) write_option_value(item,func_called,retval);
+    if (frame_error) strlcpy(menu_row2,func_ret_status,LCD_ROW_LEN+1);
+    else if (!hint) write_option_value(item,func_called,retval);
     else if (hint!=menu_row2) strlcpy(menu_row2,hint,LCD_ROW_LEN+1);
     if (help_mask) {
         osd->osd_sec_enable[0].mask&=~help_mask;
