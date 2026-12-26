@@ -1,0 +1,29 @@
+{
+  "ce196_archive_sha256": "98bb3f9fdd71b48b13a2b33999e27d70d41e332bc0ff45259e353e796adcebc0",
+  "ce196_bt_sha256": "bc9580c9b123013537fded3f5f36ad55969d69ad275e8998529097cce673cf3f",
+  "ce196_cpp_summary": "Model 5CEFA5F23C8, strings 521864, records 849579\nroutes 438922, settings 410359, inversions 296",
+  "ce196_rbf_sha256": "6cbfc2814343f9b8fbc7ba3b0a308dff37b366313f54f081c4af076c52b8925a",
+  "ce196_roundtrip_byte_exact": true,
+  "newer": {
+    "decompiled_bt_sha256": "788b34247aad83bd30762c40b440e2f65decdc3600d9d6703462ac182b77f260",
+    "direct_cycle_byte_exact": false,
+    "direct_cycle_sha256": "b66801686157c3305a106003b2f29762cabd678a4f1f7f1679f15538eaf44b36",
+    "input_bytes": 2951640,
+    "input_sha256": "4152002c56877d8fcd021c68e1ca54b5cc032aa2150e0fdc3e5164baa25047d9",
+    "roundtrip_byte_exact": false,
+    "roundtrip_bytes": 2951624,
+    "roundtrip_sha256": "56541d7a4c59d7acb35ec67d20b0cad62c2a100e510bbe84f6758ae965204bc9",
+    "slice_comparison": {
+      "common_setting_keys": 4193,
+      "equal_route_pairs_at_same_site": 10,
+      "equal_settings_at_same_site": 3265,
+      "interpretation": "Physical-site overlap only; it does not identify equivalent logic after refitting.",
+      "new_routes_touching_sites": 154,
+      "new_settings": 6451,
+      "old_routes_touching_sites": 208,
+      "old_settings": 6086,
+      "slice_site_count": 58
+    }
+  },
+  "target_execution": false
+}

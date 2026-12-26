@@ -14,6 +14,11 @@ The bench never programs a user's flash.
 * Fresh settings select AV1 SCART and adaptive AES Wide Sync for 264p.
   Select AES PAL wide explicitly for 312p. Saved choices take precedence.
 * **Advanced → OSD and remote → Info bubble time** defaults to **5s**.
+* **Advanced → OSD and remote → Delta saver 60s** defaults to **On**.
+  With no detected signal, or while the test pattern is idle, a small
+  Delta Island logo bounces around the output after 60 seconds. A signal
+  returning, opening the menu, or any button/remote event hides it at once
+  and restarts the delay. The saver never changes the video timing.
   The compact alert revision keeps the technical status in the upper
   panel and displays a separate blue warning for three seconds at most
   once per boot. Press **0** for Neo Auto Tune. Pause the source on a
@@ -116,7 +121,7 @@ Use **Video input** or remote 7, 2, 9 for component, 5 for AV2 RGsB,
 1 for AV1 RGBS and 6 for AV3 RGBS. The RGBS tuning path does not run
 on component. The N2 code records the connector, not the color encoding.
 
-**Advanced → HDMI output → HDR10 metadata** is an experimental PQ
+**Advanced → HDMI output → PQ signal test** is an experimental PQ
 signaling test, off by default and session-only. The IT6613 sends an
 HDMI DRM InfoFrame with EOTF 2 and zero mastering data. This does not
 convert SDR to HDR or supply BT.2020, 10-bit color, EDID negotiation or
@@ -201,6 +206,21 @@ image at 8 KiB allocation units on FAT32 and exFAT in the host bench.
 The SHA-256 of the tested 418,316-byte image is
 `ee86edb76ba3aadf07c9bf52db883b4971816746d706d763382ecb9994f1ee30`.
 The setup margin is narrow and physical qualification remains pending.
+
+## Delta saver and HDMI/EDID LAB candidate (2026-12-26)
+
+The current 422,848-byte `.bin` (422,336-byte payload) is the
+[2026-12-26 LAB candidate](../firmware/neoossc-v1.22/candidates/1.22n4syncu/20261226-182133Z/README.md), SHA-256
+`3e31bed9d3a8b3b4e7b2a19d761eeea6bdfaf681ca2d809b46825bce0f8d4884`.
+It includes the Delta Island idle saver, HDMI/EDID page, Arcade beam preset,
+and a guard against invalid SCART field timing before LPF/mode divisions.
+The FPGA fits 14,906 / 15,408 logic elements and 53 / 56 M9Ks, with
+TimeQuest setup slack +0.068 ns and hold slack +0.101 ns. The image passed
+the linked RISC-V boot/menu bench, container preflight, OSD alert/logo
+tests, and the pixel-level video RTL bench. Physical cold boot, HDMI,
+analog acquisition and recovery remain unqualified for this candidate.
+YCbCr444 output still uses BT.601 for HD; use the default RGB444 during
+this LAB test. CPS2 requires the Arcade RGBS mode to avoid AES presets.
 
 ## Original n4syncu candidate identification
 

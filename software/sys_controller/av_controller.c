@@ -39,6 +39,7 @@
 #include "sync_diagnostic.h"
 #include "sync_transition.h"
 #include "sync_acquisition.h"
+#include "neo_screensaver.h"
 #include "firmware.h"
 #include "userdata.h"
 #include "neogeo_userdata.h"
@@ -71,6 +72,7 @@ static uint8_t applied_tolerance;
 extern mode_data_t video_modes_plm[];
 extern alt_u16 rc_keymap[REMOTE_MAX_KEYS];
 extern alt_u16 rc_keymap_default[REMOTE_MAX_KEYS];
+extern alt_u32 remote_code, btn_code;
 extern avconfig_t tc;
 extern alt_u8 vm_sel;
 extern char target_profile_name[USERDATA_NAME_LEN+1];
@@ -95,6 +97,7 @@ alt_u8 update_cur_vm;
 const settings_t ts_default = {
     .def_input = AV1_RGBs,
     .boot_last = 1,
+    .delta_saver = 1,
     .osd_enable = 1,
     .osd_status_timeout = 1,
     .osd_highlight_color = 0,
@@ -167,6 +170,8 @@ static uint32_t neogeo_meter_last;
 static uint32_t neogeo_meter_last_gain;
 static uint8_t neogeo_sync_last;
 static uint8_t frame_grid_active;
+static neo_screensaver_t delta_saver_state;
+static uint32_t delta_saver_word;
 static uint8_t tune_report;
 static phase_hint_t phase_hint;
 phase_hint_t neo_phase_hint(void) { return phase_hint; }
@@ -475,6 +480,9 @@ static void show_no_signal(void)
 void set_lpf(alt_u8 lpf)
 {
     alt_u32 pclk;
+    // The input switch invalidates clkcnt until a complete field is measured.
+    // program_mode() reapplies the filter after acquisition.
+    if (!cm.clkcnt) return;
     pclk = estimate_dotclk(&vmode_in, (TVP_EXTCLK_HZ/cm.clkcnt));
 
     //Auto
@@ -592,7 +600,9 @@ status_t get_status(tvp_sync_input_t syncinput)
     pcnt_field = timing.pcnt_field;
     hsync_width = timing.hsync_width;
 
-    valid_mode = pcnt_field > 0 && check_linecnt(progressive, totlines);
+    // Reject a partial/implausible field before deriving clocks per line.
+    // Several mode and LPF paths divide by that value.
+    valid_mode = totlines && pcnt_field >= totlines && check_linecnt(progressive, totlines);
 
     // Keep the accepted timing through isolated false field detections.
     // A confirmed interlaced source stays on the internal video generator.
@@ -1435,6 +1445,7 @@ int init_hw()
         memset(input_profiles,0,sizeof(input_profiles));
     }
     if (ts.boot_last>1) ts.boot_last=0;
+    if (ts.delta_saver>1) ts.delta_saver=1;
     boot_profile();
     applied_tolerance = tc.linelen_tol;
     tvp_set_linelen_tol(applied_tolerance);
@@ -1800,6 +1811,18 @@ int main(int argc, char **argv, char **envp)
         reminder_tick();
         stereo_tick();
         neogeo_update_rgb_meter();
+        // The no-signal/test-pattern saver is independent of the menu OSD.
+        // Any physical button or remote event restarts the full 60 s delay.
+        const uint32_t saver_word = neo_screensaver_step(&delta_saver_state,
+            alt_timestamp(), alt_timestamp_freq(),
+            vmode_out.timings.h_active, vmode_out.timings.v_active,
+            ts.delta_saver && !menu_active && !diag_menu_active() &&
+                (cm.avinput == AV_TESTPAT || !cm.sync_active),
+            remote_code || btn_code);
+        if (saver_word != delta_saver_word) {
+            osd->saver = saver_word;
+            delta_saver_word = saver_word;
+        }
         if (!menu_active && !diag_menu_active() && !input_interlaced &&
             input_supported(cm.avinput))
             lcd_idle_tick(cm.sync_active);
@@ -1809,6 +1832,10 @@ int main(int argc, char **argv, char **envp)
         if (!reminder_active && tune_timer_restart(start_ts) && !SPI_Timer_Status()) {
             alt_timestamp_start();
             SPI_Timer_Off();
+            if (delta_saver_state.armed) {
+                delta_saver_state.idle_since -= start_ts;
+                delta_saver_state.moved_at -= start_ts;
+            }
             if (auto_input_timestamp > start_ts)
                 auto_input_timestamp -= start_ts;
             else

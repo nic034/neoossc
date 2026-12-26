@@ -103,6 +103,7 @@ typedef struct {
     uint8_t phase_hotkey_enable;
     uint8_t boot_last;
     uint8_t last_saved;  // 0 = unknown, 1..15 = internal, 128..227 = SD
+    uint8_t delta_saver;
 } settings_t;
 
 extern uint8_t active_sd_slot; // one based, zero for internal profiles

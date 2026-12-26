@@ -76,7 +76,7 @@ def run(folder, build):
         base=raster(f'plain-{h}',config,255,0,w,h,0)
         msg=raster(f'warning-{h}',config,255,0,w,h,control)
         assert base.crop((0,0,w,split*8)).tobytes()==msg.crop((0,0,w,split*8)).tobytes()
-        x=((left-4)*dx+1)//2+7 # one product register and six OSD stages
+        x=((left-4)*dx+1)//2+8 # product/scale registers and six OSD stages
         assert abs(2*(x-6)+17*cell-w)<=dx
         assert abs(2*y+6*cell-h)<=dx
         assert x>0 and y>split*8 and x+17*cell<w and y+6*cell<h

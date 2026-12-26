@@ -72,6 +72,7 @@ const ude_item_map ude_initcfg_items[] = {
     UDE_ITEM(13, 122, last_input),
     UDE_ITEM(14, 123, ts.boot_last),
     UDE_ITEM(15, 123, ts.last_saved),
+    UDE_ITEM(16, 124, ts.delta_saver),
 };
 
 const ude_item_map ude_profile_items[] = {

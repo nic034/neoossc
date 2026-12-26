@@ -125,4 +125,17 @@ int main(int argc, char** argv)
 
     check_diagnostic_tiles(osd);
     std::cout << "PASS diagnostic tile masks and black-and-white palette\n";
+
+    write(osd, 0xf0, 0);
+    write(osd, 0xf6, 0x80000000u | (1u << 23) | (10u << 12) | 10u);
+    render(osd, false);  // commit the icon position on a frame boundary
+    colors = render(osd, false);
+    if (colors[0] < 20 || colors[7] < 20 || colors[3] < 10)
+        throw std::runtime_error("Delta Island saver icon missing or wrong colors");
+    write(osd, 0xf6, 0);
+    render(osd, false);
+    colors = render(osd, false);
+    for (unsigned count : colors)
+        if (count) throw std::runtime_error("Delta Island saver icon did not stop");
+    std::cout << "PASS Delta Island saver icon and immediate removal\n";
 }

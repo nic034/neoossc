@@ -1,0 +1,178 @@
+{
+  "status": "candidate",
+  "pcb": "classic-1.8",
+  "device": "EP4CE15E22C8",
+  "source_firmware": "1.22-aud",
+  "hardware_qualified": false,
+  "flash_release_allowed": false,
+  "logs": [
+    "logs/01-sources-custom.log",
+    "logs/01-quartus-version.log",
+    "logs/01-riscv-version.log",
+    "logs/02-platform-designer.log",
+    "logs/03-cpu.log",
+    "logs/04-quartus.log",
+    "logs/06-compilateur-assembleur.log",
+    "logs/06-assemblage.log",
+    "logs/07-emulateur.log"
+  ],
+  "phase": "Démarrer le BIN complet dans NeoOSSC",
+  "patch_sha256": "6c4985e0a8eeda0dedc23f8bd3f058a6ad9bc0622bb26b9fe09903f3d2038824",
+  "firmware": "1.22n4syncu",
+  "seed": 17,
+  "source_tree_sha256": "19bc5ca307144ea73fc5236c32b6fd8fd63bc864883f91629dae9986084342ae",
+  "quartus_version": "24.1std.0 Build 1077 03/04/2025 SC Lite Edition",
+  "avalon_debug": false,
+  "cpu": {
+    "bytes": 94656,
+    "sha256": "8228c3a4c25561e2502fad861110a9d76816939aa2dddc9d6526a833d02294c3",
+    "elf_sha256": "856362fb850739a2e699cc0fd00f6c0808bf411ccb74484bf74d0bf7ea8990d0",
+    "elf_entry": 33882252
+  },
+  "quartus_resources": {
+    "fitter_status": "successful",
+    "device": "EP4CE15E22C8",
+    "fitted_resources": {
+      "logic_elements": {
+        "used": 14906,
+        "capacity": 15408,
+        "percent": 96.742,
+        "label": "Total logic elements"
+      },
+      "registers": {
+        "used": 7918,
+        "capacity": null,
+        "percent": null,
+        "label": "Total registers"
+      },
+      "memory_bits": {
+        "used": 399374,
+        "capacity": 516096,
+        "percent": 77.3837,
+        "label": "Total memory bits"
+      },
+      "multiplier_9bit": {
+        "used": 24,
+        "capacity": 112,
+        "percent": 21.4286,
+        "label": "Embedded Multiplier 9-bit elements"
+      },
+      "plls": {
+        "used": 1,
+        "capacity": 4,
+        "percent": 25.0,
+        "label": "Total PLLs"
+      },
+      "m9k": {
+        "used": 53,
+        "capacity": 56,
+        "percent": 94.6429,
+        "label": "M9Ks"
+      }
+    },
+    "unqualified_fit_report_values": {},
+    "map_estimates": {
+      "logic_elements": {
+        "used": 17434,
+        "capacity": null,
+        "percent": null,
+        "label": "Total logic elements"
+      },
+      "registers": {
+        "used": 7989,
+        "capacity": null,
+        "percent": null,
+        "label": "Total registers"
+      },
+      "memory_bits": {
+        "used": 399374,
+        "capacity": null,
+        "percent": null,
+        "label": "Total memory bits"
+      },
+      "multiplier_9bit": {
+        "used": 24,
+        "capacity": null,
+        "percent": null,
+        "label": "Embedded Multiplier 9-bit elements"
+      },
+      "plls": {
+        "used": 1,
+        "capacity": null,
+        "percent": null,
+        "label": "Total PLLs"
+      }
+    },
+    "failed_lab_demands": [],
+    "hardware_qualified": false,
+    "flash_release_allowed": false,
+    "evidence": {
+      "ossc.fit.summary": {
+        "sha256": "2ed092f026a63555e1732b78086581521e2af4c48e3f7d1494c795528d7fd0be",
+        "bytes": 613
+      },
+      "ossc.fit.rpt": {
+        "sha256": "ee9892186e3feecefba0dc224798de63cc212bf42d3fb37c3f108a9d2cf75099",
+        "bytes": 1563511
+      },
+      "ossc.map.summary": {
+        "sha256": "be5731ed5d2e5455bd2868cee3477d5e52b7605e33e86a1e185b8b4740481026",
+        "bytes": 468
+      },
+      "ossc.map.rpt": {
+        "sha256": "4d5cbd5bc8d0b080d02a2a17eb11e4117b344ef99fcfd7ce108f17b50b55ba4f",
+        "bytes": 3553985
+      },
+      "ossc.sta.rpt": {
+        "sha256": "add5679bd182f288a4f96ef3c68ae8a2190a4de67571d448b4f638cc107d0b5d",
+        "bytes": 2032737
+      },
+      "ossc.sta.summary": {
+        "sha256": "5ef4fb908eaa962ec2c1461c21dc2eb3949d53934f4f7efdc3e421f9ad028eb9",
+        "bytes": 8612
+      },
+      "quartus.log": {
+        "sha256": "39c88fe4da755ee1870b3d1379ecce7f32c03bf270f51a0dc308b1bf4a5d82e3",
+        "bytes": 298916
+      }
+    },
+    "hierarchy_report_available": true
+  },
+  "worst_slack_ns": {
+    "setup": 0.068,
+    "hold": 0.101,
+    "recovery": 30.035,
+    "removal": 1.065,
+    "minimum pulse width": 1.06
+  },
+  "fpga": {
+    "bytes": 303003,
+    "sha256": "3127160a1c1ddd1d9c0e4f07ac0ce65f83efe855772bdcbfc61154a740291c03"
+  },
+  "sd": {
+    "source_firmware_declared": "1.22",
+    "image_version": "1.22",
+    "image_suffix": "n4syncu",
+    "update_media": "fat32_or_exfat_fw_directory",
+    "migration_boot_validated": false,
+    "profile_migration_validated": false,
+    "container_valid": true,
+    "target_slot": "primary",
+    "flash_bytes_assumed": 2097152,
+    "erase_start": 0,
+    "erase_end_exclusive": 458752,
+    "payload_bytes": 422336,
+    "trailing_word_padding_bytes": 0,
+    "programmed_end_exclusive": 422336,
+    "profile_area_start": 1048576,
+    "cpu_relocation_validated": false,
+    "fpga_boot_validated": false,
+    "automatic_rollback_validated": false,
+    "flash_release_allowed": false,
+    "sha256": "3e31bed9d3a8b3b4e7b2a19d761eeea6bdfaf681ca2d809b46825bce0f8d4884",
+    "reset_target": 33882256
+  },
+  "emulated_boot": "passed",
+  "image": "20261226-182133Z_NeoOSSC_1.22-n4syncu_PCB18_candidat.bin",
+  "built_at_utc": "2026-12-26T18:21:33+00:00"
+}
