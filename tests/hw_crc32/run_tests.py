@@ -2,6 +2,7 @@
 """Check the byte-wide update CRC peripheral against known zlib vectors."""
 
 import os
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -16,7 +17,7 @@ if not VERILATOR:
 with tempfile.TemporaryDirectory(prefix="neo-crc-") as temp:
     build = Path(temp)
     subprocess.run(
-        [VERILATOR, "--binary", "--timing", "-Wno-fatal", "-CFLAGS", "-std=c++20",
+        [*shlex.split(VERILATOR), "--binary", "--timing", "-Wno-fatal", "-CFLAGS", "-std=c++20",
          "--top-module", "crcbyte_tb", "--Mdir", str(build),
          str(ROOT / "tests/hw_crc32/test_crc_byte.sv"),
          str(ROOT / "ip/hw_crc32_qsys/CRC_Component.v")],
