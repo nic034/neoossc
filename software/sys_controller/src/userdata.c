@@ -154,6 +154,13 @@ const ude_item_map ude_profile_items[] = {
     UDE_ITEM(74, 122, tc.ng_sync_policy),
     {{75, 123, sizeof(video_modes_plm_default)/sizeof(mode_data_t)}, phase_marks},
     UDE_ITEM(76, 123, tc.stereo_meter),
+    UDE_ITEM(77, 124, tc.ng_480_fit),
+    UDE_ITEM(78, 124, tc.ng_frame_x),
+    UDE_ITEM(79, 124, tc.ng_frame_y),
+    UDE_ITEM(80, 124, tc.ng_crop_left),
+    UDE_ITEM(81, 124, tc.ng_crop_right),
+    UDE_ITEM(82, 124, tc.ng_crop_top),
+    UDE_ITEM(83, 124, tc.ng_crop_bottom),
 };
 
 static void reset_neoossc_profile_fields(void)
@@ -165,9 +172,58 @@ static void reset_neoossc_profile_fields(void)
     tc.stereo_meter = 0;
     tc.ng_wide_sync = 0;
     tc.ng_sync_policy = 0;
+    tc.ng_480_fit = 0;
+    tc.ng_frame_x = tc.ng_frame_y = 16;
+    tc.ng_crop_left = tc.ng_crop_right = 0;
+    tc.ng_crop_top = tc.ng_crop_bottom = 0;
 }
 
-int write_userdata(uint8_t entry) {
+// An older firmware's INIT sector remains intact for a future rollback.
+// A different key makes this settings record invisible as a profile there.
+#define BOOT_KEY "NEOBOOT"
+#define BOOT_NAME "NEO-INIT-v1"
+
+static uint32_t slot_offset(unsigned slot)
+{
+    return flashctrl_dev.flash_size - (16-slot)*FLASH_SECTOR_SIZE;
+}
+
+static const uint8_t *slot_data(unsigned slot)
+{
+    return (const uint8_t *)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + slot_offset(slot));
+}
+
+static int is_boot_record(const uint8_t *data)
+{
+    return !memcmp(data, BOOT_KEY, 8);
+}
+
+static int settings_slot(int allocate)
+{
+    const uint8_t *init = slot_data(INIT_CONFIG_SLOT);
+    if (!neogeo_userdata_is_stock112(init, UDE_INITCFG))
+        return INIT_CONFIG_SLOT;
+
+    // Reuse a previous alternate record. Never claim the fallback slot zero.
+    for (int i=MAX_PROFILE; i>0; --i) {
+        const uint8_t *p=slot_data(i);
+        if (!is_boot_record(p)) continue;
+        const ude_hdr *hdr=(const ude_hdr *)p;
+        if (memcmp(hdr->name, BOOT_NAME, sizeof(BOOT_NAME)) || hdr->type!=UDE_INITCFG)
+            return NEOGEO_USERDATA_BAD_HEADER;
+        return i;
+    }
+    if (!allocate) return NEOGEO_USERDATA_STOCK112;
+    for (int i=MAX_PROFILE; i>0; --i) {
+        const uint32_t *p=(const uint32_t *)slot_data(i);
+        unsigned j=0;
+        while (j<FLASH_SECTOR_SIZE/4 && p[j]==UINT32_MAX) ++j;
+        if (j==FLASH_SECTOR_SIZE/4) return i;
+    }
+    return NEOGEO_USERDATA_NO_SPACE;
+}
+
+static int store_userdata(uint8_t entry, int allocate) {
     ude_hdr hdr;
     ude_hdr existing_hdr;
     FIL name_file;
@@ -218,7 +274,16 @@ int write_userdata(uint8_t entry) {
         }
     }
 
-    flash_addr = flashctrl_dev.flash_size - (16-entry)*FLASH_SECTOR_SIZE;
+    int slot = entry == INIT_CONFIG_SLOT ? settings_slot(allocate) : entry;
+    if (slot < 0) return slot;
+    int alternate = slot != entry;
+    flash_addr = slot_offset(slot);
+    if (alternate) {
+        memcpy(hdr.userdata_key, BOOT_KEY, 8);
+        strlcpy(hdr.name, BOOT_NAME, sizeof(hdr.name));
+    } else if (is_boot_record(slot_data(slot))) {
+        return NEOGEO_USERDATA_RESERVED;
+    }
 
     /* A stock 1.12 sector is needed for rollback and has a different layout.
      * Do not erase it as a side effect of a NeoOSSC profile save. */
@@ -236,7 +301,9 @@ int write_userdata(uint8_t entry) {
     flash_sector_erase(&flashctrl_dev, flash_addr);
 
     // Write data into erased sector
-    memcpy((uint32_t*)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr), &hdr, sizeof(ude_hdr));
+    uint8_t *dest=(uint8_t *)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr);
+    // Publish the alternate header after the serialized items are complete.
+    if (!alternate) memcpy(dest, &hdr, sizeof(hdr));
     bytes_written = sizeof(ude_hdr);
     for (i=0; i<hdr.num_items; i++) {
         memcpy((uint32_t*)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr + bytes_written), &target_map[i].hdr, sizeof(ude_item_hdr));
@@ -245,22 +312,33 @@ int write_userdata(uint8_t entry) {
         bytes_written += target_map[i].hdr.data_size;
     }
 
-    // Only advance the boot pointer after the saved record reads back correctly.
+    if (alternate) memcpy(dest, &hdr, sizeof(hdr));
+    (void)*(volatile uint32_t *)dest;
     flash_write_protect(&flashctrl_dev, 1);
     const uint8_t *verify=(const uint8_t *)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE+flash_addr);
-    if (memcmp(verify,&hdr,sizeof(hdr))) return -5;
+    if (memcmp(verify,&hdr,sizeof(hdr))) return NEOGEO_USERDATA_VERIFY;
     verify+=sizeof(hdr);
     for (i=0;i<hdr.num_items;i++) {
         const ude_item_map *item=&target_map[i];
-        if (memcmp(verify,&item->hdr,sizeof(item->hdr))) return -5;
+        if (memcmp(verify,&item->hdr,sizeof(item->hdr))) return NEOGEO_USERDATA_VERIFY;
         verify+=sizeof(item->hdr);
-        if (memcmp(verify,item->data,item->hdr.data_size)) return -5;
+        if (memcmp(verify,item->data,item->hdr.data_size)) return NEOGEO_USERDATA_VERIFY;
         verify+=item->hdr.data_size;
     }
 
     printf("%lu bytes written into userdata entry %u\n", bytes_written, entry);
 
     return 0;
+}
+
+int write_userdata(uint8_t entry)
+{
+    return store_userdata(entry, 0);
+}
+
+int save_boot_settings(void)
+{
+    return store_userdata(INIT_CONFIG_SLOT, 1);
 }
 
 int read_userdata(uint8_t entry, int dry_run) {
@@ -275,8 +353,14 @@ int read_userdata(uint8_t entry, int dry_run) {
         return -1;
     }
 
-    flash_addr = flashctrl_dev.flash_size - (16-entry)*FLASH_SECTOR_SIZE;
-    memcpy(&hdr, (uint32_t*)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr), sizeof(ude_hdr));
+    int slot = entry == INIT_CONFIG_SLOT ? settings_slot(0) : entry;
+    if (slot < 0) return slot;
+    flash_addr = slot_offset(slot);
+    memcpy(&hdr, slot_data(slot), sizeof(hdr));
+    if (slot != entry)
+        memcpy(hdr.userdata_key, "USRDATA", 8);
+    else if (is_boot_record(slot_data(slot)))
+        return NEOGEO_USERDATA_RESERVED;
     bytes_read = sizeof(ude_hdr);
 
     hdr_status = neogeo_userdata_header_status(
@@ -331,6 +415,13 @@ int read_userdata(uint8_t entry, int dry_run) {
         if (tc.ng_wide_sync > 3) tc.ng_wide_sync = 0;
         if (tc.stereo_meter > 1) tc.stereo_meter=0;
         if (tc.ng_sync_policy > 2) tc.ng_sync_policy = 0;
+        if (tc.ng_480_fit > 3) tc.ng_480_fit = 0;
+        if (tc.ng_frame_x > 32) tc.ng_frame_x = 16;
+        if (tc.ng_frame_y > 32) tc.ng_frame_y = 16;
+        if (tc.ng_crop_left > 16) tc.ng_crop_left = 0;
+        if (tc.ng_crop_right > 16) tc.ng_crop_right = 0;
+        if (tc.ng_crop_top > 8) tc.ng_crop_top = 0;
+        if (tc.ng_crop_bottom > 8) tc.ng_crop_bottom = 0;
         /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
          * before exposing the reduced menu or selecting a timing preset. */
         if (tc.s480p_mode > 2) tc.s480p_mode = 0;
@@ -532,6 +623,13 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
         if (tc.ng_wide_sync > 3) tc.ng_wide_sync = 0;
         if (tc.stereo_meter > 1) tc.stereo_meter=0;
         if (tc.ng_sync_policy > 2) tc.ng_sync_policy = 0;
+        if (tc.ng_480_fit > 3) tc.ng_480_fit = 0;
+        if (tc.ng_frame_x > 32) tc.ng_frame_x = 16;
+        if (tc.ng_frame_y > 32) tc.ng_frame_y = 16;
+        if (tc.ng_crop_left > 16) tc.ng_crop_left = 0;
+        if (tc.ng_crop_right > 16) tc.ng_crop_right = 0;
+        if (tc.ng_crop_top > 8) tc.ng_crop_top = 0;
+        if (tc.ng_crop_bottom > 8) tc.ng_crop_bottom = 0;
         /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
          * before exposing the reduced menu or selecting a timing preset. */
         if (tc.s480p_mode > 2) tc.s480p_mode = 0;

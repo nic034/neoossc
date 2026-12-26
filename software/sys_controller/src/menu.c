@@ -121,6 +121,7 @@ static void link_av_desc (avinput_t v) { strncpy(menu_row2, v == AV_LAST ? "No l
 static void profile_disp(uint8_t v) {
     int status = read_userdata(v, 1);
     sniprintf(menu_row2, LCD_ROW_LEN+1, "%u: %s", v,
+              status == NEOGEO_USERDATA_RESERVED ? "<Boot config>" :
               status == NEOGEO_USERDATA_STOCK112 ? "<1.12 saved>" :
               status != 0 ? "<empty>" : target_profile_name);
 }
@@ -400,10 +401,12 @@ MENU(menu_n3_displays, P99_PROTECT({ \
 static int boot_last_toggle(void)
 {
     ts.boot_last ^= 1;
-    if (write_userdata(INIT_CONFIG_SLOT)) {
+    int err=save_boot_settings();
+    if (err) {
         ts.boot_last ^= 1;
-        set_func_ret_msg("Not saved");
-    } else set_func_ret_msg(ts.boot_last ? "On" : "Off");
+        set_func_ret_msg(err==NEOGEO_USERDATA_NO_SPACE ? "No empty slot" :
+                         err==NEOGEO_USERDATA_VERIFY ? "Verify failed" : "Config blocked");
+    } else set_func_ret_msg(ts.boot_last ? "On - saved" : "Off - saved");
     return 1;
 }
 
@@ -417,9 +420,52 @@ MENU(menu_n3_presets, P99_PROTECT({ \
     { "Link to input", OPT_AVCONFIG_SELECTION, { .sel = { &ts.profile_link, OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "Reset profile", OPT_FUNC_CALL, { .fun = { reset_profile, NULL } } },
 }))
+static void fit_480_disp(alt_u8 value)
+{
+    static const char *const labels[] = {
+        "Native / auto", "Top 16 / bot 16", "Top 8 / bot 24", "Top 0 / bot 32"
+    };
+    strncpy(menu_row2, labels[value <= 3 ? value : 0], LCD_ROW_LEN+1);
+}
+static void frame_pos_disp(alt_u8 value)
+{
+    int pixels=2*((int)value-16);
+    sniprintf(menu_row2,LCD_ROW_LEN+1,"%d pixels",pixels);
+}
+static void frame_crop_disp(alt_u8 value)
+{
+    sniprintf(menu_row2,LCD_ROW_LEN+1,"%u pixels",(unsigned)value*2);
+}
+static int frame_grid_toggle(void)
+{
+    set_func_ret_msg(neogeo_frame_grid_toggle() ? "Grid on" : "Grid off");
+    return 1;
+}
+static int frame_reset(void)
+{
+    if (vmode_out.timings.v_active==480 && tc.ng_480_fit==0)
+        tc.ng_480_fit=1;
+    tc.ng_frame_x=tc.ng_frame_y=16;
+    tc.ng_crop_left=tc.ng_crop_right=tc.ng_crop_top=tc.ng_crop_bottom=0;
+    update_cur_vm=1;
+    set_func_ret_msg("Frame reset");
+    return 1;
+}
+MENU(menu_n3_frame, P99_PROTECT({ \
+    { "Alignment grid", OPT_FUNC_CALL, { .fun = { frame_grid_toggle, NULL } } },
+    { "Move horizontal", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.ng_frame_x, OPT_NOWRAP, 0, 32, frame_pos_disp } } },
+    { "Move vertical", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.ng_frame_y, OPT_NOWRAP, 0, 32, frame_pos_disp } } },
+    { "Left edge", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.ng_crop_left, OPT_NOWRAP, 0, 16, frame_crop_disp } } },
+    { "Right edge", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.ng_crop_right, OPT_NOWRAP, 0, 16, frame_crop_disp } } },
+    { "Top edge", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.ng_crop_top, OPT_NOWRAP, 0, 8, frame_crop_disp } } },
+    { "Bottom edge", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.ng_crop_bottom, OPT_NOWRAP, 0, 8, frame_crop_disp } } },
+    { "Reset framing", OPT_FUNC_CALL, { .fun = { frame_reset, NULL } } },
+}))
 MENU(menu_n3_format, P99_PROTECT({ \
     { "Visible area >", OPT_SUBMENU, { .sub = { &menu_neogeo_frame, NULL, NULL } } },
     { "Line multiply >", OPT_SUBMENU, { .sub = { &menu_lm, NULL, NULL } } },
+    { "480p screen fit", OPT_AVCONFIG_NUMVALUE, { .num = { &tc.ng_480_fit, OPT_NOWRAP, 0, 3, fit_480_disp } } },
+    { "Frame adjust >", OPT_SUBMENU, { .sub = { &menu_n3_frame, NULL, NULL } } },
     { "AES layouts >", OPT_SUBMENU, { .sub = { &menu_n3_displays, NULL, NULL } } },
 }))
 MENU(menu_n3_masks, P99_PROTECT({ \
@@ -561,7 +607,8 @@ static const unsigned short heights[2][4]={{240,480,720,1080},{288,576,864,1080}
 static uint8_t resolution_index=1;
 static unsigned requested_height;
 static struct {
-    uint8_t pm, format, l4, l5, l3, l2, pt, input;
+    uint8_t pm, format, l4, l5, l3, l2, pt, input, fit;
+    uint8_t frame_x, frame_y, crop_left, crop_right, crop_top, crop_bottom;
     unsigned height, lines, width_out, height_out;
     uint32_t field;
 } prior_output;
@@ -580,13 +627,20 @@ void resolution_shape(mode_data_t *out, vm_proc_config_t *proc)
     sync_timings_t *t=&out->timings;
     unsigned mult=proc->y_rpt+1;
     if (t->interlaced) return;
-    if (out->group==GROUP_240P && mult<=3 && requested_height==240*mult &&
+    unsigned fit = tc.ng_480_fit <= 3 ? tc.ng_480_fit : 0;
+    int frame_changed = tc.ng_frame_x!=16 || tc.ng_frame_y!=16 ||
+        tc.ng_crop_left || tc.ng_crop_right || tc.ng_crop_top || tc.ng_crop_bottom;
+    int fit_480 = (fit || frame_changed) && mult==2 &&
+        (requested_height==0 || requested_height==480);
+    if (out->group==GROUP_240P && mult<=3 &&
+        (requested_height==240*mult || fit_480) &&
         t->v_active==224*mult && t->v_backporch>=8*mult &&
         t->v_synclen+t->v_backporch+232*mult<t->v_total) {
-        // Center the full 224-line image in a 240-line raster.
+        // Add blank output lines. No source line is removed or scaled.
+        // Line2x positions: centered 16/16, up 8 -> 8/24, up 16 -> 0/32.
         t->v_backporch-=8*mult;
-        t->v_active=requested_height;
-        proc->y_offset+=8*mult;
+        t->v_active=240*mult;
+        proc->y_offset+=fit_480 ? (fit ? 24-8*fit : 16) : 8*mult;
     } else if (out->group==GROUP_288P && requested_height==1080 &&
                mult==4 && t->v_active==1152 && t->v_backporch+36<=V_BPORCH_MAX &&
                proc->y_size>=72) {
@@ -594,6 +648,20 @@ void resolution_shape(mode_data_t *out, vm_proc_config_t *proc)
         t->v_active=1080;
         proc->y_start_lb+=9;
         proc->y_size-=72;
+    }
+    if (out->group==GROUP_240P && mult==2 && t->v_active==480 &&
+        proc->x_size>=576 && proc->y_size>=416) {
+        // The window trims source pixels in whole Line2x pairs. Never stretch
+        // the image or change the ADC rate. Negative moves can clip at 480p.
+        unsigned left=2*tc.ng_crop_left, right=2*tc.ng_crop_right;
+        unsigned top=2*tc.ng_crop_top, bottom=2*tc.ng_crop_bottom;
+        int x_offset=proc->x_offset+2*((int)tc.ng_frame_x-16)+(int)left;
+        proc->x_offset=x_offset;
+        proc->y_offset+=2*((int)tc.ng_frame_y-16)+(int)top;
+        proc->x_size-=left+right;
+        proc->y_size-=top+bottom;
+        proc->x_start_lb+=tc.ng_crop_left+(x_offset<0 ? (-x_offset+1)/2 : 0);
+        proc->y_start_lb+=tc.ng_crop_top;
     }
 }
 
@@ -606,6 +674,13 @@ static void remember_output(void)
     prior_output.l4=tc.l4_mode;
     prior_output.l5=tc.l5_mode;
     prior_output.pt=tc.pt_mode;
+    prior_output.fit=tc.ng_480_fit;
+    prior_output.frame_x=tc.ng_frame_x;
+    prior_output.frame_y=tc.ng_frame_y;
+    prior_output.crop_left=tc.ng_crop_left;
+    prior_output.crop_right=tc.ng_crop_right;
+    prior_output.crop_top=tc.ng_crop_top;
+    prior_output.crop_bottom=tc.ng_crop_bottom;
     prior_output.height=requested_height;
     prior_output.input=cm.avinput;
     prior_output.lines=cm.totlines;
@@ -621,6 +696,13 @@ static void restore_output(void)
     tc.l4_mode=prior_output.l4;
     tc.l5_mode=prior_output.l5;
     tc.pt_mode=prior_output.pt;
+    tc.ng_480_fit=prior_output.fit;
+    tc.ng_frame_x=prior_output.frame_x;
+    tc.ng_frame_y=prior_output.frame_y;
+    tc.ng_crop_left=prior_output.crop_left;
+    tc.ng_crop_right=prior_output.crop_right;
+    tc.ng_crop_top=prior_output.crop_top;
+    tc.ng_crop_bottom=prior_output.crop_bottom;
     requested_height=prior_output.height;
     resolution_index=prior_output.pm<3 ? prior_output.pm : 3;
 }
@@ -742,7 +824,7 @@ static void rate_finish(int keep)
 {
     if (!rate_plan.active) return;
     if (keep) {
-        phase_confirmed();
+        phase_scan_confirmed();
         rate_plan.active=0;
     }
     else {
@@ -885,7 +967,7 @@ static void poll_tune(int cancel)
             }
             result=NT_SIGNAL;
         }
-        if (result==NT_APPLY || result==NT_KEEP) phase_confirmed();
+        if (result==NT_APPLY || result==NT_KEEP) phase_scan_confirmed();
         diag_view=TUNE_RESULT;
         strlcpy(menu_row1,msg[result],LCD_ROW_LEN+1);
         if (rate_plan.active) {
@@ -961,7 +1043,7 @@ static void show_signal_check(void)
     const bool ok=stable && !wrong;
     const bool available=h->good!=0;
     const bool active=available && cm.sync_active && cm.progressive && !h->interrupted;
-    const int hint=active && stable ? neo_phase_hint() : 0;
+    const phase_hint_t hint=active && ok && rgbs ? neo_phase_hint() : PH_NONE;
     const char *status=!available ? (h->interlaced ? "INTERLACED" : "NO SIGNAL") :
         wrong ? "CHECK MODE" : h->drops ? "SYNC LOSS" : h->recovered ? "RECOVERED" :
         h->unlocked ? "NO WIDE LOCK" : h->incomplete ? "INCOMPLETE" :
@@ -1012,8 +1094,14 @@ static void show_signal_check(void)
                matches && ((arcade && v->h_total==512) || (target==264 && v->h_total==384)) ? SINGLE : UNKNOWN);
     sniprintf(text,sizeof(text)," %02u / 31",(unsigned)vmode_in.sampler_phase);
     health_row(14," Phase",active ? text : " N/A",UNKNOWN);
-    health_row(15," Neo Auto Tune",!rgbs ? " N/A" : hint>0 ? " Phase OK" : hint<0 ? " Try tuning" : " Not checked",
-               hint>0 ? SINGLE : hint<0 ? CHECK : UNKNOWN);
+    // Only an accepted scan earns a heart. A passive result is advisory.
+    static const char *const phase_text[] = {
+        [PH_NONE]=" Not checked", [PH_LIMITED]=" Limited (2x)", [PH_LOCAL]=" Local peak",
+        [PH_TRY]=" Try tuning", [PH_SCAN]=" Scan passed", [PH_WEAK]=" Low detail",
+        [PH_MOVING]=" Moving", [PH_UNSURE]=" Inconclusive", [PH_RATE]=" Check rate"
+    };
+    health_row(15," Neo Auto Tune",!rgbs ? " N/A" : phase_text[hint],
+               hint==PH_SCAN ? SINGLE : (hint==PH_TRY || hint==PH_RATE) ? CHECK : UNKNOWN);
     sniprintf(text,sizeof(text)," seen in %u sec",seconds);
     health_row(17,ok ? " No sync issues" : wrong && available ? " Check preset" : " Check source",
                   ok ? text : wrong && available ? " and retest" : " and cable",INFO_ONLY);
@@ -1151,6 +1239,8 @@ static const char *quick_hint(const menuitem_t *item)
     // A no-argument action otherwise has no visible value until OK is pressed.
     if (item->type==OPT_FUNC_CALL && item->fun.f==boot_last_toggle)
         return ts.boot_last ? "On  OK to change" : "Off OK to change";
+    if (item->type==OPT_FUNC_CALL && item->fun.f==frame_grid_toggle)
+        return neogeo_frame_grid_enabled() ? "On  OK to change" : "Off OK to change";
     if (navi[navlvl].m==&menu_main) {
         if (item->type==OPT_FUNC_CALL) {
             if (item->fun.f==start_diag_capture) duration_disp(duration_index);
@@ -1398,7 +1488,12 @@ void display_menu(alt_u8 forcedisp)
             case OPT_AVCONFIG_SELECTION:
             case OPT_AVCONFIG_NUMVALUE:
                 val = item->sel.data;
-                int change_output=val==&tc.pm_240p || (val==&tc.l5_fmt && tc.pm_240p==4);
+                int frame_adjust=val==&tc.ng_frame_x || val==&tc.ng_frame_y ||
+                    val==&tc.ng_crop_left || val==&tc.ng_crop_right ||
+                    val==&tc.ng_crop_top || val==&tc.ng_crop_bottom;
+                int change_output=val==&tc.pm_240p || val==&tc.ng_480_fit ||
+                    (frame_adjust && vmode_out.timings.v_active==448) ||
+                    (val==&tc.l5_fmt && tc.pm_240p==4);
                 if (change_output) {
                     if (remote_rpt!=1) break;
                     remember_output();
@@ -1412,8 +1507,10 @@ void display_menu(alt_u8 forcedisp)
                 else
                     *val = (*val < val_max) ? (*val+1) : (val_wrap ? val_min : val_max);
                 if (change_output) {
-                    requested_height=0;
+                    if (val!=&tc.ng_480_fit) requested_height=0;
                     if (!output_trial(0)) return;
+                } else if (frame_adjust) {
+                    update_cur_vm=1;
                 }
                 break;
             case OPT_AVCONFIG_NUMVAL_U16:

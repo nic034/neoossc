@@ -166,9 +166,10 @@ static uint8_t neogeo_meter_visible;
 static uint32_t neogeo_meter_last;
 static uint32_t neogeo_meter_last_gain;
 static uint8_t neogeo_sync_last;
+static uint8_t frame_grid_active;
 static uint8_t tune_report;
-static int8_t phase_hint;
-int neo_phase_hint(void) { return phase_hint; }
+static phase_hint_t phase_hint;
+phase_hint_t neo_phase_hint(void) { return phase_hint; }
 static void phase_status(void);
 static void phase_reset(void);
 static void phase_start_status(void);
@@ -769,6 +770,7 @@ void update_sc_config()
     misc_config.shmask_enable = (shmask_mode != 0 && !neogeo_mask_bypass);
     misc_config.shmask_iv_x = shmask.iv_x;
     misc_config.shmask_iv_y = shmask.iv_y;
+    misc_config.frame_grid = frame_grid_active;
     misc_config.neogeo_effect = neogeo_effect_config(avconfig, neogeo_mode_active());
 
     // set default/custom scanline interval
@@ -841,6 +843,16 @@ void update_sc_config()
     sc->sl_config2 = sl_config2;
     sc->sl_config3 = sl_config3;
 }
+
+int neogeo_frame_grid_toggle(void)
+{
+    frame_grid_active ^= 1;
+    neogeo_misc_shadow.frame_grid = frame_grid_active;
+    sc->misc_config = neogeo_misc_shadow;
+    return frame_grid_active;
+}
+
+int neogeo_frame_grid_enabled(void) { return frame_grid_active; }
 
 /* A/B changes only the mask-enable bit in the existing MMIO word.
  * No timing register or mask RAM write, no persisted profile change. */
@@ -1007,7 +1019,7 @@ void set_sampler_phase(uint8_t sampler_phase, uint8_t update_sc) {
     uint8_t tvp_phase;
 
     tune_report=0;
-    phase_hint=0;
+    phase_hint=PH_NONE;
     vmode_in.sampler_phase = sampler_phase;
 
     if (vm_conf.h_skip == 0) {
@@ -1034,8 +1046,8 @@ void set_sampler_phase(uint8_t sampler_phase, uint8_t update_sc) {
 static void phase_status(void)
 {
     static const char *const labels[] = {
-        "Not checked", "Checking phase", "Phase looks OK", "Phase offset?",
-        "Low detail", "Image moving", "Auto Tune: ?", "Phase: N/A", "Check H. rate"
+        "Not checked", "Checking phase", "Local peak", "Phase offset?",
+        "Low detail", "Image moving", "Inconclusive", "Phase: N/A", "Check H. rate", "Limited (2x)"
     };
     static const char *const reports[] = {
         [NT_APPLY]="Phase set OK", [NT_KEEP]="Phase kept", [NT_MOVING]="measures",
@@ -1067,6 +1079,12 @@ static uint8_t phase_token(void)
 {
     return 0x80 | (cm.avinput==AV3_RGBs ? 0x40 : 0) |
            (video_modes_plm[cm.id].sampler_phase & 31);
+}
+
+void phase_scan_confirmed(void)
+{
+    phase_confirmed();
+    phase_hint=PH_SCAN;
 }
 
 void phase_confirmed(void)
@@ -1153,6 +1171,7 @@ static void reminder_tick(void)
 static void phase_start_status(void)
 {
     if (!menu_active && !diag_menu_active() && ts.osd_enable && ts.osd_status_timeout!=3) {
+        phase_hint=PH_NONE;
         phase_begin();
         acquisition_start=alt_timestamp();
         phase_status();
@@ -1166,9 +1185,6 @@ static void phase_advise(void)
     if (reminder_seen || !ts.osd_enable || ts.osd_status_timeout==3 ||
         !neo_tune_locked() || vmode_in.sampler_phase!=DEF_PHASE ||
         phase_marks[cm.id]==phase_token())
-        return;
-    const fe_status_reg fe = {.data=sc->fe_status.data};
-    if ((sys_ctrl & NG_WIDE_SYNC) && (!fe.wide_lock || fe.wide_recovered))
         return;
     reminder_seen=reminder_active=1;
     reminder_start=alt_timestamp();
@@ -1188,10 +1204,26 @@ static void phase_status_tick(void)
         phase_reset();
     else
         phase_poll(0);
+    // Watch Wide Sync from the first armed frame through the last read.
+    // Wait out initial PLL settling. A later relock cannot rescue mixed data.
+    if (prior==PC_BUSY && (tune_wait || phase_step) && (sys_ctrl & NG_WIDE_SYNC) &&
+        (phase_state==PC_BUSY || phase_state==PC_TRY || phase_state==PC_OK ||
+         phase_state==PC_RATE || phase_state==PC_LIMITED)) {
+        const fe_status_reg fe = {.data=sc->fe_status.data};
+        if (!fe.wide_lock || fe.wide_recovered) phase_stop(PC_UNSURE);
+    }
     if (phase_state!=prior) {
         if (prior==PC_BUSY && phase_state==PC_TRY) phase_advise();
-        if (phase_state!=PC_IDLE)
-            phase_hint=phase_state==PC_OK ? 1 : phase_state==PC_TRY ? -1 : 0;
+        // Keep the result when MENU dismisses the bubble. An interrupted
+        // measurement must not revive an older result in Signal Check.
+        if (phase_state!=PC_IDLE) {
+            static const phase_hint_t hints[] = {
+                [PC_OK]=PH_LOCAL, [PC_LIMITED]=PH_LIMITED, [PC_TRY]=PH_TRY,
+                [PC_WEAK]=PH_WEAK, [PC_MOVING]=PH_MOVING, [PC_UNSURE]=PH_UNSURE,
+                [PC_RATE]=PH_RATE, [PC_NA]=PH_NONE
+            };
+            phase_hint=hints[phase_state];
+        }
         phase_status();
     }
 }
@@ -1203,7 +1235,7 @@ int remember_save(uint8_t encoded)
     uint8_t old=ts.last_saved;
     if (old==encoded && encoded>=128) return 0;
     ts.last_saved=encoded;
-    int err=write_userdata(INIT_CONFIG_SLOT);
+    int err=save_boot_settings();
     if (err) ts.last_saved=old;
     return err;
 }
@@ -1234,6 +1266,10 @@ int load_profile() {
     int retval;
 
     retval = read_userdata(profile_sel_menu, 0);
+    if (retval == NEOGEO_USERDATA_RESERVED) {
+        set_func_ret_msg("Boot config");
+        return 1;
+    }
     if (retval == NEOGEO_USERDATA_STOCK112) {
         set_func_ret_msg("1.12 not loaded");
         return 1;
@@ -1612,6 +1648,7 @@ int main(int argc, char **argv, char **envp)
 
             neogeo_reset_mask_ab();
             cm.avinput = target_input;
+            phase_hint=PH_NONE;
             phase_reset();
             cm.sync_active = 0;
             show_no_signal();
@@ -1694,7 +1731,7 @@ int main(int argc, char **argv, char **envp)
                     SetupAudio(cm.cc.tx_mode);
                 } else {
                     phase_reset();
-                    phase_hint=0;
+                    phase_hint=PH_NONE;
                     printf("Sync lost\n");
                     cm.clkcnt = 0; //TODO: proper invalidate
                     show_no_signal();

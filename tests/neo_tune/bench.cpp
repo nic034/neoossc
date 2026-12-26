@@ -210,12 +210,45 @@ static unsigned passive(int offset, Fault f, unsigned w=320, unsigned lines=264,
     return phase_state;
 }
 
+// Feed two halves of a static scene in the physical capture order.
+// Keep these independent of the waveform fixture below.
+static unsigned confidence(unsigned skip, unsigned early, unsigned late,
+                           unsigned mid=4000, unsigned end=4000, unsigned right=4000) {
+    phase_step=0;
+    tune_skip=skip;
+    unsigned left[]={4000,early,late,mid,late,early,end};
+    unsigned result=PC_BUSY;
+    for (unsigned i=0; i<7 && result==PC_BUSY; ++i) {
+        uint32_t bins[8]={left[i],0,0,0,phase_taps[i]?left[i]:right,0,0,0};
+        result=phase_sample(bins);
+    }
+    return result;
+}
+
+static void test_confidence() {
+    CHECK(confidence(1,3000,3000)==PC_LIMITED);
+    CHECK(confidence(1,4600,4600)==PC_TRY);
+    CHECK(confidence(1,4600,4300)==PC_UNSURE); // Inconsistent duplicate phase
+    CHECK(confidence(1,4600,4000)==PC_UNSURE);
+    CHECK(confidence(3,3000,3000)==PC_OK);
+    CHECK(confidence(3,3000,3400)==PC_UNSURE); // Asymmetric shoulders
+    CHECK(confidence(3,3000,3250)==PC_OK);     // Exactly 1/16 apart
+    CHECK(confidence(3,4250,4250)==PC_UNSURE); // Strict 1/16 advantage
+    CHECK(confidence(3,4260,4260,4030)==PC_UNSURE); // Midpoint veto
+    CHECK(confidence(3,3000,3000,4050)==PC_MOVING); // One half changes
+    CHECK(confidence(3,3000,3000,4030,3970)==PC_MOVING);
+    CHECK(confidence(3,3000,3000,4000,4000,1000)==PC_WEAK);
+    CHECK(confidence(3,4600,4600,4000,4000,6000)==PC_RATE);
+    puts("PASS passive half-frame agreement, 2x ambiguity and threshold boundaries");
+}
+
 static void test_passive() {
-    unsigned counts[PC_RATE+1]={};
+    test_confidence();
+    unsigned counts[PC_LIMITED+1]={};
     for (int i=-16;i<16;++i) {
         unsigned result=passive(i,NORMAL);
         printf("phase offset=%d status=%u\n",i,result);
-        CHECK(result!=PC_OK || abs(i)<=3);
+        CHECK(result!=PC_OK || abs(i)<=1);
         CHECK(result!=PC_TRY || abs(i)>3);
         ++counts[result];
     }
@@ -223,7 +256,11 @@ static void test_passive() {
     printf("passive ok=%u try=%u unsure=%u\n",counts[PC_OK],counts[PC_TRY],counts[PC_UNSURE]);
     CHECK(passive(0,NORMAL,384,262)==PC_OK);
     CHECK(passive(0,NORMAL,320,312)==PC_OK);
-    CHECK(passive(0,NORMAL,320,264,1)==PC_OK);
+    for (int i=-16;i<16;++i) {
+        unsigned result=passive(i,NORMAL,320,264,1);
+        CHECK(result!=PC_OK && (result!=PC_TRY || abs(i)>7));
+        if (!i) CHECK(result==PC_LIMITED);
+    }
     CHECK(passive(15,NORMAL,320,264,1)==PC_TRY);
     CHECK(passive(0,NORMAL,320,264,0)==PC_NA);
     CHECK(passive(0,FLAT)==PC_WEAK);
@@ -317,7 +354,7 @@ int main(int argc,char**argv){
         printf("external frames checked=%u\n",frames);return 0;
     }
     if(argc>2 && std::string(argv[2])=="--motion") {
-        unsigned counts[PC_RATE+1]={};
+        unsigned counts[PC_LIMITED+1]={};
         for(int i=-16;i<16;++i) {
             unsigned status=passive(i,LIVE);
             ++counts[status];

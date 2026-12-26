@@ -92,7 +92,11 @@ if __name__ == "__main__":
     rgb = firmware.read_bytes()[6:13] in (b"n4synct", b"n4syncu")
     fixture = Path(__file__).with_name("breakrev-rgb.txt" if rgb else "breakrev-2700.txt")
     if rgb:
-        LABELS["center"] = "Phase looks OK"
+        # Earlier LAB images share the same seven-byte suffix.
+        updated = firmware.read_bytes()[6:13] == b"n4syncu" and "--legacy" not in sys.argv[3:]
+        LABELS["center"] = "Local peak" if updated else "Phase looks OK"
+        if updated:
+            LABELS["equal"] = "Inconclusive"
     table = [list(map(int, row.split())) for row in
              fixture.read_text().splitlines()[:32]]
     for case, label in LABELS.items():
