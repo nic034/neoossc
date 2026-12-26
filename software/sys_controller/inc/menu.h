@@ -140,6 +140,7 @@ void open_resolution(void);
 void resolution_shape(mode_data_t *out, vm_proc_config_t *proc);
 void refresh_rgb_menu(void);
 bool diag_menu_active(void);
+bool frame_preview_pending(void);
 void diag_sample_input(void);
 void display_menu(alt_u8 forcedisp);
 void sampler_phase_disp(alt_u8 v);

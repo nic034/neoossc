@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 
 from cpu import b, run_fast, FPS, CLOCK_HZ
-from bubble import RIGHT, cell
+from bubble import BACK, RIGHT, cell
 
 LEFT = 0x3ead
 
@@ -15,10 +15,8 @@ class FitCheck(b.Controls):
                     b.KEY_OK] + [b.KEY_DOWN]*2 + [RIGHT]
         self.next = 130
         self.trials = []
-        self.acked = False
-        self.timeout_started = False
-        self.rollback = None
-        self.final = None
+        self.stage = "adjust"
+        self.prompt_frame = None
 
     @staticmethod
     def raster(bus):
@@ -32,36 +30,39 @@ class FitCheck(b.Controls):
     def poll(self, bus, cycle, remote_ready, log):
         frame = round(cycle*FPS/CLOCK_HZ)
         lcd = tuple(s.strip() for s in bus.lcd.lines())
+        prompt = lcd[0] == "Keep framing?" and lcd[1].startswith("OK keep BACK")
+        if self.stage=="adjust":
+            assert not prompt
         if frame >= self.next and remote_ready and self.keys:
             self.remote.put_nowait(self.keys.pop(0))
             self.next = frame + 19
-        elif lcd[0].startswith("Keep ") and lcd[1].startswith("OK keep BACK"):
-            raster = self.raster(bus)
-            if self.timeout_started:
-                if self.rollback is None:
-                    self.rollback = raster
-                    print("rollback trial", frame, raster, flush=True)
-            elif not self.trials or self.trials[-1] != raster:
-                self.trials.append(raster)
-                print("trial", frame, lcd, raster, flush=True)
-                assert raster[1:] in ((480, 448, 16), (480, 448, 8), (480, 448, 0))
-                assert cell(bus, 2, 0) == "480p screen fit"
-                self.acked = False
-                self.next = frame + 9
-            if not self.timeout_started and frame >= self.next and remote_ready and not self.acked:
-                self.remote.put_nowait(b.KEY_OK)
-                self.acked = True
-                self.next = frame + 35
-        elif self.acked and frame >= self.next and remote_ready and len(self.trials) < 3:
-            self.remote.put_nowait(RIGHT)
-            self.acked = False
-            self.next = frame + 15
-        elif len(self.trials) == 3 and self.acked and not self.timeout_started and frame >= self.next and remote_ready:
-            self.remote.put_nowait(LEFT)
-            self.timeout_started = True
-            self.next = frame + 330
-        if self.timeout_started and frame >= self.next:
-            self.final = self.raster(bus)
+        elif self.stage=="adjust" and not self.keys and frame >= self.next and remote_ready:
+            assert cell(bus,2,0) == "480p screen fit"
+            self.trials.append(self.raster(bus))
+            if len(self.trials)<3:
+                self.keys=[RIGHT]
+            else:
+                self.keys=[BACK]
+                self.stage="keep"
+        elif self.stage=="keep" and prompt and remote_ready:
+            assert self.raster(bus)==self.trials[-1]
+            self.remote.put_nowait(b.KEY_OK)
+            self.stage="reopen"
+            self.next=frame+25
+        elif self.stage=="reopen" and not prompt and frame>=self.next:
+            self.keys=[b.KEY_OK, LEFT, BACK]
+            self.stage="timeout"
+        elif self.stage=="timeout" and prompt:
+            if self.prompt_frame is None:
+                self.prompt_frame=frame
+            assert self.raster(bus)==(640,480,448,8)
+        elif self.stage=="timeout" and self.prompt_frame is not None and not prompt:
+            assert 296<=frame-self.prompt_frame<=309
+            self.stage="restored"
+            self.next=frame+20
+        elif self.stage=="restored" and frame>=self.next:
+            assert self.raster(bus)==self.trials[-1]
+            self.stop.set()
         return super().poll(bus, cycle, remote_ready, log)
 
 
@@ -70,9 +71,8 @@ if __name__ == "__main__":
     directory.mkdir(parents=True, exist_ok=True)
     probe = FitCheck()
     run_fast(image, probe, directory, frames=820)
-    print("trials", probe.trials, "final", probe.final, flush=True)
+    print("previews", probe.trials, flush=True)
     assert [r[1:] for r in probe.trials] == [(480, 448, 16),
                                               (480, 448, 8), (480, 448, 0)]
-    assert probe.rollback == (640, 480, 448, 8)
-    assert probe.final == probe.trials[-1]
-    print("PASS 480p fit keeps all game lines and rolls back after 5 s", flush=True)
+    assert probe.stop.is_set(), probe.stage
+    print("PASS 480p presets preview in-menu, confirm on exit and roll back after 5 s", flush=True)
