@@ -167,6 +167,13 @@ class BuildRun:
         self.logs = directory / "logs"
         self.logs.mkdir()
         self.env = dict(os.environ, LC_ALL="C")
+        # Qsys' Java generators ignore TMPDIR and may resolve a full /tmp
+        # filesystem to a literal "null" directory. Keep their temporary
+        # configuration files beside this isolated build.
+        java_options = self.env.get("JAVA_TOOL_OPTIONS", "")
+        if "-Djava.io.tmpdir=" not in java_options:
+            self.env["JAVA_TOOL_OPTIONS"] = (java_options +
+                f" -Djava.io.tmpdir={directory}").strip()
         for variable in ("MAKEFLAGS", "MFLAGS", "GNUMAKEFLAGS", "MAKEOVERRIDES"):
             self.env.pop(variable, None)
         self.total = total
@@ -437,10 +444,11 @@ def build(args, run):
 
         if args.verify_boot:
             run.stage("Démarrer le BIN complet dans NeoOSSC")
-            command = [sys.executable, ROOT / "NeoOSSC_Windows11.pyw", "--verifier-rom", image]
-            if args.emulator_cache:
-                command += ["--cache", args.emulator_cache.resolve()]
-            run.run("emulateur", command, ROOT)
+            # The packaged Windows GUI can embed an older bus model. The
+            # repository's linked RISC-V bench knows the current OSD registers.
+            command = [sys.executable, project / "tests/ossc122/verify_custom_boot.py",
+                       image, run.directory / "boot-check"]
+            run.run("emulateur", command, project)
         run.data["emulated_boot"] = "passed" if args.verify_boot else "not_run"
         candidate = run.directory / f"NeoOSSC_{FW_VERSION}{suffix}_PCB18_candidat.bin"
         image.replace(candidate)

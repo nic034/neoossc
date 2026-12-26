@@ -10,6 +10,9 @@
 #define NEOGEO_USERDATA_BAD_KEY    -2
 #define NEOGEO_USERDATA_STOCK112   -3
 #define NEOGEO_USERDATA_BAD_HEADER -4
+#define NEOGEO_USERDATA_VERIFY     -5
+#define NEOGEO_USERDATA_RESERVED   -6
+#define NEOGEO_USERDATA_NO_SPACE   -7
 
 /* Stock v1.12 places version {1,12} (profile) or {1,0} (init config)
  * directly after USRDATA. The 1.22 header instead places a 14-byte name

@@ -137,8 +137,40 @@ static void check_no_signal_card(const char* destination)
  std::cout << "PASS 720x480 free-running no-signal card, eight bars and centered title\n";
 }
 
+static void check_frame_grid()
+{
+ Vscanconverter d;
+ d.ext_sync_mode=1;
+ d.testpattern_enable=0;
+ d.hv_out_config=80u | (64u<<12) | (4u<<24);
+ d.hv_out_config2=4u | (40u<<9) | (32u<<20);
+ d.hv_out_config3=1u | (1u<<4);
+ d.xy_out_config=40u | (24u<<12) | (4u<<23);
+ d.xy_out_config2=8u;
+ d.misc_config=1u<<24;
+ input(d,{50,60,70});
+ d.reset_n=0;tick(d);d.reset_n=1;
+ d.ext_frame_change_i=1;tick(d);d.ext_frame_change_i=0;
+ struct Sample {unsigned x,y;RGB expected;bool seen=false;};
+ std::array<Sample,4> sample={{{2,16,{255,32,32}},
+                              {8,12,{255,208,32}},
+                              {16,12,{0,192,255}},
+                              {20,20,{50,60,70}}}};
+ for(unsigned n=0;n<3*80*40;n++){
+  tick(d);
+  if(!d.DE_o)continue;
+  for(auto& s:sample)if(d.xpos_o==s.x&&d.ypos_o==s.y){
+   if(read(d)!=s.expected)throw std::runtime_error("frame grid color or position mismatch");
+   s.seen=true;
+  }
+ }
+ for(const auto& s:sample)if(!s.seen)throw std::runtime_error("frame grid sample missing");
+ std::cout<<"PASS live frame guide: raster, picture outline, grid, source\n";
+}
+
 int main(int argc,char** argv){
  Verilated::commandArgs(argc,argv);
+ check_frame_grid();
  if (argc == 3 && std::string(argv[1]) == "--no-signal-preview") {
   check_no_signal_card(argv[2]);
   return 0;
