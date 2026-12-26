@@ -63,8 +63,9 @@ The bench never programs a user's flash.
 * **Picture → Screen size → 480p screen fit** positions a full 448-line
   Line2x picture within a 480-line output. Center, up 8 and up 16 use
   top/bottom black margins of 16/16, 8/24 and 0/32. The option survives a
-  profile save and asks for five-second confirmation when changed. It does
-  not scale the image or infer the TV's overscan. Profile item 77 stores it.
+  profile save. It shows a live preview and asks for five-second confirmation
+  when leaving **Screen size**. It keeps the original pixel scale. Profile
+  item 77 stores it.
 * **Frame adjust** adds a transient colored alignment grid and stores six
   position/edge controls in profile items 78–83. Red marks the transmitted
   raster, yellow the picture window and cyan the quarter grid. Edges crop
@@ -72,6 +73,10 @@ The bench never programs a user's flash.
   reads aligned to the source even when the HDMI raster has black margins.
   Moving a window beyond the raster clips that part of the picture. The
   color grid can help distinguish a raster edge from a display's overscan.
+  Leaving **Frame adjust** with **Back**, or closing the menu with **Menu**,
+  displays **Keep framing?**. **OK** keeps the live preview. **Back** or a
+  five-second timeout restores the previous size and position. Save the
+  profile to keep confirmed settings across restarts.
 
 ## Stereo overlay on AV1
 

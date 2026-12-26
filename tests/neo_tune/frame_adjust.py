@@ -3,19 +3,20 @@ from pathlib import Path
 import sys
 
 from cpu import b, run_fast, FPS, CLOCK_HZ
-from bubble import RIGHT
+from bubble import BACK, RIGHT
 
 
 class FrameCheck(b.Controls):
-    def __init__(self):
+    def __init__(self, result="keep", exit_key=BACK):
         super().__init__(("OSSC fw. 1.22n4s", "Nic034 / Delta I"), (), (264, False, 59.59))
         self.keys = ([b.KEY_MENU] + [b.KEY_DOWN]*3 + [b.KEY_OK, b.KEY_DOWN,
                       b.KEY_OK] + [b.KEY_DOWN]*3 + [b.KEY_OK, b.KEY_OK,
                       b.KEY_DOWN, RIGHT])
         self.next = 130
-        self.confirmed = False
-        self.sent_edges = False
-        self.values = []
+        self.result = result
+        self.exit_key = exit_key
+        self.stage = "move"
+        self.prompt_start = None
 
     @staticmethod
     def geometry(bus):
@@ -32,25 +33,53 @@ class FrameCheck(b.Controls):
     def poll(self, bus, cycle, remote_ready, log):
         frame = round(cycle*FPS/CLOCK_HZ)
         lcd = tuple(s.strip() for s in bus.lcd.lines())
+        prompt = lcd[0] == "Keep framing?" and lcd[1].startswith("OK keep BACK")
+        if self.stage in ("move", "edges"):
+            assert not prompt, "countdown started before leaving the menu"
         if frame >= self.next and remote_ready and self.keys:
             self.remote.put_nowait(self.keys.pop(0))
             self.next = frame + 14
-        elif (not self.confirmed and lcd[0].startswith("Keep 640x480?") and
-              lcd[1].startswith("OK keep BACK") and remote_ready):
-            self.values.append(("trial", self.geometry(bus)))
-            self.remote.put_nowait(b.KEY_OK)
-            self.confirmed = True
-            self.next = frame + 32
-        elif self.confirmed and not self.sent_edges and frame >= self.next and remote_ready:
+        elif self.stage=="move" and not self.keys and frame >= self.next + 320:
+            # The live preview must survive more than the confirmation timer.
+            assert self.geometry(bus) == (480,640,448,2,16,0,0,True)
             self.keys = [b.KEY_DOWN, RIGHT]*5
-            self.sent_edges = True
+            self.stage = "edges"
             self.adc_writes = bus.chips['TVP7002'].writes
             self.next = frame
-        elif self.sent_edges and not self.keys and frame >= self.next + 30:
-            self.values.append(("final", self.geometry(bus)))
+        elif self.stage=="edges" and not self.keys and frame >= self.next + 30 and remote_ready:
+            assert self.geometry(bus) == (480,636,444,4,20,1,0,True)
             assert bus.chips['TVP7002'].writes == self.adc_writes, 'framing reprogrammed the ADC'
             assert bus.scan_regs[11] >> 7 & 255 == 18  # source starts above the top trim
             assert bus.scan_regs[8] >> 13 & 2047 == 2  # retain source lock while moving the HDMI image
+            if self.result=="lost":
+                bus.scan_status[0] &= ~(1<<12)
+                self.stage = "lost"
+                self.next = frame + 40
+            else:
+                self.stage = "exit"
+                self.remote.put_nowait(self.exit_key)
+        elif self.stage=="lost":
+            assert not prompt
+            if frame >= self.next:
+                bus.scan_status[0] |= 1<<12
+                self.stage = "verify"
+                self.next = frame + 40
+        elif self.stage=="exit" and prompt:
+            assert lcd[1].endswith('5s')
+            self.prompt_start = frame
+            self.stage = "confirm"
+        elif self.stage=="confirm" and prompt and self.result!="timeout" and remote_ready:
+            self.remote.put_nowait(b.KEY_OK if self.result=="keep" else BACK)
+            self.stage = "verify"
+            self.next = frame + 30
+        elif self.stage=="confirm" and not prompt:
+            assert self.result=="timeout" and 296 <= frame-self.prompt_start <= 309
+            self.stage = "verify"
+            self.next = frame + 30
+        elif self.stage=="verify" and frame >= self.next:
+            expected = (480,636,444,4,20,1,0,True) if self.result=="keep" else (448,640,448,0,0,0,0,True)
+            assert self.geometry(bus) == expected, self.geometry(bus)
+            assert bool(bus.osd_config & 4) == (self.exit_key==BACK)
             self.stop.set()
         return super().poll(bus, cycle, remote_ready, log)
 
@@ -58,9 +87,10 @@ class FrameCheck(b.Controls):
 if __name__ == "__main__":
     image, directory = map(Path, sys.argv[1:3])
     directory.mkdir(parents=True, exist_ok=True)
-    probe = FrameCheck()
-    run_fast(image, probe, directory, frames=650)
-    print(probe.values, flush=True)
-    assert probe.values[0] == ("trial", (480, 640, 448, 2, 16, 0, 0, True))
-    assert probe.values[1] == ("final", (480, 636, 444, 4, 20, 1, 0, True))
-    print("PASS grid, move and independent edge trims", flush=True)
+    for result, key in (("keep", BACK), ("timeout", b.KEY_MENU), ("cancel", BACK), ("lost", BACK)):
+        folder = directory / result
+        folder.mkdir(exist_ok=True)
+        probe = FrameCheck(result, key)
+        run_fast(image, probe, folder, frames=1320)
+        assert probe.stop.is_set(), (result, probe.stage)
+        print("PASS live framing and confirmation on exit:", result, flush=True)

@@ -26,7 +26,7 @@ class SaveFrame(FrameCheck):
             if self.stop.is_set():
                 self.stop.clear()
                 self.saving = True
-                self.keys = [BACK]*3 + [b.KEY_DOWN, b.KEY_OK, b.KEY_DOWN,
+                self.keys = [BACK]*2 + [b.KEY_DOWN, b.KEY_OK, b.KEY_DOWN,
                                          RIGHT, b.KEY_OK, b.KEY_OK]
                 self.next = frame + 20
             return result
@@ -101,8 +101,8 @@ if __name__ == '__main__':
         cpu = b.MODEL['Ossc122CPU'](bytes(flash), meta, timer_scale=b.MODEL['FW122_GUI_TIMER_SCALE'])
         probe = SaveFrame()
         path = out/'save'; path.mkdir(exist_ok=True)
-        run_fast(image, probe, path, frames=1050, cpu_image=cpu)
-        assert probe.saved and probe.repeated and not probe.keys, (probe.keys, probe.values)
+        run_fast(image, probe, path, frames=1350, cpu_image=cpu)
+        assert probe.saved and probe.repeated and not probe.keys, (probe.keys, probe.stage)
         written = [event[1] for event in WritableMachine.active.events if event[0]=='erase']
         assert sorted(written) == [0x110000, 0x1e0000], written
         print('PASS identical save skipped both NOR erases')
