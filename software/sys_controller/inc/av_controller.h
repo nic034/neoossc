@@ -141,6 +141,7 @@ void print_vm_stats();
 void update_sc_config();
 int neogeo_frame_grid_toggle(void);
 int neogeo_frame_grid_enabled(void);
+void refresh_framing(void);
 int neogeo_toggle_mask_ab(void);
 void neogeo_reset_mask_ab(void);
 

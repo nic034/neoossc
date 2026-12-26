@@ -15,7 +15,7 @@ When updating the launcher, replace the script in place so that it can reuse the
 
 | Target shown in the launcher | Behavior |
 |---|---|
-| **GitHub main — dernier firmware custom** | Resolves the current remote `main` commit for every import, preflight or build. Currently builds 1.22n3r and automatically applies the timing patch supplied by the commit. |
+| **GitHub main — dernier firmware custom** | Resolves the current remote `main` commit for every import, preflight or build and applies the timing patch supplied by that commit. |
 | **GitHub référence — 1.22ng03** | Builds the fixed commit `4497d5d57caebcef0f679607a3f7fd16b26b4040` with its original tools. |
 
 Each source cache is keyed by commit. The bench verifies a clean tree, critical Git blobs and recursive submodule revisions and stops if remote source verification fails. On Windows, Git Bundle transfers the commit to a WSL-owned repository. Scoped HTTPS rewrites cover the public marqs85 submodules. See [the source manifest](github-source-manifest.json).
@@ -32,6 +32,9 @@ The **Étude gamma P2** option is a report-only study on the unpatched 1.22n3r d
 | `candidates/` | Full BIN only after FPGA timing, image SHA-256 and emulated boot checks pass |
 
 Results remain lab candidates while hardware qualification is pending. The bench performs local builds and exports. [OSSC 1.8 qualification and return to official 1.22](../../docs/OSSC18_FW122_QUALIFICATION.md)
+
+Version 1.2.1 of the launcher accepts the UTC date and time prefix on new
+candidates as well as the original filenames from older source commits.
 
 ## Test the launcher
 

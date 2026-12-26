@@ -52,8 +52,11 @@ The bench never programs a user's flash.
   slot or SD profile. Off uses the global profile. Merely loading a slot
   does not replace the last-save pointer. Missing or rejected profiles
   fall back to the global slot and then defaults.
-* The controller compares the internal save against readback. SD saves
-  check file writes and close. Existing data has no new integrity checksum.
+* The controller compares internal saves against readback and skips the
+  erase when the record is already identical. Flash and SD profile readers
+  validate the item layout before changing live settings. SD loads also
+  require a successful close. SD saves check writes and close. Existing
+  profiles keep their original record format and version.
   The new init items are 14 and 15. Profile items 75 and 76 hold phase
   marks and the meter switch. Reserved fields keep the earlier layout.
   Existing stock 1.12 sectors recognized by the guard remain protected.
@@ -65,8 +68,10 @@ The bench never programs a user's flash.
 * **Frame adjust** adds a transient colored alignment grid and stores six
   position/edge controls in profile items 78–83. Red marks the transmitted
   raster, yellow the picture window and cyan the quarter grid. Edges crop
-  independently without pixel scaling. On a full-width 480p image,
-  horizontal movement may clip the opposite side. Check it on the target TV.
+  independently without pixel scaling. Vertical movement keeps the memory
+  reads aligned to the source even when the HDMI raster has black margins.
+  Moving a window beyond the raster clips that part of the picture. The
+  color grid can help distinguish a raster edge from a display's overscan.
 
 ## Stereo overlay on AV1
 
@@ -172,6 +177,25 @@ Build both the CPU and FPGA. The EP4CE15E22C8 build with seed 17 uses
 14,837 of 15,408 logic elements. Worst setup and hold slack are
 +0.080 ns and +0.101 ns. The existing Line5x warning still applies.
 This local revision has not been qualified on hardware.
+
+## Audit LAB
+
+The audit corrects vertical framing in the two-line buffer, applies live
+framing edits without reprogramming the ADC, and validates profile reads
+before applying settings. It also shortens the critical paths in Wide
+Sync, scan conversion, and the Auto Tune measurement path.
+
+Quartus Lite 24.1 on EP4CE15E22C8 with seed 17 fitted 14,957 of 15,408
+logic elements and 53 of 56 M9Ks, with setup slack of +0.006 ns and hold
+slack of +0.101 ns. The complete LAB image booted in the RISC-V emulator.
+The video bench checked six 480p windows pixel for pixel and matched the
+official v1.22 PAL 288p result. The image passed the OSSC JTAG rc6 reader
+and offline write simulation. The official v1.22 SD reader accepted the
+image at 8 KiB allocation units on FAT32 and exFAT in the host bench.
+
+The SHA-256 of the tested 418,316-byte image is
+`ee86edb76ba3aadf07c9bf52db883b4971816746d706d763382ecb9994f1ee30`.
+The setup margin is narrow and physical qualification remains pending.
 
 ## Original n4syncu candidate identification
 

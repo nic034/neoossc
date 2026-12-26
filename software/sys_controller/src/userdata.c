@@ -163,6 +163,31 @@ const ude_item_map ude_profile_items[] = {
     UDE_ITEM(83, 124, tc.ng_crop_bottom),
 };
 
+#define ITEM_COUNT(map) (sizeof(map)/sizeof((map)[0]))
+
+static const ude_item_map *userdata_items(ude_type type, unsigned *count)
+{
+    if (type==UDE_INITCFG) {
+        *count=ITEM_COUNT(ude_initcfg_items);
+        return ude_initcfg_items;
+    }
+    *count=ITEM_COUNT(ude_profile_items);
+    return ude_profile_items;
+}
+
+// Item maps are ordered by ID. IDs reserved by older firmware can be absent.
+static unsigned find_item(const ude_item_map *map, unsigned count,
+                          const ude_item_hdr *header)
+{
+    unsigned lo=0, hi=count;
+    while (lo<hi) {
+        unsigned mid=lo+(hi-lo)/2;
+        if (map[mid].hdr.id < header->id) lo=mid+1;
+        else hi=mid;
+    }
+    return lo<count && !memcmp(&map[lo].hdr,header,sizeof(*header)) ? lo : count;
+}
+
 static void reset_neoossc_profile_fields(void)
 {
     memset(phase_marks,0,sizeof(video_modes_plm_default)/sizeof(mode_data_t));
@@ -176,6 +201,41 @@ static void reset_neoossc_profile_fields(void)
     tc.ng_frame_x = tc.ng_frame_y = 16;
     tc.ng_crop_left = tc.ng_crop_right = 0;
     tc.ng_crop_top = tc.ng_crop_bottom = 0;
+}
+
+static void finish_profile(int wide_field_present)
+{
+    neogeo_sync_upgrade_legacy(&tc, wide_field_present);
+    if (tc.ng_wide_sync > 3) tc.ng_wide_sync = 0;
+    if (tc.stereo_meter > 1) tc.stereo_meter = 0;
+    if (tc.ng_sync_policy > 2) tc.ng_sync_policy = 0;
+    if (tc.ng_480_fit > 3) tc.ng_480_fit = 0;
+    if (tc.ng_frame_x > 32) tc.ng_frame_x = 16;
+    if (tc.ng_frame_y > 32) tc.ng_frame_y = 16;
+    if (tc.ng_crop_left > 16) tc.ng_crop_left = 0;
+    if (tc.ng_crop_right > 16) tc.ng_crop_right = 0;
+    if (tc.ng_crop_top > 8) tc.ng_crop_top = 0;
+    if (tc.ng_crop_bottom > 8) tc.ng_crop_bottom = 0;
+    // Keep the legacy serialized fields, sanitize obsolete PSP sampling.
+    if (tc.s480p_mode > 2) tc.s480p_mode = 0;
+    if (tc.ypbpr_cs > 2) tc.ypbpr_cs = 2;
+    invalidate_loaded_arrays();
+    update_cur_vm = 1;
+}
+
+static void apply_userdata(const ude_hdr *hdr, const ude_item_map *map,
+                           unsigned count, const uint16_t *offsets, const uint8_t *data)
+{
+    int wide_field_present=0;
+    if (hdr->type==UDE_PROFILE) reset_neoossc_profile_fields();
+    for (unsigned i=0; i<count; ++i) {
+        if (offsets[i]==UINT16_MAX) continue;
+        memcpy(map[i].data,data+offsets[i],map[i].hdr.data_size);
+        wide_field_present |= map[i].hdr.id==73;
+    }
+    if (hdr->type==UDE_PROFILE) finish_profile(wide_field_present);
+    strlcpy(target_profile_name,hdr->name,sizeof(target_profile_name));
+    strlcpy(cur_profile_name,hdr->name,sizeof(cur_profile_name));
 }
 
 // An older firmware's INIT sector remains intact for a future rollback.
@@ -196,6 +256,21 @@ static const uint8_t *slot_data(unsigned slot)
 static int is_boot_record(const uint8_t *data)
 {
     return !memcmp(data, BOOT_KEY, 8);
+}
+
+static int record_matches(const uint8_t *source, const ude_hdr *header,
+                          const ude_item_map *map)
+{
+    if (memcmp(source,header,sizeof(*header))) return 0;
+    source+=sizeof(*header);
+    for (unsigned i=0; i<header->num_items; ++i) {
+        const ude_item_map *item=&map[i];
+        if (memcmp(source,&item->hdr,sizeof(item->hdr))) return 0;
+        source+=sizeof(item->hdr);
+        if (memcmp(source,item->data,item->hdr.data_size)) return 0;
+        source+=item->hdr.data_size;
+    }
+    return 1;
 }
 
 static int settings_slot(int allocate)
@@ -296,14 +371,15 @@ static int store_userdata(uint8_t entry, int allocate) {
         return NEOGEO_USERDATA_STOCK112;
     }
 
+    if (record_matches(slot_data(slot), &hdr, target_map)) return 0;
+
     // Disable flash write protect and erase sector
     flash_write_protect(&flashctrl_dev, 0);
     flash_sector_erase(&flashctrl_dev, flash_addr);
 
     // Write data into erased sector
     uint8_t *dest=(uint8_t *)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr);
-    // Publish the alternate header after the serialized items are complete.
-    if (!alternate) memcpy(dest, &hdr, sizeof(hdr));
+    // Publish the header after the serialized items are complete.
     bytes_written = sizeof(ude_hdr);
     for (i=0; i<hdr.num_items; i++) {
         memcpy((uint32_t*)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr + bytes_written), &target_map[i].hdr, sizeof(ude_item_hdr));
@@ -312,19 +388,10 @@ static int store_userdata(uint8_t entry, int allocate) {
         bytes_written += target_map[i].hdr.data_size;
     }
 
-    if (alternate) memcpy(dest, &hdr, sizeof(hdr));
+    memcpy(dest, &hdr, sizeof(hdr));
     (void)*(volatile uint32_t *)dest;
     flash_write_protect(&flashctrl_dev, 1);
-    const uint8_t *verify=(const uint8_t *)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE+flash_addr);
-    if (memcmp(verify,&hdr,sizeof(hdr))) return NEOGEO_USERDATA_VERIFY;
-    verify+=sizeof(hdr);
-    for (i=0;i<hdr.num_items;i++) {
-        const ude_item_map *item=&target_map[i];
-        if (memcmp(verify,&item->hdr,sizeof(item->hdr))) return NEOGEO_USERDATA_VERIFY;
-        verify+=sizeof(item->hdr);
-        if (memcmp(verify,item->data,item->hdr.data_size)) return NEOGEO_USERDATA_VERIFY;
-        verify+=item->hdr.data_size;
-    }
+    if (!record_matches(slot_data(slot), &hdr, target_map)) return NEOGEO_USERDATA_VERIFY;
 
     printf("%lu bytes written into userdata entry %u\n", bytes_written, entry);
 
@@ -344,9 +411,7 @@ int save_boot_settings(void)
 int read_userdata(uint8_t entry, int dry_run) {
     ude_hdr hdr;
     ude_item_hdr item_hdr;
-    const ude_item_map *target_map;
-    uint32_t flash_addr, bytes_read;
-    int i, j, target_map_items, hdr_status, wide_field_present = 0;
+    unsigned count;
 
     if (entry > MAX_USERDATA_ENTRY) {
         printf("invalid entry\n");
@@ -355,15 +420,13 @@ int read_userdata(uint8_t entry, int dry_run) {
 
     int slot = entry == INIT_CONFIG_SLOT ? settings_slot(0) : entry;
     if (slot < 0) return slot;
-    flash_addr = slot_offset(slot);
-    memcpy(&hdr, slot_data(slot), sizeof(hdr));
+    const uint8_t *data=slot_data(slot);
+    memcpy(&hdr, data, sizeof(hdr));
     if (slot != entry)
         memcpy(hdr.userdata_key, "USRDATA", 8);
     else if (is_boot_record(slot_data(slot)))
         return NEOGEO_USERDATA_RESERVED;
-    bytes_read = sizeof(ude_hdr);
-
-    hdr_status = neogeo_userdata_header_status(
+    int hdr_status = neogeo_userdata_header_status(
         &hdr, entry == INIT_CONFIG_SLOT ? UDE_INITCFG : UDE_PROFILE);
     if (hdr_status != 0) {
         if (hdr_status == NEOGEO_USERDATA_STOCK112)
@@ -373,64 +436,33 @@ int read_userdata(uint8_t entry, int dry_run) {
         return hdr_status;
     }
 
-    strlcpy(target_profile_name, hdr.name, USERDATA_NAME_LEN+1);
-    if (dry_run)
-        return 0;
-
-    if (hdr.type == UDE_PROFILE)
-        reset_neoossc_profile_fields();
-
-    target_map = (hdr.type == UDE_INITCFG) ? ude_initcfg_items : ude_profile_items;
-    target_map_items = (hdr.type == UDE_INITCFG) ? sizeof(ude_initcfg_items)/sizeof(ude_item_map) : sizeof(ude_profile_items)/sizeof(ude_item_map);
-
-    for (i=0; i<hdr.num_items; i++) {
+    const ude_item_map *map=userdata_items(hdr.type,&count);
+    uint16_t offsets[ITEM_COUNT(ude_profile_items)];
+    memset(offsets,0xff,sizeof(offsets));
+    uint32_t bytes_read=sizeof(hdr);
+    for (unsigned i=0; i<hdr.num_items; ++i) {
         if (bytes_read > FLASH_SECTOR_SIZE - sizeof(ude_item_hdr)) {
             printf("userdata entry %u header exceeds sector\n", entry);
             return -1;
         }
-        memcpy(&item_hdr, (uint32_t*)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr + bytes_read), sizeof(ude_item_hdr));
+        memcpy(&item_hdr, data+bytes_read, sizeof(item_hdr));
         bytes_read += sizeof(ude_item_hdr);
         if (item_hdr.data_size > FLASH_SECTOR_SIZE - bytes_read) {
             printf("userdata entry %u item exceeds sector\n", entry);
             return -1;
         }
-        for (j=0; j<target_map_items; j++) {
-            if (!memcmp(&item_hdr, &target_map[j].hdr, sizeof(ude_item_hdr))) {
-                memcpy(target_map[j].data, (uint32_t*)(INTEL_GENERIC_SERIAL_FLASH_INTERFACE_TOP_0_AVL_MEM_BASE + flash_addr + bytes_read), item_hdr.data_size);
-                if (hdr.type == UDE_PROFILE && item_hdr.id == 73)
-                    wide_field_present = 1;
-                break;
-            }
+        if (!dry_run) {
+            unsigned index=find_item(map,count,&item_hdr);
+            if (index<count) offsets[index]=bytes_read-sizeof(hdr);
         }
         bytes_read += item_hdr.data_size;
 
-        if (bytes_read >= FLASH_SECTOR_SIZE) {
-            printf("userdata entry %u corrupted\n", entry);
-            return -1;
-        }
     }
-
-    if (hdr.type == UDE_PROFILE) {
-        neogeo_sync_upgrade_legacy(&tc, wide_field_present);
-        if (tc.ng_wide_sync > 3) tc.ng_wide_sync = 0;
-        if (tc.stereo_meter > 1) tc.stereo_meter=0;
-        if (tc.ng_sync_policy > 2) tc.ng_sync_policy = 0;
-        if (tc.ng_480_fit > 3) tc.ng_480_fit = 0;
-        if (tc.ng_frame_x > 32) tc.ng_frame_x = 16;
-        if (tc.ng_frame_y > 32) tc.ng_frame_y = 16;
-        if (tc.ng_crop_left > 16) tc.ng_crop_left = 0;
-        if (tc.ng_crop_right > 16) tc.ng_crop_right = 0;
-        if (tc.ng_crop_top > 8) tc.ng_crop_top = 0;
-        if (tc.ng_crop_bottom > 8) tc.ng_crop_bottom = 0;
-        /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
-         * before exposing the reduced menu or selecting a timing preset. */
-        if (tc.s480p_mode > 2) tc.s480p_mode = 0;
-        if (tc.ypbpr_cs > 2) tc.ypbpr_cs = 2;
-        invalidate_loaded_arrays();
-        update_cur_vm = 1;
+    if (dry_run) {
+        strlcpy(target_profile_name,hdr.name,sizeof(target_profile_name));
+        return 0;
     }
-
-    strlcpy(cur_profile_name, target_profile_name, USERDATA_NAME_LEN+1);
+    apply_userdata(&hdr,map,count,offsets,data+sizeof(hdr));
     printf("%lu bytes read from userdata entry %u\n", bytes_read, entry);
 
     return 0;
@@ -532,14 +564,59 @@ close_file:
     return retval;
 }
 
+static int read_sd_items(FIL *file, const ude_hdr *hdr, uint8_t entry)
+{
+    unsigned count;
+    const ude_item_map *map=userdata_items(hdr->type,&count);
+    unsigned capacity=0;
+    for (unsigned i=0; i<count; ++i) capacity+=map[i].hdr.data_size;
+    // Keep only recognized values. Unknown and future items need no RAM.
+    uint8_t pending[capacity];
+    uint16_t offsets[ITEM_COUNT(ude_profile_items)];
+    memset(offsets,0xff,sizeof(offsets));
+    unsigned used=0, position=sizeof(*hdr), bytes_read;
+    int status=0;
+    for (unsigned i=0; i<hdr->num_items; ++i) {
+        ude_item_hdr item;
+        if (f_read(file,&item,sizeof(item),&bytes_read)!=FR_OK || bytes_read!=sizeof(item)) {
+            status=-6;
+            break;
+        }
+        position+=sizeof(item);
+        if (position>f_size(file) || item.data_size>f_size(file)-position) {
+            status=-7;
+            break;
+        }
+        position+=item.data_size;
+        unsigned index=find_item(map,count,&item);
+        if (index<count) {
+            if (offsets[index]==UINT16_MAX) {
+                offsets[index]=used;
+                used+=item.data_size;
+            }
+            if (f_read(file,pending+offsets[index],item.data_size,&bytes_read)!=FR_OK ||
+                bytes_read!=item.data_size) {
+                status=-7;
+                break;
+            }
+        } else if (f_lseek(file,position)!=FR_OK) {
+            status=-7;
+            break;
+        }
+    }
+    if (file_close(file)!=FR_OK && !status) status=-9;
+    if (status) return status;
+    apply_userdata(hdr,map,count,offsets,pending);
+    printf("%u bytes read from userdata entry %u\n",position,entry);
+    return 0;
+}
+
 int read_userdata_sd(uint8_t entry, int dry_run) {
     FIL p_file;
     ude_hdr hdr;
-    ude_item_hdr item_hdr;
-    const ude_item_map *target_map;
-    unsigned int bytes_read, bytes_read_tot;
+    unsigned int bytes_read;
     char p_filename[14];
-    int i, j, target_map_items, retval=0, hdr_status, wide_field_present=0;
+    int retval=0, hdr_status;
 
     if (entry == SD_INIT_CONFIG_SLOT)
         sniprintf(p_filename, 14, "settings.bin");
@@ -568,8 +645,6 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
         retval = -4;
         goto close_file;
     }
-    bytes_read_tot = bytes_read;
-
     hdr_status = neogeo_userdata_header_status(
         &hdr, entry == SD_INIT_CONFIG_SLOT ? UDE_INITCFG : UDE_PROFILE);
     if (hdr_status != 0) {
@@ -578,68 +653,8 @@ int read_userdata_sd(uint8_t entry, int dry_run) {
         goto close_file;
     }
 
-    strlcpy(target_profile_name, hdr.name, USERDATA_NAME_LEN+1);
-    if (dry_run)
-        goto close_file;
-
-    if (hdr.type == UDE_PROFILE)
-        reset_neoossc_profile_fields();
-
-    target_map = (hdr.type == UDE_INITCFG) ? ude_initcfg_items : ude_profile_items;
-    target_map_items = (hdr.type == UDE_INITCFG) ? sizeof(ude_initcfg_items)/sizeof(ude_item_map) : sizeof(ude_profile_items)/sizeof(ude_item_map);
-
-    for (i=0; i<hdr.num_items; i++) {
-        if ((f_read(&p_file, &item_hdr, sizeof(ude_item_hdr), &bytes_read) != F_OK) || (bytes_read != sizeof(ude_item_hdr))) {
-            printf("Item header read fail\n");
-            retval = -6;
-            goto close_file;
-        }
-        bytes_read_tot += sizeof(ude_item_hdr);
-        if (bytes_read_tot > f_size(&p_file) || item_hdr.data_size > f_size(&p_file)-bytes_read_tot) {
-            retval=-7;
-            goto close_file;
-        }
-        for (j=0; j<target_map_items; j++) {
-            if (!memcmp(&item_hdr, &target_map[j].hdr, sizeof(ude_item_hdr))) {
-                if ((f_read(&p_file, target_map[j].data, item_hdr.data_size, &bytes_read) != F_OK) || (bytes_read != item_hdr.data_size)) {
-                    printf("Item data read fail\n");
-                    retval = -7;
-                    goto close_file;
-                }
-                if (hdr.type == UDE_PROFILE && item_hdr.id == 73)
-                    wide_field_present = 1;
-                break;
-            }
-        }
-        bytes_read_tot += item_hdr.data_size;
-        if (j == target_map_items && f_lseek(&p_file, bytes_read_tot) != FR_OK) {
-            retval=-7;
-            goto close_file;
-        }
-    }
-
-    if (hdr.type == UDE_PROFILE) {
-        neogeo_sync_upgrade_legacy(&tc, wide_field_present);
-        if (tc.ng_wide_sync > 3) tc.ng_wide_sync = 0;
-        if (tc.stereo_meter > 1) tc.stereo_meter=0;
-        if (tc.ng_sync_policy > 2) tc.ng_sync_policy = 0;
-        if (tc.ng_480_fit > 3) tc.ng_480_fit = 0;
-        if (tc.ng_frame_x > 32) tc.ng_frame_x = 16;
-        if (tc.ng_frame_y > 32) tc.ng_frame_y = 16;
-        if (tc.ng_crop_left > 16) tc.ng_crop_left = 0;
-        if (tc.ng_crop_right > 16) tc.ng_crop_right = 0;
-        if (tc.ng_crop_top > 8) tc.ng_crop_top = 0;
-        if (tc.ng_crop_bottom > 8) tc.ng_crop_bottom = 0;
-        /* Keep the legacy serialized fields, sanitize obsolete PSP sampling
-         * before exposing the reduced menu or selecting a timing preset. */
-        if (tc.s480p_mode > 2) tc.s480p_mode = 0;
-        if (tc.ypbpr_cs > 2) tc.ypbpr_cs = 2;
-        invalidate_loaded_arrays();
-        update_cur_vm = 1;
-    }
-
-    strlcpy(cur_profile_name, target_profile_name, USERDATA_NAME_LEN+1);
-    printf("%u bytes read from userdata entry %u\n", bytes_read_tot, entry);
+    if (!dry_run) return read_sd_items(&p_file,&hdr,entry);
+    strlcpy(target_profile_name,hdr.name,sizeof(target_profile_name));
 
 close_file:
     if (file_close(&p_file) != FR_OK && !retval) retval=-9;

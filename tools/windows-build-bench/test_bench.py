@@ -64,7 +64,7 @@ class BenchTests(unittest.TestCase):
             out=dst/'build-1/logs'; out.mkdir(parents=True)
             old=out/'03-cpu.log'; old.write_text('old log'); old.chmod(0o640)
             (src/'preflight.json').write_text('{}')
-            binpath=src/'builds/build-1/NeoOSSC_1.22n3r_PCB18_candidat.bin'
+            binpath=src/'builds/build-1/20260129-143025Z_NeoOSSC_1.22-n3r_PCB18_candidat.bin'
             binpath.write_bytes(bytes(range(256)))
             tools=root/'tools'; tools.mkdir()
             for name in ('cp','chmod','chown','touch','install'):
@@ -88,6 +88,14 @@ class BenchTests(unittest.TestCase):
         good={'status':'candidate','firmware':'1.22n3r','device':'EP4CE15E22C8','emulated_boot':'passed','flash_release_allowed':False,'hardware_qualified':False,'worst_slack_ns':{'setup':0,'hold':0}}
         self.assertTrue(m.candidate_ok(good))
         for slack in [-1,float('nan'),float('inf'),True]:self.assertFalse(m.candidate_ok(dict(good,worst_slack_ns={'setup':slack,'hold':0})))
+
+    def test_candidate_name_handles_current_and_archived_builds(self):
+        legacy = 'NeoOSSC_1.22n4syncu_PCB18_candidat.bin'
+        dated = '20260129-143025Z_NeoOSSC_1.22-n4syncu_PCB18_candidat.bin'
+        for name in (legacy, dated):
+            self.assertTrue(m.candidate_name_ok(name, 'n4syncu'))
+            self.assertFalse(m.candidate_name_ok(name, 'n3r'))
+            self.assertFalse(m.candidate_name_ok('../' + name, 'n4syncu'))
 
     def test_study_gate(self):
         good={'status':'study_complete','firmware':'1.22n3r','device':'EP4CE15E22C8','experiment':'gamma-rom-study','image_generation_disabled':True,'hardware_qualified':False,'flash_release_allowed':False,'worst_slack_ns':{'setup':0,'hold':0}}

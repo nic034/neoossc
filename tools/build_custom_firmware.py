@@ -3,6 +3,7 @@
 """Build and check a NeoOSSC 1.22 firmware candidate on Linux or WSL."""
 
 import argparse
+from datetime import datetime, timezone
 from hashlib import file_digest, sha256
 import json
 import os
@@ -450,10 +451,14 @@ def build(args, run):
                        image, run.directory / "boot-check"]
             run.run("emulateur", command, project)
         run.data["emulated_boot"] = "passed" if args.verify_boot else "not_run"
-        candidate = run.directory / f"NeoOSSC_{FW_VERSION}{suffix}_PCB18_candidat.bin"
+        completed_at = datetime.now(timezone.utc)
+        # The 16-character timestamp also fits on the OSSC's file picker.
+        timestamp = completed_at.strftime("%Y%m%d-%H%M%SZ")
+        candidate = run.directory / f"{timestamp}_NeoOSSC_{FW_VERSION}-{suffix}_PCB18_candidat.bin"
         image.replace(candidate)
     try:
-        run.data.update(status="candidate", image=candidate.name)
+        run.data.update(status="candidate", image=candidate.name,
+                        built_at_utc=completed_at.isoformat(timespec="seconds"))
         run.save()
     except (OSError, KeyboardInterrupt):
         candidate.unlink(missing_ok=True)

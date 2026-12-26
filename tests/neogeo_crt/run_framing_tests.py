@@ -125,7 +125,7 @@ void load_mask(unsigned id, unsigned strength, shmask_array *output,
     for index,field in enumerate(('ng_gamma','ng_levels','ng_soften','ng_wide_sync','ng_sync_policy'),70):
         assert f'UDE_ITEM({index}, 122, tc.{field})' in userdata
         assert f'tc.{field} = 0;' in userdata
-    assert userdata.count('reset_neoossc_profile_fields();') == 2
+    assert 'if (hdr->type==UDE_PROFILE) reset_neoossc_profile_fields();' in userdata
     assert 'misc_config.neogeo_effect = neogeo_effect_config(avconfig,' in controller
     assert 'neogeo_aes_signal_supported(cm.avinput, cm.progressive,' in controller
     assert 'valid_mode = pcnt_field > 0 && check_linecnt(progressive, totlines);' in controller
