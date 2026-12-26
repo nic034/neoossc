@@ -17,7 +17,7 @@ import time
 import uuid
 import webbrowser
 
-VERSION = '1.2.0'
+VERSION = '1.2.1'
 ROOT = Path(__file__).resolve().parent
 DISTRO = 'NeoOSSC-Bench'
 LINUX = '/home/neoossc/bench'
@@ -240,6 +240,14 @@ def candidate_ok(report, suffix='n3r'):
             and report.get('flash_release_allowed') is False and report.get('hardware_qualified') is False
             and isinstance(slack, dict) and {'setup','hold'} <= slack.keys()
             and all(isinstance(x,(int,float)) and not isinstance(x,bool) and 0 <= x < float('inf') for x in slack.values()))
+
+def candidate_name_ok(name, suffix):
+    if not isinstance(name, str) or not supported_suffix(suffix):
+        return False
+    # Keep exports from the pinned older firmware working.
+    dated = re.escape(f'_NeoOSSC_1.22-{suffix}_PCB18_candidat.bin')
+    return (name == f'NeoOSSC_1.22{suffix}_PCB18_candidat.bin' or
+            re.fullmatch(r'[0-9]{8}-[0-9]{6}Z' + dated, name) is not None)
 
 def study_ok(report, suffix='n3r'):
     if suffix != 'n3r' or not isinstance(report, dict): return False
@@ -599,7 +607,7 @@ class Bench:
                 return
             if not candidate_ok(report,self.suffix): raise Blocked('Contrôles du candidat insuffisants.')
             name=report.get('image','')
-            if name!=f'NeoOSSC_1.22{self.suffix}_PCB18_candidat.bin': raise Blocked('Nom candidat inattendu.')
+            if not candidate_name_ok(name,self.suffix): raise Blocked('Nom candidat inattendu.')
             candidate=reports[0].parent/name
             if not candidate.is_file() or digest(candidate,'sha256')!=report.get('sd',{}).get('sha256'):
                 raise Blocked('Candidat absent ou empreinte différente.')

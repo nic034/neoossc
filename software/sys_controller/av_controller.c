@@ -767,6 +767,7 @@ void update_sc_config()
 
     misc_config.mask_br = avconfig->mask_br;
     misc_config.mask_color = avconfig->mask_color;
+    misc_config.lb_line_offset = vm_conf.lb_line_offset;
     misc_config.shmask_enable = (shmask_mode != 0 && !neogeo_mask_bypass);
     misc_config.shmask_iv_x = shmask.iv_x;
     misc_config.shmask_iv_y = shmask.iv_y;
@@ -883,7 +884,36 @@ void neogeo_reset_mask_ab(void)
     neogeo_mask_bypass = 0;
 }
 
-// Configure TVP7002 and scan converter logic based on the video mode
+static mode_data_t unframed_output;
+static vm_proc_config_t unframed_geometry;
+
+void refresh_framing(void)
+{
+    if (cm.sync_active && !update_cur_vm && vm_conf.si_pclk_mult &&
+        vmode_out.group==GROUP_240P && vm_conf.y_rpt==1 && vmode_out.timings.v_active==480) {
+        mode_data_t output=unframed_output;
+        vm_proc_config_t geometry=unframed_geometry;
+        resolution_shape(&output,&geometry);
+        if (output.timings.v_active==480 &&
+            output.timings.v_backporch==vmode_out.timings.v_backporch) {
+            // Timing and pixel clocks are already configured. Apply the new
+            // picture window without resetting the TVP7002 or the phase check.
+            vm_conf.x_offset=geometry.x_offset;
+            vm_conf.y_offset=geometry.y_offset;
+            vm_conf.x_size=geometry.x_size;
+            vm_conf.y_size=geometry.y_size;
+            vm_conf.framesync_line=geometry.framesync_line;
+            vm_conf.x_start_lb=geometry.x_start_lb;
+            vm_conf.y_start_lb=geometry.y_start_lb;
+            vm_conf.lb_line_offset=geometry.lb_line_offset;
+            update_sc_config();
+            return;
+        }
+    }
+    update_cur_vm=1;
+}
+
+// Configure TVP7002 and scan converter logic based on the video mode.
 void program_mode()
 {
     phase_reset();
@@ -922,6 +952,8 @@ void program_mode()
         vm_conf.si_pclk_mult = 0;
         return;
     }
+    unframed_output=vmode_out;
+    unframed_geometry=vm_conf;
     resolution_shape(&vmode_out,&vm_conf);
     vmode_changed = !(cm.id == retval);
     cm.id = retval;
@@ -1240,8 +1272,7 @@ int remember_save(uint8_t encoded)
     return err;
 }
 
-// A failed read can already have copied a subset of a profile into RAM.
-// Restore defaults before trying the global slot. Never write during boot.
+// A rejected last save falls back to the global slot, then the defaults.
 static void boot_profile(void)
 {
     uint8_t fallback=input_profiles[AV_TESTPAT];

@@ -99,8 +99,7 @@ typedef union {
     struct {
         uint8_t mask_br:4;
         uint8_t mask_color:3;
-        uint8_t reserved_7:5;
-        uint8_t reserved_12:3;
+        int8_t lb_line_offset:8;
         uint8_t shmask_enable:1;
         uint8_t shmask_iv_x:4;
         uint8_t shmask_iv_y:4;
