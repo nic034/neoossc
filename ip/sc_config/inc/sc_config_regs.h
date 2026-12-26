@@ -104,7 +104,7 @@ typedef union {
         uint8_t shmask_enable:1;
         uint8_t shmask_iv_x:4;
         uint8_t shmask_iv_y:4;
-        uint8_t reserved_24:1;
+        uint8_t frame_grid:1; /* temporary alignment overlay */
         uint8_t neogeo_effect:6;
         uint8_t misc_rsv:1;
     } __attribute__((packed, __may_alias__));

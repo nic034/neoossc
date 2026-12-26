@@ -56,6 +56,7 @@ typedef struct {
 } ude_item_map;
 
 int write_userdata(uint8_t entry);
+int save_boot_settings(void);
 int read_userdata(uint8_t entry, int dry_run);
 int write_userdata_sd(uint8_t entry);
 int read_userdata_sd(uint8_t entry, int dry_run);

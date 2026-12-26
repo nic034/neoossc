@@ -1,4 +1,4 @@
-# Neo Auto Tune • 1.22n4synct LAB
+# Neo Auto Tune • 1.22n4syncu LAB
 
 ## First use
 
@@ -12,8 +12,33 @@ Pause the game on detailed, static graphics. Press **0** outside the menu
 or open **Neo Auto Tune → Phase only**. Press OK to show the pause reminder,
 then press OK again to measure. A good result can be saved using
 **Profiles → Save profile**. Choose the correct slot and confirm.
-An unsuccessful scan does not replace the saved phase. **Phase looks OK**
-is a passive local estimate. It does not imply a full scan has run.
+An unsuccessful scan does not replace the saved phase.
+
+## Understanding the passive check
+
+The input panel checks the current phase without changing the displayed
+sample. **Line2x** doubles output lines. The number of ADC clocks per
+input pixel depends on timing and the sampling PLL. For example, the
+default simulated 264p Neo Geo Line2x preset has four clocks per pixel.
+
+* **Local peak** means the center beat both neighboring samples by a
+  repeatable margin and the neighbors were balanced. A better phase
+  could exist between or beyond those samples.
+* **Limited (2x)** means there were just two ADC clocks per pixel. The
+  earlier and later samples represent the same alternative phase on
+  adjacent pixels. Even a strong center cannot identify a peak here.
+* **Inconclusive**, **Low detail** and **Image moving** give no phase
+  recommendation. Try a paused screen with fine edges for a full scan.
+* **Phase offset?** suggests running Neo Auto Tune. **Check H. rate**
+  indicates conflicting evidence between halves. Check the input preset.
+  The passive check does not change phase, timing or the saved profile.
+
+On a stable RGBS signal, Diagnostics → Signal Check shows a dash for
+passive or inconclusive evidence and an exclamation mark for a suggested
+check. **Scan passed** with a heart means a full scan applied or kept a
+phase on this acquisition. A provisional rate change must be accepted.
+This is session evidence. A profile can suppress the startup reminder
+without having passed a new scan.
 
 ## Quick resolution trial
 
@@ -35,6 +60,39 @@ and cropped 1080p. A 312-line test used 1280 × 1080 at 4× with nine lines
 cropped at top and bottom. Unsupported combinations are refused. No
 automatic profile save occurs. The extra height override is session-only.
 
+## 480p display position
+
+On a 264-line Neo Geo source in Line2x, **Picture → Screen size →
+480p screen fit** selects a 480-line output containing all 448 doubled game
+lines. The values show the black output margin above and below the game:
+**Top 16 / bot 16**, **Top 8 / bot 24**, or **Top 0 / bot 32**. The setting is
+stored with a saved profile; **Native / auto** retains the original behavior.
+The picture is moved upward by either 8 or 16 output lines without scaling
+or cutting source lines. Changing the option uses the five-second output
+confirmation; timeout, BACK or signal loss restores the previous position.
+The [simulation](images/480p-screen-fit.png) illustrates a *hypothetical*
+TV crop of 24 bottom lines, which the OSSC cannot measure. A TV's
+Screen Fit/Just Scan setting should be checked first. If it also cuts the
+top, moving the game upward may exchange one clipped edge for another.
+
+**Picture → Screen size → Frame adjust** adds a live alignment grid. The
+outer output edge is red, the picture window is yellow, and quarter markers
+are cyan. The grid switch lasts until changed or rebooted and is not saved
+in a profile. Horizontal and vertical position use two-output-pixel steps
+within ±32 pixels. Left/right edges trim independently by up to 32 output
+pixels; top/bottom by up to 16. **Reset framing** clears the moves and trims.
+The six values are saved with a profile as items 78–83. Their effect is
+restricted to a 224-line source in Line2x with 480 active output lines.
+Changing a setting from a 448-line output first invokes the same five-second
+480p confirmation. Later position and trim changes keep the HDMI raster and
+apply immediately. The crop controls can shrink the visible source window
+and expand it back to its original extent. They cannot reveal source pixels
+outside the captured image, and moving a full-width 640-pixel image can clip
+its opposite edge. No noninteger zoom or pixel stretching is performed.
+The [guide preview](images/480p-frame-guide.png) is illustrative; it
+does not replace checking the guide on the actual TV.
+Both images can be regenerated with the scripts in `tools/`.
+
 ## RGB measurement and limits
 
 The Cyclone IV measures absolute changes between selected neighboring RGB
@@ -48,7 +106,16 @@ CE work. The sampling distances, scaling, thresholds and controller are
 NeoOSSC experiments. No CE control algorithm was recovered.
 
 The passive check now accepts two or more ADC clocks per source pixel.
-At 2× both neighbors must agree. Each half must support the recommendation.
+The seven frames use center, early, late, center, late, early, center.
+The sum of absolute differences per half for each repeated position must
+stay within 1% of the current half score. All three center pairs count.
+On each half both readings of a candidate must beat the highest center
+by over 1/16. A local peak requires both neighbors to fall more than 1/16
+below the lowest center on each half, in both passes. Their scores must
+also differ by at most 1/16 of that minimum in each pass. At two clocks
+per pixel the balance check also applies to an offset recommendation,
+and a better center yields limited evidence only. These thresholds are
+NeoOSSC engineering choices, not statistical probabilities.
 Opposing evidence can show **Check H. rate**. The frame floor is 2,048
 and each center half needs at least 1,024. The passive check never sweeps
 the ADC. During a manual scan, eight coarse phases are checked twice in
@@ -59,6 +126,19 @@ coarse peak. Refine near the center by ±2 then ±1 with a 1% tie band.
 Reject repeated-bin differences over 5% of the current total and scores
 below 2,048. Require over 4% improvement in both search and final recheck.
 Contradictory or ambiguous results do not trigger speculative rate changes.
+
+## Passive confidence regression (n4syncu, simulation only)
+
+Using the bundled 320×224 MAME chart, linear interpolation and 32 injected
+offsets per sampling factor, the previous rule gave 15 positive results
+at two clocks per pixel and five at four. The independent manual model
+then changed phase in 12 and two of those cases respectively. The new
+rule yields 15 limited results at two clocks and only one local peak at
+four, at the injected center. Neither factor adds any offset warnings on
+this fixture. The full search results are unchanged. Replaying the
+Breakers Revenge RGB score table at four clocks per pixel also yielded
+one local peak across 32 starts, with all 32 moving replays rejected.
+These results do not estimate the accuracy of an analog console.
 
 ## LAB results
 
