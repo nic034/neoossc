@@ -17,7 +17,7 @@ import tempfile
 from quartus_resources import collect, confirmed_fitted_resources
 from compare_p2_reports import timing_valid
 
-BASE = 'b2aeaf36e0598dee01dee12e5e762170b3a32202'
+BASE = '0ee4cddb862c1b9c668a69cb9e2492edcf4d4bcb'
 DRIVER_BLOB = 'cba300cda6b263b0b7fe6889946a440907b5d43d'
 RTL_BLOB = '2b37d236362e6102652cb92267809659dcc19509'
 ROOT = Path(__file__).resolve().parents[1]

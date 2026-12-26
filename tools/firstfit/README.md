@@ -6,11 +6,11 @@ FirstFit is a separate place-and-route experiment on a fixed source revision. Th
 
 ## Run the pinned matrix
 
-Install Quartus Lite 24.1 with Cyclone IV, the RISC-V toolchain, Git, Verilator and a C++ compiler. The pinned revision is `b2aeaf36e0598dee01dee12e5e762170b3a32202`. From a clone of this repository, prepare a clean worktree and initialize the recursive submodules.
+Install Quartus Lite 24.1 with Cyclone IV, the RISC-V toolchain, Git, Verilator and a C++ compiler. The pinned revision is `0ee4cddb862c1b9c668a69cb9e2492edcf4d4bcb`. From a clone of this repository, prepare a clean worktree and initialize the recursive submodules.
 
 ```sh
 git fetch origin main
-git worktree add --detach "$HOME/bench/firstfit-base" b2aeaf36e0598dee01dee12e5e762170b3a32202
+git worktree add --detach "$HOME/bench/firstfit-base" 0ee4cddb862c1b9c668a69cb9e2492edcf4d4bcb
 git -C "$HOME/bench/firstfit-base" -c url.https://github.com/marqs85/.insteadOf=git@github.com:marqs85/ submodule update --init --recursive
 python3 tools/firstfit/tools/run_optimization_matrix.py \
   --repo "$HOME/bench/firstfit-base" \

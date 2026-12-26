@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-BASE='b2aeaf36e0598dee01dee12e5e762170b3a32202'
+BASE='0ee4cddb862c1b9c668a69cb9e2492edcf4d4bcb'
 BLOB='2b37d236362e6102652cb92267809659dcc19509'
 PATCH=Path(__file__).resolve().parents[1]/'P4_scanlines_masks.patch'
 

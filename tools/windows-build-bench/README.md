@@ -16,7 +16,7 @@ When updating the launcher, replace the script in place so that it can reuse the
 | Target shown in the launcher | Behavior |
 |---|---|
 | **GitHub main — dernier firmware custom** | Resolves the current remote `main` commit for every import, preflight or build and applies the timing patch supplied by that commit. |
-| **GitHub référence — 1.22ng03** | Builds the fixed commit `4497d5d57caebcef0f679607a3f7fd16b26b4040` with its original tools. |
+| **GitHub référence — 1.22ng03** | Builds the fixed commit `40c104f1b66edc7bf2bdcd83ffa39ad36345a045` with its original tools. |
 
 Each source cache is keyed by commit. The bench verifies a clean tree, critical Git blobs and recursive submodule revisions and stops if remote source verification fails. On Windows, Git Bundle transfers the commit to a WSL-owned repository. Scoped HTTPS rewrites cover the public marqs85 submodules. See [the source manifest](github-source-manifest.json).
 

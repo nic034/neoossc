@@ -24,7 +24,7 @@ LINUX = '/home/neoossc/bench'
 QUARTUS = LINUX + '/tools/24.1std'
 REPO = 'https://github.com/nic034/neoossc.git'
 # Verified from GitHub main on 2026-11-24. This is NOT the n3 fixture.
-GITHUB_COMMIT = '4497d5d57caebcef0f679607a3f7fd16b26b4040'
+GITHUB_COMMIT = '40c104f1b66edc7bf2bdcd83ffa39ad36345a045'
 GITHUB_TARGET = 'GitHub main — dernier firmware custom'
 NG03_TARGET = 'GitHub référence — 1.22ng03'
 GITHUB_BLOBS = {
@@ -33,7 +33,7 @@ GITHUB_BLOBS = {
     'ossc.qpf': '5dfcec857ad2d4368cc63662c81e8933b8a627ec',
     'ossc.qsf': '27478709ab2cabc044709ebefa74090d3aa8124c',
     'ossc.sdc': '099501daa47a056f98f817b65c459fe34efc021b',
-    'rtl/neogeo_pixel.v': 'da3f4b66f20eb53408b4f0a13fb436d47a7444df',
+    'rtl/neogeo_pixel.v': '3785f8711b465383ea69af519cd278d558dbceb7',
     'scripts/qsys.patch': '7f98a01b7e236aac42d1b94d53f2957eb9bbadda',
     'software/sys_controller/Makefile': '9a5d4e2c3fcb9ef76e5cc76722a7c438e6ee8f7f',
     'software/sys_controller/inc/firmware.h': 'f66dffd2f5df6b9b4204751d88a5cb880c2ed281',
@@ -49,7 +49,7 @@ GITHUB_SUBMODULES = {
     'ip/ibex_qsys/riscv-dbg': '1f38f6a6163cca08953f26711fb547b1961a7439',
 }
 
-N3R_COMMIT = '9460d7da651bb0b699b562c2f53b62f0973e7a6b'
+N3R_COMMIT = '19c83e571331af65e9903c03a476783fb1bb3584'
 N3R_BLOBS = {
     '.gitmodules': 'a6d9c8431da44dadc16156c27c1bf33fd4b083d2',
     'NeoOSSC_Windows11.pyw': '2d67b5d147171af651c26e47cd3a90eb8de6f4b0',
@@ -59,7 +59,7 @@ N3R_BLOBS = {
     'ossc.qpf': '5dfcec857ad2d4368cc63662c81e8933b8a627ec',
     'ossc.qsf': '99d6199428cf25d76e3c1f5fb793c6ccbf8b6845',
     'ossc.sdc': '7f7ef32c38e178f89f343d623140e6c8c3d13c03',
-    'rtl/neogeo_pixel.v': 'da3f4b66f20eb53408b4f0a13fb436d47a7444df',
+    'rtl/neogeo_pixel.v': '3785f8711b465383ea69af519cd278d558dbceb7',
     'rtl/ossc.v': 'e7f88570fa6ad7d70b22c67bd4b27a4ff47721b3',
     'rtl/scanconverter.v': '2b37d236362e6102652cb92267809659dcc19509',
     'rtl/tvp7002_frontend.v': '2c1f1331f7282f3ce56cb42d940c0364b36a8b5b',
