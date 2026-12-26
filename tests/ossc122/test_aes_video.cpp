@@ -62,16 +62,25 @@ uint8_t decode_symbol(uint16_t word)
 }
 
 struct Output {
+    unsigned height;
     std::vector<uint32_t> current, first;
     unsigned complete = 0, raster_errors = 0, shifted = 0, tmds_errors = 0;
     uint64_t decoded = 0, active_lines = 0, horizontal_edges = 0;
     unsigned line_pixels = 0;
     bool armed = false;
+    bool have_previous = false;
     bool old_vs = true, old_hs = true, old_de = false;
     uint32_t old_rgb = 0;
 
     void observe(const Vvideo_bridge& dut)
     {
+        // Observation can start in the middle of VSYNC. Only a sampled
+        // high-to-low transition is the beginning of a complete frame.
+        if (!have_previous) {
+            old_vs = dut.vs;
+            old_hs = dut.hs;
+            have_previous = true;
+        }
         if (armed && old_de) {
             const unsigned rgb = (unsigned(decode_symbol(dut.tmds >> 20)) << 16) |
                                  (unsigned(decode_symbol((dut.tmds >> 10) & 1023)) << 8) |
@@ -82,8 +91,8 @@ struct Output {
         if (old_vs && !dut.vs) {
             if (armed) {
                 ++complete;
-                raster_errors += current.size() != output_width * output_height ||
-                                 active_lines != output_height || horizontal_edges != output_lines;
+                raster_errors += current.size() != output_width * height ||
+                                 active_lines != height || horizontal_edges != output_lines;
                 if (first.empty()) first = current;
                 else shifted += current != first;
             }
@@ -137,7 +146,13 @@ bool has_line2x_coordinates(const std::vector<uint32_t>& image)
     return true;
 }
 
-Trial run(const Pattern& pattern, unsigned clock_hz, unsigned output_phase, bool wide)
+struct Framing {
+    int x, y;
+    unsigned left, right, top, bottom;
+};
+
+Trial run(const Pattern& pattern, unsigned clock_hz, unsigned output_phase, bool wide,
+          const Framing* frame = nullptr)
 {
     Vvideo_bridge dut;
     // Neo Geo Line2x configuration recorded by the 1.22-class CPU bench
@@ -154,6 +169,18 @@ Trial run(const Pattern& pattern, unsigned clock_hz, unsigned output_phase, bool
     dut.sl = 2147483648u;
     dut.sl2 = 0;
     dut.sl3 = 2359296;
+    if (frame) {
+        const int offset = frame->x + frame->left;
+        const unsigned skip = (frame->left + std::max(-offset, 0)) / 2;
+        const int start = (int(output_lines) + frame->y - 16) % output_lines;
+        dut.v_out = (dut.v_out & ~(511u | (2047u << 20))) | 56u | (480u << 20);
+        dut.ext_out = 6u | (16u << 4) | (unsigned(start) << 13);
+        dut.xy = (output_width - frame->left - frame->right) |
+                 ((output_height - frame->top - frame->bottom) << 12) |
+                 ((unsigned(frame->y + frame->top) & 511u) << 23);
+        dut.crop |= (unsigned(offset) & 1023u) | (skip << 10);
+        dut.misc |= (unsigned(frame->y) & 255u) << 7;
+    }
     dut.pclk_in = dut.pclk_out = dut.clk27 = 0;
     dut.aes_wide = wide;
     dut.reset_n = 0;
@@ -169,7 +196,7 @@ Trial run(const Pattern& pattern, unsigned clock_hz, unsigned output_phase, bool
     bool capture_started = false;
     unsigned capture_lines = 0;
     Trial result;
-    Output observed;
+    Output observed{frame ? 480u : output_height};
     while (n < 13 * samples_per_frame) {
         const uint64_t time = std::min({capture.next, output.next, measure.next});
         dut.reset_n = time > 1'000'000;
@@ -215,6 +242,34 @@ Trial run(const Pattern& pattern, unsigned clock_hz, unsigned output_phase, bool
     result.symbols = observed.decoded;
     return result;
 }
+
+bool check_framing(const Pattern& clean)
+{
+    const auto reference = run(clean, 24'000'000, 4, true);
+    if (!has_line2x_coordinates(reference.image)) return false;
+    bool passed = true;
+    for (const Framing cfg : {Framing{0,16,0,0,0,0}, {0,8,0,0,0,0}, {0,0,0,0,0,0},
+                              {-12,22,4,8,6,10}, {14,-10,8,6,4,12}, {0,40,0,0,0,0}}) {
+        const auto result = run(clean, 24'000'000, 4, true, &cfg);
+        unsigned differences = 0;
+        if (result.image.size() != output_width * 480) return false;
+        for (int y = 0; y < 480; ++y) {
+            for (int x = 0; x < int(output_width); ++x) {
+                const int sx = x - cfg.x, sy = y - cfg.y;
+                const bool visible = sx >= int(cfg.left) && sx < int(output_width - cfg.right) &&
+                                     sy >= int(cfg.top) && sy < int(output_height - cfg.bottom);
+                const auto expected = visible ? reference.image[sy*output_width + sx] : 0;
+                differences += expected != result.image[y*output_width + x];
+            }
+        }
+        std::cout << "480p framing x=" << cfg.x << " y=" << cfg.y
+                  << " different_pixels=" << differences << " raster_errors=" << result.bad_rasters
+                  << " changed_images=" << result.image_changes << " resyncs=" << result.resyncs
+                  << " TMDS_errors=" << result.symbol_mismatches << std::endl;
+        passed &= !differences && !result.bad_rasters && !result.image_changes && !result.symbol_mismatches;
+    }
+    return passed;
+}
 }
 
 int main(int argc, char** argv)
@@ -230,7 +285,8 @@ int main(int argc, char** argv)
         {"V just across H", -1, 0},
         {"V in last part of H", -32, -16}
     }};
-    bool passed = true;
+    bool passed = check_framing(patterns.front());
+    if (argc > 1 && std::string_view(argv[1]) == "--framing") return passed ? 0 : 1;
     for (const unsigned frequency : {24'000'000u, 24'167'828u}) {
         for (const unsigned phase : {4u, 12u}) {
             std::vector<uint32_t> reference;

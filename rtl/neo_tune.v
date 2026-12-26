@@ -20,7 +20,7 @@ reg [1:0] tap0, tap1;
 wire [23:0] rgb = {red,green,blue};
 reg [23:0] previous, center, pixel, prior;
 reg [10:0] x0, y0, px, py;
-reg valid0, pixel_valid;
+reg valid0, pixel_valid, first, line_first;
 always @(posedge cap_clk) begin
     tap0 <= tap;
     tap1 <= tap0;
@@ -33,6 +33,8 @@ always @(posedge cap_clk) begin
     px <= x0;
     py <= y0;
     pixel_valid <= valid0;
+    line_first <= x0==0;
+    first <= x0==0 && y0==0;
 end
 
 reg req0,req1,ok0,ok1;
@@ -48,7 +50,6 @@ reg clear0,clear1,zero0,frozen;
 reg start0,start1;
 (* ramstyle = "M9K, no_rw_check" *) reg [21:0] sums [0:7];
 reg [21:0] ram_q, prev, subtotal;
-wire first = (px==0 && py==0);
 // Use the checked local position for boundaries. This keeps the external
 // coordinate bus off the vertical counter enable path.
 wire eol = (next_x==319 && width==320) || (next_x==383 && width==384);
@@ -87,14 +88,16 @@ function [6:0] weight;
     end
 endfunction
 always @(posedge cap_clk) begin
-    if (sample) prior <= pixel;
+    // At x=0 energy is forced to zero. Track the previous valid pixel
+    // independently of the capture state to shorten the RGB timing path.
+    if (pixel_valid) prior <= pixel;
     dr <= {1'b0,pixel[23:16]} - {1'b0,prior[23:16]};
     dg <= {1'b0,pixel[15:8]}  - {1'b0,prior[15:8]};
     db <= {1'b0,pixel[7:0]}   - {1'b0,prior[7:0]};
     ar <= absolute(dr);
     ag <= absolute(dg);
     ab <= absolute(db);
-    start0 <= (px==0);
+    start0 <= line_first;
     start1 <= start0;
     magnitude <= start1 ? 10'd0 : {2'b0,ar}+{2'b0,ag}+{2'b0,ab};
     energy <= weight(magnitude[9:6]);

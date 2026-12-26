@@ -117,6 +117,10 @@ wire [3:0] V_SYNCLEN = hv_out_config3[3:0];
 wire [8:0] V_BACKPORCH = hv_out_config3[12:4];
 
 wire [10:0] V_STARTLINE = hv_out_config3[23:13];
+wire signed [7:0] LB_LINE_OFFSET = misc_config[14:7];
+wire [10:0] lb_init_line = V_SYNCLEN+V_BACKPORCH +
+                          {{3{LB_LINE_OFFSET[7]}}, LB_LINE_OFFSET} - 11'd1;
+reg lb_init;
 
 wire [10:0] V_STARTLINE_PREV = (V_STARTLINE == 0) ? (V_TOTAL-1) : (V_STARTLINE-1);
 
@@ -132,8 +136,8 @@ wire [11:0] grid_x = xpos_pp[PP_TP_START-1];
 wire [10:0] grid_y = ypos_pp[PP_TP_START-1];
 wire signed [12:0] grid_x_signed = $signed({1'b0, grid_x});
 wire signed [11:0] grid_y_signed = $signed({1'b0, grid_y});
-wire signed [12:0] image_x_end = X_OFFSET + $signed({1'b0, X_SIZE}) - 13'sd1;
-wire signed [11:0] image_y_end = Y_OFFSET + $signed({1'b0, Y_SIZE}) - 12'sd1;
+wire signed [13:0] image_x_end = X_OFFSET + $signed({1'b0, X_SIZE}) - 14'sd1;
+wire signed [12:0] image_y_end = Y_OFFSET + $signed({1'b0, Y_SIZE}) - 13'sd1;
 reg frame_outer, frame_image, frame_quarters;
 always @(posedge PCLK_OUT_i) begin
     frame_outer <= FRAME_GRID &&
@@ -191,6 +195,7 @@ reg h_avidstart, v_avidstart;
 
 reg [10:0] xpos_lb;
 wire [10:0] xpos_lb_start = (X_OFFSET < 10'sd0) ? 11'd0 : {1'b0, X_OFFSET};
+reg xpos_lb_active;
 reg [10:0] ypos_lb, ypos_lb_next;
 reg [3:0] x_ctr;
 reg [3:0] y_ctr;
@@ -447,8 +452,10 @@ end
 // ypos_pp changes only once per output line. Register the end comparison
 // ahead of that line edge so it does not lengthen the scanline/mask counters'
 // critical pixel-clock path.
-always @(posedge PCLK_OUT_i)
+always @(posedge PCLK_OUT_i) begin
     ypos_at_end <= (ypos_pp[1] == V_ACTIVE);
+    lb_init <= v_cnt == lb_init_line;
+end
 
 always @(posedge PCLK_OUT_i) begin
     HSYNC_pp[1] <= (h_cnt < H_SYNCLEN) ? 1'b0 : 1'b1;
@@ -459,46 +466,52 @@ always @(posedge PCLK_OUT_i) begin
         // Start 1 line before active so that linebuffer can be filled from DRAM in time
         if (v_avidstart) begin
             ypos_pp[1] <= 11'(-1);
+            y_ctr_sl_pp[1] <= 0;
+            y_ctr_shmask <= '0;
+        end else if (!ypos_at_end) begin
+            ypos_pp[1] <= ypos_pp[1] + 1'b1;
+            if (ypos_pp[1] != 11'(-1)) begin
+                y_ctr_sl_pp[1] <= (y_ctr_sl_pp[1] == SL_IV_Y) ? '0 : y_ctr_sl_pp[1] + 1'b1;
+                y_ctr_shmask <= (y_ctr_shmask == MISC_SHMASK_IV_Y) ? '0 : y_ctr_shmask + 1'b1;
+            end
+        end
+        // On the OSSC Classic the two BRAM rows stream continuously. Their
+        // read phase is independent of the output DE and its black margins.
+        if (LB_LINE_OFFSET == 0 ? v_avidstart : lb_init) begin
             ypos_pp_init <= 1'b1;
             ypos_lb_next <= 11'(Y_START_LB);
             y_ctr <= 0;
-            y_ctr_sl_pp[1] <= 0;
             line_id <= ~line_id;
-            y_ctr_shmask <= '0;
-        end else begin
-            if (!ypos_at_end) begin
-                ypos_pp[1] <= ypos_pp[1] + 1'b1;
-
-                if (ypos_pp_init | (y_ctr == Y_RPT) | Y_SKIP) begin
-                    if ((ypos_lb_next >= NUM_LINE_BUFFERS-Y_STEP) & (ypos_lb_next < NUM_LINE_BUFFERS))
-                        ypos_lb_next <= ypos_lb_next + Y_STEP - NUM_LINE_BUFFERS;
-                    else
-                        ypos_lb_next <= ypos_lb_next + Y_STEP;
-                    ypos_lb <= ypos_lb_next;
-                    line_id <= ~line_id;
-                    ypos_pp_init <= 1'b0;
-                    if (!ypos_pp_init)
-                        y_ctr <= 0;
-                end else begin
-                    y_ctr <= y_ctr + 1'b1;
-                end
-                if (!ypos_pp_init) begin
-                    y_ctr_sl_pp[1] <= (y_ctr_sl_pp[1] == SL_IV_Y) ? '0 : y_ctr_sl_pp[1] + 1'b1;
-                    y_ctr_shmask <= (y_ctr_shmask == MISC_SHMASK_IV_Y) ? '0 : y_ctr_shmask + 1'b1;
-                end
+        end else if (!ypos_at_end || LB_LINE_OFFSET != 0) begin
+            if (ypos_pp_init | (y_ctr == Y_RPT) | Y_SKIP) begin
+                if (!EMIF_ENABLE && NUM_LINE_BUFFERS == 2)
+                    ypos_lb_next <= {10'd0, ypos_lb_next[0] ^ !Y_SKIP};
+                else if ((ypos_lb_next >= NUM_LINE_BUFFERS-Y_STEP) & (ypos_lb_next < NUM_LINE_BUFFERS))
+                    ypos_lb_next <= ypos_lb_next + Y_STEP - NUM_LINE_BUFFERS;
+                else
+                    ypos_lb_next <= ypos_lb_next + Y_STEP;
+                ypos_lb <= ypos_lb_next;
+                line_id <= ~line_id;
+                ypos_pp_init <= 1'b0;
+                y_ctr <= 0;
+            end else begin
+                y_ctr <= y_ctr + 1'b1;
             end
         end
         xpos_pp[1] <= 0;
         xpos_lb <= X_START_LB;
+        xpos_lb_active <= xpos_lb_start == 0;
         x_ctr <= 0;
         x_ctr_sl_pp[1] <= 0;
         x_ctr_shmask <= 0;
     end else begin
         if (xpos_pp[1] != H_ACTIVE) begin
             xpos_pp[1] <= xpos_pp[1] + 1'b1;
+            if (xpos_pp[1] == {1'b0, xpos_lb_start} - 12'd1)
+                xpos_lb_active <= 1'b1;
         end
 
-        if (xpos_pp[1] >= xpos_lb_start) begin
+        if (xpos_lb_active) begin
             if (x_ctr == X_RPT) begin
                 xpos_lb <= xpos_lb + 1'b1;
                 x_ctr <= 0;
@@ -533,9 +546,9 @@ always @(posedge PCLK_OUT_i) begin
     end
 
     if (($signed({1'b0, xpos_pp[PP_MASK_START]}) >= X_OFFSET) &
-        ($signed({1'b0, xpos_pp[PP_MASK_START]}) < X_OFFSET+X_SIZE) &
+        ($signed({1'b0, xpos_pp[PP_MASK_START]}) <= image_x_end) &
         ($signed({1'b0, ypos_pp[PP_MASK_START]}) >= Y_OFFSET) &
-        ($signed({1'b0, ypos_pp[PP_MASK_START]}) < Y_OFFSET+Y_SIZE))
+        ($signed({1'b0, ypos_pp[PP_MASK_START]}) <= image_y_end))
     begin
         mask_enable_pp[PP_MASK_END] <= 1'b0;
     end else begin
