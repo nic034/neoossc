@@ -35,7 +35,7 @@ def check_board_connections():
         raise ValueError("Board sync selector differs from the RGBS bridge")
 
 
-def run_case(out, driver, *, official=None):
+def run_case(out, driver, *, official=None, binary_args=()):
     stock = official is not None
     label = "official_pal" if stock else driver.removeprefix("test_")
     verilator = shlex.split(os.environ.get("VERILATOR", "verilator"))
@@ -69,7 +69,7 @@ def run_case(out, driver, *, official=None):
             log.flush()
             subprocess.run(cmd, check=True, stdout=log, stderr=subprocess.STDOUT, timeout=240)
         binary = scratch / "obj" / ("Vvideo_bridge.exe" if os.name == "nt" else "Vvideo_bridge")
-        result = subprocess.run([binary], text=True, stdout=subprocess.PIPE,
+        result = subprocess.run([binary, *binary_args], text=True, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, timeout=400)
         (out / f"{label}.log").write_text(result.stdout)
         print(result.stdout, end="", flush=True)

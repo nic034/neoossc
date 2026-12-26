@@ -168,8 +168,10 @@ reg wide_cap_meta, wide_cap_sync;
 reg pal_cap_meta, pal_cap_sync;
 wire [8:0] cap_last_line = pal_cap_sync ? 9'd311 : 9'd263;
 reg cap_replaced_h;
+reg cap_replace_line;
 reg cap_line_late;
 reg [8:0] cap_field_lines;
+reg cap_aes_last, cap_aes_past, cap_pal_last, cap_pal_past;
 reg cap_last_quarter;
 reg [1:0] wide_align_ctr;
 reg wide_frame_started, wide_frame_due, wide_v_pending;
@@ -186,11 +188,12 @@ wire cap_h_real = cap_h_raw && (!wide_cap || cap_line_late);
 // One missing H edge can be bridged at the programmed sample period. Give
 // a late real H edge four output samples to arrive, and never free-run.
 wire cap_h_replace = wide_cap && !cap_replaced_h && !cap_h_real &&
-                     (h_cnt == H_TOTAL + 12'd3) && (h_ctr == H_SKIP);
+                     cap_replace_line && (h_ctr == H_SKIP);
 wire cap_h_edge = cap_h_real || cap_h_replace;
+wire cap_v_aes_ready = cap_aes_past || (cap_aes_last && cap_line_late);
+wire cap_v_pal_ready = cap_pal_past || (cap_pal_last && cap_line_late);
 wire cap_v_edge = VS_i_np_prev && !VS_i_np &&
-                  (!wide_cap || (cap_field_lines > cap_last_line) ||
-                   ((cap_field_lines == cap_last_line) && cap_line_late));
+                  (!wide_cap || (pal_cap_sync ? cap_v_pal_ready : cap_v_aes_ready));
 wire cap_frame_begin = wide_separated
                      ? (wide_frame_started ? wide_frame_due && wide_v_pending : wide_align_ctr == 2'h1)
                      : fid_next_ctr == 2'h1;
@@ -203,8 +206,13 @@ always @(posedge PCLK_i or negedge reset_n) begin
         wide_cap_meta <= 1'b0;
         wide_cap_sync <= 1'b0;
         cap_replaced_h <= 1'b0;
+        cap_replace_line <= 1'b0;
         cap_line_late <= 1'b0;
         cap_field_lines <= 9'h1ff;
+        cap_aes_last <= 1'b0;
+        cap_aes_past <= 1'b1;
+        cap_pal_last <= 1'b0;
+        cap_pal_past <= 1'b1;
         cap_last_quarter <= 1'b0;
         wide_align_ctr <= 0;
     end else begin
@@ -224,10 +232,29 @@ always @(posedge PCLK_i or negedge reset_n) begin
         else if (cap_h_replace)
             cap_replaced_h <= 1'b1;
 
-        if (cap_v_edge)
+        // Classify H_TOTAL+3 while advancing into that sample instead of
+        // placing a full-width comparison in the edge-to-counter reset path.
+        if (cap_h_edge)
+            cap_replace_line <= 1'b0;
+        else if (h_ctr == H_SKIP)
+            cap_replace_line <= h_cnt == H_TOTAL + 12'd2;
+
+        // Classify both thresholds when H increments the line count. V can
+        // then make its same-cycle decision without a wide counter comparator.
+        if (cap_v_edge) begin
             cap_field_lines <= 0;
-        else if (cap_h_edge && (cap_field_lines != 9'h1ff))
-            cap_field_lines <= cap_field_lines + 1'b1;
+            cap_aes_last <= 1'b0;
+            cap_aes_past <= 1'b0;
+            cap_pal_last <= 1'b0;
+            cap_pal_past <= 1'b0;
+        end else if (cap_h_edge) begin
+            if (cap_field_lines != 9'h1ff)
+                cap_field_lines <= cap_field_lines + 1'b1;
+            cap_aes_last <= cap_field_lines == 9'd262;
+            cap_aes_past <= cap_aes_past || cap_aes_last;
+            cap_pal_last <= cap_field_lines == 9'd310;
+            cap_pal_past <= cap_pal_past || cap_pal_last;
+        end
 
         // Keep the first prospective boundary through the lock transition.
         // V in the last quarter line belongs to the upcoming H.

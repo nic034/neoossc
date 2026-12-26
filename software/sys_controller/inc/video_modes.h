@@ -167,6 +167,7 @@ typedef struct {
     uint16_t framesync_line;
     uint8_t x_start_lb;
     int8_t y_start_lb;
+    int8_t lb_line_offset; // source line zero relative to the output active area
     uint8_t framelock;
     uint8_t tx_pixelrep;
     uint8_t hdmitx_pixr_ifr;

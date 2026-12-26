@@ -44,9 +44,13 @@ class FrameCheck(b.Controls):
         elif self.confirmed and not self.sent_edges and frame >= self.next and remote_ready:
             self.keys = [b.KEY_DOWN, RIGHT]*5
             self.sent_edges = True
+            self.adc_writes = bus.chips['TVP7002'].writes
             self.next = frame
         elif self.sent_edges and not self.keys and frame >= self.next + 30:
             self.values.append(("final", self.geometry(bus)))
+            assert bus.chips['TVP7002'].writes == self.adc_writes, 'framing reprogrammed the ADC'
+            assert bus.scan_regs[11] >> 7 & 255 == 18  # source starts above the top trim
+            assert bus.scan_regs[8] >> 13 & 2047 == 2  # retain source lock while moving the HDMI image
             self.stop.set()
         return super().poll(bus, cycle, remote_ready, log)
 
@@ -58,5 +62,5 @@ if __name__ == "__main__":
     run_fast(image, probe, directory, frames=650)
     print(probe.values, flush=True)
     assert probe.values[0] == ("trial", (480, 640, 448, 2, 16, 0, 0, True))
-    assert probe.values[1] == ("final", (480, 636, 444, 4, 20, 1, 1, True))
+    assert probe.values[1] == ("final", (480, 636, 444, 4, 20, 1, 0, True))
     print("PASS grid, move and independent edge trims", flush=True)

@@ -447,7 +447,7 @@ static int frame_reset(void)
         tc.ng_480_fit=1;
     tc.ng_frame_x=tc.ng_frame_y=16;
     tc.ng_crop_left=tc.ng_crop_right=tc.ng_crop_top=tc.ng_crop_bottom=0;
-    update_cur_vm=1;
+    refresh_framing();
     set_func_ret_msg("Frame reset");
     return 1;
 }
@@ -627,6 +627,7 @@ void resolution_shape(mode_data_t *out, vm_proc_config_t *proc)
     sync_timings_t *t=&out->timings;
     unsigned mult=proc->y_rpt+1;
     if (t->interlaced) return;
+    int original_backporch=t->v_backporch;
     unsigned fit = tc.ng_480_fit <= 3 ? tc.ng_480_fit : 0;
     int frame_changed = tc.ng_frame_x!=16 || tc.ng_frame_y!=16 ||
         tc.ng_crop_left || tc.ng_crop_right || tc.ng_crop_top || tc.ng_crop_bottom;
@@ -640,7 +641,8 @@ void resolution_shape(mode_data_t *out, vm_proc_config_t *proc)
         // Line2x positions: centered 16/16, up 8 -> 8/24, up 16 -> 0/32.
         t->v_backporch-=8*mult;
         t->v_active=240*mult;
-        proc->y_offset+=fit_480 ? (fit ? 24-8*fit : 16) : 8*mult;
+        proc->lb_line_offset=fit_480 && fit ? 24-8*fit : 8*mult;
+        proc->y_offset+=proc->lb_line_offset;
     } else if (out->group==GROUP_288P && requested_height==1080 &&
                mult==4 && t->v_active==1152 && t->v_backporch+36<=V_BPORCH_MAX &&
                proc->y_size>=72) {
@@ -651,17 +653,32 @@ void resolution_shape(mode_data_t *out, vm_proc_config_t *proc)
     }
     if (out->group==GROUP_240P && mult==2 && t->v_active==480 &&
         proc->x_size>=576 && proc->y_size>=416) {
-        // The window trims source pixels in whole Line2x pairs. Never stretch
-        // the image or change the ADC rate. Negative moves can clip at 480p.
+        // Vertical trim masks the stream. Keep reading the same captured rows
+        // before and after the visible window so the two line buffers stay in phase.
         unsigned left=2*tc.ng_crop_left, right=2*tc.ng_crop_right;
         unsigned top=2*tc.ng_crop_top, bottom=2*tc.ng_crop_bottom;
         int x_offset=proc->x_offset+2*((int)tc.ng_frame_x-16)+(int)left;
+        unsigned x_repeat=proc->x_rpt+1;
+        int y_move=2*((int)tc.ng_frame_y-16);
+        int first_line=proc->lb_line_offset+y_move;
+        int first_active=t->v_synclen+t->v_backporch;
+        if (first_line < 1-first_active) y_move+=1-first_active-first_line;
         proc->x_offset=x_offset;
-        proc->y_offset+=2*((int)tc.ng_frame_y-16)+(int)top;
+        proc->lb_line_offset+=y_move;
+        proc->y_offset+=y_move+(int)top;
         proc->x_size-=left+right;
         proc->y_size-=top+bottom;
-        proc->x_start_lb+=tc.ng_crop_left+(x_offset<0 ? (-x_offset+1)/2 : 0);
-        proc->y_start_lb+=tc.ng_crop_top;
+        if (x_repeat)
+            proc->x_start_lb+=(left+(x_offset<0 ? -x_offset : 0))/x_repeat;
+    }
+    if (out->group==GROUP_240P &&
+        (proc->lb_line_offset || t->v_backporch!=original_backporch)) {
+        // Keep the first line-buffer read at the same time relative to input
+        // VSYNC while moving the active HDMI area around it.
+        int start=proc->framesync_line+t->v_backporch-original_backporch+proc->lb_line_offset;
+        if (start<0) start+=t->v_total;
+        if (start>=t->v_total) start-=t->v_total;
+        proc->framesync_line=start;
     }
 }
 
@@ -1501,16 +1518,18 @@ void display_menu(alt_u8 forcedisp)
                 val_wrap = item->sel.wrap_cfg;
                 val_min = item->sel.min;
                 val_max = item->sel.max;
+                alt_u8 old_value=*val;
 
                 if (code == VAL_MINUS)
                     *val = (*val > val_min) ? (*val-1) : (val_wrap ? val_max : val_min);
                 else
                     *val = (*val < val_max) ? (*val+1) : (val_wrap ? val_min : val_max);
+                if (*val==old_value) break;
                 if (change_output) {
                     if (val!=&tc.ng_480_fit) requested_height=0;
                     if (!output_trial(0)) return;
                 } else if (frame_adjust) {
-                    update_cur_vm=1;
+                    refresh_framing();
                 }
                 break;
             case OPT_AVCONFIG_NUMVAL_U16:
