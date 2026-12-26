@@ -111,10 +111,11 @@ struct Bench {
     Vvideo_bridge dut;
     uint64_t time = 0;
 
-    bool run(const Mode& mode, std::string_view sequence, bool wide, bool pal = false)
+    bool run(const Mode& mode, std::string_view sequence, bool wide, bool pal = false, bool genlock = false)
     {
         dut.h_in = mode.timing[0]; dut.v_in = mode.timing[1]; dut.ext_in = mode.timing[2];
         dut.h_out = mode.timing[3]; dut.v_out = mode.timing[4]; dut.ext_out = mode.timing[5];
+        if (genlock) dut.ext_out |= 1u << 31;
         dut.xy = mode.xy; dut.crop = mode.crop;
         dut.misc = 0x30008; dut.sl = 0x80000000; dut.sl2 = 0; dut.sl3 = 0x240000;
         dut.aes_wide = wide;
@@ -212,6 +213,7 @@ int main(int argc, char **argv)
 {
     Verilated::commandArgs(argc, argv);
     const bool diagnostic = argc > 1 && std::string_view(argv[1]) == "--diagnostic";
+    const bool genlock = argc > 1 && std::string_view(argv[1]) == "--genlock";
     Bench b;
 #ifdef NEOOSSC_STOCK122
     constexpr bool wide = false;
@@ -220,16 +222,16 @@ int main(int argc, char **argv)
 #endif
     // Run each source with the device kept powered. Timing register updates
     // model CPU mode selection and arrive at each transition in this fixture.
-    bool ok = b.run(aes, "cold", wide);
-    ok &= b.run(pal_progressive, "AES->PAL", wide);
+    bool ok = b.run(aes, "cold", wide, false, genlock);
+    ok &= b.run(pal_progressive, "AES->PAL", wide, false, genlock);
 #ifdef NEOOSSC_STOCK122
     ok &= b.run(pal_interlaced, "288p->625i", wide);
     ok &= b.run(ntsc_interlaced, "625i->525i", wide);
     ok &= b.run(pal_interlaced, "525i->625i", wide);
     ok &= b.run(pal_passthrough, "625i-bob->passthrough", wide);
 #else
-    ok &= b.run(pal_progressive, "PAL-wide", wide, true);
+    ok &= b.run(pal_progressive, "PAL-wide", wide, true, genlock);
 #endif
-    ok &= b.run(aes, "PAL->AES", wide);
+    ok &= b.run(aes, "PAL->AES", wide, false, genlock);
     return ok || diagnostic ? 0 : 1;
 }

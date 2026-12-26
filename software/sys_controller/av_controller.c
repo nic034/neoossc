@@ -645,7 +645,8 @@ status_t get_status(tvp_sync_input_t syncinput)
     }
 
     if (memcmp(&tc.sl_mode, &cm.cc.sl_mode, offsetof(avconfig_t, sync_vth) - offsetof(avconfig_t, sl_mode)) ||
-        tc.ng_gamma != cm.cc.ng_gamma || tc.ng_levels != cm.cc.ng_levels || tc.ng_soften != cm.cc.ng_soften)
+        tc.ng_gamma != cm.cc.ng_gamma || tc.ng_levels != cm.cc.ng_levels ||
+        tc.ng_soften != cm.cc.ng_soften || tc.ng_genlock != cm.cc.ng_genlock)
         status = (status < SC_CONFIG_CHANGE) ? SC_CONFIG_CHANGE : status;
 
     if (tc.sync_vth != cm.cc.sync_vth)
@@ -765,6 +766,16 @@ void update_sc_config()
     hv_out_config3.v_backporch = vm_out->timings.v_backporch;
     hv_out_config2.interlaced = vm_out->timings.interlaced;
     hv_out_config3.v_startline = vm_conf.framesync_line;
+    // Keep the trim around clock 512 past H setup and inside a blank last line.
+    if (avconfig->ng_genlock && cm.sync_active && cm.progressive &&
+        (cm.avinput == AV1_RGBs || cm.avinput == AV3_RGBs) &&
+        (vm_in->group == GROUP_240P || vm_in->group == GROUP_288P) &&
+        vm_conf.y_rpt == 1 && vm_conf.framesync_line == 0 &&
+        !vm_out->timings.interlaced && vm_out->timings.h_total >= 544 &&
+        vm_out->timings.h_synclen + vm_out->timings.h_backporch < 504 &&
+        vm_out->timings.v_total >= vm_out->timings.v_synclen +
+                                  vm_out->timings.v_backporch + vm_out->timings.v_active + 2)
+        hv_out_config3.data |= HV_OUT_GENLOCK;
 
     xy_out_config.x_size = vm_conf.x_size;
     xy_out_config.y_size = vm_conf.y_size;

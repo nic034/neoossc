@@ -39,6 +39,7 @@ class Controls(LiveControls):
         self.injected = None
         self.exit_after = None
         self.baseline = None
+        self.entered_signal_check = False
 
     def dump(self, bus, label, rows):
         grid = [bytes(bus.osd_chars[row*32:row*32+16]) for row in range(rows)]
@@ -62,6 +63,9 @@ class Controls(LiveControls):
             self.started = True
             for key in MENU, UP, OK:
                 self.remote.put(key)
+        if self.started and not self.entered_signal_check and row1 == "Signal Check":
+            self.entered_signal_check = True
+            self.remote.put(OK)
 
         match = re.fullmatch(r"Capturing ([1-5])s", row2)
         if row1 == "Reproduce issue" and match:
@@ -98,7 +102,8 @@ class Controls(LiveControls):
                 " ".join(map(str, bus.osd_chars[:21*32]))+" "+str(bus.osd_colors))
             (self.evidence / "config").write_text(str(bus.osd_config))
             self.remote.put(OK)
-        restored = row1 == "Diagnostics" and row2 == ("5s test >" if self.modern else "OK to capture") and not tiles
+        restored = (row1 in ("Diagnostics", "Signal Check") and
+                    row2 == ("5s test >" if self.modern else "OK to capture") and not tiles)
         if self.mode == "cancel":
             assert not tiles, "QR opened after cancelling"
             if self.cancel_requested and restored:

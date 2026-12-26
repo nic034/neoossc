@@ -12,13 +12,20 @@ class Signal(b.Controls):
         self.times = []
         self.done = False
         self.last = None
+        self.selected = False
 
     def poll(self, bus, cycle, remote_ready, log):
         frame = round(cycle*FPS/CLOCK_HZ)
         if frame == 130:
-            for k in (b.KEY_MENU, b.KEY_UP) + (RIGHT,)*(5,30,60).index(self.seconds) + (b.KEY_OK,):
+            for k in (b.KEY_MENU, b.KEY_UP):
                 self.remote.put_nowait(k)
         rows = tuple(t.strip() for t in bus.lcd.lines())
+        if frame >= 130 and not self.selected and rows[0] in ('Diagnostics >', 'Diagnostics'):
+            self.selected = True
+            if rows[0] == 'Diagnostics >':
+                self.remote.put_nowait(b.KEY_OK)
+            for key in (RIGHT,)*(5,30,60).index(self.seconds) + (b.KEY_OK,):
+                self.remote.put_nowait(key)
         if self.last!=rows:
             print(frame,rows,flush=True)
             self.last=rows
@@ -40,7 +47,7 @@ class Signal(b.Controls):
             self.times.append(elapsed)
             self.start=None
             self.remote.put_nowait(RIGHT if self.seconds==5 and len(self.times)==1 else BACK)
-        if self.times and rows[0]=='Diagnostics' and rows[1].find(f'{self.seconds}s test')>=0:
+        if self.times and rows[0] in ('Diagnostics', 'Signal Check') and f'{self.seconds}s test' in rows[1]:
             self.done=True
             self.stop.set()
         result=super().poll(bus, cycle, remote_ready, log)

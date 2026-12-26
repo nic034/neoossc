@@ -204,6 +204,17 @@ reg [10:0] v_cnt;
 reg ypos_at_end;
 reg h_avidstart, v_avidstart;
 
+// Optional Line2x phase tracking. The controller admits rasters whose last
+// line is vertically blank and whose H sync and back porch end before the trim.
+localparam [11:0] GENLOCK_STEP_AT = 12'd512;
+localparam [11:0] GENLOCK_STEP = 12'd8;
+localparam [11:0] GENLOCK_DEADBAND = 12'd24;
+wire genlock_enabled = hv_out_config3[31] && !ext_sync_mode &&
+                       !testpattern_enable && V_STARTLINE == 0 && H_TOTAL >= 12'd544;
+reg genlock_seen, genlock_early, genlock_late;
+reg genlock_prev_early, genlock_prev_late;
+reg genlock_advance, genlock_delay, genlock_step;
+
 reg [10:0] xpos_lb;
 wire [10:0] xpos_lb_start = (X_OFFSET < 10'sd0) ? 11'd0 : {1'b0, X_OFFSET};
 reg xpos_lb_active;
@@ -409,12 +420,55 @@ videogen vg0 (
 
 
 // Frame change strobe synchronization
+wire frame_edge = ~frame_change_prev & frame_change;
+wire before_frame = (v_cnt == V_STARTLINE_PREV) && (h_cnt > H_TOTAL-128);
+wire after_frame = (v_cnt == V_STARTLINE) && (h_cnt < 128);
 always @(posedge PCLK_OUT_i) begin
     frame_change_sync1_reg <= frame_change_i;
     frame_change_sync2_reg <= frame_change_sync1_reg;
     frame_change_prev <= frame_change_sync2_reg;
 
-    frame_change_resync <= ~frame_change_prev & frame_change & ~(((v_cnt == V_STARTLINE_PREV) & (h_cnt > H_TOTAL-128)) | ((v_cnt == V_STARTLINE) & (h_cnt < 128)));
+    frame_change_resync <= frame_edge & ~(before_frame | after_frame);
+end
+
+// Qualify two successive single references on the same side of the deadband.
+// A missing or duplicate reference clears the qualification. The original
+// hard resync still handles references outside the existing capture window.
+always @(posedge PCLK_OUT_i) begin
+    genlock_step <= 1'b0;
+    if (!reset_n || !genlock_enabled || frame_change_resync) begin
+        genlock_seen <= 1'b0;
+        genlock_early <= 1'b0;
+        genlock_late <= 1'b0;
+        genlock_prev_early <= 1'b0;
+        genlock_prev_late <= 1'b0;
+        genlock_advance <= 1'b0;
+        genlock_delay <= 1'b0;
+    end else begin
+        if (v_cnt == 0 && h_cnt == 12'd128) begin
+            genlock_advance <= genlock_early && genlock_prev_early;
+            genlock_delay <= genlock_late && genlock_prev_late;
+            genlock_prev_early <= genlock_early;
+            genlock_prev_late <= genlock_late;
+            genlock_seen <= 1'b0;
+            genlock_early <= 1'b0;
+            genlock_late <= 1'b0;
+        end else if (frame_edge) begin
+            genlock_seen <= 1'b1;
+            genlock_early <= !genlock_seen && before_frame &&
+                             h_cnt < H_TOTAL - GENLOCK_DEADBAND;
+            genlock_late <= !genlock_seen && after_frame && h_cnt >= GENLOCK_DEADBAND;
+        end
+
+        // Register the decision before it reaches the pixel counter. Consume
+        // it once, since a lengthened line passes this position a second time.
+        if (v_cnt == V_STARTLINE_PREV && h_cnt == GENLOCK_STEP_AT - 12'd1)
+            genlock_step <= genlock_advance || genlock_delay;
+        if (genlock_step) begin
+            genlock_advance <= 1'b0;
+            genlock_delay <= 1'b0;
+        end
+    end
 end
 
 // H/V counters
@@ -439,7 +493,11 @@ always @(posedge PCLK_OUT_i) begin
             h_cnt <= 0;
             h_avidstart <= 1'b0;
         end else begin
-            h_cnt <= h_cnt + 1'b1;
+            if (genlock_step)
+                h_cnt <= genlock_delay ? GENLOCK_STEP_AT + 12'd1 - GENLOCK_STEP :
+                                        GENLOCK_STEP_AT + 12'd1 + GENLOCK_STEP;
+            else
+                h_cnt <= h_cnt + 1'b1;
             h_avidstart <= (h_cnt == H_SYNCLEN+H_BACKPORCH-1'b1);
         end
     end

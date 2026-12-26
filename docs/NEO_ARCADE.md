@@ -12,7 +12,7 @@ NeoOSSC LCD signature by Nic034 / Delta Island. Physical qualification is pendin
 - **Picture** groups quick looks, screen size, color, masks and scanlines. Manual AES timing is under Screen size → Line multiply.
 - **Profiles** groups flash and SD load/save, input linking and reset. Saving or resetting requires a second OK. BACK cancels the pending confirmation.
 - **Advanced** groups analog video, sync filters, custom masks, HDMI, audio, OSD and firmware maintenance.
-- **Diagnostics** runs [Signal Check](SYNC_DIAGNOSTICS.md) for 5, 30 or 60 seconds. The summary opens automatically. OK shows the QR. Right repeats the test.
+- **Diagnostics → Signal Check** runs for 5, 30 or 60 seconds. The summary opens automatically. OK shows the QR. Right repeats the test. [Signal Check](SYNC_DIAGNOSTICS.md)
 
 ## What to select under AES Wide Sync
 

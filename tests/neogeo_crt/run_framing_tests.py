@@ -28,7 +28,7 @@ def run():
     sync_menu=menu[menu.index('static uint8_t tune_target;'):menu.index('static int start_tune(void);')]+block(menu,menu.index('MENU(menu_n3_sync,')) + '))'
     mask_actions=menu[menu.index('static int n3_mask(unsigned'):menu.index('MENU(menu_n3_source,')]
     mask_menu=menu[menu.index('MENU(menu_n3_masks,'):menu.index('MENU(menu_n3_look,')]
-    home=menu[menu.index('MENU(menu_main,'):menu.index('menunavi navi[]')]
+    home=menu[menu.index('MENU(menu_diagnostics,'):menu.index('menunavi navi[]')]
     allmenus=menu+'\n'+(APP/'src/neogeo_menu.c').read_text()
     graph={};bodies={}
     for match in re.finditer(r'MENU\((menu_\w+),',allmenus):

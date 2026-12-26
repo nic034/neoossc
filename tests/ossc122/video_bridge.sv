@@ -2,10 +2,11 @@
 // Digital test bridge from TVP samples to the registered HDMI transmitter pins.
 module video_bridge #(
     parameter bit BOARD_RGBS = 0,
-    parameter bit FORCE_PROGRESSIVE = 0
+    parameter bit FORCE_PROGRESSIVE = 0,
+    parameter bit TEST_FRAME_REFERENCE = 0
 ) (
     input pclk_in, pclk_out, clk27, reset_n,
-    input tvp_hs, tvp_vs, tvp_sog, aes_wide, aes_pal,
+    input tvp_hs, tvp_vs, tvp_sog, aes_wide, aes_pal, test_frame_reference,
     input [23:0] tvp_rgb,
     input [31:0] h_in, v_in, ext_in, h_out, v_out, ext_out,
     input [31:0] xy, crop, misc, sl, sl2, sl3,
@@ -83,7 +84,7 @@ module video_bridge #(
         .FID_i(PROGRESSIVE ? 1'b1 : fid), .interlaced_in_i(!PROGRESSIVE && interlaced),
         .lt_active(1'b0), .lt_mode(2'd0),
 `endif
-        .datavalid_i(valid), .frame_change_i(frame_change),
+        .datavalid_i(valid), .frame_change_i(TEST_FRAME_REFERENCE ? test_frame_reference : frame_change),
         .xpos_i(x_in), .ypos_i(y_in), .h_in_active(h_in[23:12]),
         .hv_out_config(h_out), .hv_out_config2({v_out[31] & !PROGRESSIVE, v_out[30:0]}), .hv_out_config3(ext_out),
         .xy_out_config(xy), .xy_out_config2(crop), .misc_config(misc),

@@ -32,6 +32,7 @@ CPU_BASE = 0x02000000 + CPU_OFFSET
 PRIMARY_LIMIT = 0x80000
 HEADER_BYTES = 512
 RBF_SIGNATURE = b"\x6a\xf7\xf7\xf7"
+FPGA_FIT_TAG = b"NEOFIT1\0"
 REVERSE_BITS = bytes(int(f"{value:08b}"[::-1], 2) for value in range(256))
 PICOLIBC = Path("/usr/lib/picolibc/riscv64-unknown-elf")
 RISCV = "riscv64-unknown-elf-"
@@ -281,6 +282,20 @@ def read_cpu(elf_path, cpu_path):
     return cpu_path.read_bytes(), entry
 
 
+def stamp_fpga_fit(cpu, resources):
+    if FPGA_FIT_TAG not in cpu:
+        return cpu, None  # Older sources do not have the Infos record.
+    placeholder = FPGA_FIT_TAG + bytes(4)
+    if cpu.count(FPGA_FIT_TAG) != 1 or placeholder not in cpu:
+        raise BuildError("L’enregistrement FPGA du logiciel CPU est ambigu ou déjà renseigné.")
+    logic = resources.get("fitted_resources", {}).get("logic_elements", {})
+    used, total = logic.get("used"), logic.get("capacity")
+    if not isinstance(used, int) or not isinstance(total, int) or not (0 < total <= 65535 and 0 <= used <= total):
+        raise BuildError("Le nombre d’éléments logiques placés ou la capacité FPGA manque dans le Fitter.")
+    record = FPGA_FIT_TAG + struct.pack("<HH", used, total)
+    return cpu.replace(placeholder, record), {"used": used, "capacity": total, "free": total - used}
+
+
 def reset_target(cpu):
     # Ibex enters an XIP boot stub at 0x80. Decode its signed JAL x0 offset.
     instruction = int.from_bytes(cpu[0x80:0x84], "little")
@@ -433,13 +448,20 @@ def build(args, run):
     run.data["fpga"] = dict(bytes=len(rbf), sha256=sha256(rbf).hexdigest())
 
     run.stage("Assembler le BIN et vérifier son contenu")
+    cpu, fit_info = stamp_fpga_fit(cpu, run.data.get("quartus_resources", {}))
+    if fit_info is not None:
+        run.data["fpga"]["logic_elements"] = fit_info
+        run.data["cpu"]["linked_sha256"] = run.data["cpu"]["sha256"]
+        run.data["cpu"]["sha256"] = sha256(cpu).hexdigest()
     with TemporaryDirectory(prefix="assemblage-", dir=run.directory) as temporary:
         stage = Path(temporary)
         packer = stage / "create_fw_img"
+        packaged_cpu = stage / "flash.bin"
+        packaged_cpu.write_bytes(cpu)
         run.run("compilateur-assembleur", [gcc, "-std=gnu11", "-O2",
                                            required_file(project / "tools/create_fw_img.c"),
                                            "-o", packer], stage)
-        run.run("assemblage", [packer, rbf_path, cpu_path, hex(CPU_OFFSET), FW_VERSION, suffix], stage)
+        run.run("assemblage", [packer, rbf_path, packaged_cpu, hex(CPU_OFFSET), FW_VERSION, suffix], stage)
         image = stage / f"ossc_{FW_VERSION}-{suffix}.bin"
         run.data["sd"] = verify_container(image, rbf, cpu, suffix)
 

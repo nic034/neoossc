@@ -116,6 +116,18 @@ The overlay hides after a missing data-ready response.
 
 ## Other changes relative to stock
 
+**Advanced → HDMI output → Gen Lock Line2x** defaults to **Off**. It is saved
+with the profile and applies to progressive 240p and 288p RGBS in Line2x.
+Use it if the input stays locked but small recurring phase shifts cause HDMI
+resynchronizations. The scanconverter waits for two consecutive references
+with the same direction of error, then trims the last blank line by eight
+pixel clocks. The input detector, HDMI pixel clock and active raster keep
+their existing timings. The adjustment uses the existing two line buffers.
+An error outside the original capture window triggers the normal resync.
+
+The RGBS test with `--genlock` exercises both trim directions, missing and
+duplicate references, a large phase jump and the 240p and 288p rasters.
+
 The progressive build restores YPbPr on AV1/2/3 and RGsB on AV2.
 Use **Video input** or remote 7, 2, 9 for component, 5 for AV2 RGsB,
 1 for AV1 RGBS and 6 for AV3 RGBS. The RGBS tuning path does not run
@@ -223,10 +235,9 @@ this LAB test. CPS2 requires the Arcade RGBS mode to avoid AES presets.
 
 ## Infos menu (local LAB work)
 
-The home menu now has **Infos** below **Diagnostics**. Left/right moves
-between five pages; OK refreshes the selected page, and Back returns to the
-menu. The Delta Island badge and label move down one text row. The first
-two pages refresh from a short rolling window of front-end sync readings.
+Open **Diagnostics → Infos** from the home menu. Left and right move between
+five pages, OK refreshes the selected page, and Back returns to Diagnostics.
+The first two pages refresh from a short rolling window of front-end sync readings.
 The HDMI page reads the display EDID on entry or OK only.
 
 - **AV1 / SCART:** selected input, front-end route, lock, measured field
@@ -238,8 +249,9 @@ The HDMI page reads the display EDID on entry or OK only.
   current output raster/rate and advertised display capabilities. EDID is
   sink data, not a measurement of actual received picture or sound.
 - **System / audio:** firmware and selected profile, detected audio ADC,
-  configured HDMI audio rate, and input. This hardware page does not claim
-  to measure audio or RGB amplitude.
+  configured HDMI audio rate, input, and free logic elements as a count and
+  a percentage of FPGA capacity. The logic counts come from the Quartus fit
+  used to package that image.
 - **Credits:** original OSSC author and source, NeoOSSC author and fork,
   [Nic034 on X](https://x.com/nic0344), Delta Island forum, and the
   project's license.

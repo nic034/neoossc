@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -46,6 +47,8 @@ elif name == "make":
     cpu = bytearray(0x90)
     if scenario != "invalid-reset":
         struct.pack_into("<I", cpu, 0x80, 0x0080006f)
+    if scenario == "fit-info":
+        cpu.extend(b"NEOFIT1\0" + bytes(4))
     Path("mem_init/flash.bin").write_bytes(cpu)
     elf = bytearray(52)
     elf[:6] = b"\x7fELF\x01\x01"
@@ -74,6 +77,9 @@ else:
     if scenario == "conflicting-labs":
         with (output / "ossc.fit.summary").open("a") as summary:
             summary.write("Total LABs : 963 / 963\n")
+    if scenario == "fit-info":
+        with (output / "ossc.fit.summary").open("a") as summary:
+            summary.write("Total logic elements : 14,900 / 15,408 (97%)\n")
     (output / "ossc.fit.rpt").write_text(
         "; Fitter Resource Usage Summary ;\n"
         "; Total LABs: partially or completely used ; 962 / 963 (100%) ;\n"
@@ -183,6 +189,17 @@ class FirmwareBuildTests(unittest.TestCase):
         for relative, text in self.files.items():
             self.assertEqual((self.sources / relative).read_text(), text)
         self.assertTrue(all((directory / name).is_file() for name in report["logs"]))
+
+    def test_packager_includes_fitted_logic_counts_in_cpu_payload(self):
+        result, directory, report = self.run_build("fit-info")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(report["fpga"]["logic_elements"], {"used": 14900, "capacity": 15408, "free": 508})
+        image = (directory / report["image"]).read_bytes()
+        # The SD packer stores the CPU bytes in flash bit order.
+        cpu = bytes(int(f"{byte:08b}"[::-1], 2) for byte in image[512 + 0x50000:])
+        self.assertTrue(cpu.endswith(b"NEOFIT1\0" + struct.pack("<HH", 14900, 15408)))
+        self.assertEqual(report["cpu"]["sha256"], hashlib.sha256(cpu).hexdigest())
+        self.assertNotEqual(report["cpu"]["sha256"], report["cpu"]["linked_sha256"])
 
     def test_default_n3r_patch_is_isolated_and_can_be_skipped(self):
         header = self.sources / "software/sys_controller/inc/firmware.h"

@@ -35,7 +35,7 @@ def check_board_connections():
         raise ValueError("Board sync selector differs from the RGBS bridge")
 
 
-def run_case(out, driver, *, official=None, binary_args=()):
+def run_case(out, driver, *, official=None, binary_args=(), frame_reference=False):
     stock = official is not None
     label = "official_pal" if stock else driver.removeprefix("test_")
     verilator = shlex.split(os.environ.get("VERILATOR", "verilator"))
@@ -57,7 +57,8 @@ def run_case(out, driver, *, official=None, binary_args=()):
             flags = []
         cmd = [
             *verilator, "--cc", "--exe", "--build", "-j", "3", "-Wno-fatal",
-            "--top-module", "video_bridge", "-GBOARD_RGBS=1", "--Mdir", str(scratch / "obj"),
+            "--top-module", "video_bridge", "-GBOARD_RGBS=1",
+            f"-GTEST_FRAME_REFERENCE={int(frame_reference)}", "--Mdir", str(scratch / "obj"),
             f"-I{rtl}", "-CFLAGS", "-O3", *flags, *map(str, sources),
             str(HERE.parent / "video_rtl/lpm_mult_model.sv"),
             str(HERE.parent / "video_integrated_rtl/altsyncram_linebuf_behavior.sv"),
@@ -85,12 +86,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="New directory for build and test logs")
     parser.add_argument("--official", type=Path, help="OSSC source at tag v1.22")
+    parser.add_argument("--genlock", action="store_true", help="Test the opt-in frame phase correction")
     args = parser.parse_args()
     check_board_connections()
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
-    run_case(args.output, "test_aes_video")
-    candidate = run_case(args.output, "test_pal_video")
+    if args.genlock:
+        run_case(args.output, "test_genlock", frame_reference=True)
+    else:
+        run_case(args.output, "test_aes_video")
+    candidate = run_case(args.output, "test_pal_video", binary_args=("--genlock",) if args.genlock else ())
     if args.official:
         stock = run_case(args.output, "test_pal_video", official=args.official)
         if not pal_frames(stock) or pal_frames(stock) != pal_frames(candidate):

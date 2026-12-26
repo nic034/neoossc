@@ -39,13 +39,14 @@ def run(folder, build):
     assert set(raster('hidden',cfg | 1<<26 | 1<<25,0,0).tobytes())=={26}
     assert set(logo.crop((86,208,278,224)).tobytes())=={0,7}
     assert set(logo.crop((46,232,278,252)).tobytes())=={26}
+    home_mask=mask & ((1<<(mask.bit_length()-4))-1)
     for scale,w,h in [(0,320,224),(0,320,240),(1,640,480),(2,1280,720),(2,1920,1080)]:
         # Match the guest's menu size and help margin. Use the same RAM
         # and verify that the banner ends before the first help border.
         pixels=1<<scale
         config=(cfg&~(15<<11)) | (scale<<11) | (scale<<13)
         help_row=min(30,h//(8*pixels)-5)-4
-        raster_mask=511 | (15<<help_row)
+        raster_mask=home_mask | (15<<help_row)
         page=raster(f'menu-{w}-{h}',config,raster_mask,0,w,h)
         def block(x,y,x2,y2):
             return set(page.crop((x*pixels+6,y*pixels,x2*pixels+6,y2*pixels)).tobytes())

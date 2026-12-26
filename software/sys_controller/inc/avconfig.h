@@ -205,6 +205,7 @@ typedef struct {
     alt_u8 ng_480_fit; // 0 native, 1 16/16, 2 8/24, 3 0/32 black-line margins
     alt_u8 ng_frame_x, ng_frame_y; // biased positions, 16 is zero
     alt_u8 ng_crop_left, ng_crop_right, ng_crop_top, ng_crop_bottom;
+    alt_u8 ng_genlock;
 } __attribute__((packed)) avconfig_t;
 
 int set_default_profile(int update_cc);

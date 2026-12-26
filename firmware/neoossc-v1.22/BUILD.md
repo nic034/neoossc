@@ -47,6 +47,8 @@ The default output for this invocation is the sibling directory `neoossc-builds/
 
 Each run contains `build.json` and stage logs. The bench writes the candidate only after the required fitter, TimeQuest, bitstream, RISC-V and container checks have passed. With `--verify-boot` it also checks the CPU boot and menu. Inspect the final JSON report for the timing margins, sizes and SHA-256 values. You can recheck a complete image without accessing the board.
 
+**Diagnostics → Infos → System / Audio** shows the free logic elements and their percentage of the FPGA total. The build bench takes the counts from the successful Quartus Fitter report and writes them into the CPU payload before packaging. A CPU built directly with `make` shows **Unavailable** on this page.
+
 Candidate names start with the build completion date and time in UTC, for
 example `20260129-143025Z_NeoOSSC_1.22-n4syncu_PCB18_candidat.bin`.
 The same timestamp appears as `built_at_utc` in `build.json`. The prefix

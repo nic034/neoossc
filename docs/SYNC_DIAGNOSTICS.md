@@ -2,7 +2,7 @@
 
 ## Lancer Signal Check sur le firmware 1.22-n4syncm
 
-1. Dans **Menu → Diagnostics**, choisir **5, 30 ou 60 secondes** avec gauche et droite. La durée initiale est de 5 secondes. Un test long permet de surveiller un défaut intermittent.
+1. Dans **Menu → Diagnostics → Signal Check**, choisir **5, 30 ou 60 secondes** avec gauche et droite. La durée initiale est de 5 secondes. Un test long permet de surveiller un défaut intermittent.
 2. Appuyer sur **OK** et reproduire le défaut. La vidéo continue normalement. Il est inutile de mettre le jeu en pause pour tester la synchro.
 3. Le bilan **Signal Check** apparaît automatiquement. Le temps affiché est celui de la fenêtre terminée. **Droite** relance la même durée et **BACK** revient au menu.
 4. Appuyer sur **OK** pour obtenir le QR unique. Si la sortie HDMI est illisible, utiliser le LCD. Une fois le bilan affiché, appuyer sur **OK** et recopier les deux fragments du préfixe `N2-` au dernier caractère avant **BACK**. **BACK** ou **MENU** permet aussi d’annuler le compte à rebours ou de fermer le QR.

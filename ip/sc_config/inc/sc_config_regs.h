@@ -22,6 +22,9 @@
 
 #include <stdint.h>
 
+/* Output HV config 3 only. The input word uses this bit for sample select. */
+#define HV_OUT_GENLOCK (UINT32_C(1) << 31)
+
 // bit-fields coded as little-endian
 typedef union {
     struct {

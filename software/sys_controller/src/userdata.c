@@ -162,6 +162,7 @@ const ude_item_map ude_profile_items[] = {
     UDE_ITEM(81, 124, tc.ng_crop_right),
     UDE_ITEM(82, 124, tc.ng_crop_top),
     UDE_ITEM(83, 124, tc.ng_crop_bottom),
+    UDE_ITEM(84, 124, tc.ng_genlock),
 };
 
 #define ITEM_COUNT(map) (sizeof(map)/sizeof((map)[0]))
@@ -202,6 +203,7 @@ static void reset_neoossc_profile_fields(void)
     tc.ng_frame_x = tc.ng_frame_y = 16;
     tc.ng_crop_left = tc.ng_crop_right = 0;
     tc.ng_crop_top = tc.ng_crop_bottom = 0;
+    tc.ng_genlock = 0;
 }
 
 static void finish_profile(int wide_field_present)
@@ -217,6 +219,7 @@ static void finish_profile(int wide_field_present)
     if (tc.ng_crop_right > 16) tc.ng_crop_right = 0;
     if (tc.ng_crop_top > 8) tc.ng_crop_top = 0;
     if (tc.ng_crop_bottom > 8) tc.ng_crop_bottom = 0;
+    if (tc.ng_genlock > 1) tc.ng_genlock = 0;
     // Keep the legacy serialized fields, sanitize obsolete PSP sampling.
     if (tc.s480p_mode > 2) tc.s480p_mode = 0;
     if (tc.ypbpr_cs > 2) tc.ypbpr_cs = 2;

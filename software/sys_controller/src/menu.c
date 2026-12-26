@@ -224,6 +224,7 @@ MENU(menu_output, P99_PROTECT({ \
     { "HDMI ITC",                              OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_itc,        OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "HDMI Aspect flag",                      OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_ar,         OPT_WRAP, SETTING_ITEM(hdmi_ar_desc) } } },
     { "Line2x pbox",                       OPT_AVCONFIG_SELECTION, { .sel = { &tc.o480p_pbox,       OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
+    { "Gen Lock Line2x", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_genlock, OPT_NOWRAP, SETTING_ITEM(off_on_desc) } } },
 }))
 
 MENU(menu_scanlines, P99_PROTECT({ \
@@ -1338,6 +1339,13 @@ static void info_end(const char *lcd_title)
     lcd_write(menu_row1,menu_row2);
 }
 
+// tools/build_custom_firmware.py fills the two counts in the XIP image after
+// a successful fit. A direct CPU build leaves both counts zero.
+static const struct {
+    char tag[8];
+    uint16_t used, total;
+} fpga_fit_info __attribute__((used)) = { "NEOFIT1", 0, 0 };
+
 static void show_info_page(void)
 {
     char text[OSD_CHAR_COLS+1];
@@ -1429,8 +1437,22 @@ static void show_info_page(void)
         health_row(9," Audio input",cm.avinput==AV1_RGBs ? " AV1 analog" : " Other input",INFO_ONLY);
         health_row(11," Output mode",cm.cc.tx_mode==TX_DVI ? " DVI" : " HDMI",INFO_ONLY);
         health_row(12," Signal",cm.sync_active ? " Active" : " No input",INFO_ONLY);
-        health_row(14," Notes"," Audio presence",INFO_ONLY);
-        health_row(15,""," is not sampled",INFO_ONLY);
+        // Volatile reads keep the compiler from substituting the initial zeros.
+        unsigned used = *(const volatile uint16_t *)&fpga_fit_info.used;
+        unsigned total = *(const volatile uint16_t *)&fpga_fit_info.total;
+        if (total && used <= total) {
+            unsigned available = total - used;
+            unsigned percent = (10000u * available + total / 2) / total;
+            sniprintf(text,sizeof(text)," %u / %u",available,total);
+            health_row(13," FPGA LE free",text,INFO_ONLY);
+            sniprintf(text,sizeof(text)," %u.%02u%%",percent/100,percent%100);
+            health_row(14," FPGA free (%)",text,INFO_ONLY);
+        } else {
+            health_row(13," FPGA LE free"," Unavailable",INFO_ONLY);
+            health_row(14," FPGA free (%)"," -",INFO_ONLY);
+        }
+        health_row(15," Notes"," Audio presence",INFO_ONLY);
+        health_row(16,""," is not sampled",INFO_ONLY);
         health_row(17," EDID / HDMI"," Previous page",INFO_ONLY);
         info_end("Infos 4/5 Sys");
     } else {
@@ -1475,6 +1497,11 @@ static void update_diag_countdown(void)
         show_diag_countdown(seconds);
 }
 
+MENU(menu_diagnostics, P99_PROTECT({ \
+    { "Signal Check", OPT_FUNC_CALL, { .fun = { start_diag_capture, &duration_arg } } },
+    { "Infos", OPT_FUNC_CALL, { .fun = { start_info_pages, NULL } } },
+}))
+
 MENU(menu_main, P99_PROTECT({ \
     { "Video input >", OPT_SUBMENU, { .sub = { &menu_n3_source, NULL, NULL } } },
     { "AES Wide Sync >", OPT_SUBMENU, { .sub = { &menu_n3_sync, NULL, NULL } } },
@@ -1483,8 +1510,7 @@ MENU(menu_main, P99_PROTECT({ \
     { "Profiles >", OPT_SUBMENU, { .sub = { &menu_n3_presets, NULL, NULL } } },
     { "Advanced >", OPT_SUBMENU, { .sub = { &menu_n3_expert, NULL, NULL } } },
     { "Resolution", OPT_FUNC_CALL, { .fun = { start_resolution, &resolution_arg } } },
-    { "Diagnostics", OPT_FUNC_CALL, { .fun = { start_diag_capture, &duration_arg } } },
-    { "Infos", OPT_FUNC_CALL, { .fun = { start_info_pages, NULL } } },
+    { "Diagnostics >", OPT_SUBMENU, { .sub = { &menu_diagnostics, NULL, NULL } } },
 }))
 
 // Five slots leave room for nested Neo Geo settings and custom menus.
@@ -1572,7 +1598,8 @@ void open_resolution(void) { open_quick(1); }
 
 static bool quick_page(void)
 {
-    return navi[navlvl].m==&menu_main || navi[navlvl].m==&menu_n3_sync;
+    return navi[navlvl].m==&menu_main || navi[navlvl].m==&menu_n3_sync ||
+           navi[navlvl].m==&menu_diagnostics;
 }
 
 void refresh_rgb_menu(void)
@@ -1588,11 +1615,14 @@ static const char *quick_hint(const menuitem_t *item)
         return ts.boot_last ? "On  OK to change" : "Off OK to change";
     if (item->type==OPT_FUNC_CALL && item->fun.f==frame_grid_toggle)
         return neogeo_frame_grid_enabled() ? "On  OK to change" : "Off OK to change";
+    if (navi[navlvl].m==&menu_diagnostics) {
+        if (item->fun.f==start_info_pages) return "5 info pages < >";
+        duration_disp(duration_index);
+        return menu_row2;
+    }
     if (navi[navlvl].m==&menu_main) {
         if (item->type==OPT_FUNC_CALL) {
-            if (item->fun.f==start_diag_capture) duration_disp(duration_index);
-            else if (item->fun.f==start_resolution) resolution_disp(resolution_index);
-            else if (item->fun.f==start_info_pages) strlcpy(menu_row2,"5 info pages < >",LCD_ROW_LEN+1);
+            if (item->fun.f==start_resolution) resolution_disp(resolution_index);
             else tune_target_disp(tune_target);
             return menu_row2;
         }
@@ -1605,6 +1635,7 @@ static const char *quick_hint(const menuitem_t *item)
         }
         if (page==&menu_n3_look) return tc.pm_240p<=5 ? pm_240p_desc[tc.pm_240p] : "Check mode";
         if (page==&menu_n3_expert) return "Video / system";
+        if (page==&menu_diagnostics) return "Signal / Infos";
         if (page==&menu_n3_sync) {
             if (input_supported(cm.avinput) && cm.avinput!=AV1_RGBs && cm.avinput!=AV3_RGBs) return "Off (RGBS only)";
             static const char *const modes[]={"AES default","AES wide 264p","AES wide 312p","Arcade RGBS"};
@@ -1679,7 +1710,7 @@ void render_osd_page() {
     }
 
     // Leave room between the badge and the four help rows, even in 240p.
-    if (navi[navlvl].m==&menu_main && menu_main.num_items==9 &&
+    if (navi[navlvl].m==&menu_main && menu_main.num_items<=9 &&
         osd->osd_config.x_offset==3 && osd->osd_config.y_offset==3 &&
         (vmode_out.timings.v_active >> osd->osd_config.y_size)>=176) {
         memcpy((char*)&osd->osd_array.data[10][0][2],"DELTA ISLAND",12);
