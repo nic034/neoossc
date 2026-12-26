@@ -79,6 +79,7 @@ static void vm_tweak(alt_u16 *v){(void)v;}
 static const arg_info_t duration_arg={0},resolution_arg={0};
 static int start_resolution(void){return 43;}
 static int start_diag_capture(void){return 0;}
+static int start_info_pages(void){return 0;}
 /* Menu routing marker. tests/neo_tune/cpu.py executes the firmware callback. */
 static int start_tune(void){return 42;}
 void neogeo_reset_mask_ab(void){}
@@ -128,7 +129,7 @@ void load_mask(unsigned id, unsigned strength, shmask_array *output,
     assert 'if (hdr->type==UDE_PROFILE) reset_neoossc_profile_fields();' in userdata
     assert 'misc_config.neogeo_effect = neogeo_effect_config(avconfig,' in controller
     assert 'neogeo_aes_signal_supported(cm.avinput, cm.progressive,' in controller
-    assert 'valid_mode = pcnt_field > 0 && check_linecnt(progressive, totlines);' in controller
+    assert 'valid_mode = totlines && pcnt_field >= totlines && check_linecnt(progressive, totlines);' in controller
     assert 'rtl/neogeo_pixel.v' in (ROOT/'ossc.qsf').read_text()
     print('PASS: color profile map, older-profile bypass reset, RGBS gate and FPGA source list')
     print('PASS: mask IDs appended, framing root entry and source integration')

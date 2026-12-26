@@ -376,9 +376,10 @@ int main(int argc,char**argv) {
  const unsigned mask_words = check_masks();
  check_beam();
  for(unsigned i=0;i<menu_neogeo_frame.num_items;i++)assert(strlen(menu_neogeo_frame.items[i].name)<=16);
- assert(menu_main.num_items==8);assert(menu_neogeo_color.num_items==3);
+ assert(menu_main.num_items==9);assert(menu_neogeo_color.num_items==3);
  assert(strcmp(menu_main.items[6].name,"Resolution")==0);
  assert(strcmp(menu_main.items[7].name,"Diagnostics")==0);
+ assert(strcmp(menu_main.items[8].name,"Infos")==0);
  assert(menu_main.items[6].type==OPT_FUNC_CALL && menu_main.items[6].fun.f);
  for(unsigned i=0;i<menu_main.num_items;i++)assert(strlen(menu_main.items[i].name)<=16);
  for(unsigned i=0;i<menu_neogeo_color.num_items;i++){

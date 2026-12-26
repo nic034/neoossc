@@ -3,7 +3,7 @@
 from pathlib import Path
 import argparse, re, hashlib
 ROOT = Path(__file__).resolve().parent
-SOURCE_BLOB = '3785f8711b465383ea69af519cd278d558dbceb7'
+SOURCE_BLOB = 'da3f4b66f20eb53408b4f0a13fb436d47a7444df'
 KNOTS = (
     (0,24,44,62,79,95,111,127,142,157,172,186,200,214,228,242,255),
     (0,11,23,37,52,67,83,99,115,132,149,166,184,202,220,238,255),

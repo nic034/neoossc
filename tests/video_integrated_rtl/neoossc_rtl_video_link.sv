@@ -76,6 +76,7 @@ module neoossc_rtl_video_link #(
         .PCLK_CAP_i(clk), .PCLK_OUT_i(pclk_output), .reset_n(reset_n),
         .R_i(fr), .G_i(fg), .B_i(fb),
         .HSYNC_i(fhs), .VSYNC_i(fvs), .DE_i(fe_de),
+        .FID_i(ffid), .interlaced_in_i(finterlace),
         .datavalid_i(fe_datavalid),
         .frame_change_i(f_frame_change),
         .xpos_i(fx), .ypos_i(fy), .h_in_active(12'd320),

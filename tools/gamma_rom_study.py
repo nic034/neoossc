@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 
 ROM_SHA256 = "55f463fd4591ed2e28ada03a5b06cb1f0a94ba49896585868f0a56efeb626578"
-PIXEL_BLOB = "3785f8711b465383ea69af519cd278d558dbceb7"
+PIXEL_BLOB = "da3f4b66f20eb53408b4f0a13fb436d47a7444df"
 
 def replace_once(text, old, new):
     if text.count(old) != 1:

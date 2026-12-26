@@ -23,7 +23,7 @@
         "ossc.qpf": "5dfcec857ad2d4368cc63662c81e8933b8a627ec",
         "ossc.qsf": "27478709ab2cabc044709ebefa74090d3aa8124c",
         "ossc.sdc": "099501daa47a056f98f817b65c459fe34efc021b",
-        "rtl/neogeo_pixel.v": "3785f8711b465383ea69af519cd278d558dbceb7",
+        "rtl/neogeo_pixel.v": "da3f4b66f20eb53408b4f0a13fb436d47a7444df",
         "scripts/qsys.patch": "7f98a01b7e236aac42d1b94d53f2957eb9bbadda",
         "software/sys_controller/Makefile": "9a5d4e2c3fcb9ef76e5cc76722a7c438e6ee8f7f",
         "software/sys_controller/inc/firmware.h": "f66dffd2f5df6b9b4204751d88a5cb880c2ed281",
