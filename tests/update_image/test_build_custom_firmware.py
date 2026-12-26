@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise the build CLI and real image packer with synthetic tool outputs."""
 
+from datetime import datetime, timedelta
 import hashlib
 import json
 import os
@@ -173,6 +174,10 @@ class FirmwareBuildTests(unittest.TestCase):
         self.assertEqual(report["source_firmware"], "1.22-aud")
         self.assertEqual(report["sd"]["update_media"], "fat32_or_exfat_fw_directory")
         self.assertFalse(report["sd"]["migration_boot_validated"])
+        completed_at = datetime.fromisoformat(report["built_at_utc"])
+        self.assertEqual(completed_at.utcoffset(), timedelta(0))
+        self.assertEqual(report["image"], completed_at.strftime("%Y%m%d-%H%M%SZ") +
+                         "_NeoOSSC_1.22-n3_PCB18_candidat.bin")
         self.assertTrue((directory / report["image"]).is_file())
         self.assertFalse((self.sources / "rtl/private_extension.v").exists())
         for relative, text in self.files.items():
