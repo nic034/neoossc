@@ -122,8 +122,34 @@ wire [10:0] V_STARTLINE_PREV = (V_STARTLINE == 0) ? (V_TOTAL-1) : (V_STARTLINE-1
 
 wire [11:0] X_SIZE = xy_out_config[11:0];
 wire [10:0] Y_SIZE = xy_out_config[22:12];
+wire FRAME_GRID = misc_config[24];
 wire signed [9:0] X_OFFSET = xy_out_config2[9:0];
 wire signed [8:0] Y_OFFSET = xy_out_config[31:23];
+
+// Diagnostic geometry is calculated one pipeline stage before the RGB
+// selection. Only thin lines are overlaid, leaving the live game visible.
+wire [11:0] grid_x = xpos_pp[PP_TP_START-1];
+wire [10:0] grid_y = ypos_pp[PP_TP_START-1];
+wire signed [12:0] grid_x_signed = $signed({1'b0, grid_x});
+wire signed [11:0] grid_y_signed = $signed({1'b0, grid_y});
+wire signed [12:0] image_x_end = X_OFFSET + $signed({1'b0, X_SIZE}) - 13'sd1;
+wire signed [11:0] image_y_end = Y_OFFSET + $signed({1'b0, Y_SIZE}) - 12'sd1;
+reg frame_outer, frame_image, frame_quarters;
+always @(posedge PCLK_OUT_i) begin
+    frame_outer <= FRAME_GRID &&
+        (grid_x == 12'd2 || grid_x == H_ACTIVE-12'd3 ||
+         grid_y == 11'd2 || grid_y == V_ACTIVE-11'd3);
+    frame_image <= FRAME_GRID &&
+        ((grid_x_signed >= X_OFFSET && grid_x_signed <= image_x_end &&
+          (grid_y_signed == Y_OFFSET || grid_y_signed == image_y_end)) ||
+         (grid_y_signed >= Y_OFFSET && grid_y_signed <= image_y_end &&
+          (grid_x_signed == X_OFFSET || grid_x_signed == image_x_end)));
+    frame_quarters <= FRAME_GRID &&
+        (grid_x == (H_ACTIVE >> 2) || grid_x == (H_ACTIVE >> 1) ||
+         grid_x == (H_ACTIVE - (H_ACTIVE >> 2)) ||
+         grid_y == (V_ACTIVE >> 2) || grid_y == (V_ACTIVE >> 1) ||
+         grid_y == (V_ACTIVE - (V_ACTIVE >> 2)));
+end
 
 wire [7:0] X_START_LB = xy_out_config2[17:10];
 wire signed [5:0] Y_START_LB = xy_out_config2[23:18];
@@ -582,9 +608,9 @@ always @(posedge PCLK_OUT_i) begin
     B_pp[PP_SLGEN_END] <= (draw_sl_pp[PP_SLGEN_START+4] & sl_method) ? B_sl_mult : B_pp[PP_SLGEN_START+4];
 
     /* ---------- Testpattern / mask generation ---------- */
-    R_pp[PP_TP_END] <= (testpattern_enable ? R_vg : (mask_enable_pp[PP_TP_START] ? MASK_R : R_pp[PP_TP_START]));
-    G_pp[PP_TP_END] <= (testpattern_enable ? G_vg : (mask_enable_pp[PP_TP_START] ? MASK_G : G_pp[PP_TP_START]));
-    B_pp[PP_TP_END] <= (testpattern_enable ? B_vg : (mask_enable_pp[PP_TP_START] ? MASK_B : B_pp[PP_TP_START]));
+    R_pp[PP_TP_END] <= testpattern_enable ? R_vg : frame_outer ? 8'hff : frame_image ? 8'hff : frame_quarters ? 8'h00 : mask_enable_pp[PP_TP_START] ? MASK_R : R_pp[PP_TP_START];
+    G_pp[PP_TP_END] <= testpattern_enable ? G_vg : frame_outer ? 8'h20 : frame_image ? 8'hd0 : frame_quarters ? 8'hc0 : mask_enable_pp[PP_TP_START] ? MASK_G : G_pp[PP_TP_START];
+    B_pp[PP_TP_END] <= testpattern_enable ? B_vg : frame_outer ? 8'h20 : frame_image ? 8'h20 : frame_quarters ? 8'hff : mask_enable_pp[PP_TP_START] ? MASK_B : B_pp[PP_TP_START];
 end
 
 // Output

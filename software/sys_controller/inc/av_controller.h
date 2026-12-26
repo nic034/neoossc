@@ -124,7 +124,11 @@ typedef struct {
 void ui_disp_menu(alt_u8 osd_mode);
 void ui_disp_status(alt_u8 refresh_osd_timer);
 
-int neo_phase_hint(void);
+// Evidence from this acquisition only. A saved phase is not a new scan.
+typedef enum { PH_NONE, PH_LIMITED, PH_LOCAL, PH_TRY, PH_SCAN, PH_WEAK,
+               PH_MOVING, PH_UNSURE, PH_RATE } phase_hint_t;
+phase_hint_t neo_phase_hint(void);
+void phase_scan_confirmed(void);
 int neo_tune_begin(void);
 int neo_tune_locked(void);
 int neo_tune_poll(int cancel, unsigned *progress, unsigned *phase);
@@ -135,6 +139,8 @@ void set_default_c_shmask();
 void print_vm_stats();
 
 void update_sc_config();
+int neogeo_frame_grid_toggle(void);
+int neogeo_frame_grid_enabled(void);
 int neogeo_toggle_mask_ab(void);
 void neogeo_reset_mask_ab(void);
 
