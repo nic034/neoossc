@@ -1,55 +1,80 @@
 # NeoOSSC
 
-NeoOSSC is a custom firmware and development bench for **OSSC Classic PCB 1.8.x**. The hardware reference is a Bitfunx Classic 1.8 with official `1.22-aud` and an ISSI IS25LP016D flash.
+## Project goal
 
-## RGBS compatibility and AES development
+NeoOSSC is a firmware for **OSSC Classic PCB 1.8.x**, targeting the Cyclone IV
+EP4CE15E22C8 on the reference Bitfunx board. It focuses on stable acquisition of
+progressive Neo Geo AES, MVS and arcade signals, with pixel-aligned capture,
+CRT-style rendering and diagnostics that help locate sync problems. The current
+**1.22-n4syncu** build is a lab candidate. Cold boot, analog lock, HDMI playback
+and recovery still require board qualification. [Stock OSSC v1.22](https://github.com/marqs85/ossc/tree/v1.22) · [Qualification](docs/OSSC18_FW122_QUALIFICATION.md)
 
-[Neo Geo / Arcade 1.22n4sync](docs/NEO_ARCADE.md) targets progressive RGBS on AV1 and AV3. Fresh settings enable Adaptive AES wide sync for 264p. Choose **AES PAL wide** for 312p or **Arcade RGBS** to bypass the forced Neo Geo 320-column mode. Interlaced inputs return to the generator with a **Progressive only** message. [LCD layout simulator](tools/lcd-layout/README.txt)
+## New features and technical impact vs. stock v1.22
 
-[1.22-n4syncu LAB](docs/NEO_SYNCU_LAB.md) adds the Delta Island menu, a three-second phase reminder, last-save startup, progressive component inputs and an optional AV1 stereo display. The audio display requires an AV1 OUT to AV3 IN patch cable. Hardware qualification is pending.
+### Input acquisition
 
-The [1.22-n4synct LAB changes](docs/NEO_AUTO_TUNE.md) add RGB contrast measurements and a five-second **Resolution** trial via the LM key. The initial Neo Geo phase remains 16/31. Run **Neo Auto Tune → Phase only** on a paused detailed scene for your own console. Physical qualification is pending.
+| Signal or setting | Stock OSSC v1.22 | NeoOSSC 1.22-n4syncu |
+|---|---|---|
+| **Neo Geo AES NTSC and MVS** | Standard sync detector and timing presets, with manual sampling controls. | **AES wide sync** is the fresh-profile default on AV1 SCART and AV3 RGBS. The optimized Neo Geo mode uses a 384-pixel line total before ADC oversampling and captures 320 × 224 active pixels. Default Line2x produces 640 × 448 at the source rate, about **59.60 Hz** for the modeled AES NTSC and **59.19 Hz** for the modeled MVS. |
+| **PAL 288p / 312 total lines** | Standard PAL timing and scaling. | **AES PAL wide** explicitly selects the 312-line reference. Generic PAL retains the 720 × 576 Line2x raster verified against stock. |
+| **Other progressive arcade RGBS** | General-purpose sync detector and mode selection. | **Arcade RGBS** selects stock sync tolerance and coast and bypasses the Neo Geo sampling override. This avoids applying 320-column sampling to nearby cadences such as 262-line CPS2. |
+| **YPbPr and sync-on-green** | YPbPr on AV1, AV2 and AV3, with selectable Rec.601, Rec.709 or Auto. RGsB on all three inputs. | Progressive YPbPr remains available on all three inputs, with **Auto** as the fresh-profile matrix setting. Progressive RGsB is available on AV2. These routes use the ordinary detector and bypass RGBS-specific digital recovery and tuning. |
+| **Interlaced and additional RGB routes** | Interlaced input processing and separate RGBHV on AV3. | Confirmed 480i, 576i and HD interlaced signals return to the test pattern with **Progressive only**. AV3 RGBHV and AV1/AV3 RGsB are outside the current input set. |
 
-Latest dated LAB image: [1.22-n4syncu candidate and checks](firmware/neoossc-v1.22/candidates/1.22n4syncu/20261226-195123Z/README.md).
+Stock starts at **6 / 1 / 0** for TVP7002 H-sync tolerance, pre-coast and
+post-coast. **Arcade RGBS** uses those values, **AES standard** uses **65 / 3 / 3**
+with ordinary detection, and the two **Wide** presets start at **96 / 3 / 3**.
+The FPGA qualifies the selected cadence against 27 MHz, rejects early sync
+edges and can bridge one missing H pulse during qualified capture. The ordinary
+detector continues in parallel and the selected analog settings apply to the
+profile. **Fixed** holds the configured tolerance.
+**Adaptive** can step to 104 and 112 on qualifying signals and step back in
+quiet lock. **Slow + adaptive** waits for five vertical periods instead of two.
+Manual tolerance and coast settings take priority over automatic changes.
+[Wide Sync](docs/AES_WIDE_SYNC.md) · [Arcade presets](docs/NEO_ARCADE.md)
 
-**CRT rendering → Quick looks** now includes **Arcade beam**, using the existing scanline engine without an RGB mask. The current **PQ signal test** sends an experimental HDMI InfoFrame; it does not convert the picture to HDR10.
+The controller rejects incomplete field measurements before configuring the
+sampling clock and filters brief false interlace indications on an established
+progressive input. The inherited mode table can still select unsuitable geometry
+for an unusual source. A modeled Midway T-Unit at **54.71 Hz and 289 total lines**
+acquires input timing, then selects the generic 288p Line2x geometry, which can
+truncate the picture. The display also needs to accept the source cadence.
+[Mode selector](software/sys_controller/src/video_modes.c) · [T-Unit reference timing](https://github.com/mamedev/mame/blob/master/src/mame/williams/midtunit.cpp#L606-L630)
 
-**Infos → HDMI output / EDID** shows the current HDMI settings and the display's advertised EDID capabilities. Use Left and Right for the other information pages, OK to reread the display, and Back to return to the menu. The page reports software configuration and sink capabilities, not measurements from an HDMI analyzer.
+### Sampling, HDMI and picture
 
-The earlier [1.22-n4syncm LAB notes](firmware/neoossc-v1.22/candidates/1.22n4syncm/README.md) cover the previous menu and tests. **AES Wide Sync** and **Neo Auto Tune** are on the home screen. Press **0** with the menu closed for a shortcut to phase adjustment. Pause on a detailed scene in an optimized 320- or 384-column progressive mode. The controller checks up to 26 frames before changing the phase in RAM. Back or Menu cancels. [How the phase search works](docs/NEO_AUTO_TUNE.md) · [1.22n4sync LAB results and image identification](firmware/neoossc-v1.22/candidates/1.22n4sync/README.md)
-
-Select **Menu → Diagnostics**. Choose 5, 30 or 60 seconds with Left and Right. Press OK and reproduce the issue. Signal Check shows the result automatically. Right repeats the test. OK displays the QR code. If HDMI drops out, the LCD shows the same report as text. **Back** cancels the capture or closes the result. [Analyze a photo or LCD text](docs/SYNC_DIAGNOSTICS.md#analyse-sur-pc) · [Python decoder](tools/analyze_sync_qr.py)
-
-The previous [compiled LAB candidate and bench results](firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) still need physical qualification of cold boot, sync acquisition, HDMI output and recovery. [OSSC 1.8 qualification](docs/OSSC18_FW122_QUALIFICATION.md)
-
-## Historical 1.22n3r lab image
-
-[Earlier 1.22n3r candidate and build evidence](firmware/neoossc-v1.22/candidates/1.22n3r/README.md) records the TimeQuest, CRC and emulated boot checks of a historical lab build. [Archived stock 1.12 workflow](https://github.com/nic034/neoossc/tree/neoossc-archive-stock112)
-
-## Build from GitHub
-
-- **Windows 11 x64.** The [Windows Build Bench](tools/windows-build-bench/README.md) fetches GitHub `main` and builds the published AES source as a local candidate. Its output still requires physical qualification before flashing.
-- **Linux or WSL2.** Build this local source with `tools/build_custom_firmware.py`, Quartus Prime Lite 24.1 and Cyclone IV support. The build applies the checked-in CRT timing patch to its isolated copy. [Build guide](firmware/neoossc-v1.22/BUILD.md)
-
-## Firmware and emulator
-
-Fresh settings select AV1 SCART. The FPGA test pattern runs during acquisition. The black status panel shows the input, sync information and a temporary RGB ADC readout with estimated TVP input voltage. **RGBS settings** offers AES, PAL and Arcade sync presets. **Framing / zoom** provides the progressive processing options. **CRT rendering** and **Color** contain the image controls. [Acquisition meter](docs/AES_ACQUISITION_METER.md)
-
-Open [NeoOSSC_Windows11.pyw](NeoOSSC_Windows11.pyw) with Python 3.11+ and Tkinter to inspect a local lab image. Select the image in **Choisir la ROM**, click **OFF** to power on the virtual board, and press **M** for the menu. The complete current candidate passed the functional CPU/menu emulator check; the emulator does not model analog input or a physical HDMI sink. [Emulator and video guide](docs/VIDEO_AND_EMULATOR.md)
-
-## Tools
-
-| Task | Tool |
+| Feature | Technical difference from stock |
 |---|---|
-| Fetch and build `main` under Windows and WSL2 | [Windows Build Bench](tools/windows-build-bench/README.md) |
-| Back up, verify and program classic OSSC 1.8 over JTAG | [OSSC JTAG for Windows](tools/ossc-jtag/README.md) |
-| Build the RISC-V CPU, FPGA bitstream and full BIN | [Linux/WSL build guide](firmware/neoossc-v1.22/BUILD.md) |
-| Inspect image structure, CRCs and flash bounds | [Image checker](tools/check_update_image.py) |
-| Check the on-device SD update flow and progress | [SD updater](docs/SD_UPDATE_SAFETY.md) |
-| Audit FPGA logic use and timing | [Logic audit](docs/FPGA_LOGIC_AUDIT.md) |
-| Check PAL, 525i and recovery from the official 1.22 | [RGBS and recovery bench](docs/OSSC18_FW122_QUALIFICATION.md) |
-| Compare Quartus utilization and timing | [Quartus report parser](tools/quartus_resources.py), [FirstFit experiments](tools/firstfit/README.md) |
-| Run emulator performance and loading regressions | [QA runner](tools/neoossc_qa.py) |
-| Check AES 240p display, sync, boot and menu together | [AES smoke bench](tests/aes_smoke/README.md) |
+| **Neo Auto Tune** | Adds measured phase selection to the manual phase and timing controls. A passive check compares nearby RGB samples while holding the displayed phase fixed. A confirmed manual scan uses a still, detailed scene and can update the phase in RAM. The optional **AES 384+Phase** and **CPS2 512+Phase** actions also stage the corresponding horizontal sampling total. These change where pixels are sampled, with acceptance and profile saving controlled by the user. |
+| **Gen Lock Line2x** | Stock line multiplication already follows the input and resynchronizes outside its frame window. NeoOSSC adds an opt-in phase trim under **Advanced → HDMI output** for **240p/288p RGBS Line2x** with sufficient blanking. Consistent small errors can shorten or lengthen the last blank line by eight pixel clocks using the existing two line buffers. It preserves the active raster, nominal refresh rate and input lock settings. Large errors still use the standard resync. |
+| **Resolution and framing** | Adds five-second **Resolution** trials on the **LM** key, with rollback on timeout, cancellation or loss of input. The 320/304-pixel visible area, 480p screen fit, position, edge crop and alignment grid control which captured pixels are shown. The 480p layout can place all 448 doubled game lines inside a 480-line raster. Live crop and position changes within that raster preserve pixel scale and ADC settings. |
+| **CRT rendering and color** | Builds on stock scanlines and masks with Neo Geo layout and quick-look presets, arcade beam, grille, slot and shadow masks, RGB/BGR stripes, mask A/B, gamma, digital levels and horizontal softening. These change the rendered pixels after capture. Gain, clamp and analog filters operate on the input side. |
+| **HDMI signaling** | In place of the stock HDR and VRR flags, NeoOSSC offers an off-by-default, session-only **PQ signal test** that sends a PQ InfoFrame with zeroed mastering fields. The picture remains SDR, and HDMI stays at the source-locked rate. |
 
-[Documentation index](docs/README.md) · [Firmware references](firmware/README.md) · [License](LICENSE) · [Credits](CREDITS)
+The compact player drops stock Lumacode, reverse LPF, black-frame insertion,
+alternating scanlines, latency testing and Panasonic Hack. [Sampling and framing](docs/NEO_AUTO_TUNE.md) · [Gen Lock and other changes](docs/NEO_SYNCU_LAB.md#other-changes-relative-to-stock)
+
+### Diagnostics, audio and maintenance
+
+| Feature | Technical difference from stock |
+|---|---|
+| **Acquisition overlay** | Fresh settings select AV1 SCART and show the FPGA test pattern until lock. The input panel estimates RGB swing from the active pixels and reports sync lock and pulse width. A passive phase warning can appear once per boot. |
+| **Diagnostics** | **Signal Check** observes live video for 5, 30 or 60 seconds and distinguishes input loss from a Wide Sync recovery. Its summary, N2 QR and LCD text make the findings available during HDMI trouble. **Infos** under **Diagnostics** has five pages for AV1/SCART, sync quality, HDMI/EDID, system/audio and credits. It separates live measurements, configured output settings and display-advertised capabilities. **System / Audio** shows Quartus-derived free logic elements as a count and percentage. |
+| **Audio and interface** | Adds an optional relative L/R level overlay for AV1 using an **AV1 OUT → AV3 IN** patch on the supported wiring. It samples before HDMI audio processing. The English Delta Island menu, LCD identity and idle saver are presentation changes. The saver draws over the test pattern without changing its timing. |
+| **Profiles and firmware updates** | Adds **Boot last save**, on by default, plus flash/SD profile validation and per-mode phase confirmation. Identical internal saves can skip an erase. The SD updater checks the whole image and slot before confirmation, shows erase/write/verify progress, and requires a matching flash readback CRC before rebooting. |
+
+[Signal Check](docs/SYNC_DIAGNOSTICS.md) · [Acquisition meter](docs/AES_ACQUISITION_METER.md) · [SD update checks](docs/SD_UPDATE_SAFETY.md)
+
+## Changelog
+
+| Firmware | Additions and fixes |
+|---|---|
+| **1.22-n4syncu** | Added the Delta Island interface, phase reminder, progressive component and AV2 RGsB routes, AV1 audio meter, last-save startup and 480p framing. Fixed vertical crop/placement and invalid SCART timing. Added SD preflight and flash readback checks, five **Infos** pages, fitter headroom and **Gen Lock Line2x**. |
+| **1.22-n4synct** | Added RGB contrast measurement and the five-second **LM / Resolution** trial. |
+| **1.22-n4syncm** | Put Wide Sync and Auto Tune on the home menu. Added 5/30/60-second Signal Check with a summary and QR/LCD export, plus explicit AES and CPS2 tuning presets. |
+| **1.22-n4syncp** | Added the passive adjacent-sample phase check to the acquisition panel. |
+| **1.22-n4sync** | Added the manual Neo Auto Tune phase scan and compact progressive arcade support. Established the **Progressive only** fallback. |
+| **1.22n3aesw** | Enabled digital AES cadence recovery by default, added the 480p acquisition card and guided QR diagnostics, and corrected PAL/525i field tracking in that revision. |
+| **1.22n3aes** | Added the optimized 384-sample Neo Geo timing, AES input controls and temporary RGB acquisition readout. |
+| **1.22n3r** | Restored the Neo Geo CRT controls and RGB ADC measurement. Pipelined CRT effects and aligned pixel, sync and data-enable timing for the FPGA fit. |
+| **1.22n3** | Added AV1 startup, the English menu, the retro acquisition OSD and an SD image compatibility check in the bench. |
