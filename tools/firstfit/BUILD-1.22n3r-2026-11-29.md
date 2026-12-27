@@ -15,4 +15,4 @@ The [timing patch](neoossc-1.22n3r-crt-timing.patch) combines the original level
 
 The co-simulation used modeled LPM blocks and an external RGB source. It covers filter and mask alignment. Physical capture, line-buffer behavior and HDMI remain in the hardware qualification record.
 
-Build the current checkout with the [standard tools](../../firmware/neoossc-v1.22/BUILD.md), which apply the bundled patch. To recreate the original source inputs, select the historical base above with its recursive submodules and pass this patch explicitly to its build tool using `--patch`. [Published candidate, hashes and reports](../../firmware/neoossc-v1.22/candidates/1.22n3r/README.md)
+Build the current checkout with the [standard tools](../../firmware/neoossc-v1.22/BUILD.md), which apply the bundled patch. To recreate the original source inputs, select the historical base above with its recursive submodules and pass this patch explicitly to its build tool using `--patch`. [Published candidate, hashes and reports](https://github.com/nic034/neoossc/blob/5f0be06af479d5e778d791e61e0a58c962c9dba2/firmware/neoossc-v1.22/candidates/1.22n3r/README.md)

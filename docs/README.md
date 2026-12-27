@@ -2,7 +2,7 @@
 
 | Topic | Guide |
 |---|---|
-| Download and verify the full 1.22n3r lab image | [Candidate and build evidence](../firmware/neoossc-v1.22/candidates/1.22n3r/README.md) |
+| Download and verify the current 1.22-n4syncu Release Candidate | [Firmware and build evidence](../firmware/neoossc-v1.22/candidates/1.22n4syncu/20261227-093043Z/README.md) |
 | Compile the latest GitHub `main` on Windows | [Windows Build Bench](../tools/windows-build-bench/README.md) |
 | Compile the CPU and FPGA and package the BIN | [Linux/WSL build guide](../firmware/neoossc-v1.22/BUILD.md) |
 | Review the complete 1.22n3aes build and AES smoke results | [Current AES build and smoke evidence](AES_ACQUISITION_METER.md), [earlier checkpoint](N3AES_BUILD_AND_SMOKE_2026-12-20.md) |

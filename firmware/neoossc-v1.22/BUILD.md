@@ -62,6 +62,6 @@ python3 tools/check_update_image.py image.bin --source-firmware 1.22
 python3 -m unittest discover -s tests/update_image -p 'test_*.py'
 ```
 
-The tests exercise the real packer with synthetic FPGA and CPU outputs. See the [previous lab candidate measurements](candidates/1.22n3aesw/README.md) and the [physical qualification record](../../docs/OSSC18_FW122_QUALIFICATION.md) for the status of the hardware checks.
+The tests exercise the real packer with synthetic FPGA and CPU outputs. See the [previous lab candidate measurements](https://github.com/nic034/neoossc/blob/5f0be06af479d5e778d791e61e0a58c962c9dba2/firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) and the [physical qualification record](../../docs/OSSC18_FW122_QUALIFICATION.md) for the status of the hardware checks.
 
 Run the [AES smoke bench](../../tests/aes_smoke/README.md) on the generated complete image to check video previews, sync RTL and menu actions together. Its output is digital and emulated evidence; it does not authorize flashing the board.

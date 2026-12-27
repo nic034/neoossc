@@ -12,7 +12,7 @@ The stock 1.12 updater reads a raw microSD image with its header at block 0. The
 python3 tools/check_update_image.py image.bin --source-firmware 1.12
 ```
 
-The checker verifies the container, CRCs, image magic and conservative primary-slot bounds. It derives the media type from the declared installed firmware. Its pass applies to file inspection. A completed FPGA timing run and successful CPU emulation are recorded separately in the build report. [Lab build evidence](../firmware/neoossc-v1.22/candidates/1.22n3r/README.md)
+The checker verifies the container, CRCs, image magic and conservative primary-slot bounds. It derives the media type from the declared installed firmware. Its pass applies to file inspection. A completed FPGA timing run and successful CPU emulation are recorded separately in the build report. [Lab build evidence](https://github.com/nic034/neoossc/blob/5f0be06af479d5e778d791e61e0a58c962c9dba2/firmware/neoossc-v1.22/candidates/1.22n3r/README.md)
 
 The current NeoOSSC development line uses an OSSC 1.22 code base. The [stock
 1.12 SD copy model and legacy profile guard](STOCK112_SD_COMPATIBILITY_MODEL.md)

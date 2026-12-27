@@ -10,7 +10,7 @@ The reference hardware is the Bitfunx OSSC Classic PCB 1.8 running official `1.2
 
 ## Earlier controller-only test
 
-The GCC RISC-V build generated a 62,864-byte controller. The CPU test container uses the FPGA section of the supplied LAB image and the newly compiled controller. Its SHA-256 is `dcadc7da3fd4fe5db8ccffb61b8f9d615643dab388494f1421ccb292df6a3fe0`. The FPGA portion of the container serves as a test input. The measurements below describe the earlier controller test. See the [guided diagnostics build](../firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) for the current results.
+The GCC RISC-V build generated a 62,864-byte controller. The CPU test container uses the FPGA section of the supplied LAB image and the newly compiled controller. Its SHA-256 is `dcadc7da3fd4fe5db8ccffb61b8f9d615643dab388494f1421ccb292df6a3fe0`. The FPGA portion of the container serves as a test input. The measurements below describe the earlier controller test. See the [guided diagnostics build](https://github.com/nic034/neoossc/blob/5f0be06af479d5e778d791e61e0a58c962c9dba2/firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) for the current results.
 
 | Input on AV1 | Modeled CPU acquisition | Active parallel output on the RTL bridge |
 | --- | --- | --- |

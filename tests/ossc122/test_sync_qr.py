@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from analyze_sync_qr import decode, describe, scan_photo
 
-OSD = ROOT / "firmware/neoossc-v1.22/candidates/1.22n3aesw/osd-example.png"
+OSD = Path(__file__).with_name("osd-example.png")
 LOSS = "N2-4AIHN2QRAAMAYDCCDOTID5"
 STEADY = "N2-NQIIN2NAPUMAYDCCDOTID5"
 

@@ -69,7 +69,7 @@ L’image ci-dessous est fournie avec le dépôt.
 
 ```sh
 python -m pip install Pillow zxing-cpp
-python tools/analyze_sync_qr.py --image firmware/neoossc-v1.22/candidates/1.22n3aesw/osd-example.png --source "Simulation AES" --save essai-01.json
+python tools/analyze_sync_qr.py --image tests/ossc122/osd-example.png --source "Simulation AES" --save essai-01.json
 ```
 
 Pour suivre les essais, joindre le fichier JSON au relevé de test avec la

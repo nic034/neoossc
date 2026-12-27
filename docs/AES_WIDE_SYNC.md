@@ -77,7 +77,7 @@ RGBS input modes were exercised in the CPU bench. The official 1.22
 restoration and a matching full 2 MiB image were verified in memory.
 [Qualification record and test commands](OSSC18_FW122_QUALIFICATION.md)
 
-See the [guided diagnostics build](../firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md)
+See the [guided diagnostics build](https://github.com/nic034/neoossc/blob/5f0be06af479d5e778d791e61e0a58c962c9dba2/firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md)
 for the current controller, FPGA and test results. Physical cold boot, AES
 acquisition, HDMI output and recovery on the OSSC 1.8 are pending. Digital
 tests cannot establish analog H sync, ADC PLL stability, sampling phase or

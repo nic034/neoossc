@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-LAB = HERE.parents[1] / "firmware/neoossc-v1.22/candidates/1.22n4sync"
+QUALIFICATION = HERE / "n4sync-qualification.json"
 
 
 def main():
@@ -16,7 +16,7 @@ def main():
     parser.add_argument("firmware", type=Path, help="Local seed 11 LAB update image")
     args = parser.parse_args()
     image = args.firmware.read_bytes()
-    expected = json.loads((LAB / "qualification.json").read_text())["sd"]["sha256"]
+    expected = json.loads(QUALIFICATION.read_text())["sd"]["sha256"]
     if sha256(image).hexdigest() != expected:
         parser.error("Image SHA-256 does not match the recorded n4sync LAB candidate")
 

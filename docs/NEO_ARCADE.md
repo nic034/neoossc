@@ -43,7 +43,7 @@ Quartus Prime Lite 24.1, seed 7, Cyclone IV E. Fitter totals include packing.
 
 | Build | Logic elements | Free | Memory bits | RISC-V image bytes |
 |---|---:|---:|---:|---:|
-| [Published n3aesw diagnostic build](../firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) | 15,237 | 171 | 407,966 | 69,948 |
+| [Published n3aesw diagnostic build](https://github.com/nic034/neoossc/blob/5f0be06af479d5e778d791e61e0a58c962c9dba2/firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) | 15,237 | 171 | 407,966 | 69,948 |
 | n4sync with Avalon debug master removed | 14,488 | 920 | 399,710 | 70,700 |
 | Progressive-only, Arcade and GCC -Oz | 14,528 | 880 | 399,710 | 70,524 |
 | Static LCD player with debug UART removed and bounded CRT mask reader | 14,120 | 1,288 | 399,198 | 67,704 |

@@ -221,7 +221,7 @@ The setup margin is narrow and physical qualification remains pending.
 ## Delta saver and HDMI/EDID LAB candidate (2026-12-26)
 
 The current 422,848-byte `.bin` (422,336-byte payload) is the
-[2026-12-26 LAB candidate](../firmware/neoossc-v1.22/candidates/1.22n4syncu/20261226-182133Z/README.md), SHA-256
+[2026-12-26 LAB candidate](https://github.com/nic034/neoossc/blob/5f0be06af479d5e778d791e61e0a58c962c9dba2/firmware/neoossc-v1.22/candidates/1.22n4syncu/20261226-182133Z/README.md), SHA-256
 `3e31bed9d3a8b3b4e7b2a19d761eeea6bdfaf681ca2d809b46825bce0f8d4884`.
 It includes the Delta Island idle saver, HDMI/EDID page, Arcade beam preset,
 and a guard against invalid SCART field timing before LPF/mode divisions.
@@ -273,4 +273,4 @@ The remaining debug module accounts for 92 combinational functions
 and 11 dedicated registers in the fitter hierarchy.
 
 The update targets the primary slot. SHA-256 of the entire 414,428-byte file is
-`46782b56ad9a1213be6f1c0ed8a539561b5fd9ccfc379f905bab211b578cb429`. See the [fit, timing and simulation evidence](../firmware/neoossc-v1.22/candidates/1.22n4syncu/).
+`46782b56ad9a1213be6f1c0ed8a539561b5fd9ccfc379f905bab211b578cb429`. See the [fit, timing and simulation evidence](https://github.com/nic034/neoossc/tree/5f0be06af479d5e778d791e61e0a58c962c9dba2/firmware/neoossc-v1.22/candidates/1.22n4syncu).
