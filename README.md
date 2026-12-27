@@ -9,13 +9,14 @@ CRT-style rendering and diagnostics that help locate sync problems. The current
 **1.22-n4syncu** build is a lab candidate. Cold boot, analog lock, HDMI playback
 and recovery still require board qualification. [Stock OSSC v1.22](https://github.com/marqs85/ossc/tree/v1.22) · [Qualification](docs/OSSC18_FW122_QUALIFICATION.md)
 
-[Download the current PCB 1.8 LAB candidate and see the build checks](firmware/neoossc-v1.22/candidates/1.22n4syncu/20261226-215924Z/README.md).
+[Download the current PCB 1.8 Release Candidate and see the build checks](firmware/neoossc-v1.22/candidates/1.22n4syncu/20261227-093043Z/README.md).
 
 ## Credits and licensing
 
 NeoOSSC builds on the original OSSC firmware by marqs and the upstream
-contributors. NeoOSSC is distributed under the GNU General Public License,
-version 3. [Original OSSC project](https://github.com/marqs85/ossc) · [License](LICENSE)
+contributors. The project uses the **GNU General Public License v3.0 (GPL-3.0)**.
+The license text is identical to the one in OSSC v1.22.
+[NeoOSSC license](LICENSE) · [OSSC v1.22 license](https://github.com/marqs85/ossc/blob/v1.22/LICENSE)
 
 The design of input sync and sampling features in NeoOSSC drew inspiration
 from the behavior of the RetroTINK-4K and RetroTINK-4K CE, including wide sync
