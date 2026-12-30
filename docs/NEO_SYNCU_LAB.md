@@ -230,8 +230,16 @@ TimeQuest setup slack +0.068 ns and hold slack +0.101 ns. The image passed
 the linked RISC-V boot/menu bench, container preflight, OSD alert/logo
 tests, and the pixel-level video RTL bench. Physical cold boot, HDMI,
 analog acquisition and recovery remain unqualified for this candidate.
-YCbCr444 output still uses BT.601 for HD; use the default RGB444 during
-this LAB test. CPS2 requires the Arcade RGBS mode to avoid AES presets.
+The newer HDMI colorimetry patch selects BT.601 in 480p and BT.709 for
+outputs with at least 720 active lines when HDMI YCbCr444 is selected.
+**Advanced → HDMI output → YCbCr matrix** offers Auto (default), BT.601
+and BT.709. The IT6613 RGB-to-YCbCr matrix and its AVI InfoFrame now use
+the same value; changing the option reinitializes the HDMI transmitter.
+RGB and DVI output remain independent. This is a color correction, not a
+standard-timing 720p conversion or a fix for intermittent HDMI drops.
+The unmodified 2026-12-27 LAB image still uses BT.601 for HD; do not
+attribute the source patch to that binary. CPS2 requires the Arcade RGBS
+mode to avoid AES presets.
 
 ## Infos menu (local LAB work)
 

@@ -43,6 +43,7 @@
 #include "firmware.h"
 #include "userdata.h"
 #include "neogeo_userdata.h"
+#include "hdmi_colorimetry.h"
 #include "it6613.h"
 #include "it6613_sys.h"
 #include "HDMI_TX.h"
@@ -357,6 +358,14 @@ inline void SetupAudio(tx_mode_t mode)
 // Session only. The IT6613 sends metadata, the pixel pipeline stays SDR.
 unsigned char hdr10_flag;
 static unsigned char hdr_sent;
+static bool tx_bt709_applied;
+
+static bool hdmi_output_bt709(tx_mode_t mode)
+{
+    return mode == TX_HDMI_YCBCR444 &&
+           hdmi_ycbcr_use_bt709(tc.hdmi_ycbcr_cs, vmode_out.timings.v_active);
+}
+
 static void refresh_hdr(tx_mode_t mode)
 {
     unsigned active = hdr10_flag && mode != TX_DVI && cm.sync_active &&
@@ -369,6 +378,7 @@ static void refresh_hdr(tx_mode_t mode)
 
 inline void TX_enable(tx_mode_t mode)
 {
+    const bool bt709 = hdmi_output_bt709(mode);
     // shut down TX before setting new config
     SetAVMute(TRUE);
     DisableVideoOutput();
@@ -378,10 +388,15 @@ inline void TX_enable(tx_mode_t mode)
 
     //Setup TX configuration
     //TODO: set pclk target and VIC dynamically
-    EnableVideoOutput(cm.hdmitx_pclk_level ? PCLK_HIGH : PCLK_MEDIUM, COLOR_RGB444, (mode == TX_HDMI_YCBCR444) ? COLOR_YUV444 : COLOR_RGB444, (mode != TX_DVI));
+    EnableVideoOutput(cm.hdmitx_pclk_level ? PCLK_HIGH : PCLK_MEDIUM,
+                      COLOR_RGB444 | (bt709 ? F_MODE_ITU709 : 0),
+                      (mode == TX_HDMI_YCBCR444) ? COLOR_YUV444 : COLOR_RGB444,
+                      mode != TX_DVI);
+    tx_bt709_applied = bt709;
 
     if (mode != TX_DVI) {
-        HDMITX_SetAVIInfoFrame(vmode_out.vic, (mode == TX_HDMI_RGB) ? F_MODE_RGB444 : F_MODE_YUV444, tc.hdmi_ar, 0, tc.hdmi_itc, vm_conf.hdmitx_pixr_ifr);
+        HDMITX_SetAVIInfoFrame(vmode_out.vic, (mode == TX_HDMI_RGB) ? F_MODE_RGB444 : F_MODE_YUV444,
+                               tc.hdmi_ar, bt709, tc.hdmi_itc, vm_conf.hdmitx_pixr_ifr);
         cm.cc.hdmi_itc = tc.hdmi_itc;
         cm.cc.hdmi_ar = tc.hdmi_ar;
     }
@@ -1051,11 +1066,14 @@ void program_mode()
     printf("PCLK level: %u, PR: %u, IPR: %u, ITC: %u\n", hdmitx_pclk_level, vm_conf.tx_pixelrep, vm_conf.hdmitx_pixr_ifr, cm.cc.hdmi_itc);
 
     // Full TX initialization increases mode switch delay, use only when necessary
-    if (cm.cc.full_tx_setup || fpga_pll_config_changed || (cm.hdmitx_pclk_level != hdmitx_pclk_level)) {
+    if (cm.cc.full_tx_setup || fpga_pll_config_changed || (cm.hdmitx_pclk_level != hdmitx_pclk_level) ||
+        (cm.cc.tx_mode == TX_HDMI_YCBCR444 && tx_bt709_applied != hdmi_output_bt709(cm.cc.tx_mode))) {
         cm.hdmitx_pclk_level = hdmitx_pclk_level;
         TX_enable(cm.cc.tx_mode);
     } else if (cm.cc.tx_mode!=TX_DVI) {
-        HDMITX_SetAVIInfoFrame(vmode_out.vic, (cm.cc.tx_mode == TX_HDMI_RGB) ? F_MODE_RGB444 : F_MODE_YUV444, cm.cc.hdmi_ar, 0, cm.cc.hdmi_itc, vm_conf.hdmitx_pixr_ifr);
+        HDMITX_SetAVIInfoFrame(vmode_out.vic, (cm.cc.tx_mode == TX_HDMI_RGB) ? F_MODE_RGB444 : F_MODE_YUV444,
+                               cm.cc.hdmi_ar, hdmi_output_bt709(cm.cc.tx_mode),
+                               cm.cc.hdmi_itc, vm_conf.hdmitx_pixr_ifr);
 #ifdef MANUAL_CTS
         SetupAudio(cm.cc.tx_mode);
 #endif
@@ -1736,17 +1754,22 @@ int main(int argc, char **argv, char **envp)
         }
 
         // Check here to enable regardless of input
-        if (tc.tx_mode != cm.cc.tx_mode) {
+        if (tc.tx_mode != cm.cc.tx_mode ||
+            (tc.tx_mode == TX_HDMI_YCBCR444 && tc.hdmi_ycbcr_cs != cm.cc.hdmi_ycbcr_cs)) {
+            const bool mode_changed = tc.tx_mode != cm.cc.tx_mode;
             HDMITX_SetAVIInfoFrame(vmode_out.vic, F_MODE_RGB444, 0, 0, 0, 0);
             TX_enable(tc.tx_mode);
             cm.cc.tx_mode = tc.tx_mode;
-            cm.clkcnt = 0; //TODO: proper invalidate
+            cm.cc.hdmi_ycbcr_cs = tc.hdmi_ycbcr_cs;
+            if (mode_changed) cm.clkcnt = 0; //TODO: proper invalidate
         }
         if (tc.tx_mode != TX_DVI) {
             if ((tc.hdmi_itc != cm.cc.hdmi_itc) || (tc.hdmi_ar != cm.cc.hdmi_ar)) {
                 //EnableAVIInfoFrame(FALSE, NULL);
                 printf("setting ITC to %d\nsetting Aspect-Ratio to %d\n", tc.hdmi_itc, tc.hdmi_ar);
-                HDMITX_SetAVIInfoFrame(vmode_out.vic, (tc.tx_mode == TX_HDMI_RGB) ? F_MODE_RGB444 : F_MODE_YUV444, tc.hdmi_ar, 0, tc.hdmi_itc, vm_conf.hdmitx_pixr_ifr);
+                HDMITX_SetAVIInfoFrame(vmode_out.vic, (tc.tx_mode == TX_HDMI_RGB) ? F_MODE_RGB444 : F_MODE_YUV444,
+                                       tc.hdmi_ar, hdmi_output_bt709(tc.tx_mode),
+                                       tc.hdmi_itc, vm_conf.hdmitx_pixr_ifr);
                 cm.cc.hdmi_itc = tc.hdmi_itc;
                 cm.cc.hdmi_ar = tc.hdmi_ar;
             }

@@ -206,6 +206,7 @@ typedef struct {
     alt_u8 ng_frame_x, ng_frame_y; // biased positions, 16 is zero
     alt_u8 ng_crop_left, ng_crop_right, ng_crop_top, ng_crop_bottom;
     alt_u8 ng_genlock;
+    alt_u8 hdmi_ycbcr_cs; // 0 auto by output height, 1 BT.601, 2 BT.709
 } __attribute__((packed)) avconfig_t;
 
 int set_default_profile(int update_cc);

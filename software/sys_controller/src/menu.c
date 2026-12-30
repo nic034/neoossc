@@ -26,6 +26,7 @@
 #include "neogeo_presets.h"
 #include "neogeo_video.h"
 #include "hdmi_edid_summary.h"
+#include "hdmi_colorimetry.h"
 #include "sync_diagnostic.h"
 #include "av_controller.h"
 #include "neo_rate.h"
@@ -88,6 +89,7 @@ static const char* const pm_384p_desc[] = { LNG("Passthru","ﾊﾟｽｽﾙｰ")
 static const char* const pm_480p_desc[] = { LNG("Passthru","ﾊﾟｽｽﾙｰ"), "Line2x", "Line3x Generic" };
 static const char* const ar_256col_desc[] = { "Pseudo 4:3 DAR", "1:1 PAR" };
 static const char* const tx_mode_desc[] = { "HDMI (RGB)", "HDMI (YCbCr444)", "DVI" };
+static const char* const hdmi_ycbcr_cs_desc[] = { "Auto", "BT.601", "BT.709" };
 static const char* const hdmi_ar_desc[] = { "Not set", "4:3", "16:9" };
 static const char* const sl_mode_desc[] = { LNG("Off","ｵﾌ"), LNG("Auto","ｵｰﾄ"), LNG("On","ｵﾝ") };
 static const char* const sl_method_desc[] = { LNG("Multiplication","Multiplication"), LNG("Subtraction","Subtraction") };
@@ -220,6 +222,7 @@ MENU(menu_lm, P99_PROTECT({ \
 static const char* const hdr_desc[] = {"Off", "PQ flag only"};
 MENU(menu_output, P99_PROTECT({ \
     { LNG("TX mode","TXﾓｰﾄﾞ"),                  OPT_AVCONFIG_SELECTION, { .sel = { &tc.tx_mode,         OPT_WRAP, SETTING_ITEM(tx_mode_desc) } } },
+    { "YCbCr matrix", OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_ycbcr_cs, OPT_NOWRAP, SETTING_ITEM(hdmi_ycbcr_cs_desc) } } },
     { "PQ signal test", OPT_AVCONFIG_SELECTION, { .sel = { &hdr10_flag, OPT_NOWRAP, SETTING_ITEM(hdr_desc) } } },
     { "HDMI ITC",                              OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_itc,        OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "HDMI Aspect flag",                      OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_ar,         OPT_WRAP, SETTING_ITEM(hdmi_ar_desc) } } },
@@ -1268,6 +1271,9 @@ static void show_hdmi_status(void)
     health_row(5, " PQ request", hdr10_flag && cm.cc.tx_mode != TX_DVI && cm.sync_active ?
                " Test only" : " Off", INFO_ONLY);
     health_row(6, " Pixel path", " 8-bit SDR", INFO_ONLY);
+    health_row(7, " YCbCr CSC", cm.cc.tx_mode != TX_HDMI_YCBCR444 ? " N/A" :
+               hdmi_ycbcr_use_bt709(tc.hdmi_ycbcr_cs, vmode_out.timings.v_active) ?
+               " BT.709" : " BT.601", INFO_ONLY);
     health_row(8, " DISPLAY EDID", " SINK -> OSSC", INFO_ONLY);
     health_row(9, " Monitor", valid && sink.name[0] ? sink.name : valid ? " Unnamed" : " Read failed", INFO_ONLY);
     if (valid && sink.preferred_width) {
