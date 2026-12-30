@@ -51,6 +51,8 @@ extern avmode_t cm;
 extern avconfig_t tc;
 extern settings_t ts;
 extern mode_data_t vmode_out;
+extern mode_data_t vmode_in;
+extern vm_proc_config_t vm_conf;
 extern mode_data_t video_modes_plm[];
 extern alt_u32 remote_code;
 extern alt_u8 remote_rpt;
@@ -521,7 +523,8 @@ MENU(menu_n3_sync, P99_PROTECT({ \
 enum {
     HEALTH_ROWS = 21,
     DIAG_RESULT_ROWS = SYNC_DIAG_TILES + 2,
-    DIAG_LCD_SPLIT = 14,
+    DIAG_LCD_PAGE_CHARS = 28,
+    DIAG_LCD_PAGES = (SYNC_DIAG_TEXT_LEN + DIAG_LCD_PAGE_CHARS - 1) / DIAG_LCD_PAGE_CHARS,
 };
 
 static enum { DIAG_IDLE, DIAG_CAPTURING, DIAG_STATUS, DIAG_RESULT, TUNE_PROMPT, TUNE_SETTLE, TUNE_RUNNING, TUNE_CONFIRM, TUNE_RESULT, OUTPUT_WAIT, OUTPUT_CONFIRM, INFO_PAGES } diag_view;
@@ -535,6 +538,8 @@ static alt_timestamp_type diag_last_tick;
 static unsigned diag_countdown;
 static const uint8_t durations[]={5,30,60};
 static uint8_t duration_index;
+static char diag_qr_text[SYNC_DIAG_TEXT_LEN + 1];
+static uint8_t diag_qr_page;
 
 static void duration_disp(alt_u8 i)
 {
@@ -562,13 +567,112 @@ void diag_sample_input(void)
     }
 }
 
+static uint16_t diagnostic_firmware_tag(const char *suffix)
+{
+    uint16_t crc = 0xffffu;
+    for (; *suffix; ++suffix) {
+        crc ^= (uint16_t)(uint8_t)*suffix << 8;
+        for (unsigned bit = 0; bit < 8; ++bit)
+            crc = (uint16_t)((crc << 1) ^ ((crc & 0x8000u) ? 0x1021u : 0));
+    }
+    return crc;
+}
+
+static void show_diag_qr_lcd(void)
+{
+    const unsigned offset = diag_qr_page * DIAG_LCD_PAGE_CHARS;
+    const unsigned first_length = SYNC_DIAG_TEXT_LEN - offset < LCD_ROW_LEN ?
+        SYNC_DIAG_TEXT_LEN - offset : LCD_ROW_LEN;
+    memset(menu_row1, ' ', LCD_ROW_LEN);
+    memcpy(menu_row1, diag_qr_text + offset, first_length);
+    menu_row1[LCD_ROW_LEN] = '\0';
+    const unsigned second = offset + LCD_ROW_LEN;
+    memset(menu_row2, ' ', LCD_ROW_LEN);
+    if (second < SYNC_DIAG_TEXT_LEN) {
+        const unsigned remaining = SYNC_DIAG_TEXT_LEN - second;
+        memcpy(menu_row2, diag_qr_text + second,
+               remaining < 12 ? remaining : 12);
+    }
+    sniprintf(menu_row2 + 12, 5, " %u/%u", diag_qr_page + 1, DIAG_LCD_PAGES);
+    lcd_write(menu_row1, menu_row2);
+}
+
+static sync_diag_context_t diagnostic_context(void)
+{
+    const sync_timings_t *out = &vmode_out.timings;
+    sync_diag_context_t report = {
+        .duration_s = durations[duration_index],
+        .sampler_phase = vmode_in.sampler_phase,
+        .sync_vth = tc.sync_vth, .vsync_thold = tc.vsync_thold,
+        .pre_coast = tc.pre_coast, .post_coast = tc.post_coast,
+        .video_lpf = tc.video_lpf, .sync_lpf = tc.sync_lpf,
+        .stc_lpf = tc.stc_lpf, .ypbpr_cs = tc.ypbpr_cs,
+        .wide_sync = tc.ng_wide_sync, .sync_policy = tc.ng_sync_policy,
+        .genlock = tc.ng_genlock, .fit_480 = tc.ng_480_fit,
+        .frame_x = tc.ng_frame_x, .frame_y = tc.ng_frame_y,
+        .crop_left = tc.ng_crop_left, .crop_right = tc.ng_crop_right,
+        .crop_top = tc.ng_crop_top, .crop_bottom = tc.ng_crop_bottom,
+        .pm_240p = tc.pm_240p, .l2_mode = tc.l2_mode, .l3_mode = tc.l3_mode,
+        .full_vs_bypass = tc.full_vs_bypass,
+        .input_h_active = cm.sync_active ? vmode_in.timings.h_active : 0,
+        .input_v_active = cm.sync_active ? vmode_in.timings.v_active : 0,
+        .h_active = out->h_active, .v_active = out->v_active,
+        .h_total = out->h_total, .v_total = out->v_total,
+        .h_backporch = out->h_backporch, .v_backporch = out->v_backporch,
+        .h_synclen = out->h_synclen, .v_synclen = out->v_synclen,
+        .h_total_adj = out->h_total_adj, .vic = vmode_out.vic,
+        .pixel_clock_khz = (cm.pclk_o_hz + 500u) / 1000u,
+        .tx_mode = cm.cc.tx_mode, .ycbcr_setting = cm.cc.hdmi_ycbcr_cs,
+        .ycbcr_bt709 = cm.cc.tx_mode == TX_HDMI_YCBCR444 &&
+            hdmi_ycbcr_use_bt709(cm.cc.hdmi_ycbcr_cs, out->v_active),
+        .pq_request = hdr10_flag && cm.cc.tx_mode != TX_DVI && cm.sync_active,
+        .hdmi_ar = cm.cc.hdmi_ar, .pixel_repeat = vm_conf.hdmitx_pixr_ifr,
+        .hdmi_itc = cm.cc.hdmi_itc,
+        .audio_enabled = cm.cc.tx_mode != TX_DVI && cm.sync_active,
+        .output_live = cm.sync_active,
+        .full_tx_setup = cm.cc.full_tx_setup, .tx_pixelrep = vm_conf.tx_pixelrep,
+        .hdmi_pr2x_disable = cm.cc.hdmi_pr2x_disable,
+        .audio_downsample = cm.cc.audio_dw_sampl,
+        .firmware_major = FW_VER_MAJOR, .firmware_minor = FW_VER_MINOR,
+        .firmware_tag = diagnostic_firmware_tag(FW_SUFFIX),
+    };
+
+    uint8_t edid[128];
+    hdmi_edid_summary_t sink;
+    // Keep the QR/LCD fallback responsive while HDMI hotplug is absent.
+    if ((HDMITX_ReadI2C_Byte(REG_TX_SYS_STATUS) & B_HPDETECT) &&
+        GetEDIDData(0, edid) && hdmi_edid_parse_base(edid, &sink) == 0) {
+        report.edid_valid = 1;
+        report.edid_manufacturer = ((uint16_t)edid[8] << 8) | edid[9];
+        report.edid_product = (uint16_t)edid[10] | ((uint16_t)edid[11] << 8);
+        report.edid_serial = (uint32_t)edid[12] | ((uint32_t)edid[13] << 8) |
+                             ((uint32_t)edid[14] << 16) | ((uint32_t)edid[15] << 24);
+        for (unsigned ext = 1; ext <= sink.extension_count && ext <= 4; ++ext)
+            if (GetEDIDData(ext, edid)) hdmi_edid_parse_cta(edid, &sink);
+        report.cta_valid = sink.cta_valid;
+        report.cta_ycbcr444 = sink.cta_ycbcr444;
+        report.cta_ycbcr422 = sink.cta_ycbcr422;
+        report.preferred_width = sink.preferred_width;
+        report.preferred_height = sink.preferred_height;
+        report.preferred_hz_x100 = sink.preferred_hz_x100;
+        report.edid_extensions = sink.extension_count;
+        report.pcm_channels = sink.pcm_channels;
+        report.pcm_rates = sink.pcm_rates;
+        report.basic_audio = sink.basic_audio;
+        report.pq_supported = sink.pq;
+        report.hlg_supported = sink.hlg;
+        report.bt2020_rgb = sink.bt2020_rgb;
+    }
+    return report;
+}
+
 static void show_diag_result(void)
 {
-    char text[SYNC_DIAG_TEXT_LEN + 1];
     uint8_t tiles[SYNC_DIAG_TILES][SYNC_DIAG_TILES];
 
     diag_view = DIAG_RESULT;
-    if (!sync_diag_make_qr(&diag_capture, text, tiles)) {
+    const sync_diag_context_t context = diagnostic_context();
+    if (!sync_diag_make_qr(&diag_capture, &context, diag_qr_text, tiles)) {
         strlcpy(menu_row1, "Capture failed", LCD_ROW_LEN + 1);
         strlcpy(menu_row2, "Back to retry", LCD_ROW_LEN + 1);
         ui_disp_menu(1);
@@ -580,28 +684,25 @@ static void show_diag_result(void)
     osd->osd_config.x_offset = 2;
     osd->osd_config.y_offset = 2;
     update_osd_size(&vmode_out);
-    for (unsigned row = 0; row < SYNC_DIAG_TILES; ++row) {
-        for (unsigned col = 0; col < SYNC_DIAG_TILES; ++col)
-            osd->osd_array.data[row][0][col] = tiles[row][col];
-        osd->osd_array.data[row][0][SYNC_DIAG_TILES] = 15;
-    }
+    for (unsigned row = 0; row < SYNC_DIAG_TILES; ++row)
+        for (unsigned col = 0; col < OSD_CHAR_COLS * OSD_CHAR_SECTIONS; ++col)
+            osd->osd_array.data[row][col / OSD_CHAR_COLS][col % OSD_CHAR_COLS] =
+                col < SYNC_DIAG_TILES ? tiles[row][col] : 15;
     strncpy((char*)osd->osd_array.data[SYNC_DIAG_TILES][0], "Scan with phone", OSD_CHAR_COLS);
-    strncpy((char*)osd->osd_array.data[SYNC_DIAG_TILES + 1][0], "Back to exit", OSD_CHAR_COLS);
+    strncpy((char*)osd->osd_array.data[SYNC_DIAG_TILES + 1][0], "LCD < > pages", OSD_CHAR_COLS);
     osd->osd_row_color.mask = 0;
     osd->osd_sec_enable[0].mask = (1u << DIAG_RESULT_ROWS) - 1;
-    osd->osd_sec_enable[1].mask = 0;
+    osd->osd_sec_enable[1].mask = (1u << SYNC_DIAG_TILES) - 1;
     osd->osd_config.enable = 1;
 
-    // The text of the same QR fits on the LCD for capture with no HDMI display.
-    strlcpy(menu_row1, text, DIAG_LCD_SPLIT + 1);
-    sniprintf(menu_row2, LCD_ROW_LEN + 1, "%s BACK", &text[DIAG_LCD_SPLIT]);
-    lcd_write(menu_row1, menu_row2);
+    // Five LCD fragments retain an offline fallback if HDMI is black.
+    diag_qr_page = 0;
+    show_diag_qr_lcd();
 }
 
 static unsigned tune_progress;
 static neo_rate_plan rate_plan;
 extern const mode_data_t video_modes_plm_default[];
-extern mode_data_t vmode_in;
 
 // Reuse the diagnostic timer. The menu states are mutually exclusive.
 static void countdown_start(uint32_t ticks)
@@ -1775,6 +1876,16 @@ void display_menu(alt_u8 forcedisp)
         if (diag_view==DIAG_STATUS && !back) {
             if (code==OPT_SELECT && diag_capture.have_sample) show_diag_result();
             else if (code==VAL_PLUS && remote_rpt==1) start_diag_capture();
+            return;
+        }
+        if (diag_view==DIAG_RESULT && !back) {
+            if (remote_rpt==1 && code==VAL_PLUS && diag_qr_page+1<DIAG_LCD_PAGES) {
+                ++diag_qr_page;
+                show_diag_qr_lcd();
+            } else if (remote_rpt==1 && code==VAL_MINUS && diag_qr_page) {
+                --diag_qr_page;
+                show_diag_qr_lcd();
+            }
             return;
         }
         if (diag_view==OUTPUT_WAIT || diag_view==OUTPUT_CONFIRM) {

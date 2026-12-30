@@ -16,6 +16,10 @@ from analyze_sync_qr import decode, describe, scan_photo
 OSD = Path(__file__).with_name("osd-example.png")
 LOSS = "N2-4AIHN2QRAAMAYDCCDOTID5"
 STEADY = "N2-NQIIN2NAPUMAYDCCDOTID5"
+EXTENDED = ("N3-4AIHN2QRAAN5YDCCDOTQDN6ACQASTOTQDOTQDAAAAAAAQAAAAAAAAAAAAAPAFUBDUGGBUL"
+            "AIBAEYA4ABEAQAOIGWIKRIAAAAAB4AIOAXOAAABAJMERUTHKQ")
+EXTENDED_LIMIT = ("N3-4AIHN2QRAAN5YDCCDOTQDN6ACQASTOTQDOTQDAAAAAAAQIECCAAAAAAAAA6AFUEHAGGBUL"
+                  "AID2AAA4ABEAZQOIGWIKRIAAAAAB4AIOC5YAAABAJMERUY76Q")
 
 
 def fixture(flags, lines, ticks, *, lost=False, stable_bits=0, have_stable=False):
@@ -27,6 +31,40 @@ def fixture(flags, lines, ticks, *, lost=False, stable_bits=0, have_stable=False
 
 
 class DiagnosticTests(unittest.TestCase):
+    def test_extended_controller_vector(self):
+        report = decode(EXTENDED)
+        self.assertEqual(report["format"], "N3")
+        self.assertEqual(report["event"], "sync_lost")
+        self.assertEqual(report["health"]["duration_s"], 60)
+        self.assertEqual(report["health"]["sync_drops"], 1)
+        self.assertEqual(report["input_settings"]["sampler_phase"], 12)
+        self.assertEqual(report["output"]["tx_mode"], "HDMI_YCbCr444")
+        self.assertEqual(report["output"]["ycbcr_setting"], "Auto")
+        self.assertEqual(report["output"]["v_active"], 720)
+        self.assertEqual(report["output"]["h_frontporch"], 40)
+        self.assertEqual(report["sink_edid"]["preferred_height"], 2160)
+        self.assertTrue(report["sink_edid"]["pq"])
+        self.assertEqual(report["sink_edid"]["cta_ycbcr444"], 1)
+        self.assertEqual(report["sink_edid"]["cta_ycbcr422"], 0)
+        self.assertEqual(report["firmware"]["suffix_tag_crc16"], "1234")
+        at_limit = decode(EXTENDED_LIMIT)
+        self.assertEqual(at_limit["input_settings"]["frame_x_bias"], 32)
+        self.assertEqual(at_limit["input_settings"]["frame_y_bias"], 32)
+        self.assertEqual(at_limit["input_settings"]["crop_left"], 16)
+        self.assertEqual(at_limit["input_settings"]["crop_right"], 16)
+        self.assertEqual(at_limit["output"]["v_synclen"], 15)
+        self.assertEqual(at_limit["output"]["h_backporch"], 1024)
+        self.assertEqual(at_limit["output"]["h_total_adj"], 19)
+        self.assertEqual(at_limit["sink_edid"]["preferred_hz_x100"], 24000)
+        # Five fragments remain readable from the LCD when HDMI is black.
+        lcd = "\n".join(EXTENDED[i:i+16] + "\n" +
+                        EXTENDED[i+16:i+28] + f" {(i//28)+1}/5"
+                        for i in range(0, len(EXTENDED), 28))
+        self.assertEqual(decode(lcd), report)
+        for bad in (EXTENDED[:-1] + "B", EXTENDED[:-3] + "B" + EXTENDED[-2:]):
+            with self.assertRaises(ValueError):
+                decode(bad)
+
     def test_controller_c_vectors(self):
         # Literal outputs from tests/sync_transition/test_sync_diagnostic.c.
         report = decode("N2-4AIHN2QRAAN5YDCCDOTQDN")
@@ -69,7 +107,7 @@ class DiagnosticTests(unittest.TestCase):
 
     def test_reject_inconsistent_reports(self):
         for token in (LOSS[:-1], LOSS + "A", LOSS.replace("N2-", "N1-"), LOSS[:-1] + "0",
-                      fixture(1, 0, 0), fixture(8, 264, 0), fixture(12, 264, 453024),
+                      fixture(3, 0, 0), fixture(8, 264, 0), fixture(12, 264, 453024),
                       fixture(0, 0, 0, lost=True), fixture(0, 0, 0, stable_bits=1),
                       fixture(0, 0, 0, have_stable=True)):
             with self.subTest(token=token), self.assertRaises(ValueError):
@@ -85,6 +123,19 @@ class DiagnosticTests(unittest.TestCase):
             self.assertEqual(data["source"], "AES 24 MHz")
             self.assertNotEqual(subprocess.run(cmd, input=STEADY, text=True, capture_output=True).returncode, 0)
             self.assertEqual(json.loads(output.read_text()), data)
+
+    def test_extended_cli_archive(self):
+        with tempfile.TemporaryDirectory() as work:
+            output = Path(work) / "philips-report.json"
+            result = subprocess.run([
+                sys.executable, "-S", str(ROOT / "tools/analyze_sync_qr.py"), EXTENDED,
+                "--source", "Philips HDMI 1", "--json", "--save", str(output),
+            ], text=True, capture_output=True, check=True)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["source"], "Philips HDMI 1")
+            self.assertEqual(report["output"]["tx_mode"], "HDMI_YCbCr444")
+            self.assertEqual(report["sink_edid"]["cta_ycbcr444"], 1)
+            self.assertEqual(json.loads(output.read_text()), report)
 
     @unittest.skipUnless(find_spec("PIL") and find_spec("zxingcpp"), "Install Pillow and zxing-cpp")
     def test_photo(self):

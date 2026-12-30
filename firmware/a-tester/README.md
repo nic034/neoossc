@@ -1,39 +1,58 @@
-# NeoOSSC HDMI correction — test candidate dated 2026-12-30
+# NeoOSSC YCbCr matrix + N3 diagnostic QR — test candidate dated 2026-12-30
 
 For **Bitfunx OSSC Classic PCB 1.8 / EP4CE15E22C8**, derived from the
-NeoOSSC 1.22-n4syncu sources. This image has **not** been qualified by a
+NeoOSSC 1.22-n4syncv sources and intended for testing against an installed
+official `1.22-aud` image. This candidate has **not** been qualified by a
 physical cold boot, HDMI capture, profile migration or rollback test.
 
-[BIN: 2026-12-30_NeoOSSC_1.22-n4syncu_PCB18_correction_HDMI_YCbCr-BT709_A-TESTER.bin](2026-12-30_NeoOSSC_1.22-n4syncu_PCB18_correction_HDMI_YCbCr-BT709_A-TESTER.bin?raw=1)
+[BIN: 2026-12-30_NeoOSSC_1.22-n4syncv_PCB18_YCbCr-BT709_QR-N3_A-TESTER.bin](2026-12-30_NeoOSSC_1.22-n4syncv_PCB18_YCbCr-BT709_QR-N3_A-TESTER.bin?raw=1) ·
+[SHA-256 sidecar](2026-12-30_NeoOSSC_1.22-n4syncv_PCB18_YCbCr-BT709_QR-N3_A-TESTER.bin.sha256)
 
-SHA-256: `411901d11b4634359a403b989966da17d4bc0893237f3eeab917d21ed7e059b2`
-Size: 429,772 bytes. The SD update container targets the primary firmware
-slot; its calculated erase range ends at `0x70000`, before the profile area
+SHA-256: `00dfa98f9215d9cbbf6ab7f0cb5d0b6031fd35ec9ea19e9389dd5c6e1eec2659`
+Size: **431,896 bytes** (431,384-byte payload plus 512-byte header). The SD
+update container targets the primary firmware slot. Its calculated erase
+range ends at `0x70000`, before the profile area
 starting at `0x100000`. This is a static model check, not hardware proof.
 
-## Change
+## Changes and menu locations
 
-**Advanced → HDMI output → YCbCr matrix**: Auto (default), BT.601, BT.709.
-Auto selects BT.601 for 480p output and BT.709 for output rasters with at
-least 720 active lines. The IT6613 RGB-to-YCbCr matrix and HDMI AVI
-InfoFrame now agree. **Diagnostics → Infos → HDMI output / EDID** shows
-the selected matrix. RGB and DVI output are unchanged.
+- **Advanced → HDMI output → YCbCr matrix**: Auto (default), BT.601, BT.709.
+  Auto selects BT.601 below 720 active output lines and BT.709 from 720
+  active lines upward. The IT6613 RGB-to-YCbCr matrix and HDMI AVI InfoFrame
+  use the same choice. This change only applies to HDMI YCbCr444 output.
+- **Diagnostics → Signal Check → OK → Show QR** after a 5, 30 or 60 second
+  capture: one `N3` QR with input sync measurements, active settings, output
+  timing and HDMI mode, and advertised TV EDID fields. Left/right browse five
+  LCD fragments when the HDMI image is unavailable. The QR is protected by
+  CRC-16; the offline decoder also accepts the prior `N2` format.
 
-This corrects YCbCr colorimetry. It does not convert Line3x into a standard
-720p timing and does not establish a fix for intermittent HDMI blackouts or
-the TV's unsupported-format indication. The PQ signal test remains an HDR
-flag test; this change does not modify its behavior.
+For the reported Philips 50PUS8545/12 setup, start with **HDMI YCbCr444**,
+**YCbCr matrix Auto** and **PQ signal test Off**. Record the TV's HDMI Ultra HD
+mode and port separately; they cannot be read from EDID. See the
+[QR scanning and analysis procedure](../../docs/SYNC_DIAGNOSTICS.md#procédure-danalyse-après-lecture-du-qr-n3).
+
+The matrix fixes YCbCr colorimetry. It does not convert Line3x into a
+standard 720p HDMI timing or establish a fix for intermittent HDMI blackouts.
+The QR cannot measure a TV-side HDMI interruption. Its EDID fields show
+capabilities announced at QR opening, not the format actually received by
+the television. The EDID serial number is included, so consider it before
+sharing a report publicly.
 
 ## Build evidence and limits
 
 - Quartus Prime Lite 24.1std Build 1077 and RISC-V GCC 14.2 produced the
-  FPGA and CPU images. TimeQuest worst setup/hold slack: +0.158/+0.101 ns.
-- Container CRC, bounds and SHA-256 checks passed; the linked RISC-V boot,
-  LCD and menu passed in emulation. HDMI colorimetry TX integration tests
-  passed with mocked IT6613 calls.
-- The exact BIN hash above was checked after assembly. Physical flash,
-  video output, profile retention and return to official `1.22-aud` have
-  not been verified for this candidate.
+  FPGA and CPU images. Fitter: **14,806 / 15,408 logic elements** and
+  **53 / 56 M9K**. TimeQuest worst setup/hold slack: **+0.176/+0.101 ns**.
+- The exact BIN passed container CRC, bounds and SHA-256 checks and an
+  emulated RISC-V boot. A read-only slot model places the update before the
+  profile area. The Signal Check duration bench passed 5, 30 and 60 seconds.
+- The controller/RTL integration bench covered loss, recovery, steady input,
+  no sync and cancellation. It reconstructed all five LCD pages, rejected
+  stale characters on the final page, decoded the rasterized QR with ZBar
+  and confirmed the exit path. HDMI matrix and EDID parser unit tests passed.
+- Physical flash, analog acquisition, TV HDMI behavior, profile retention and
+  return to official `1.22-aud` remain **unverified**. No assertion of
+  hardware-level freedom from bugs follows from these bench results.
 
 See [Bitfunx qualification notes](../../docs/OSSC18_FW122_QUALIFICATION.md)
 and the [official OSSC firmware update guide](https://junkerhq.net/xrgb/index.php/OSSC#Firmware_update).

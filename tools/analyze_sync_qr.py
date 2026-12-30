@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Read one NeoOSSC N2 sync report from the LCD, a QR reader or a photo."""
+"""Read NeoOSSC N2/N3 diagnostic reports from the LCD, a QR reader or a photo."""
 
 import argparse
 import json
@@ -55,19 +55,22 @@ def measurement(flags, lines, ticks, width):
 
 
 def decode(text):
-    """Decode append_bits() in software/sys_controller/src/sync_diagnostic.c."""
+    """Decode the stable N2 prefix and the extended N3 report."""
     if not text.isascii():
-        raise ValueError("Expected ASCII text from a NeoOSSC N2 report.")
+        raise ValueError("Expected ASCII text from a NeoOSSC report.")
     token = re.sub(r"\s+BACK$", "", text.strip().upper())
+    # LCD fallback shows five 28-character fragments with page labels.
+    token = re.sub(r"\s+[1-5]/5\b", "", token)
     token = "".join(token.split())
-    if not re.fullmatch(r"N2-[A-Z2-7]{22}", token):
-        raise ValueError("Expected N2- followed by 22 letters A-Z or digits 2-7.")
+    if not re.fullmatch(r"N2-[A-Z2-7]{22}|N3-[A-Z2-7]{119}", token):
+        raise ValueError("Expected N2- plus 22 or N3- plus 119 Base32 characters.")
+    modern = token.startswith("N3-")
 
-    # N2 packs exactly 110 bits. Standard byte-aligned Base32 loses the tail.
+    # Neither format uses byte-aligned Base32. N3 includes a bitwise CRC-16.
     bits = 0
     for char in token[3:]:
         bits = (bits << 5) | ALPHABET.index(char)
-    remaining = 110
+    remaining = 595 if modern else 110
 
     def take(width):
         nonlocal remaining
@@ -102,8 +105,8 @@ def decode(text):
     else:
         event = "no_loss_recorded"
 
-    return {
-        "format": "N2",
+    report = {
+        "format": "N3" if modern else "N2",
         "token": token,
         "input": ("AV1", "AV2", "AV3")[flags & 3],
         "wide_enabled": bool(flags & 64),
@@ -114,10 +117,94 @@ def decode(text):
         "sample": sample,
         "stable_reference": stable,
     }
+    if not modern:
+        return report
+
+    health_fields = [("duration_s", 6), ("good_samples", 10), ("sync_drops", 10),
+                     ("flags", 6), ("min_field_ticks", 20), ("max_field_ticks", 20)]
+    health = {name: take(width) for name, width in health_fields}
+    health_flags = health.pop("flags")
+    health.update({name: bool(health_flags & (1 << bit)) for bit, name in enumerate((
+        "interrupted", "incomplete", "varied", "recovered", "unlocked", "interlaced"))})
+
+    input_fields = [
+        ("sampler_phase", 5), ("sync_vth", 5), ("vsync_thold", 8),
+        ("pre_coast", 4), ("post_coast", 4), ("video_lpf", 3),
+        ("sync_lpf", 3), ("stc_lpf", 3), ("ypbpr_cs", 2),
+        ("wide_sync", 2), ("sync_policy", 2), ("genlock", 1),
+        ("fit_480", 2), ("frame_x_bias", 6), ("frame_y_bias", 6),
+        ("crop_left", 5), ("crop_right", 5), ("crop_top", 4),
+        ("crop_bottom", 4), ("pm_240p", 3), ("l2_mode", 3),
+        ("l3_mode", 3), ("full_vs_bypass", 1),
+        ("input_h_active", 12), ("input_v_active", 11),
+    ]
+    settings = {name: take(width) for name, width in input_fields}
+    settings["frame_x_pixels"] = settings["frame_x_bias"] - 16
+    settings["frame_y_pixels"] = settings["frame_y_bias"] - 16
+
+    output_fields = [
+        ("h_active", 12), ("v_active", 11), ("h_total", 13),
+        ("v_total", 12), ("pixel_clock_khz", 18),
+        ("h_synclen", 8), ("v_synclen", 4),
+        ("h_backporch", 12), ("v_backporch", 11), ("vic", 8),
+        ("tx_mode_code", 2), ("ycbcr_setting_code", 2),
+        ("ycbcr_bt709", 1), ("pq_request", 1), ("hdmi_ar", 2),
+        ("pixel_repeat", 2), ("hdmi_itc", 1),
+        ("audio_enabled", 1), ("output_live", 1),
+        ("h_total_adj", 5), ("full_tx_setup", 1),
+        ("tx_pixelrep", 2), ("hdmi_pr2x_disable", 1),
+        ("audio_downsample", 1),
+    ]
+    output = {name: take(width) for name, width in output_fields}
+    output["tx_mode"] = ("HDMI_RGB", "HDMI_YCbCr444", "DVI", "reserved")[
+        output["tx_mode_code"]]
+    output["ycbcr_setting"] = ("Auto", "BT.601", "BT.709", "reserved")[
+        output["ycbcr_setting_code"]]
+    pixels = output["h_total"] * output["v_total"]
+    output["refresh_hz_estimate"] = (output["pixel_clock_khz"] * 1000 / pixels
+                                      if pixels and output["output_live"] else None)
+    output["h_frontporch"] = output["h_total"] - output["h_active"] - (
+        output["h_backporch"] + output["h_synclen"])
+    output["v_frontporch"] = output["v_total"] - output["v_active"] - (
+        output["v_backporch"] + output["v_synclen"])
+
+    edid_fields = [
+        ("valid", 1), ("cta_valid", 1),
+        ("cta_ycbcr444", 1), ("cta_ycbcr422", 1), ("manufacturer_raw", 16),
+        ("product", 16), ("serial", 32), ("preferred_width", 12),
+        ("preferred_height", 12), ("preferred_hz_x100", 15),
+        ("extensions", 4), ("pcm_channels", 4), ("pcm_rates", 7),
+        ("basic_audio", 1), ("pq", 1), ("hlg", 1), ("bt2020_rgb", 1),
+    ]
+    sink = {name: take(width) for name, width in edid_fields}
+    vendor = sink["manufacturer_raw"]
+    letters = ((vendor >> 10) & 31, (vendor >> 5) & 31, vendor & 31)
+    sink["manufacturer"] = "".join(chr(n + 64) for n in letters) if all(
+        1 <= n <= 26 for n in letters) and sink["valid"] else None
+    sink["preferred_hz"] = sink["preferred_hz_x100"] / 100 if sink["valid"] else None
+
+    fw_major, fw_minor, fw_tag = take(5), take(7), take(16)
+    recorded_crc = take(16)
+    padding = take(4)
+    crc = 0xffff
+    for shift in range(594, 19, -1):
+        bit = (bits >> shift) & 1
+        carry = bool(crc & 0x8000)
+        crc = ((crc << 1) ^ (0x1021 if carry ^ bool(bit) else 0)) & 0xffff
+    if remaining or padding or recorded_crc != crc:
+        raise ValueError("N3 CRC-16 mismatch; rescan the QR or check all LCD pages.")
+    report.update({
+        "health": health, "input_settings": settings, "output": output,
+        "sink_edid": sink,
+        "firmware": {"major": fw_major, "minor": fw_minor,
+                     "suffix_tag_crc16": f"{fw_tag:04X}",
+                     "known_suffix": {0xDB65: "n4syncv"}.get(fw_tag)},
+    })
+    return report
 
 
 def describe(report):
-    result = [f"NeoOSSC N2   {report['token']}"]
+    result = [f"NeoOSSC {report['format']}   {report['token']}"]
     if report.get("source"):
         result.append(f"Source (user label)   {report['source']}")
     wide = "on" if report["wide_enabled"] else "off"
@@ -146,14 +233,56 @@ def describe(report):
         result.append(f"{label}   {sample['lines']}{mode} total   {sample['vertical_hz']:.3f} {rate}   "
                       f"{sample['horizontal_hz']/1000:.3f} kHz   HSYNC {width}   Wide {lock}")
     if report["loss_recorded"]:
-        result.append("N2 freezes at the first loss. Subsequent reacquisition is unknown.")
+        result.append("Sync capture freezes at the first loss. Subsequent reacquisition is unknown.")
+    if report["format"] == "N3":
+        h, cfg, out, sink = (report[key] for key in (
+            "health", "input_settings", "output", "sink_edid"))
+        result.append(f"Window {h['duration_s']} s: {h['good_samples']} good samples, "
+                      f"{h['sync_drops']} input sync drops, field ticks "
+                      f"{h['min_field_ticks']}..{h['max_field_ticks']}.")
+        result.append(f"Input settings: phase {cfg['sampler_phase']}/31, "
+                      f"Wide {cfg['wide_sync']}, strategy {cfg['sync_policy']}, "
+                      f"sampling {report['configured_h_total']}, "
+                      f"active {cfg['input_h_active']}x{cfg['input_v_active']}, "
+                      f"framing X/Y {cfg['frame_x_pixels']:+}/{cfg['frame_y_pixels']:+}, "
+                      f"crop L/R/T/B {cfg['crop_left']}/{cfg['crop_right']}/"
+                      f"{cfg['crop_top']}/{cfg['crop_bottom']}.")
+        rate = f"{out['refresh_hz_estimate']:.3f}" if out["refresh_hz_estimate"] else "unknown"
+        result.append(f"Output: {out['h_active']}x{out['v_active']} "
+                      f"total {out['h_total']}x{out['v_total']}, "
+                      f"{out['pixel_clock_khz']/1000:.3f} MHz, ~{rate} Hz, "
+                      f"V front/back/sync {out['v_frontporch']}/{out['v_backporch']}/"
+                      f"{out['v_synclen']}, H front/back/sync "
+                      f"{out['h_frontporch']}/{out['h_backporch']}/{out['h_synclen']}.")
+        matrix = ("BT.709" if out["ycbcr_bt709"] else "BT.601") if (
+            out["tx_mode"] == "HDMI_YCbCr444") else "N/A"
+        result.append(f"HDMI: {out['tx_mode']}, matrix {out['ycbcr_setting']} -> {matrix}, "
+                      f"VIC {out['vic']}, PQ request {bool(out['pq_request'])}, "
+                      f"audio {bool(out['audio_enabled'])}, "
+                      f"ITC {bool(out['hdmi_itc'])}.")
+        if sink["valid"]:
+            result.append(f"TV EDID: {sink['manufacturer'] or 'unknown'} product "
+                          f"{sink['product']:04X}, serial {sink['serial']:08X}; "
+                          f"preferred {sink['preferred_width']}x{sink['preferred_height']} "
+                          f"@{sink['preferred_hz']:.2f} Hz; CTA {bool(sink['cta_valid'])}, "
+                          f"YCbCr444 {bool(sink['cta_ycbcr444'])}, "
+                          f"YCbCr422 {bool(sink['cta_ycbcr422'])}, "
+                          f"PQ {bool(sink['pq'])}, HLG {bool(sink['hlg'])}.")
+        else:
+            result.append("TV EDID: unavailable at QR opening. HDMI receiver state is unknown.")
+        fw = report["firmware"]
+        result.append(f"Firmware {fw['major']}.{fw['minor']:02d}"
+                      f"{fw['known_suffix'] or ''}, suffix tag "
+                      f"{fw['suffix_tag_crc16']}; N3 CRC-16 verified.")
+        result.append("EDID is advertised capability, not a reading of the TV HDMI mode. "
+                      "The OSSC cannot confirm a TV-side blackout from this QR alone.")
     return "\n".join(result)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("code", nargs="?", help="N2 text or '-' to read the LCD lines from stdin")
+    source.add_argument("code", nargs="?", help="N2/N3 text or '-' to read LCD fragments from stdin")
     source.add_argument("--image", type=Path, help="PNG or JPEG containing one QR code")
     parser.add_argument("--source", help="Optional console or board label for tracking")
     parser.add_argument("--json", action="store_true", help="Print all counters and derived values as JSON")

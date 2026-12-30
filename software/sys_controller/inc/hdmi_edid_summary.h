@@ -13,6 +13,8 @@ typedef struct {
     uint16_t preferred_hz_x100;
     uint8_t extension_count;
     uint8_t cta_valid;
+    uint8_t cta_ycbcr444;
+    uint8_t cta_ycbcr422;
     uint8_t basic_audio;
     uint8_t pcm_channels;
     uint8_t pcm_rates;

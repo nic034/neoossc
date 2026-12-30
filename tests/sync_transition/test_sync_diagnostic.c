@@ -6,7 +6,7 @@
 
 #include "sync_diagnostic.h"
 
-int main(void)
+int main(int argc, char **argv)
 {
     const sync_diag_sample_t stable = {
         .v_total = 264,
@@ -23,10 +23,23 @@ int main(void)
     loss.field_ticks = 0x6ea11;
     loss.hsync_ticks = 0;
     sync_diag_capture_t capture = {0};
+    const sync_diag_context_t context = {
+        .duration_s = 60, .sampler_phase = 12, .wide_sync = 1,
+        .h_active = 960, .v_active = 720, .h_total = 1140, .v_total = 792,
+        .pixel_clock_khz = 53600, .h_backporch = 76, .v_backporch = 28,
+        .h_synclen = 64, .v_synclen = 4, .tx_mode = 1,
+        .ycbcr_setting = 0, .ycbcr_bt709 = 1, .output_live = 1,
+        .edid_valid = 1, .cta_valid = 1, .cta_ycbcr444 = 1,
+        .edid_manufacturer = 0x41ac,
+        .edid_product = 0x8545, .preferred_width = 3840,
+        .preferred_height = 2160, .preferred_hz_x100 = 6000,
+        .pq_supported = 1, .firmware_major = 1, .firmware_minor = 22,
+        .firmware_tag = 0x1234,
+    };
     char text[SYNC_DIAG_TEXT_LEN + 1];
     uint8_t tiles[SYNC_DIAG_TILES][SYNC_DIAG_TILES];
 
-    assert(!sync_diag_make_qr(&capture, text, tiles));
+    assert(!sync_diag_make_qr(&capture, &context, text, tiles));
     sync_diag_observe(&capture, 1, &loss);
     assert(capture.have_sample && !capture.have_stable && !capture.lost);
 
@@ -47,8 +60,27 @@ int main(void)
     assert(capture.lost && capture.latest.flags == loss.flags &&
            capture.latest.field_ticks == loss.field_ticks && capture.stable.flags == stable.flags);
 
-    assert(sync_diag_make_qr(&capture, text, tiles));
-    assert(strcmp(text, "N2-4AIHN2QRAAN5YDCCDOTQDN") == 0);
+    assert(sync_diag_make_qr(&capture, &context, text, tiles));
+    assert(strlen(text) == SYNC_DIAG_TEXT_LEN);
+    assert(strncmp(text, "N3-4AIHN2QRAAN5YDCCDOTQDN", 25) == 0);
+    puts(text);
+    if (argc == 2) {
+        FILE *grid = fopen(argv[1], "w");
+        assert(grid);
+        for (unsigned row = 0; row < SYNC_DIAG_TILES + 2; ++row) {
+            for (unsigned col = 0; col < 32; ++col) {
+                unsigned ch = 15;
+                if (row < SYNC_DIAG_TILES && col < SYNC_DIAG_TILES)
+                    ch = tiles[row][col];
+                else if (row == SYNC_DIAG_TILES && col < strlen("Scan with phone"))
+                    ch = (unsigned char)"Scan with phone"[col];
+                else if (row == SYNC_DIAG_TILES + 1 && col < strlen("LCD < > pages"))
+                    ch = (unsigned char)"LCD < > pages"[col];
+                fprintf(grid, "%u%c", ch, col == 31 ? '\n' : ' ');
+            }
+        }
+        assert(!fclose(grid));
+    }
     for (unsigned pos = 0; pos < SYNC_DIAG_TILES; ++pos) {
         assert(tiles[0][pos] == 15 && tiles[1][pos] == 15);
         assert(tiles[SYNC_DIAG_TILES-1][pos] == 15 && tiles[SYNC_DIAG_TILES-2][pos] == 15);
@@ -57,14 +89,25 @@ int main(void)
     }
     // At the top-left finder corner, only the lower right module is white.
     assert(tiles[2][2] == 8);
+    sync_diag_context_t at_limit = context;
+    at_limit.frame_x = at_limit.frame_y = 32;
+    at_limit.crop_left = at_limit.crop_right = 16;
+    at_limit.v_synclen = 15;
+    at_limit.preferred_hz_x100 = 24000;
+    at_limit.h_active = 1920;
+    at_limit.h_total = 4320;
+    at_limit.h_backporch = 1024;
+    at_limit.h_total_adj = 19;
+    assert(sync_diag_make_qr(&capture, &at_limit, text, tiles));
+    puts(text);
     capture = (sync_diag_capture_t){0};
     sync_diag_observe(&capture, 1, &stable);
     sync_diag_observe(&capture, 1, &stable);
     const sync_diag_sample_t unavailable = { .flags = SYNC_DIAG_AV3, .line_tolerance = 96 };
     sync_diag_observe(&capture, 2, &unavailable);
     assert(capture.have_sample && !capture.have_stable && !capture.lost);
-    assert(sync_diag_make_qr(&capture, text, tiles));
-    assert(strcmp(text, "N2-AEAAAAAAAAAAYAAAAAAAAA") == 0);
+    assert(sync_diag_make_qr(&capture, &context, text, tiles));
+    assert(strncmp(text, "N3-AEAAAAAAAAAAYAAAAAAAAA", 25) == 0);
 
     capture = (sync_diag_capture_t){0};
     sync_diag_observe(&capture, 1, &stable);

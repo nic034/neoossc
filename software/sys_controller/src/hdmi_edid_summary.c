@@ -55,6 +55,9 @@ int hdmi_edid_parse_cta(const uint8_t block[128], hdmi_edid_summary_t *out)
     if (end < 4 || end > 127) return -1;
     hdmi_edid_summary_t next = *out;
     next.cta_valid = 1;
+    /* CTA extension byte 3: YCbCr 4:4:4 on bit 5, 4:2:2 on bit 4. */
+    next.cta_ycbcr444 |= !!(block[3] & 0x20);
+    next.cta_ycbcr422 |= !!(block[3] & 0x10);
     next.basic_audio |= (block[3] >> 6) & 1;
     for (unsigned pos = 4; pos < end;) {
         unsigned tag = block[pos] >> 5;

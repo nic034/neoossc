@@ -11,6 +11,10 @@ and recovery still require board qualification. [Stock OSSC v1.22](https://githu
 
 [Download the current PCB 1.8 Release Candidate and see the build checks](firmware/neoossc-v1.22/candidates/1.22n4syncu/20261227-093043Z/README.md).
 
+The dated [PCB 1.8 test candidate](firmware/a-tester/README.md) combines the
+YCbCr output matrix correction with the extended Signal Check QR. It is a
+bench-qualified test image; physical HDMI and recovery checks remain pending.
+
 ## Credits and licensing
 
 NeoOSSC builds on the original OSSC firmware by marqs and the upstream
@@ -69,7 +73,7 @@ truncate the picture. The display also needs to accept the source cadence.
 | **Gen Lock Line2x** | Stock line multiplication already follows the input and resynchronizes outside its frame window. NeoOSSC adds an opt-in phase trim under **Advanced → HDMI output** for **240p/288p RGBS Line2x** with sufficient blanking. Consistent small errors can shorten or lengthen the last blank line by eight pixel clocks using the existing two line buffers. It preserves the active raster, nominal refresh rate and input lock settings. Large errors still use the standard resync. | Can reduce HDMI dropouts caused by small timing shifts. |
 | **Resolution and framing** | Adds five-second **Resolution** trials on the **LM** key, with rollback on timeout, cancellation or loss of input. The 320/304-pixel visible area, 480p screen fit, position, edge crop and alignment grid control which captured pixels are shown. The 480p layout can place all 448 doubled game lines inside a 480-line raster. Live crop and position changes within that raster preserve pixel scale and ADC settings. | Try output modes with automatic rollback, then position or crop the picture. |
 | **CRT rendering and color** | Builds on stock scanlines and masks with Neo Geo layout and quick-look presets, arcade beam, grille, slot and shadow masks, RGB/BGR stripes, mask A/B, gamma, digital levels and horizontal softening. These change the rendered pixels after capture. Gain, clamp and analog filters operate on the input side. | Change the look of the picture without retuning the source. |
-| **HDMI signaling** | In place of the stock HDR and VRR flags, NeoOSSC offers an off-by-default, session-only **PQ signal test** that sends a PQ InfoFrame with zeroed mastering fields. The picture remains SDR, and HDMI stays at the source-locked rate. | Check how your display responds to PQ signaling. |
+| **HDMI signaling** | In place of the stock HDR and VRR flags, NeoOSSC offers an off-by-default, session-only **PQ signal test** that sends a PQ InfoFrame with zeroed mastering fields. The picture remains SDR, and HDMI stays at the source-locked rate. The test candidate also offers **YCbCr matrix** Auto/BT.601/BT.709 under **Advanced → HDMI output**, aligning the IT6613 matrix with its AVI InfoFrame. | Check how your display responds to PQ signaling and choose the output YCbCr colorimetry. |
 
 The compact player drops stock Lumacode, reverse LPF, black-frame insertion,
 alternating scanlines, latency testing and Panasonic Hack. [Sampling and framing](docs/NEO_AUTO_TUNE.md) · [Gen Lock and other changes](docs/NEO_SYNCU_LAB.md#other-changes-relative-to-stock)
@@ -79,7 +83,7 @@ alternating scanlines, latency testing and Panasonic Hack. [Sampling and framing
 | Feature | Technical difference from stock | In practice |
 |---|---|---|
 | **Acquisition overlay** | Fresh settings select AV1 SCART and show the FPGA test pattern until lock. The input panel estimates RGB swing from the active pixels and reports sync lock and pulse width. A passive phase warning can appear once per boot. | See when the signal locks and get a quick estimate of RGB levels. |
-| **Diagnostics** | **Signal Check** observes live video for 5, 30 or 60 seconds and distinguishes input loss from a Wide Sync recovery. Its summary, N2 QR and LCD text make the findings available during HDMI trouble. **Infos** under **Diagnostics** has five pages for AV1/SCART, sync quality, HDMI/EDID, system/audio and credits. It separates live measurements, configured output settings and display-advertised capabilities. **System / Audio** shows Quartus-derived free logic elements as a count and percentage. | Check whether a black screen coincided with an input sync drop and share the readings. |
+| **Diagnostics** | **Signal Check** observes live video for 5, 30 or 60 seconds and distinguishes input loss from a Wide Sync recovery. In the test candidate, its N3 QR includes input counters, settings, output timings and HDMI/TV EDID fields with a five-page LCD fallback; the offline decoder still reads N2. **Infos** under **Diagnostics** has five pages for AV1/SCART, sync quality, HDMI/EDID, system/audio and credits. It separates live measurements, configured output settings and display-advertised capabilities. **System / Audio** shows Quartus-derived free logic elements as a count and percentage. | Compare input sync with the output mode and capabilities advertised by the TV. The QR does not measure a TV-side HDMI interruption. |
 | **Audio and interface** | Adds an optional relative L/R level overlay for AV1 using an **AV1 OUT → AV3 IN** patch on the supported wiring. It samples before HDMI audio processing. The English Delta Island menu, LCD identity and idle saver are presentation changes. The saver draws over the test pattern without changing its timing. | See whether both audio channels are active and navigate the grouped settings. |
 | **Profiles and firmware updates** | Adds **Boot last save**, on by default, plus flash/SD profile validation and per-mode phase confirmation. Identical internal saves can skip an erase. The SD updater checks the whole image and slot before confirmation, shows erase/write/verify progress, and requires a matching flash readback CRC before rebooting. | Start with your last saved settings and verify updates before rebooting. |
 
@@ -89,6 +93,7 @@ alternating scanlines, latency testing and Panasonic Hack. [Sampling and framing
 
 | Firmware | Additions and fixes |
 |---|---|
+| **1.22-n4syncv** | Test candidate: combines the YCbCr BT.601/BT.709 matrix correction with an N3 diagnostic QR, EDID YCbCr444/422 indicators, offline decoder and scan procedure. |
 | **1.22-n4syncu** | Added the Delta Island interface, phase reminder, progressive component and AV2 RGsB routes, AV1 audio meter, last-save startup and 480p framing. Fixed vertical crop/placement and invalid SCART timing. Added SD preflight and flash readback checks, five **Infos** pages, fitter headroom and **Gen Lock Line2x**. |
 | **1.22-n4synct** | Added RGB contrast measurement and the five-second **LM / Resolution** trial. |
 | **1.22-n4syncm** | Put Wide Sync and Auto Tune on the home menu. Added 5/30/60-second Signal Check with a summary and QR/LCD export, plus explicit AES and CPS2 tuning presets. |

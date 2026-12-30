@@ -36,7 +36,7 @@ int main(void)
     assert(strcmp(s.name, "SAMSUNG TEST") == 0);
     assert(s.extension_count == 1 && !s.cta_valid);
 
-    cta[0] = 2; cta[1] = 3; cta[3] = 0x40;
+    cta[0] = 2; cta[1] = 3; cta[3] = 0x70;
     /* LPCM 2ch, 32/44.1/48 kHz; HDR PQ + static metadata; BT.2020 RGB. */
     cta[4] = 0x23; cta[5] = 0x09; cta[6] = 0x07; cta[7] = 0x07;
     cta[8] = 0xe3; cta[9] = 0x06; cta[10] = 0x04; cta[11] = 0x01;
@@ -45,6 +45,7 @@ int main(void)
     finish_block(cta);
     assert(hdmi_edid_parse_cta(cta, &s) == 0);
     assert(s.cta_valid && s.basic_audio && s.pcm_channels == 2);
+    assert(s.cta_ycbcr444 && s.cta_ycbcr422);
     assert(s.pcm_rates == 7 && s.pq && !s.hlg && s.bt2020_rgb);
 
     prior = s;

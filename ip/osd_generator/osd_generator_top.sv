@@ -122,7 +122,9 @@ wire [31:0] rows_right = alert_line_delayed ? 32'd0 : config_reg[OSD_ROW_RSEC_EN
 wire [7:0] rom_rdaddr;
 wire [0:7] char_data[7:0];
 wire [4:0] char_row = (ypos_text_scaled >> 3);
-wire [5:0] char_col = (xpos_text_scaled >> 3) - (((xpos_text_scaled >> 3) >= CHAR_COLS) ? CHAR_SEC_SEPARATOR : 0);
+wire [5:0] raw_char_col = xpos_text_scaled[8:3];
+wire [5:0] char_col = (raw_char_col >= CHAR_COLS && !diag_tiles) ?
+    raw_char_col - CHAR_SEC_SEPARATOR : raw_char_col;
 wire [9:0] char_idx = 32*char_row + char_col;
 // Rows 0..30 are visible inside osd_act_y_hit. Calculate the two border
 // row selectors alongside ypos_osd_area_scaled, one pipeline stage before
@@ -294,7 +296,8 @@ always @(posedge vclk) begin
 
     osd_text_act_lsec_x_hit <= (xpos_text_scaled < 8*CHAR_COLS);
     osd_text_act_lsec_en <= rows_left[ypos_text_scaled/8];
-    osd_text_act_rsec_x_hit <= (xpos_text_scaled >= 8*(CHAR_COLS+CHAR_SEC_SEPARATOR)) & (xpos_text_scaled < 8*(2*CHAR_COLS+CHAR_SEC_SEPARATOR));
+    osd_text_act_rsec_x_hit <= (xpos_text_scaled >= 8*(CHAR_COLS+(diag_tiles ? 0 : CHAR_SEC_SEPARATOR))) &
+                               (xpos_text_scaled < 8*(2*CHAR_COLS+(diag_tiles ? 0 : CHAR_SEC_SEPARATOR)));
     osd_text_act_rsec_en <= rows_right[ypos_text_scaled/8];
     osd_text_act_y_hit <= (ypos_text_scaled < 8*CHAR_ROWS);
     osd_text_act_pp[3] <= render_enable &
@@ -307,7 +310,8 @@ always @(posedge vclk) begin
     osd_act_lsec_x_hit <= (xpos_osd_area_scaled/8 < (CHAR_COLS+1));
     // The upper four pixels of an isolated row share the preceding border.
     osd_act_lsec_en <= area_left[osd_area_row];
-    osd_act_rsec_x_hit <= (xpos_osd_area_scaled/8 >= (CHAR_COLS+1)) & (xpos_osd_area_scaled/8 < (2*CHAR_COLS+CHAR_SEC_SEPARATOR+1));
+    osd_act_rsec_x_hit <= (xpos_osd_area_scaled/8 >= (CHAR_COLS+1)) &
+                          (xpos_osd_area_scaled/8 < (2*CHAR_COLS+(diag_tiles ? 0 : CHAR_SEC_SEPARATOR)+1));
     osd_act_rsec_en <= area_right[osd_area_row];
     osd_act_y_hit <= (ypos_osd_area_scaled < 8*(CHAR_ROWS+1));
     osd_act_pp[4] <= render_enable &

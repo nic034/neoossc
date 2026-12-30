@@ -22,17 +22,19 @@ typedef int tvp_sync_input_t;
 typedef struct { unsigned value; } color_setup_t;
 typedef struct {
     unsigned mode_cfg;
-    uint8_t ng_wide_sync, ng_sync_policy;
+    uint8_t ng_wide_sync, ng_sync_policy, ng_genlock;
     unsigned sl_mode;
     unsigned ng_gamma, ng_levels, ng_soften;
     unsigned sync_vth, linelen_tol, vsync_thold, pre_coast, post_coast;
     unsigned video_lpf, sync_lpf, stc_lpf, alc_h_filter, alc_v_filter;
     color_setup_t col;
     unsigned full_vs_bypass, audio_dw_sampl, audio_swap_lr, audio_gain, audio_mono, tx_mode;
+    unsigned ypbpr_cs;
 } avconfig_t;
 typedef struct {
     alt_u32 totlines, clkcnt, pcnt_field;
     alt_u8 progressive, sync_active, hsync_width;
+    unsigned avinput;
     avconfig_t cc;
 } avmode_t;
 typedef union {
@@ -90,6 +92,8 @@ static alt_u8 update_cur_vm, pcm1862_active;
 #define pcm_set_gain(...) ((void)0)
 #define DisableAudioOutput(...) ((void)0)
 #define pcm_set_stereo_mode(...) ((void)0)
+#define component_input(...) (false)
+#define component_matrix(...) ((void)0)
 
 static alt_timestamp_type alt_timestamp(void) { return time_now; }
 static int check_linecnt(alt_u8 progressive, alt_u32 totlines)

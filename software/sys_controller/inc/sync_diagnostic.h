@@ -6,8 +6,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define SYNC_DIAG_TILES 15
-#define SYNC_DIAG_TEXT_LEN 25
+// Version 5-M symbol, 37 modules plus a four-module quiet zone on each side.
+#define SYNC_DIAG_TILES 23
+#define SYNC_DIAG_TEXT_LEN 122
 
 enum {
     SYNC_DIAG_AV1 = 0,
@@ -40,11 +41,37 @@ typedef struct {
     bool previous_valid, have_sample, have_stable, lost;
 } sync_diag_capture_t;
 
+// Settings and advertised sink data are sampled when the report is opened.
+// They are not measurements of the TV's received HDMI signal.
+typedef struct {
+    uint8_t duration_s;
+    uint8_t sampler_phase, sync_vth, vsync_thold, pre_coast, post_coast;
+    uint8_t video_lpf, sync_lpf, stc_lpf, ypbpr_cs;
+    uint8_t wide_sync, sync_policy, genlock, fit_480;
+    uint8_t frame_x, frame_y, crop_left, crop_right, crop_top, crop_bottom;
+    uint8_t pm_240p, l2_mode, l3_mode, full_vs_bypass;
+    uint16_t input_h_active, input_v_active;
+    uint16_t h_active, v_active, h_total, v_total, h_backporch, v_backporch;
+    uint8_t h_synclen, v_synclen, vic, h_total_adj;
+    uint32_t pixel_clock_khz;
+    uint8_t tx_mode, ycbcr_setting, ycbcr_bt709, pq_request, hdmi_ar;
+    uint8_t pixel_repeat, hdmi_itc, audio_enabled, output_live;
+    uint8_t full_tx_setup, tx_pixelrep, hdmi_pr2x_disable, audio_downsample;
+    uint8_t edid_valid, cta_valid, cta_ycbcr444, cta_ycbcr422;
+    uint8_t edid_extensions, pcm_channels, pcm_rates;
+    uint8_t basic_audio, pq_supported, hlg_supported, bt2020_rgb;
+    uint16_t edid_manufacturer, edid_product, preferred_width, preferred_height;
+    uint32_t edid_serial;
+    uint16_t preferred_hz_x100, firmware_tag;
+    uint8_t firmware_major, firmware_minor;
+} sync_diag_context_t;
+
 bool sync_health_stable(const sync_health_t *h);
 bool sync_health_reference(const sync_health_t *h, unsigned lines, unsigned ticks);
 void sync_diag_observe(sync_diag_capture_t *capture, uint32_t source,
                        const sync_diag_sample_t *sample);
 bool sync_diag_make_qr(const sync_diag_capture_t *capture,
+                       const sync_diag_context_t *context,
                        char text[SYNC_DIAG_TEXT_LEN + 1],
                        uint8_t tiles[SYNC_DIAG_TILES][SYNC_DIAG_TILES]);
 

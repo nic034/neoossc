@@ -21,7 +21,7 @@ IP = HERE.parents[1] / "ip/osd_generator"
 sys.path.insert(0, str(HERE.parents[1] / "tools"))
 from analyze_sync_qr import decode
 
-MENU, OK, BACK, UP = 0x3E4D, 0x3E1D, 0x3EED, 0x3E2D
+MENU, OK, BACK, UP, RIGHT = 0x3E4D, 0x3E1D, 0x3EED, 0x3E2D, 0x3E6D
 ACTIVE, WIDE_LOCK, VIDEO_INPUT, TILES = 1 << 12, 1 << 13, 1 << 1, 1 << 25
 
 class Controls(LiveControls):
@@ -40,15 +40,19 @@ class Controls(LiveControls):
         self.exit_after = None
         self.baseline = None
         self.entered_signal_check = False
+        self.qr_pages = {}
+        self.next_qr_key = None
 
-    def dump(self, bus, label, rows):
-        grid = [bytes(bus.osd_chars[row*32:row*32+16]) for row in range(rows)]
+    def dump(self, bus, label, rows, columns=16):
+        grid = [bytes(bus.osd_chars[row*32:row*32+columns]) for row in range(rows)]
         (self.evidence / f"{label}.chars").write_text(
             "\n".join(" ".join(map(str, row)) for row in grid) + "\n")
         dims = ((bus.scan_regs[6] >> 12) & 4095, (bus.scan_regs[7] >> 20) & 2047)
         return grid, dict(config=bus.osd_config, dimensions=dims, rows=rows)
 
     def poll(self, bus, cycle, remote_ready, log):
+        # The boot model has no hotplug, so QR opening must skip DDC and
+        # report an unavailable EDID without reading unknown IT6613 defaults.
         row1, row2 = (text.strip() for text in bus.lcd.lines())
         tiles = bool(bus.osd_config & TILES)
         if not cycle and self.mode == "no-sync":
@@ -109,18 +113,37 @@ class Controls(LiveControls):
             if self.cancel_requested and restored:
                 self.cancelled = True
                 self.stop.set()
-        if self.report is None and tiles and row1.startswith("N2-") and row2.endswith("BACK"):
-            assert bus.osd_lmask == (1 << 17) - 1 and bus.osd_rmask == 0
-            token = row1 + row2.split()[0]
-            assert re.fullmatch(r"N2-[A-Z2-7]{22}", token), (row1, row2)
-            grid, display = self.dump(bus, "qr", 17)
-            assert all(cell <= 15 for row in grid[:15] for cell in row)
-            assert grid[15].rstrip(b"\0") == b"Scan with phone"
-            assert grid[16].rstrip(b"\0") == b"Back to exit"
-            self.report = dict(token=token, baseline=self.baseline, injection=self.injected,
-                               countdown=self.seconds, countdown_osd=self.countdown_osd,
-                               finished_input=bool(bus.pio_output & VIDEO_INPUT), **display)
-            self.exit_after = cycle + 4_500_000
+        if self.report is None and tiles and (row1.startswith("N3-") or self.qr_pages):
+            assert bus.osd_lmask == (1 << 25) - 1
+            assert bus.osd_rmask == (1 << 23) - 1
+            page_match = re.search(r"([1-5])/5$", row2)
+            if not page_match:
+                # ST7032 writes each LCD row separately; the first row can
+                # already show N3 while the second still shows the status.
+                return super().poll(bus, cycle, remote_ready, log)
+            page = int(page_match[1])
+            if page == 5:
+                assert row2 == "5/5", "The final LCD line must clear the prior page"
+            if page not in self.qr_pages:
+                self.qr_pages[page] = row1 + row2.rpartition(" ")[0]
+                if page < 5:
+                    # The prior OK may still be the last sampled press after
+                    # a long QR computation. Allow a release poll before RIGHT.
+                    self.next_qr_key = cycle + 3_000_000
+                else:
+                    token = "".join(self.qr_pages[n] for n in range(1, 6))
+                    assert re.fullmatch(r"N3-[A-Z2-7]{119}", token), token
+                    grid, display = self.dump(bus, "qr", 25, 32)
+                    assert all(cell <= 15 for row in grid[:23] for cell in row)
+                    assert grid[23][:16].rstrip(b"\0") == b"Scan with phone"
+                    assert grid[24][:16].rstrip(b"\0") == b"LCD < > pages"
+                    self.report = dict(token=token, baseline=self.baseline, injection=self.injected,
+                                       countdown=self.seconds, countdown_osd=self.countdown_osd,
+                                       finished_input=bool(bus.pio_output & VIDEO_INPUT), **display)
+                    self.exit_after = cycle + 4_500_000
+        if self.next_qr_key and cycle >= self.next_qr_key and remote_ready:
+            self.next_qr_key = None
+            self.remote.put(RIGHT)
         if self.report and not self.sent_exit and cycle >= self.exit_after:
             self.sent_exit = True
             self.remote.put(BACK)
@@ -166,10 +189,13 @@ def scan(img):
 def render(build, out, mode, name, spec, cfg_override=None):
     pgm = build / f"single-{mode}-{name}.pgm"
     config = spec["config"] if cfg_override is None else cfg_override
-    subprocess.run([str(build / "single-qr-obj/Vosd_generator_top"),
-                    str(out / ("single-" + mode) / f"{name}.chars"),
-                    str(pgm), str(config), *map(str, spec["dimensions"]), str(spec["rows"]),
-                    f"+neoossc_osd_font={build / 'font.mem'}"], check=True)
+    args = [str(build / "single-qr-obj/Vosd_generator_top"),
+            str(out / ("single-" + mode) / f"{name}.chars"),
+            str(pgm), str(config), *map(str, spec["dimensions"]), str(spec["rows"]),
+            f"+neoossc_osd_font={build / 'font.mem'}"]
+    if name == "qr":
+        args.append(str((1 << 25) - 1))
+    subprocess.run(args, check=True)
     with Image.open(pgm) as raster:
         return raster.copy()
 
@@ -191,8 +217,8 @@ def check(guest, out, build):
         evidence = out / ("single-" + mode)
         evidence.mkdir(exist_ok=True)
         controls = Controls(mode, evidence)
-        controls.modern = guest.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu")
-        performance = run_fast(guest, controls, evidence, frames=1100)
+        controls.modern = guest.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu", b"n4syncv")
+        performance = run_fast(guest, controls, evidence, frames=1600)
         if mode == "cancel":
             assert controls.cancelled, performance
             summary[mode] = {"returned_to_menu": True, "countdown": controls.seconds}
@@ -218,6 +244,7 @@ def check(guest, out, build):
         token = scan(image)
         assert token == spec["token"]
         report = decode(token)
+        assert not report["sink_edid"]["valid"], "No-sink DDC fixture must fail the EDID read"
         (out / ("single-" + mode) / "report.json").write_text(json.dumps(report, indent=2) + "\n")
         sample, stable = report["sample"], report["stable_reference"]
         lost = report["loss_recorded"]
@@ -239,8 +266,14 @@ def check(guest, out, build):
             # The captions must use the original glyphs even while tile mode is on.
             normal = render(build, out, mode, "qr", spec, spec["config"] & ~(1 << 25))
             y_scale = 1 << ((spec["config"] >> 13) & 3)
-            y_start = (16 + 8 * 15) * y_scale
-            box = (0, y_start, image.width, y_start + 16 * y_scale)
+            y_offset = (spec["config"] >> 8) & 7
+            y_start = 8 * (y_offset + 23) * y_scale
+            x_scale = 1 << ((spec["config"] >> 11) & 3)
+            x_offset = (spec["config"] >> 5) & 7
+            # Compare the caption on the left section only. The right border
+            # deliberately moves when the QR's two sections are joined.
+            box = (0, y_start, 8 * (x_offset + 16) * x_scale,
+                   y_start + 16 * y_scale)
             white_only = lambda raster: raster.crop(box).point(lambda value: 255 if value == 255 else 0)
             assert white_only(image).getbbox()
             assert ImageChops.difference(white_only(image), white_only(normal)).getbbox() is None
