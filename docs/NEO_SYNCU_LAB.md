@@ -1,4 +1,6 @@
-# NeoOSSC 1.22-n4syncu LAB
+# NeoOSSC 1.22-n4hdr3 LAB — features and development history
+
+Current firmware: [1.22-n4hdr3](../firmware/README.md). [Exact build and regression results](../firmware/n4hdr3-evidence/README.md). The earlier dated measurements below remain historical; they are not results for the latest BIN.
 
 Engineering build for the OSSC Classic PCB 1.8 with EP4CE15E22C8. Based on
 [upstream v1.22](https://github.com/marqs85/ossc/tree/v1.22).
@@ -15,7 +17,7 @@ The bench never programs a user's flash.
   Select AES PAL wide explicitly for 312p. Saved choices take precedence.
 * **Advanced → OSD and remote → Info bubble time** defaults to **5s**.
 * **Advanced → OSD and remote → Delta saver 60s** defaults to **On**.
-  With no detected signal, or while the test pattern is idle, a small
+  With no detected signal, or while the test pattern is idle, an enlarged
   Delta Island logo bounces around the output after 60 seconds. A signal
   returning, opening the menu, or any button/remote event hides it at once
   and restarts the delay. The saver never changes the video timing.
@@ -247,7 +249,7 @@ The setup margin is narrow and physical qualification remains pending.
 
 ## Delta saver and HDMI/EDID LAB candidate (2026-12-26)
 
-The current 422,848-byte `.bin` (422,336-byte payload) is the
+The historical 422,848-byte `.bin` (422,336-byte payload) is the
 [2026-12-26 LAB candidate](https://github.com/nic034/neoossc/blob/5f0be06af479d5e778d791e61e0a58c962c9dba2/firmware/neoossc-v1.22/candidates/1.22n4syncu/20261226-182133Z/README.md), SHA-256
 `3e31bed9d3a8b3b4e7b2a19d761eeea6bdfaf681ca2d809b46825bce0f8d4884`.
 It includes the Delta Island idle saver, HDMI/EDID page, Arcade beam preset,

@@ -1,12 +1,14 @@
 # Bitfunx OSSC Classic 1.8 hardware qualification
 
+Historical stock 1.12 / n3aes qualification record. The current project reference is stock 1.22-aud; see [latest n4hdr3 firmware and evidence](../firmware/README.md) and [current physical qualification](OSSC18_FW122_QUALIFICATION.md). These historical results do not qualify n4hdr3.
+
 Historical hardware record from the stock 1.12 period. [Current PCB 1.8 qualification](OSSC18_FW122_QUALIFICATION.md)
 
 The declared device is a Bitfunx OSSC Classic PCB 1.8 with stock `1.12-aud`. The installed image and exact board components have yet to be measured. The public upstream image is a comparison reference.
 
 | Check | Latest known status |
 |---|---|
-| Current 1.22n3aes source | Seven C/RTL stages and the AES smoke bench pass. Full Cyclone IV fit, TimeQuest, complete image and emulated boot pass. The RBF is byte-identical to the earlier lab RBF; AES changes are in the CPU. |
+| Historical 1.22n3aes source | Seven C/RTL stages and the AES smoke bench pass. Full Cyclone IV fit, TimeQuest, complete image and emulated boot pass. The RBF is byte-identical to the earlier lab RBF; AES changes are in the CPU. |
 | Full 1.22n3aes build on EP4CE15E22C8 | Quartus 24.1 succeeded with +0.162 ns setup, +0.101 ns hold; 15,124/15,408 logic elements and 55/56 M9Ks. Container valid for the declared 1.12 primary updater; physical update untested. |
 | Full 1.22n3r build on EP4CE15E22C8 | Quartus 24.1 succeeded with +0.162 ns setup and +0.101 ns hold |
 | Lab candidate container | Header and payload CRCs, primary-slot bounds and the RISC-V entry point passed |
@@ -18,7 +20,7 @@ The declared device is a Bitfunx OSSC Classic PCB 1.8 with stock `1.12-aud`. The
 | Physical FPGA/CPU boot, RGBS capture and HDMI output | Pending |
 | Saved profiles, repeated cold boots and recovery | Pending |
 
-[Current full build](../validation/n3aes-stock112-menu-2026-12-20/build.json) · [Current 240p smoke bench](../validation/n3aes-stock112-menu-2026-12-20/smoke-report.json) · [Stock 1.12 preflight](STOCK112_SD_COMPATIBILITY_MODEL.md) · [Acquisition meter](AES_ACQUISITION_METER.md) · [Source and updater compatibility](OSSC18_FW112_COMPATIBILITY.md)
+[Historical full build](../validation/n3aes-stock112-menu-2026-12-20/build.json) · [Historical 240p smoke bench](../validation/n3aes-stock112-menu-2026-12-20/smoke-report.json) · [Stock 1.12 preflight](STOCK112_SD_COMPATIBILITY_MODEL.md) · [Acquisition meter](AES_ACQUISITION_METER.md) · [Source and updater compatibility](OSSC18_FW112_COMPATIBILITY.md)
 
 ## Evidence required for hardware release
 

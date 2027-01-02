@@ -1,5 +1,7 @@
 # NeoOSSC Build Bench for Windows 11 x64
 
+Latest firmware: [NeoOSSC 1.22-n4hdr3](../../firmware/README.md). The [published binary and exact build report](../../firmware/n4hdr3-evidence/README.md) come from Quartus Prime Lite 24.1 / RISC-V GCC 14.2 (seed 11). The Windows bench builds the current main checkout; physical hardware qualification is still pending.
+
 Run [NeoOSSC_Bench.pyw](NeoOSSC_Bench.pyw) with Python 3.11 or newer and Tkinter. The bench fetches the selected NeoOSSC repository, builds on a persistent Debian 13 WSL2 distribution, and copies the result back to Windows. It targets OSSC Classic PCB 1.8.x with FPGA EP4CE15E22C8.
 
 ## First run

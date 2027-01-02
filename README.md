@@ -5,15 +5,30 @@
 NeoOSSC is a firmware for **OSSC Classic PCB 1.8.x**, targeting the Cyclone IV
 EP4CE15E22C8 on the reference Bitfunx board. It focuses on stable acquisition of
 progressive Neo Geo AES, MVS and arcade signals, with pixel-aligned capture,
-CRT-style rendering and diagnostics that help locate sync problems. The current
-**1.22-n4syncu** build is a lab candidate. Cold boot, analog lock, HDMI playback
-and recovery still require board qualification. [Stock OSSC v1.22](https://github.com/marqs85/ossc/tree/v1.22) · [Qualification](docs/OSSC18_FW122_QUALIFICATION.md)
+CRT-style rendering and diagnostics that help locate sync problems.
+**1.22-n4hdr3** is the latest published firmware on `main` (2027-01-02).
+The full Cyclone IV FPGA and RISC-V build and digital regression tests passed.
+Physical cold boot, analog lock, HDMI playback, profile migration and return to
+stock 1.22-aud still require board qualification.
 
-[Download the current PCB 1.8 Release Candidate and see the build checks](firmware/neoossc-v1.22/candidates/1.22n4syncu/20261227-093043Z/README.md).
+## Latest firmware — 1.22-n4hdr3
 
-The dated [PCB 1.8 test candidate](firmware/a-tester/README.md) combines the
-YCbCr output matrix correction with the extended Signal Check QR. It is a
-bench-qualified test image; physical HDMI and recovery checks remain pending.
+**[Download the PCB 1.8 BIN](firmware/2027-01-02_NeoOSSC_1.22-n4hdr3_PCB18.bin?raw=1)** ·
+[SHA-256](firmware/2027-01-02_NeoOSSC_1.22-n4hdr3_PCB18.bin.sha256) ·
+[Build and regression evidence](firmware/n4hdr3-evidence/README.md) ·
+[All firmware versions](firmware/README.md) ·
+[Documentation](docs/README.md)
+
+The BIN is 432,932 bytes; the exact previously tested candidate was promoted
+without altering its contents. Quartus Fitter: 14,835 / 15,408 LEs (96.28%),
+53 / 56 M9Ks, worst setup/hold slack +0.117 / +0.101 ns. No compilation
+errors (332 warnings). HLG/PQ/SDR signaling, manual HDMI/ADC compatibility
+options, Generic 4:3 AES Line3x, a single N4 diagnostic QR and the enlarged
+Delta Island screensaver are included. This is the latest published
+laboratory build, **not a hardware-qualified stable release**.
+[Stock OSSC v1.22](https://github.com/marqs85/ossc/tree/v1.22) ·
+[Physical qualification](docs/OSSC18_FW122_QUALIFICATION.md)
+
 
 ## Credits and licensing
 
@@ -36,7 +51,7 @@ terms and copyright notices included with their sources.
 
 ### Input acquisition
 
-| Signal or setting | Stock OSSC v1.22 | NeoOSSC 1.22-n4syncu | In practice |
+| Signal or setting | Stock OSSC v1.22 | NeoOSSC 1.22-n4hdr3 | In practice |
 |---|---|---|---|
 | **Neo Geo AES NTSC and MVS** | Standard sync detector and timing presets, with manual sampling controls. | **AES wide sync** is the fresh-profile default on AV1 SCART and AV3 RGBS. The optimized Neo Geo mode uses a 384-pixel line total before ADC oversampling and captures 320 × 224 active pixels. Default Line2x produces 640 × 448 at the source rate, about **59.60 Hz** for the modeled AES NTSC and **59.19 Hz** for the modeled MVS. | More tolerant of irregular sync, with Neo Geo sampling set automatically. |
 | **Neo Wide Sync** | Standard sync detection with manual H-sync tolerance. |  Filters spurious sync pulses and can bridge one missing H-sync pulse. | Helps AES and MVS stay locked through brief sync disturbances. |
@@ -73,7 +88,7 @@ truncate the picture. The display also needs to accept the source cadence.
 | **Gen Lock Line2x** | Stock line multiplication already follows the input and resynchronizes outside its frame window. NeoOSSC adds an opt-in phase trim under **Advanced → HDMI output** for **240p/288p RGBS Line2x** with sufficient blanking. Consistent small errors can shorten or lengthen the last blank line by eight pixel clocks using the existing two line buffers. It preserves the active raster, nominal refresh rate and input lock settings. Large errors still use the standard resync. | Can reduce HDMI dropouts caused by small timing shifts. |
 | **Resolution and framing** | Adds five-second **Resolution** trials on the **LM** key, with rollback on timeout, cancellation or loss of input. The 320/304-pixel visible area, 480p screen fit, position, edge crop and alignment grid control which captured pixels are shown. The 480p layout can place all 448 doubled game lines inside a 480-line raster. Live crop and position changes within that raster preserve pixel scale and ADC settings. | Try output modes with automatic rollback, then position or crop the picture. |
 | **CRT rendering and color** | Builds on stock scanlines and masks with Neo Geo layout and quick-look presets, arcade beam, grille, slot and shadow masks, RGB/BGR stripes, mask A/B, gamma, digital levels and horizontal softening. These change the rendered pixels after capture. Gain, clamp and analog filters operate on the input side. | Change the look of the picture without retuning the source. |
-| **HDMI signaling** | **HDMI HDR flag** offers Off (SDR), HLG (HDR compat, default, stock 1.22 flag) or PQ compat (HDR); the selection is saved in a new profile item. HLG and PQ only signal the display: the picture remains SDR and the InfoFrame uses zeroed mastering fields. HDMI stays at the source-locked rate. **Full TX setup** and **Allow TVP HPLL2x** are optional compatibility settings, both Off by default; their previous profile values are retained. The test candidate also offers **YCbCr matrix** Auto/BT.601/BT.709 under **Advanced → HDMI output**, aligning the IT6613 matrix with its AVI InfoFrame. | Choose HDR signaling and output colorimetry; test compatibility settings independently. |
+| **HDMI signaling** | **HDMI HDR flag** offers Off (SDR), HLG (HDR compat, default, stock 1.22 flag) or PQ compat (HDR); the selection is saved in a new profile item. HLG and PQ only signal the display: the picture remains SDR and the InfoFrame uses zeroed mastering fields. HDMI stays at the source-locked rate. **Full TX setup** and **Allow TVP HPLL2x** are optional compatibility settings, both Off by default; their previous profile values are retained. The firmware also offers **YCbCr matrix** Auto/BT.601/BT.709 under **Advanced → HDMI output**, aligning the IT6613 matrix with its AVI InfoFrame. | Choose HDR signaling and output colorimetry; test compatibility settings independently. |
 
 The compact player drops stock Lumacode, reverse LPF, black-frame insertion,
 alternating scanlines, latency testing and Panasonic Hack. [Sampling and framing](docs/NEO_AUTO_TUNE.md) · [Gen Lock and other changes](docs/NEO_SYNCU_LAB.md#other-changes-relative-to-stock)
@@ -83,7 +98,7 @@ alternating scanlines, latency testing and Panasonic Hack. [Sampling and framing
 | Feature | Technical difference from stock | In practice |
 |---|---|---|
 | **Acquisition overlay** | Fresh settings select AV1 SCART and show the FPGA test pattern until lock. The input panel estimates RGB swing from the active pixels and reports sync lock and pulse width. A passive phase warning can appear once per boot. | See when the signal locks and get a quick estimate of RGB levels. |
-| **Diagnostics** | **Signal Check** observes live video for 5, 30 or 60 seconds and distinguishes input loss from a Wide Sync recovery. In the test candidate, its N3 QR includes input counters, settings, output timings and HDMI/TV EDID fields with a five-page LCD fallback; the offline decoder still reads N2. **Infos** under **Diagnostics** has five pages for AV1/SCART, sync quality, HDMI/EDID, system/audio and credits. It separates live measurements, configured output settings and display-advertised capabilities. **System / Audio** shows Quartus-derived free logic elements as a count and percentage. | Compare input sync with the output mode and capabilities advertised by the TV. The QR does not measure a TV-side HDMI interruption. |
+| **Diagnostics** | **Signal Check** observes live video for 5, 30 or 60 seconds and distinguishes input loss from a Wide Sync recovery. Its single N4 QR includes input counters, settings, output timings, HDR and HPLL2x parameters and HDMI/TV EDID fields with a five-page LCD fallback; the offline decoder still reads N2 and N3. **Infos** under **Diagnostics** has five pages for AV1/SCART, sync quality, HDMI/EDID, system/audio and credits. It separates live measurements, configured output settings and display-advertised capabilities. **System / Audio** shows Quartus-derived free logic elements as a count and percentage. | Compare input sync with the output mode and capabilities advertised by the TV. The QR does not measure a TV-side HDMI interruption. |
 | **Audio and interface** | Adds an optional relative L/R level overlay for AV1 using an **AV1 OUT → AV3 IN** patch on the supported wiring. It samples before HDMI audio processing. The English Delta Island menu, LCD identity and idle saver are presentation changes. The saver draws over the test pattern without changing its timing. | See whether both audio channels are active and navigate the grouped settings. |
 | **Profiles and firmware updates** | Adds **Boot last save**, on by default, plus flash/SD profile validation and per-mode phase confirmation. Identical internal saves can skip an erase. The SD updater checks the whole image and slot before confirmation, shows erase/write/verify progress, and requires a matching flash readback CRC before rebooting. | Start with your last saved settings and verify updates before rebooting. |
 
@@ -96,7 +111,7 @@ alternating scanlines, latency testing and Panasonic Hack. [Sampling and framing
 - **Advanced → Sync filters → Allow TVP HPLL2x**: Off by default, manually selectable; Neo Auto Tune does not test or recommend it.
 - The moving Delta Island screensaver logo is now 96×96 at 480p and 192×192 at 720p and above. Its delay remains 60 seconds; the main-menu badge is unchanged.
 
-See [firmware build and qualification status](firmware/README.md), the [n4hdr3 laboratory candidate and test report](firmware/a-tester/README.md), and [actual emulated menus](docs/images/n4hdr3/).
+See [firmware build and qualification status](firmware/README.md), the [n4hdr3 build and test report](firmware/n4hdr3-evidence/README.md), and [actual emulated menus](docs/images/n4hdr3/). For the reported Philips 50PUS8545/12, see the [stock 1.22 settings comparison and HDMI test procedure](docs/HDMI_COMPATIBILITY.md).
 
 ## Changelog
 

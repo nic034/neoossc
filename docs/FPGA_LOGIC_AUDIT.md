@@ -1,6 +1,12 @@
 # EP4CE15 logic audit (NeoOSSC 1.22 LAB)
 
-This is a **final Fitter** resource audit of the current player image on
+## Latest published build: n4hdr3
+
+Quartus Prime Lite 24.1, seed 11: **14,835 / 15,408 LEs**, 573 free (3.72%); 53 / 56 M9Ks; worst setup +0.117 ns, hold +0.101 ns. [Exact fit/STA reports](../firmware/n4hdr3-evidence/README.md). This is a fitted digital result, not physical qualification.
+
+## Historical resource study (December 2026)
+
+This is a **final Fitter** resource audit of the earlier player image on
 `EP4CE15E22C8`, seed 17. It is not a source-line count or a synthesis estimate.
 The reference build is `build-gt8h_vp3` (26 December 2026). Its 14,893 / 15,408
 logic elements leave **515 free**. It uses 53 / 56 M9Ks, 399,374 memory bits,

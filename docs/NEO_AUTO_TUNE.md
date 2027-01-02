@@ -1,4 +1,6 @@
-# Neo Auto Tune • 1.22n4syncu LAB
+# Neo Auto Tune • NeoOSSC 1.22-n4hdr3
+
+Current firmware and evidence: [n4hdr3](../firmware/README.md). Neo Auto Tune does not test, change or recommend **Allow TVP HPLL2x**. For AES Line3x phase measurement, use **AES optimized**; **Generic 4:3** uses stock timing and does not provide the required optimized sampling.
 
 ## First use
 

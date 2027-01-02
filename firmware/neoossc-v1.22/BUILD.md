@@ -2,7 +2,7 @@
 
 The build bench compiles the RISC-V controller, fits the FPGA for **OSSC Classic PCB 1.8.x / EP4CE15E22C8**, and packs a complete firmware BIN. Use Windows 11 x64 with [the Windows Build Bench](../../tools/windows-build-bench/README.md), or follow the Linux x86-64 and WSL2 steps below.
 
-The compact n4syncu player uses placement seed 17 with the bundled timing patch. See the [current LAB notes](../../docs/NEO_SYNCU_LAB.md) for test results and physical qualification limits.
+The published 1.22-n4hdr3 build uses placement seed 11 with the bundled timing patch, Quartus Prime Lite 24.1 and RISC-V GCC 14.2. See [latest build evidence](../n4hdr3-evidence/README.md) and the [LAB notes](../../docs/NEO_SYNCU_LAB.md) for test scope and physical qualification limits.
 
 ## Install the toolchain
 
@@ -51,8 +51,10 @@ Each run contains `build.json` and stage logs. The bench writes the candidate on
 **Diagnostics → Infos → System / Audio** shows the free logic elements and their percentage of the FPGA total. The build bench takes the counts from the successful Quartus Fitter report and writes them into the CPU payload before packaging. A CPU built directly with `make` shows **Unavailable** on this page.
 
 Candidate names start with the build completion date and time in UTC, for
-example `20260129-143025Z_NeoOSSC_1.22-n4syncu_PCB18_candidat.bin`.
-The same timestamp appears as `built_at_utc` in `build.json`. The prefix
+example `20270102-161743Z_NeoOSSC_1.22-n4hdr3_PCB18_candidat.bin`.
+The same timestamp appears as `built_at_utc` in `build.json`.
+The published copy is named `2027-01-02_NeoOSSC_1.22-n4hdr3_PCB18.bin`
+in the firmware root; its contents are identical to the dated build artifact. The prefix
 fits on the OSSC file picker, and the same `.bin` works with OSSC JTAG and
 in the `fw` folder on SD. The embedded version and checksums follow the
 usual OSSC format. For the Audit LAB image, use FAT32 or exFAT with 8 KiB

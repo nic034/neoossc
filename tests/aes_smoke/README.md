@@ -1,5 +1,7 @@
 # AES 240p smoke bench
 
+The following smoke workflow was originally documented for n3aes. For the latest n4hdr3 exact-BIN tests and scope, see [the current build report](../../firmware/n4hdr3-evidence/README.md). Historical test results do not establish n4hdr3 hardware qualification.
+
 Run against a newly built `n3aes` update image. This checks native framing and
 menu callbacks in production C, the scanconverter and sync frontend in digital
 RTL simulation, CPU boot, English menu navigation, the TVP7002 wide tolerance

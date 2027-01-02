@@ -1,5 +1,7 @@
 # SD firmware update on OSSC Classic 1.8
 
+The latest published [n4hdr3 image](../firmware/README.md) has a validated SD container, CRCs, primary-slot bounds and emulated boot. Its calculated erase range ends before 0x100000, the profile area. [Evidence](../firmware/n4hdr3-evidence/README.md). Physical flash update, profile retention and rollback remain unqualified; the following is a description of the updater, not authorization to flash.
+
 Place one complete OSSC `.bin` image in the `fw` folder of a FAT32 or exFAT SD
 card. Use the normal **Firmware → Update from SD** menu. A card with default
 allocation size (4 KiB or larger clusters) is recommended. The controller's

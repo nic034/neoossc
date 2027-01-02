@@ -1,14 +1,16 @@
 # Video and emulator
 
+Current version: [NeoOSSC 1.22-n4hdr3](../firmware/README.md). The complete FPGA and controller build passed in the bench; analog acquisition, physical HDMI and recovery remain pending. [Exact build evidence](../firmware/n4hdr3-evidence/README.md).
+
 ## Supported inputs
 
 The current NeoOSSC source targets **OSSC Classic PCB 1.8.x** and Neo Geo
 AES RGBS through AV1 SCART or AV3 RGBS. A fresh profile uses Line2x,
 320 × 224 active pixels, 384 samples per line and 264 lines per frame.
-The Neo Geo timing is selected for progressive 260–266-line signals at 14–17 kHz. PAL 288p, 525i and 625i use the official mode selector. The **Line multiply** menu exposes passthrough and scaling for the interlaced modes.
+The Neo Geo timing is selected for progressive 260–266-line signals at 14–17 kHz. PAL 288p uses the official progressive mode selector. Confirmed 525i/625i and HD interlaced sources return to the test pattern with **Progressive only**.
 The 304-pixel framing action crops eight source pixels per side. Line2x–6x
-and native 240p passthrough all select the AES 320-column timing. The
-**RGBS settings** menu offers AES default and **AES wide sync**. Fresh
+and native 240p passthrough use AES 320-column timing by default; **Line3x sampling → Generic 4:3** is an explicit exception. The
+**AES Wide Sync** menu offers AES standard and AES wide sync. Fresh
 profiles start with wide sync enabled and automatic 264-line qualification;
 manual sync parameters remain available. All active menu text is English. Existing saved profiles may
 retain their former timing table until the AES display action or profile
@@ -18,7 +20,7 @@ The acquisition pattern comes from the FPGA. After RGBS locks, the green OSD bri
 
 ## CRT rendering
 
-Use **CRT rendering** to choose clean pixels, arcade lines, RGB grille,
+Use **Picture → Quick looks** to choose clean pixels, arcade lines, RGB grille,
 beam with grille, beam with slot mask, LCD RGB or LCD BGR. Scanline strength and mask A/B can
 then be adjusted separately. **Balanced RGB** is another mask choice;
 RGB-level and gamma controls are under **Color**. **Beam** applies a short
@@ -32,7 +34,7 @@ The lab build preserves the original integer level and gamma mapping through a L
 
 Launch [NeoOSSC_Windows11.pyw](../NeoOSSC_Windows11.pyw) with Python 3.11+ and Tkinter. The fast engine uses Unicorn on x64 Windows or Linux. Select the full BIN using **Choisir la ROM**, click **OFF**, then use **M**, the arrow keys, **Enter** and **Esc**. The **?** buttons display help. The RGBS picker supplies blue or green with Neo Geo timings. Compare raw and processed previews with the same OSD. The older 1.22n3r lab BIN does **not** contain the source changes described above.
 
-The earlier complete Quartus build passed the [AES smoke bench](../tests/aes_smoke/README.md), including the **AES wide sync** and **LCD BGR** menu actions. The updated controller has its own boot, PAL and interlaced tests. A full FPGA rebuild and a physical HDMI check remain pending. [Current qualification](OSSC18_FW122_QUALIFICATION.md) · [Earlier display, color and menu previews](N3AES_BUILD_AND_SMOKE_2026-12-20.md)
+The earlier complete Quartus build passed the [AES smoke bench](../tests/aes_smoke/README.md), including the **AES wide sync** and **LCD BGR** menu actions. The latest n4hdr3 full FPGA and CPU build, container, emulated boot and menu regressions have passed. Physical HDMI and recovery remain pending. Earlier interlaced tests apply to older firmware. [Current qualification](OSSC18_FW122_QUALIFICATION.md) · [Earlier display, color and menu previews](N3AES_BUILD_AND_SMOKE_2026-12-20.md)
 
 ```sh
 python NeoOSSC_Windows11.pyw --verifier-rom image.bin

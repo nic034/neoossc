@@ -1,11 +1,13 @@
 # Diagnostics de synchronisation NeoOSSC
 
-## Lancer Signal Check sur NeoOSSC 1.22-n4hdr1 / n4syncz
+Firmware actuel : [NeoOSSC 1.22-n4hdr3](../firmware/README.md). Voir aussi [réglages HDMI et comparaison stock 1.22](HDMI_COMPATIBILITY.md).
+
+## Lancer Signal Check sur NeoOSSC 1.22-n4hdr3
 
 1. Dans **Menu → Diagnostics → Signal Check**, choisir **5, 30 ou 60 secondes** avec gauche et droite. La durée initiale est de 5 secondes. Un test long permet de surveiller un défaut intermittent.
 2. Appuyer sur **OK** et reproduire le défaut. La vidéo continue normalement. Il est inutile de mettre le jeu en pause pour tester la synchro.
 3. Le bilan **Signal Check** apparaît automatiquement. Le temps affiché est celui de la fenêtre terminée. **Droite** relance la même durée et **BACK** revient au menu.
-4. Appuyer sur **OK** pour obtenir le QR unique `N3-` et le scanner. Si la sortie HDMI est illisible, les touches **gauche/droite** font défiler **cinq fragments LCD**, numérotés `1/5` à `5/5`. Recopier les caractères de chaque fragment dans cet ordre, sans les numéros de page. **BACK** ou **MENU** ferme le QR.
+4. Appuyer sur **OK** pour obtenir le QR unique `N4-` et le scanner. Si la sortie HDMI est illisible, les touches **gauche/droite** font défiler **cinq fragments LCD**, numérotés `1/5` à `5/5`. Recopier les caractères de chaque fragment dans cet ordre, sans les numéros de page. **BACK** ou **MENU** ferme le QR.
 
 Un seul QR regroupe le rapport. Le firmware ajuste la taille à la résolution de sortie et centre le carré avec son message. En cas d’échec de la génération, **OK** réessaie sans ouvrir les pages LCD d’un ancien test.
 
@@ -38,7 +40,7 @@ La fréquence verticale est 27 000 000 divisée par le nombre de ticks. Le résu
 
 ## Contenu du QR
 
-Le nouveau format `N3` conserve les 110 bits de synchronisation `N2` puis ajoute les statistiques de capture, les réglages, les timings de sortie et les informations EDID annoncées par l’écran. Le décodeur PC lit toujours les anciens codes `N2`. Les cœurs et l’indication de qualité de phase restent locaux : photographier le bilan si ces symboles sont nécessaires.
+Le format historique `N3` conserve les 110 bits de synchronisation `N2` puis ajoute les statistiques de capture, les réglages, les timings de sortie et les informations EDID annoncées par l’écran. Le format actuel `N4` complète N3 avec la signalisation HDR sélectionnée/demandée et l’autorisation HPLL2x. Le décodeur PC lit N2, N3 et N4. Les cœurs et l’indication de qualité de phase restent locaux : photographier le bilan si ces symboles sont nécessaires.
 
 Le rapport contient le relevé à la fin de la capture. Si la synchro ou un
 verrouillage Wide décroche, il conserve le premier décrochage et le dernier
@@ -81,11 +83,11 @@ d’identifier automatiquement la console ou son oscillateur. `--save` refuse
 d’écraser un fichier existant. `--json` envoie le rapport sur la sortie
 standard. Les deux options fonctionnent aussi avec les cinq fragments LCD.
 
-## Procédure d’analyse après lecture du QR `N3`
+## Procédure d’analyse après lecture du QR `N4` (et N2/N3 historiques)
 
 ![Exemple simulé du QR N3 sur l’OSD](images/NeoOSSC-N3-QR-example.png)
 
-Le banc a produit cet exemple après une perte de synchronisation, sans TV connectée. Le téléphone doit capturer tout le carré blanc et sa bordure.
+Cet exemple simulé de diagnostic illustre la présentation du QR. Les firmwares récents produisent N4 et le script accepte aussi les anciens N3. Le téléphone doit capturer tout le carré blanc et sa bordure.
 
 Pour relire directement cette capture, lancer la commande suivante.
 
@@ -93,8 +95,8 @@ Pour relire directement cette capture, lancer la commande suivante.
 python3 tools/analyze_sync_qr.py --image docs/images/NeoOSSC-N3-QR-example.png --json
 ```
 
-1. Scanner le QR et conserver le texte intégral `N3-...`. Sur PC, lancer
-   `python3 tools/analyze_sync_qr.py 'N3-...' --json --save essai-01.json`.
+1. Scanner le QR et conserver le texte intégral `N4-...`. Sur PC, lancer
+   `python3 tools/analyze_sync_qr.py 'N4-...' --json --save essai-01.json`.
    L’analyse se fait localement, sans serveur. Le script vérifie le CRC-16 et
    indique une erreur si le code a été recopié incorrectement.
 2. Noter à côté du JSON : téléviseur et port HDMI, mode **HDMI Ultra HD**
@@ -110,7 +112,7 @@ python3 tools/analyze_sync_qr.py --image docs/images/NeoOSSC-N3-QR-example.png -
    la sortie, l’EDID et le comportement de la TV.
 4. Lire `output` : résolution active, totaux H/V, fréquence calculée à partir
    du pixel clock calculé par le contrôleur, porches, VIC, mode RGB/YCbCr,
-   matrice sélectionnée et effective, requête PQ et répétition de pixels.
+   matrice sélectionnée et effective, HDR sélectionné/demandé, Full TX setup et répétition de pixels. Lire aussi `input_settings.tvp_hpll2x`.
    Un Line3x de 720 lignes actives n’est pas nécessairement un timing 720p
    HDMI standard. Pour une source SDR, HLG/PQ ne sont que des indicateurs ; Off (SDR) est la référence sans signalisation HDR.
 5. Lire `sink_edid` : identifiants fabricant/produit, résolution et fréquence
@@ -130,21 +132,21 @@ python3 tools/analyze_sync_qr.py --image docs/images/NeoOSSC-N3-QR-example.png -
 Pour la Philips 50PUS8545/12, un testeur a confirmé la stabilité du stock
 1.22 en HDMI RGB, Generic 4:3 Line3x, HDR flag On (HLG), Full TX setup On
 et TVP HPLL2x On. Ce résultat ne prouve pas encore la stabilité de NeoOSSC.
-Dans n4hdr1, commencer par reproduire séparément ces réglages, tester aussi
+Dans n4hdr3, commencer par reproduire séparément ces réglages, tester aussi
 Off (SDR) et YCbCr444 / matrix Auto, puis noter
 le mode HDMI Ultra HD de la TV. Le manuel Philips donne
 **Réglages → Paramètres généraux → HDMI Ultra HD → port HDMI → Standard/Optimal**
 avec la source HDMI sélectionnée. Ce point ne change pas automatiquement dans
 le firmware. [Manuel Philips officiel](https://www.documents.philips.com/assets/20230306/292728eadd9d428dabe7afbd00f9686c.pdf#page=56).
 
-### Champs du rapport `N3`
+### Champs du rapport `N4` (champs N3 communs)
 
 | Groupe JSON | Mesures et réglages |
 |---|---|
 | `sample`, `stable_reference` | Entrée AV1/AV2/AV3, verrouillage Wide, lignes, durée de champ et largeur HSYNC en cycles de 27 MHz, total horizontal configuré et tolérance. |
 | `health` | Durée du test, échantillons valides, pertes de synchro, min/max de période et drapeaux d’interruption/récupération. Les compteurs de 10 bits saturent à 1023. |
-| `input_settings` | Phase, seuils et filtres de synchro, coast, filtre vidéo, méthode Wide, cadence et niveau de traitement, cadrage et recadrage Neo Geo, modes 2×/3× et dimensions actives d’entrée. |
-| `output` | Dimensions actives, totaux, porches, impulsions H/V, pixel clock arrondi au kHz, VIC, RGB/YCbCr/DVI, matrice demandée/effective, PQ demandé, audio, aspect, ITC, répétition et état d’acquisition au moment du QR. |
+| `input_settings` | Phase, seuils et filtres de synchro, coast, filtre vidéo, méthode Wide, cadence et niveau de traitement, cadrage et recadrage Neo Geo, modes 2×/3×, autorisation TVP HPLL2x et dimensions actives d’entrée. |
+| `output` | Dimensions actives, totaux, porches, impulsions H/V, pixel clock arrondi au kHz, VIC, RGB/YCbCr/DVI, matrice demandée/effective, HDR sélectionné/demandé, Full TX setup, audio, aspect, ITC, répétition et état d’acquisition au moment du QR. |
 | `sink_edid` | Validité de la base et du CTA, fabricant, produit et numéro de série EDID, mode préféré, extensions, YCbCr444/422 annoncés dans le CTA, capacités audio, PQ, HLG et BT.2020 RGB. Zéro si l’EDID est indisponible. |
 | `firmware` | Version majeure/mineure et empreinte CRC-16 du suffixe ; le CRC-16 final protège le rapport saisi sur LCD. |
 
@@ -229,7 +231,7 @@ nuls. La fréquence de sortie est déduite de l’horloge pixel arrondie au kHz
 et des totaux H/V ; il ne s’agit pas d’une mesure externe du signal reçu
 par la télévision.
 
-## Extension `N4` (n4hdr1)
+## Format actuel `N4` (depuis n4hdr1, utilisé dans n4hdr3)
 
 Le QR reste unique, de version 5-M, avec **122 caractères au total** (préfixe
 `N4-` + 119 caractères Base32). Les anciens N2 et N3 restent décodables.

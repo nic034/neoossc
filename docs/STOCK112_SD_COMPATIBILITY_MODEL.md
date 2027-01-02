@@ -1,5 +1,7 @@
 # Stock 1.12 SD and profile preflight (20 December 2026)
 
+Historical stock 1.12 update model. The latest firmware is [n4hdr3](../firmware/README.md), for the 1.22-aud reference. The earlier image and results below are retained for traceability.
+
 Historical qualification. The active PCB 1.8 reference is now [official 1.22-aud](OSSC18_FW122_QUALIFICATION.md).
 
 This is a software preflight for the declared Bitfunx OSSC Classic PCB 1.8
@@ -18,7 +20,7 @@ use 256-byte pages and 64 KiB erase sectors. A file copied into a FAT
 directory is not the stock 1.12 update medium; this updater reads a raw image
 starting at SD block 0.
 
-The current candidate has SHA-256
+The historical candidate has SHA-256
 `a33021c41f1f50bb70b14ee0aae709bbad9d256d86a7de5a1a295b4711929e6c`.
 The [archived copy-loop model](https://github.com/nic034/neoossc/blob/neoossc-archive-stock112/tools/model_stock112_sd_update.py) ran on this exact
 image, with an **assumed** 2 MiB flash. Its

@@ -1,8 +1,10 @@
 # AES wide sync on OSSC Classic 1.8
 
+Current firmware: [n4hdr3](../firmware/README.md). The current menu is **AES Wide Sync** with AES standard, AES wide sync, AES PAL wide and Arcade RGBS. The detailed 264-line description below documents the AES detector; explicit 312-line PAL support is described in the [Arcade guide](NEO_ARCADE.md).
+
 Fresh profiles enable **AES wide sync** automatically on AV1 SCART or AV3
 RGBS. The FPGA measures the source cadence and engages the digital recovery
-only for a qualified 264-line signal. **AES default** returns to the ordinary
+only for a qualified 264-line signal. **AES standard** returns to the ordinary
 detector with the earlier AES analog settings; explicit saved choices remain
 in force. Legacy profiles without the wide field are upgraded only when their
 analog settings match the old AES defaults (65/3/3). Manually tuned profiles
@@ -11,7 +13,7 @@ keep their settings.
 ## How it works
 
 - **Analog acquisition.** The TVP7002 line-length tolerance is 96 with
-  3/3 horizontal PLL coast. AES default uses 65 with the same coast.
+  3/3 horizontal PLL coast. AES standard uses 65 with the same coast.
   [TI TVP7002 data sheet](https://www.ti.com/lit/ds/symlink/tvp7002.pdf)
 - **Cadence measurement.** The FPGA filters horizontal edges on the fixed
   27 MHz reference and estimates the line period with fractional precision.

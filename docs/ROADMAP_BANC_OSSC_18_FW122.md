@@ -1,5 +1,7 @@
 # Banc NeoOSSC pour OSSC Classic 1.8 et firmware 1.22-aud
 
+**État actuel :** le dernier firmware compilé et publié est [NeoOSSC 1.22-n4hdr3](../firmware/README.md), avec [preuves de compilation et de tests](../firmware/n4hdr3-evidence/README.md). Les mesures et références de ce document sont celles de la feuille de route historique. La qualification physique du dernier BIN reste à faire.
+
 Le firmware 1.22-aud du tag OSSC officiel `e800f095` est la cible active du
 banc. Le Bitfunx de Nicolas a été déclaré livré en 1.12. Sa configuration
 exacte et ses timings restent à comparer avec le modèle. [Publication officielle](https://github.com/marqs85/ossc/releases/tag/v1.22).

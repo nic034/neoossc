@@ -1,8 +1,12 @@
 # OSSC Classic 1.8 RGBS and recovery qualification
 
+## Current firmware: 1.22-n4hdr3
+
+The [latest published laboratory BIN](../firmware/README.md) passed full Cyclone IV/RISC-V compilation, static timing and exact-BIN emulated boot/menu checks. [Build and regression report](../firmware/n4hdr3-evidence/README.md). Physical cold boot, progressive analog acquisition, HDMI stability, profile migration and return to stock 1.22-aud remain unverified. Current NeoOSSC rejects confirmed interlaced inputs with **Progressive only**; the older interlaced test results below describe historical builds and are not acceptance results for n4hdr3.
+
 The reference hardware is the Bitfunx OSSC Classic PCB 1.8 running official `1.22-aud`, with ISSI IS25LP016D flash (`9D6015`). The owner confirmed that the official firmware runs after a JTAG write and a matching readback of all 2 MiB. The physical result applies to that official image. [OSSC JTAG 0.2.2 record](https://github.com/nic034/neoossc/releases/tag/ossc-jtag-v0.2.2)
 
-## Controller changes
+## Historical controller changes
 
 - RGBS acquisition uses the official line-count rules. The 320-column Neo Geo mode and its colour controls remain scoped to RGBS progressive 260–266-line signals. Other signals use the official 1.22 mode selector.
 - **Framing / zoom → Line multiply** exposes 240p/288p processing and 480i/576i processing. The standard tests cover PAL 288p, NTSC 525i and PAL 625i on AV1. The default bob setting produces progressive HDMI output timings for the interlaced inputs.
@@ -10,7 +14,7 @@ The reference hardware is the Bitfunx OSSC Classic PCB 1.8 running official `1.2
 
 ## Earlier controller-only test
 
-The GCC RISC-V build generated a 62,864-byte controller. The CPU test container uses the FPGA section of the supplied LAB image and the newly compiled controller. Its SHA-256 is `dcadc7da3fd4fe5db8ccffb61b8f9d615643dab388494f1421ccb292df6a3fe0`. The FPGA portion of the container serves as a test input. The measurements below describe the earlier controller test. See the [guided diagnostics build](https://github.com/nic034/neoossc/blob/5f0be06af479d5e778d791e61e0a58c962c9dba2/firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) for the current results.
+The GCC RISC-V build generated a 62,864-byte controller. The CPU test container uses the FPGA section of the supplied LAB image and the newly compiled controller. Its SHA-256 is `dcadc7da3fd4fe5db8ccffb61b8f9d615643dab388494f1421ccb292df6a3fe0`. The FPGA portion of the container serves as a test input. The measurements below describe the earlier controller test. See the [guided diagnostics build](https://github.com/nic034/neoossc/blob/5f0be06af479d5e778d791e61e0a58c962c9dba2/firmware/neoossc-v1.22/candidates/1.22n3aesw/README.md) for that earlier checkpoint.
 
 | Input on AV1 | Modeled CPU acquisition | Active parallel output on the RTL bridge |
 | --- | --- | --- |
@@ -38,7 +42,7 @@ The recovery test models the completed SD copy in RAM, starting with the confirm
 
 ## Before hardware use
 
-The guided diagnostics build passed Cyclone IV fit and static timing analysis. Qualification still requires a cold boot on PCB 1.8, lock on physical PAL and 525i sources, stable video and audio through the IT6613 on an HDMI display, and a return to the official 1.22 with the saved settings intact. The SD updater requires a running firmware and a readable FAT32 or exFAT card with the official `.bin` in `fw`. The current LAB is a bench candidate.
+The guided diagnostics build passed Cyclone IV fit and static timing analysis. Qualification of n4hdr3 still requires a cold boot on PCB 1.8, lock on supported physical progressive sources, correct rejection of interlaced input, stable video and audio through the IT6613, and a return to the official 1.22 with the saved settings intact. The SD updater requires a running firmware and a readable FAT32 or exFAT card with the official `.bin` in `fw`. The current LAB is a bench candidate.
 
 ```sh
 python3 tests/ossc122/check_rgb_modes.py official.bin lab.bin results --rtl

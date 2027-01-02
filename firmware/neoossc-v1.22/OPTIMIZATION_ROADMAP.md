@@ -1,5 +1,7 @@
 # Plan d'optimisation NeoOSSC — 240p/480p RGBS
 
+**État au 2 janvier 2027 :** [1.22-n4hdr3](../README.md) a passé Fitter et TimeQuest (14 835 / 15 408 LE, +0,117 ns setup et +0,101 ns hold). [Rapport exact](../n4hdr3-evidence/README.md). Les lots et résultats plus anciens ci-dessous sont conservés sans réécrire leur historique.
+
 Base avant P1 : d91c1cc48817eaffd1dd0c5037e7d379632c74f9. Cible exclusivement OSSC Classic PCB 1.8 EP4CE15E22C8, Quartus 24.1. Garder ng03 épinglé, audio, OSD, profils et récupération depuis 1.12-aud. Aucun flash avant qualification. Objectif indicatif 75–80 % LAB (722–770 sur 963), sans affaiblir SDC.
 
 | Phase | Action | Critère de passage | État |

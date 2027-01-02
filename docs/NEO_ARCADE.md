@@ -1,12 +1,14 @@
-# NeoOSSC 1.22n4sync • Neo Geo / Arcade
+# NeoOSSC 1.22-n4hdr3 • Neo Geo / Arcade
+
+The latest firmware is [n4hdr3](../firmware/README.md). Its [build evidence](../firmware/n4hdr3-evidence/README.md) is separate from the historical footprint below. **Picture → Screen size → Line multiply → Line3x sampling** offers AES optimized (default) or Generic 4:3 for AES Line3x; the Arcade RGBS route is unaffected.
 
 Local laboratory build for the OSSC Classic 1.8.x, EP4CE15E22C8. Based on
 [OSSC v1.22 by marqs and contributors](https://github.com/marqs85/ossc/tree/v1.22).
 NeoOSSC LCD signature by Nic034 / Delta Island. Physical qualification is pending.
 
-## Home menu in 1.22-n4syncm
+## Current home menu
 
-- **RGBS source** selects AV1 SCART or AV3 RGBS and input switching.
+- **Video input** selects AV1 SCART, AV3 RGBS, progressive component routes and AV2 RGsB.
 - **AES Wide Sync** selects the sync preset and strategy described below.
 - **Neo Auto Tune** shows help when highlighted. Press **0** from the game to jump to Phase only.
 - **Picture** groups quick looks, screen size, color, masks and scanlines. Manual AES timing is under Screen size → Line multiply.
@@ -37,7 +39,7 @@ NeoOSSC LCD signature by Nic034 / Delta Island. Physical qualification is pendin
   to the generator and reports **Progressive only**. Existing profile slots
   and legacy serialized timing entries are retained.
 
-## Measured footprint
+## Historical measured footprint (seed 7)
 
 Quartus Prime Lite 24.1, seed 7, Cyclone IV E. Fitter totals include packing.
 
