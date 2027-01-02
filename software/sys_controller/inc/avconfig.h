@@ -21,6 +21,7 @@
 #define AVCONFIG_H_
 
 #include "alt_types.h"
+#include "hdmi_hdr.h"
 #include "sysconfig.h"
 
 #define SIGNED_NUMVAL_ZERO  128
@@ -207,6 +208,8 @@ typedef struct {
     alt_u8 ng_crop_left, ng_crop_right, ng_crop_top, ng_crop_bottom;
     alt_u8 ng_genlock;
     alt_u8 hdmi_ycbcr_cs; // 0 auto by output height, 1 BT.601, 2 BT.709
+    alt_u8 hdmi_hdr_mode; // appended, never reuse retired HDR item 60
+    alt_u8 ng_l3_generic; // 0 AES 320-column optimized, 1 stock Generic 4:3 (Line3x only)
 } __attribute__((packed)) avconfig_t;
 
 int set_default_profile(int update_cc);

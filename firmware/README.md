@@ -2,7 +2,7 @@
 
 | Image | Purpose |
 |---|---|
-| [2026-12-30 HDMI YCbCr + diagnostic QR test candidate](a-tester/README.md) | Dated PCB 1.8 BIN with BT.601/BT.709 output matrix selection and N3 input/output/TV diagnostic QR. Built and emulated; physical HDMI and recovery testing remain pending. |
+| [NeoOSSC 1.22-n4hdr3 laboratory candidate (2027-01-02)](a-tester/README.md) | Complete FPGA/CPU build and emulated regressions passed; Generic 4:3 Line3x, HLG/PQ/SDR, N4 diagnostics and 3× screensaver. Physical boot, HDMI and recovery qualification pending. |
 | [NeoOSSC 1.22-n4syncu Release Candidate](neoossc-v1.22/candidates/1.22n4syncu/20261227-093043Z/README.md) | PCB 1.8 build for EP4CE15E22C8. FPGA timing, BIN integrity and emulated boot checks passed. Hardware qualification is pending. |
 | [NeoOSSC 1.22n3aes build evidence](../docs/AES_ACQUISITION_METER.md) | Full Cyclone IV/RISC-V candidate built and emulated; AES display, sync, acquisition diagnostics and menu smoke tests pass. No flashable release. |
 | [Official 1.22-aud BIN](https://github.com/marqs85/ossc/releases/download/v1.22/ossc_1.22-aud.bin) | Hardware and recovery reference. Contains the FPGA configuration and the CPU program. |

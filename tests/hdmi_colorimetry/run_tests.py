@@ -28,6 +28,8 @@ source = CONTROLLER.read_text(encoding="utf-8")
 production = "\n\n".join(
     function(source, signature) for signature in (
         "static bool hdmi_output_bt709(tx_mode_t mode)",
+        "unsigned char hdmi_hdr_applied(void)",
+        "static void refresh_hdr(tx_mode_t mode)",
         "inline void TX_enable(tx_mode_t mode)",
     )
 )

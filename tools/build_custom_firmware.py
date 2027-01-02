@@ -34,6 +34,11 @@ HEADER_BYTES = 512
 RBF_SIGNATURE = b"\x6a\xf7\xf7\xf7"
 FPGA_FIT_TAG = b"NEOFIT1\0"
 REVERSE_BITS = bytes(int(f"{value:08b}"[::-1], 2) for value in range(256))
+SYNC_SEED_17 = ("n4syncu", "n4syncv", "n4syncy")
+# On the centered n4syncz OSD the default seed 11 improved both setup
+# slack and fit versus 17. An explicit --seed still overrides this choice.
+SYNC_BUILDS = ("n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm",
+               "n4synct", "n4syncz", "n4hdr1", "n4hdr2", "n4hdr3") + SYNC_SEED_17
 PICOLIBC = Path("/usr/lib/picolibc/riscv64-unknown-elf")
 RISCV = "riscv64-unknown-elf-"
 REPOSITORY_PATCH = Path("tools/firstfit/neoossc-1.22n3r-crt-timing.patch")
@@ -344,7 +349,7 @@ def build(args, run):
     patch = args.patch
     if patch is None and not (args.gamma_rom_study or args.without_repository_patch):
         bundled_patch = project / REPOSITORY_PATCH
-        if bundled_patch.is_file() and source_suffix(project, args.suffix) in ("n3r", "n3aes", "n3aesw", "n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm", "n4synct", "n4syncu", "n4syncv"):
+        if bundled_patch.is_file() and source_suffix(project, args.suffix) in ("n3r", "n3aes", "n3aesw") + SYNC_BUILDS:
             patch = bundled_patch
     if patch is not None:
         patch = required_file(patch.resolve())
@@ -358,14 +363,14 @@ def build(args, run):
     suffix = source_suffix(project, args.suffix)
     run.data["firmware"] = FW_VERSION + suffix
     # Retain the stock seed for unrelated targets and explicit comparison builds.
-    if (suffix in ("n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm", "n4synct", "n4syncu", "n4syncv") and (project / "rtl/neo_tune.v").is_file()
+    if (suffix in SYNC_BUILDS and (project / "rtl/neo_tune.v").is_file()
             and patch == project / REPOSITORY_PATCH and not args.avalon_debug):
         qsf = project / "ossc.qsf"
         settings = qsf.read_text()
         old = "set_global_assignment -name SEED 7\n"
         if settings.count(old) != 1:
             raise BuildError("Unexpected CRT seed in Neo Auto Tune build")
-        seed = args.seed if args.seed is not None else (17 if suffix in ("n4syncu", "n4syncv") else 11)
+        seed = args.seed if args.seed is not None else (17 if suffix in SYNC_SEED_17 else 11)
         qsf.write_text(settings.replace(old, f"set_global_assignment -name SEED {seed}\n"))
         run.data["seed"] = seed
     if getattr(args, 'gamma_rom_study', False):
@@ -396,7 +401,7 @@ def build(args, run):
     required_file(project / "sys.qsys")
     run.run("platform-designer", [qsys, "sys.qsys", "--synthesis=VERILOG"], project)
     required_file(project / "sys/synthesis/sys.qip")
-    compact = suffix in ("n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm", "n4synct", "n4syncu", "n4syncv") and not getattr(args, "avalon_debug", False)
+    compact = suffix in SYNC_BUILDS and not getattr(args, "avalon_debug", False)
     run.data["avalon_debug"] = not compact
     if compact:
         # Keep the generated fabric and CPU address map intact. The optional

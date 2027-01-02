@@ -114,8 +114,14 @@ always @(posedge vclk) begin
 end
 wire [11:0] alert_x = alert_x_div - {4'd0,alert_frame[7:0]};
 wire [10:0] alert_y = alert_y_div - {{3{alert_frame[15]}},alert_frame[15:8]};
-wire [11:0] xpos_scaled_w = alert_line_delayed ? alert_x : (xpos >> x_size)-{6'd0,x_offset,3'b0};
-wire [10:0] ypos_scaled_w = alert_line_delayed ? alert_y : (ypos >> y_size)-{5'd0,y_offset,3'b0};
+// Keep the normal origin bits in place. In B/W tile mode the unused
+// border color and reserved bits extend the origin in four-pixel steps.
+wire [10:0] origin_x = {diag_tiles ? osd_config[31:27] : 5'd0,
+                         x_offset, diag_tiles && border_color[0], 2'b00};
+wire [9:0] origin_y = {diag_tiles ? {border_color[2],osd_config[23:21]} : 4'd0,
+                       y_offset, diag_tiles && border_color[1], 2'b00};
+wire [11:0] xpos_scaled_w = alert_line_delayed ? alert_x : (xpos >> x_size)-{1'b0,origin_x};
+wire [10:0] ypos_scaled_w = alert_line_delayed ? alert_y : (ypos >> y_size)-{1'b0,origin_y};
 // Only the five dedicated left-hand rows are visible below the split.
 wire [31:0] rows_left = alert_line_delayed ? 32'h001f0000 : config_reg[OSD_ROW_LSEC_ENABLE_REGNUM];
 wire [31:0] rows_right = alert_line_delayed ? 32'd0 : config_reg[OSD_ROW_RSEC_ENABLE_REGNUM];
@@ -233,14 +239,17 @@ reg [15:0] black, cyan;
 reg [2:0] badge3, badge4, badge5, badge6;
 // Reuse the existing 16x16 badge artwork. The controller supplies an origin
 // in scaled output pixels; snapshot it once per frame to avoid tearing.
+// The existing alert DSP product equals floor(2*x/3) after shift by 12.
+// Shift by 13 instead to get floor(x/3), then apply the original scale.
+// This triples only the idle logo without adding another divider or DSP.
 wire [31:0] saver_ctrl = config_reg[OSD_SAVER_REGNUM];
 reg [31:0] saver_meta, saver_sync, saver_frame;
 always @(posedge vclk) begin
     saver_meta <= saver_ctrl;
     saver_sync <= saver_meta;
     if (xpos==0 && ypos==1) saver_frame <= saver_sync;
-    badge_x <= saver_frame[31] ? (xpos >> saver_frame[24:23]) - saver_frame[11:0] : xpos >> x_size;
-    badge_y <= saver_frame[31] ? (ypos >> saver_frame[24:23]) - saver_frame[22:12] : ypos >> y_size;
+    badge_x <= saver_frame[31] ? ({1'b0,alert_x_product[23:13]} >> saver_frame[24:23]) - saver_frame[11:0] : xpos >> x_size;
+    badge_y <= saver_frame[31] ? ({1'b0,alert_y_product[22:13]} >> saver_frame[24:23]) - saver_frame[22:12] : ypos >> y_size;
     badge_hit[2] <= saver_frame[31] ? (!menu_active && !diag_tiles && badge_x<16 && badge_y<16) :
                     (render_enable && menu_active && osd_config[26] && !diag_tiles &&
                      badge_x>=20 && badge_x<140 && badge_y>=100 && badge_y<116);

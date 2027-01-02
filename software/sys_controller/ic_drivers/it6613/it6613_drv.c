@@ -2091,45 +2091,36 @@ ReadEDID(BYTE *pData,BYTE bSegment,BYTE offset,SHORT Count)
         return ER_FAIL ;
     }
 
+    Switch_HDMITX_Bank(0) ;
     if(HDMITX_ReadI2C_Byte(REG_TX_INT_STAT1) & B_INT_DDC_BUS_HANG)
-    {
-    	ErrorF("Called AboutDDC()\n") ;
         AbortDDC() ;
-
-    }
-
-    ClearDDCFIFO() ;
 
     RemainedCount = Count ;
     bCurrOffset = offset ;
 
-    Switch_HDMITX_Bank(0) ;
-
     while(RemainedCount > 0)
     {
-
         ReqCount = (RemainedCount > DDC_FIFO_MAXREQ)?DDC_FIFO_MAXREQ:RemainedCount ;
-        ErrorF("ReadEDID(): ReqCount = %d,bCurrOffset = %d\n",ReqCount,bCurrOffset) ;
-
-        HDMITX_WriteI2C_Byte(REG_TX_DDC_MASTER_CTRL,B_MASTERDDC|B_MASTERHOST) ;
-        HDMITX_WriteI2C_Byte(REG_TX_DDC_CMD,CMD_FIFO_CLR) ;
-
-        for(TimeOut = 0 ; TimeOut < 200 ; TimeOut++)
-    	{
-		    ucdata = HDMITX_ReadI2C_Byte(REG_TX_DDC_STATUS) ;
-
-		    if(ucdata&B_DDC_DONE)
-		    {
-		        break ;
-		    }
-
-		    if((ucdata & B_DDC_ERROR)||(HDMITX_ReadI2C_Byte(REG_TX_INT_STAT1) & B_INT_DDC_BUS_HANG))
-		    {
-		    	ErrorF("Called AboutDDC()\n") ;
-		        AbortDDC() ;
-				return ER_FAIL ;
-		    }
-    	}
+        ClearDDCFIFO() ;
+        for(TimeOut = 200 ; TimeOut > 0 ; TimeOut--)
+        {
+            ucdata = HDMITX_ReadI2C_Byte(REG_TX_DDC_STATUS) ;
+            if(ucdata & B_DDC_ERROR)
+            {
+                AbortDDC() ;
+                return ER_FAIL ;
+            }
+            if(ucdata & B_DDC_DONE)
+                break ;
+            if(HDMITX_ReadI2C_Byte(REG_TX_INT_STAT1) & B_INT_DDC_BUS_HANG)
+            {
+                AbortDDC() ;
+                return ER_FAIL ;
+            }
+        }
+        // Never start an EDID transaction with a stale or busy FIFO.
+        if(!TimeOut)
+            return ER_FAIL ;
 
         HDMITX_WriteI2C_Byte(REG_TX_DDC_MASTER_CTRL,B_MASTERDDC|B_MASTERHOST) ;
         HDMITX_WriteI2C_Byte(REG_TX_DDC_HEADER,DDC_EDID_ADDRESS) ; // for EDID ucdata get
@@ -2145,16 +2136,11 @@ ReadEDID(BYTE *pData,BYTE bSegment,BYTE offset,SHORT Count)
         {
             DelayMS(1) ;
             ucdata = HDMITX_ReadI2C_Byte(REG_TX_DDC_STATUS) ;
-            if(ucdata & B_DDC_DONE)
-            {
-                break ;
-            }
-
+            // A failed transaction can also have its DONE bit set.
             if(ucdata & B_DDC_ERROR)
-            {
-                ErrorF("ReadEDID(): DDC_STATUS = %02X,fail.\n",ucdata) ;
                 return ER_FAIL ;
-            }
+            if(ucdata & B_DDC_DONE)
+                break ;
         }
 
         if(TimeOut == 0)

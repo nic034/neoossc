@@ -71,7 +71,7 @@ static void fillRectangle(int left, int top, int width, int height, uint8_t qrco
 
 static void drawCodewords(const uint8_t data[], int dataLen, uint8_t qrcode[]);
 static void applyMask(const uint8_t functionModules[], uint8_t qrcode[], enum qrcodegen_Mask mask);
-static long getPenaltyScore(const uint8_t qrcode[]);
+static long getPenaltyScore(const uint8_t qrcode[], long limit);
 static int finderPenaltyCountPatterns(const int runHistory[7], int qrsize);
 static int finderPenaltyTerminateAndCount(bool currentRunColor, int currentRunLength, int runHistory[7], int qrsize);
 static void finderPenaltyAddHistory(int currentRunLength, int runHistory[7], int qrsize);
@@ -269,7 +269,7 @@ bool qrcodegen_encodeSegmentsAdvanced(const struct qrcodegen_Segment segs[], siz
 			enum qrcodegen_Mask msk = (enum qrcodegen_Mask)i;
 			applyMask(tempBuffer, qrcode, msk);
 			drawFormatBits(ecl, msk, qrcode);
-			long penalty = getPenaltyScore(qrcode);
+			long penalty = getPenaltyScore(qrcode, minPenalty);
 			if (penalty < minPenalty) {
 				mask = msk;
 				minPenalty = penalty;
@@ -608,99 +608,84 @@ static void drawCodewords(const uint8_t data[], int dataLen, uint8_t qrcode[]) {
 static void applyMask(const uint8_t functionModules[], uint8_t qrcode[], enum qrcodegen_Mask mask) {
 	assert(0 <= (int)mask && (int)mask <= 7);  // Disallows qrcodegen_Mask_AUTO
 	int qrsize = qrcodegen_getSize(qrcode);
+	// NeoOSSC: every QR mask repeats after 6 columns and 12 rows.
+	// Bit x of patterns[m][y] is the standard mask predicate at (x,y).
+	// Pack across row boundaries, excluding function modules bytewise.
+	static const uint8_t patterns[8][12] = {
+		{0x15, 0x2A, 0x15, 0x2A, 0x15, 0x2A, 0x15, 0x2A, 0x15, 0x2A, 0x15, 0x2A},
+		{0x3F, 0x00, 0x3F, 0x00, 0x3F, 0x00, 0x3F, 0x00, 0x3F, 0x00, 0x3F, 0x00},
+		{0x09, 0x09, 0x09, 0x09, 0x09, 0x09, 0x09, 0x09, 0x09, 0x09, 0x09, 0x09},
+		{0x09, 0x24, 0x12, 0x09, 0x24, 0x12, 0x09, 0x24, 0x12, 0x09, 0x24, 0x12},
+		{0x07, 0x07, 0x38, 0x38, 0x07, 0x07, 0x38, 0x38, 0x07, 0x07, 0x38, 0x38},
+		{0x3F, 0x01, 0x09, 0x15, 0x09, 0x01, 0x3F, 0x01, 0x09, 0x15, 0x09, 0x01},
+		{0x3F, 0x07, 0x1B, 0x15, 0x2D, 0x31, 0x3F, 0x07, 0x1B, 0x15, 0x2D, 0x31},
+		{0x15, 0x38, 0x31, 0x2A, 0x07, 0x0E, 0x15, 0x38, 0x31, 0x2A, 0x07, 0x0E},
+	};
+	unsigned bits = 0, used = 0;
+	int pos = 1;
 	for (int y = 0; y < qrsize; y++) {
-		for (int x = 0; x < qrsize; x++) {
-			if (getModuleBounded(functionModules, x, y))
-				continue;
-			bool invert;
-			switch ((int)mask) {
-				case 0:  invert = (x + y) % 2 == 0;                    break;
-				case 1:  invert = y % 2 == 0;                          break;
-				case 2:  invert = x % 3 == 0;                          break;
-				case 3:  invert = (x + y) % 3 == 0;                    break;
-				case 4:  invert = (x / 3 + y / 2) % 2 == 0;            break;
-				case 5:  invert = x * y % 2 + x * y % 3 == 0;          break;
-				case 6:  invert = (x * y % 2 + x * y % 3) % 2 == 0;    break;
-				case 7:  invert = ((x + y) % 2 + x * y % 3) % 2 == 0;  break;
-				default:  assert(false);  return;
+		const unsigned pattern = patterns[(int)mask][y % 12];
+		for (int left = qrsize; left > 0; left -= 6) {
+			const unsigned count = left < 6 ? (unsigned)left : 6u;
+			bits |= (pattern & ((1u << count) - 1)) << used;
+			used += count;
+			if (used >= 8) {
+				qrcode[pos] ^= (uint8_t)(bits & ~functionModules[pos]);
+				pos++;
+				bits >>= 8;
+				used -= 8;
 			}
-			bool val = getModuleBounded(qrcode, x, y);
-			setModuleBounded(qrcode, x, y, val ^ invert);
 		}
 	}
+	if (used)
+		qrcode[pos] ^= (uint8_t)(bits & ~functionModules[pos]);
 }
 
 
 // Calculates and returns the penalty score based on state of the given QR Code's current modules.
 // This is used by the automatic mask choice algorithm to find the mask pattern that yields the lowest score.
-static long getPenaltyScore(const uint8_t qrcode[]) {
+static long getPenaltyScore(const uint8_t qrcode[], long limit) {
 	int qrsize = qrcodegen_getSize(qrcode);
 	long result = 0;
 	
-	// Adjacent modules in row having same color, and finder-like patterns
-	for (int y = 0; y < qrsize; y++) {
-		bool runColor = false;
-		int runX = 0;
-		int runHistory[7] = {0};
-		for (int x = 0; x < qrsize; x++) {
-			if (getModuleBounded(qrcode, x, y) == runColor) {
-				runX++;
-				if (runX == 5)
-					result += PENALTY_N1;
-				else if (runX > 5)
-					result++;
-			} else {
-				finderPenaltyAddHistory(runX, runHistory, qrsize);
-				if (!runColor)
-					result += finderPenaltyCountPatterns(runHistory, qrsize) * PENALTY_N3;
-				runColor = getModuleBounded(qrcode, x, y);
-				runX = 1;
-			}
-		}
-		result += finderPenaltyTerminateAndCount(runColor, runX, runHistory, qrsize) * PENALTY_N3;
-	}
-	// Adjacent modules in column having same color, and finder-like patterns
-	for (int x = 0; x < qrsize; x++) {
-		bool runColor = false;
-		int runY = 0;
-		int runHistory[7] = {0};
-		for (int y = 0; y < qrsize; y++) {
-			if (getModuleBounded(qrcode, x, y) == runColor) {
-				runY++;
-				if (runY == 5)
-					result += PENALTY_N1;
-				else if (runY > 5)
-					result++;
-			} else {
-				finderPenaltyAddHistory(runY, runHistory, qrsize);
-				if (!runColor)
-					result += finderPenaltyCountPatterns(runHistory, qrsize) * PENALTY_N3;
-				runColor = getModuleBounded(qrcode, x, y);
-				runY = 1;
-			}
-		}
-		result += finderPenaltyTerminateAndCount(runColor, runY, runHistory, qrsize) * PENALTY_N3;
-	}
-	
-	// 2*2 blocks of modules having same color
-	for (int y = 0; y < qrsize - 1; y++) {
-		for (int x = 0; x < qrsize - 1; x++) {
-			bool  color = getModuleBounded(qrcode, x, y);
-			if (  color == getModuleBounded(qrcode, x + 1, y) &&
-			      color == getModuleBounded(qrcode, x, y + 1) &&
-			      color == getModuleBounded(qrcode, x + 1, y + 1))
-				result += PENALTY_N2;
-		}
-	}
-	
-	// Balance of dark and light modules
+	// NeoOSSC: score rows and columns with the same loop. Count dark
+	// cells and same-color squares while traversing the rows. All
+	// penalties are nonnegative and equal scores keep the earlier mask.
 	int dark = 0;
-	for (int y = 0; y < qrsize; y++) {
-		for (int x = 0; x < qrsize; x++) {
-			if (getModuleBounded(qrcode, x, y))
-				dark++;
+	for (int axis = 0; axis < 2; axis++) {
+		const int step = axis ? qrsize : 1;
+		for (int line = 0; line < qrsize; line++) {
+			bool runColor = false;
+			int run = 0;
+			int runHistory[7] = {0};
+			int index = axis ? line : line * qrsize;
+			for (int i = 0; i < qrsize; i++, index += step) {
+				bool color = (qrcode[1 + (index >> 3)] >> (index & 7)) & 1;
+				if (color == runColor) {
+					run++;
+					if (run == 5)
+						result += PENALTY_N1;
+					else if (run > 5)
+						result++;
+					if (!axis && line && i && getModuleBounded(qrcode, i, line-1) == color &&
+							getModuleBounded(qrcode, i-1, line-1) == color)
+						result += PENALTY_N2;
+				} else {
+					finderPenaltyAddHistory(run, runHistory, qrsize);
+					if (!runColor)
+						result += finderPenaltyCountPatterns(runHistory, qrsize) * PENALTY_N3;
+					runColor = color;
+					run = 1;
+				}
+				if (!axis)
+					dark += color;
+			}
+			result += finderPenaltyTerminateAndCount(runColor, run, runHistory, qrsize) * PENALTY_N3;
+			if (result >= limit)
+				return result;
 		}
 	}
+
 	int total = qrsize * qrsize;  // Note that size is odd, so dark/total != 1/2
 	// Compute the smallest integer k >= 0 such that (45-5k)% <= dark/total <= (55+5k)%
 	int k = (int)((labs(dark * 20L - total * 10L) + total - 1) / total) - 1;
@@ -740,7 +725,13 @@ static int finderPenaltyTerminateAndCount(bool currentRunColor, int currentRunLe
 static void finderPenaltyAddHistory(int currentRunLength, int runHistory[7], int qrsize) {
 	if (runHistory[0] == 0)
 		currentRunLength += qrsize;  // Add light border to initial run
-	memmove(&runHistory[1], &runHistory[0], 6 * sizeof(runHistory[0]));
+	// Fixed six-word shift in the hot loop, avoiding a bytewise libc move.
+	runHistory[6] = runHistory[5];
+	runHistory[5] = runHistory[4];
+	runHistory[4] = runHistory[3];
+	runHistory[3] = runHistory[2];
+	runHistory[2] = runHistory[1];
+	runHistory[1] = runHistory[0];
 	runHistory[0] = currentRunLength;
 }
 

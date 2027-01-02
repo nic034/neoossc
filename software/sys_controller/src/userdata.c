@@ -164,6 +164,8 @@ const ude_item_map ude_profile_items[] = {
     UDE_ITEM(83, 124, tc.ng_crop_bottom),
     UDE_ITEM(84, 124, tc.ng_genlock),
     UDE_ITEM(85, 124, tc.hdmi_ycbcr_cs),
+    UDE_ITEM(86, 124, tc.hdmi_hdr_mode),
+    UDE_ITEM(87, 124, tc.ng_l3_generic),
 };
 
 #define ITEM_COUNT(map) (sizeof(map)/sizeof((map)[0]))
@@ -206,6 +208,8 @@ static void reset_neoossc_profile_fields(void)
     tc.ng_crop_top = tc.ng_crop_bottom = 0;
     tc.ng_genlock = 0;
     tc.hdmi_ycbcr_cs = 0;
+    tc.hdmi_hdr_mode = HDMI_HDR_HLG;
+    tc.ng_l3_generic = 0;
 }
 
 static void finish_profile(int wide_field_present)
@@ -223,6 +227,10 @@ static void finish_profile(int wide_field_present)
     if (tc.ng_crop_bottom > 8) tc.ng_crop_bottom = 0;
     if (tc.ng_genlock > 1) tc.ng_genlock = 0;
     if (tc.hdmi_ycbcr_cs > 2) tc.hdmi_ycbcr_cs = 0;
+    if (tc.hdmi_hdr_mode > HDMI_HDR_PQ) tc.hdmi_hdr_mode = HDMI_HDR_OFF;
+    if (tc.ng_l3_generic > 1) tc.ng_l3_generic = 0;
+    tc.full_tx_setup = !!tc.full_tx_setup;
+    tc.tvp_hpll2x = !!tc.tvp_hpll2x;
     // Keep the legacy serialized fields, sanitize obsolete PSP sampling.
     if (tc.s480p_mode > 2) tc.s480p_mode = 0;
     if (tc.ypbpr_cs > 2) tc.ypbpr_cs = 2;

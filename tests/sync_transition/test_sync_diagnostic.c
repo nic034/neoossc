@@ -24,6 +24,7 @@ int main(int argc, char **argv)
     loss.hsync_ticks = 0;
     sync_diag_capture_t capture = {0};
     const sync_diag_context_t context = {
+        .hdr_selected = 3, .hlg_request = 1, .tvp_hpll2x = 1,
         .duration_s = 60, .sampler_phase = 12, .wide_sync = 1,
         .h_active = 960, .v_active = 720, .h_total = 1140, .v_total = 792,
         .pixel_clock_khz = 53600, .h_backporch = 76, .v_backporch = 28,
@@ -37,9 +38,10 @@ int main(int argc, char **argv)
         .firmware_tag = 0x1234,
     };
     char text[SYNC_DIAG_TEXT_LEN + 1];
+    sync_diag_qr_t qr;
     uint8_t tiles[SYNC_DIAG_TILES][SYNC_DIAG_TILES];
 
-    assert(!sync_diag_make_qr(&capture, &context, text, tiles));
+    assert(!sync_diag_make_qr(&capture, &context, text, &qr));
     sync_diag_observe(&capture, 1, &loss);
     assert(capture.have_sample && !capture.have_stable && !capture.lost);
 
@@ -60,22 +62,24 @@ int main(int argc, char **argv)
     assert(capture.lost && capture.latest.flags == loss.flags &&
            capture.latest.field_ticks == loss.field_ticks && capture.stable.flags == stable.flags);
 
-    assert(sync_diag_make_qr(&capture, &context, text, tiles));
+    assert(sync_diag_make_qr(&capture, &context, text, &qr));
+    for (int row = 0; row < SYNC_DIAG_TILES; ++row)
+        for (int col = 0; col < SYNC_DIAG_TILES; ++col)
+            tiles[row][col] = sync_diag_tile(&qr, col, row);
     assert(strlen(text) == SYNC_DIAG_TEXT_LEN);
-    assert(strncmp(text, "N3-4AIHN2QRAAN5YDCCDOTQDN", 25) == 0);
+    assert(strncmp(text, "N4-4AIHN2QRAAN5YDCCDOTQDN", 25) == 0);
     puts(text);
     if (argc == 2) {
         FILE *grid = fopen(argv[1], "w");
         assert(grid);
-        for (unsigned row = 0; row < SYNC_DIAG_TILES + 2; ++row) {
+        const char footer[2][32] = {"  please provide this qrcode", "  to the author for diagnosis"};
+        for (unsigned row = 0; row < SYNC_DIAG_TILES + 3; ++row) {
             for (unsigned col = 0; col < 32; ++col) {
-                unsigned ch = 15;
-                if (row < SYNC_DIAG_TILES && col < SYNC_DIAG_TILES)
-                    ch = tiles[row][col];
-                else if (row == SYNC_DIAG_TILES && col < strlen("Scan with phone"))
-                    ch = (unsigned char)"Scan with phone"[col];
-                else if (row == SYNC_DIAG_TILES + 1 && col < strlen("LCD < > pages"))
-                    ch = (unsigned char)"LCD < > pages"[col];
+                unsigned ch = 0;
+                if (row < SYNC_DIAG_TILES && col >= 4 && col < 4 + SYNC_DIAG_TILES)
+                    ch = tiles[row][col-4];
+                else if (row > SYNC_DIAG_TILES)
+                    ch = (unsigned char)footer[row-SYNC_DIAG_TILES-1][col];
                 fprintf(grid, "%u%c", ch, col == 31 ? '\n' : ' ');
             }
         }
@@ -98,7 +102,7 @@ int main(int argc, char **argv)
     at_limit.h_total = 4320;
     at_limit.h_backporch = 1024;
     at_limit.h_total_adj = 19;
-    assert(sync_diag_make_qr(&capture, &at_limit, text, tiles));
+    assert(sync_diag_make_qr(&capture, &at_limit, text, &qr));
     puts(text);
     capture = (sync_diag_capture_t){0};
     sync_diag_observe(&capture, 1, &stable);
@@ -106,8 +110,8 @@ int main(int argc, char **argv)
     const sync_diag_sample_t unavailable = { .flags = SYNC_DIAG_AV3, .line_tolerance = 96 };
     sync_diag_observe(&capture, 2, &unavailable);
     assert(capture.have_sample && !capture.have_stable && !capture.lost);
-    assert(sync_diag_make_qr(&capture, &context, text, tiles));
-    assert(strncmp(text, "N3-AEAAAAAAAAAAYAAAAAAAAA", 25) == 0);
+    assert(sync_diag_make_qr(&capture, &context, text, &qr));
+    assert(strncmp(text, "N4-AEAAAAAAAAAAYAAAAAAAAA", 25) == 0);
 
     capture = (sync_diag_capture_t){0};
     sync_diag_observe(&capture, 1, &stable);
@@ -127,6 +131,13 @@ int main(int argc, char **argv)
     sync_diag_observe(&capture,1,&stable);
     sync_diag_observe(&capture,1,&loss);
     assert(capture.health.drops==2 && !sync_health_stable(&capture.health));
+    // A changed source must not enter the statistics of the frozen loss.
+    const unsigned good = capture.health.good;
+    sync_diag_observe(&capture, 2, &stable);
+    assert(capture.health.good == good && capture.health.incomplete);
+    assert(capture.source == 1 && capture.lost && capture.health.interrupted);
+    sync_diag_observe(&capture, 1, &stable);
+    assert(capture.health.good == good + 1 && !capture.health.interrupted);
     const unsigned refs[][2]={{264,456192},{264,453024},{312,539136},{312,535392},{262,452736}};
     for (unsigned i=0;i<5;i++) {
         unsigned lines=refs[i][0],ticks=refs[i][1],bound=ticks/(4*lines);

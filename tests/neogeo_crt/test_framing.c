@@ -245,9 +245,10 @@ int main(int argc,char**argv) {
   assert(video_modes_plm[aes].timings.v_total==264 && video_modes_plm[aes].timings.v_active==224);
   assert(video_modes_plm[aes].timings.v_hz_x100==5960);
   assert(video_modes_plm[aes].flags&MODE_PT);
-  assert(menu_lm.num_items==3 && strcmp(menu_lm.items[2].name,"AES timing >")==0);
-  assert(menu_lm.items[2].type==OPT_SUBMENU && menu_lm.items[2].sub.arg_info==NULL);
-  vm_edit=255;menu_lm.items[2].sub.arg_f();
+  assert(menu_lm.num_items==4 && strcmp(menu_lm.items[3].name,"AES timing >")==0);
+  assert(menu_lm.items[1].type==OPT_AVCONFIG_SELECTION && menu_lm.items[1].sel.data==&tc.ng_l3_generic);
+  assert(menu_lm.items[3].type==OPT_SUBMENU && menu_lm.items[3].sub.arg_info==NULL);
+  vm_edit=255;menu_lm.items[3].sub.arg_f();
   assert(vm_edit==aes && tc_h_samplerate==384 && tc_h_active==320 && tc_v_active==224);
  }
  for(unsigned seed=0;seed<256;seed++){
@@ -345,6 +346,30 @@ int main(int argc,char**argv) {
   assert(get_pure_lm_mode(&c,&in,&out,&cfg,1)<0);
   in.timings.v_total=264;in.timings.interlaced=0;c.pm_240p=255;
   assert(get_pure_lm_mode(&c,&in,&out,&cfg,1)<0);}
+ /* The AES Generic 4:3 route matches the stock 1.22 mode and is isolated to Line3x. */
+ for(unsigned mult=0;mult<6;mult++){
+  avconfig_t a={.pm_240p=mult,.l3_mode=1}, b=a, stock=a;
+  b.ng_l3_generic=1;
+  mode_data_t i={0}, j={0}, k={0}, o={0}, p={0}, q={0};
+  vm_proc_config_t ca={0}, cb={0}, cs={0};
+  i.timings.v_total=264; i.timings.v_hz_x100=5937;
+  j=i; k=i;
+  int ia=get_pure_lm_mode(&a,&i,&o,&ca,1);
+  int ib=get_pure_lm_mode(&b,&j,&p,&cb,1);
+  assert(ia>=0 && ib>=0);
+  if(mult==2){
+   int ic=get_pure_lm_mode(&stock,&k,&q,&cs,0);
+   assert(ib==ic && ia!=ib && i.timings.h_active==320 && j.timings.h_active==960);
+   assert(p.timings.h_active==1280 && p.timings.v_active==720);
+   assert(p.timings.h_total==q.timings.h_total && p.timings.v_total==q.timings.v_total);
+   assert(cb.si_pclk_mult==cs.si_pclk_mult && cb.x_size==cs.x_size && cb.y_rpt==2);
+  } else {
+   assert(ia==ib && i.timings.h_total==j.timings.h_total);
+   assert(o.timings.h_active==p.timings.h_active && o.timings.v_active==p.timings.v_active);
+   assert(ca.si_pclk_mult==cb.si_pclk_mult && ca.x_size==cb.x_size && ca.y_rpt==cb.y_rpt);
+  }
+  ++engine_cases;
+ }
  /* RGBS outside the Neo Geo family uses the official 1.22 scan modes. */
  const struct { unsigned lines, field_rate, group, interlaced, active; } standard[] = {
   {312, 5000, GROUP_288P, 0, 576},

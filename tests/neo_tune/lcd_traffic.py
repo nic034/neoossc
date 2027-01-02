@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 from cpu import Probe, run_fast
+from firmware_versions import suffix_of, HOME_TUNE, RGB_PHASE
 
 
 class Counter(Probe):
@@ -30,12 +31,12 @@ class Counter(Probe):
 
 def measure(image, out):
     out.mkdir(parents=True, exist_ok=True)
-    rgb = image.read_bytes()[6:13] in (b"n4synct", b"n4syncu")
+    rgb = suffix_of(image) in RGB_PHASE
     fixture = Path(__file__).with_name("breakrev-rgb.txt" if rgb else "breakrev-2700.txt")
     table = [list(map(int, row.split())) for row in
              fixture.read_text().splitlines()[:32]]
     counter = Counter(table)
-    counter.home_tune = image.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu")
+    counter.home_tune = suffix_of(image) in HOME_TUNE
     run_fast(image, counter, out, frames=340)
     assert ("Phase set", "Phase 11   BACK") in counter.seen
     assert len(counter.readings) == 26

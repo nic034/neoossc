@@ -355,8 +355,7 @@ inline void SetupAudio(tx_mode_t mode)
     }
 }
 
-// Session only. The IT6613 sends metadata, the pixel pipeline stays SDR.
-unsigned char hdr10_flag;
+// The IT6613 sends metadata only; the pixel pipeline stays SDR.
 static unsigned char hdr_sent;
 static bool tx_bt709_applied;
 
@@ -366,14 +365,21 @@ static bool hdmi_output_bt709(tx_mode_t mode)
            hdmi_ycbcr_use_bt709(tc.hdmi_ycbcr_cs, vmode_out.timings.v_active);
 }
 
+unsigned char hdmi_hdr_applied(void)
+{
+    return hdr_sent;
+}
+
 static void refresh_hdr(tx_mode_t mode)
 {
-    unsigned active = hdr10_flag && mode != TX_DVI && cm.sync_active &&
-                      (sys_ctrl & VIDGEN_OFF);
-    if (active == hdr_sent) return;
-    if (active) HDMITX_SetHDRInfoFrame(2); // CTA-861 ST 2084, descriptor type 0
+    // Like stock HLG, keep the selected EOTF stable across input sync changes.
+    // Reissue only for a changed selection or after actual TX initialization.
+    const uint8_t eotf = (mode == TX_DVI || tc.tx_mode == TX_DVI) ? 0 :
+        hdmi_hdr_eotf(tc.hdmi_hdr_mode);
+    if (eotf == hdr_sent) return;
+    if (eotf) HDMITX_SetHDRInfoFrame(eotf);
     else EnableGPInfoFrame(FALSE, NULL);
-    hdr_sent = active;
+    hdr_sent = eotf;
 }
 
 inline void TX_enable(tx_mode_t mode)
@@ -655,7 +661,8 @@ status_t get_status(tvp_sync_input_t syncinput)
         }
 
         if (memcmp(&tc, &cm.cc, offsetof(avconfig_t, sl_mode)) ||
-            tc.ng_wide_sync != cm.cc.ng_wide_sync || (update_cur_vm == 1))
+            tc.ng_wide_sync != cm.cc.ng_wide_sync ||
+            (tc.pm_240p==2 && tc.ng_l3_generic != cm.cc.ng_l3_generic) || (update_cur_vm == 1))
             status = (status < MODE_CHANGE) ? MODE_CHANGE : status;
     }
 
@@ -1488,6 +1495,7 @@ int init_hw()
 
     // init always in HDMI mode (fixes yellow screen bug)
     TX_enable(TX_HDMI_RGB);
+    cm.cc.tx_mode = TX_HDMI_RGB; // record the real temporary TX mode before applying the profile
 
     // Setup remote keymap
     if (!(IORD_ALTERA_AVALON_PIO_DATA(PIO_1_BASE) & PB1_BIT))

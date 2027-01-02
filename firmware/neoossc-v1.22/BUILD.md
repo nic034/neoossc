@@ -19,9 +19,10 @@ Install Quartus Prime Lite **24.1std.0 build 1077** with **Cyclone IV** device s
 For a verified local copy of `qinst`, the command-line installation is:
 
 ```sh
-bash qinst-lite-linux-24.1std-1077.run --cli \
+bash qinst-lite-linux-24.1std-1077.run -- --cli \
   --download-dir /path/to/quartus-media --components quartus,cyclone \
   --install-dir /path/to/quartus-24.1 --accept-eula
+# In a TLS-inspecting authorized environment, pass --cacert /path/to/trusted-ca.pem.
 ```
 
 If the downloader cannot access its package server, use an existing authorized Quartus 24.1 installation or the verified offline files. [Mistral](https://prjmistral.readthedocs.io/en/latest/) and the [experimental nextpnr Mistral backend](https://github.com/YosysHQ/nextpnr) target Cyclone V, not this Cyclone IV E. Other Quartus versions are not drop-in substitutes: `sys.qsys` contains 24.1 components and the build bench checks for 24.1; a version change needs IP migration and renewed timing checks.

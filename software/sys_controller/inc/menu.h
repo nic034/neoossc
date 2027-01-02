@@ -20,7 +20,8 @@
 #ifndef MENU_H_
 #define MENU_H_
 
-extern unsigned char hdr10_flag;
+// EOTF last requested from the transmitter (not a measurement of the sink).
+unsigned char hdmi_hdr_applied(void);
 
 #include <stdbool.h>
 #include "alt_types.h"

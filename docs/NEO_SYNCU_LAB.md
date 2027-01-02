@@ -133,12 +133,39 @@ Use **Video input** or remote 7, 2, 9 for component, 5 for AV2 RGsB,
 1 for AV1 RGBS and 6 for AV3 RGBS. The RGBS tuning path does not run
 on component. The N2 code records the connector, not the color encoding.
 
-**Advanced → HDMI output → PQ signal test** is an experimental PQ
-signaling test, off by default and session-only. The IT6613 sends an
-HDMI DRM InfoFrame with EOTF 2 and zero mastering data. This does not
-convert SDR to HDR or supply BT.2020, 10-bit color, EDID negotiation or
-VRR. An SDR picture may look wrong with PQ enabled. Keep it off for play.
-The implementation uses the OSSC transmitter driver.
+**Advanced → HDMI output → HDMI HDR flag** (n4hdr1) offers Off (SDR),
+HLG (HDR compat), or PQ compat (HDR). HLG is requested by default, using CTA-861
+EOTF 3 like stock 1.22 with its HDR flag enabled; PQ requests EOTF 2.
+The IT6613 sends metadata only. RGB samples remain SDR, 8-bit, and are not
+converted to HLG, ST 2084, or BT.2020. A display may switch picture modes,
+change its brightness or briefly blank on a selection change. Disable the
+flag if it causes incompatibility. DVI never requests an HDR packet.
+The flag stays selected across acquisition changes and is reapplied only
+when it changes or when the transmitter is actually initialized. Profile
+item 86 preserves the new setting; retired stock items are not reused.
+
+**Advanced → HDMI output → Full TX setup** and **Advanced → Sync filters →
+Allow TVP HPLL2x** are independently selectable compatibility settings (Off by
+default for fresh profiles; saved settings are respected). Full TX setup
+forces complete HDMI TX setup on a video mode change; TVP HPLL2x allows
+internal ADC horizontal PLL doubling below 50 MHz. The on-screen suffix
+`(compat mode)` is shortened to fit the 16-character columns. Neither
+option guarantees that a given display will sustain lock. Neo Auto Tune never tests, changes or recommends HPLL2x.
+
+**Picture → Screen size → Line multiply → Line3x sampling** (n4hdr2)
+selects AES optimized (default) or the stock Generic 4:3 Line3x timing
+only for detected AES-family RGBS. The new profile field is item 87; absent
+or invalid values select AES optimized. In Line3x the same five-second confirmation
+mechanism rolls back on source loss, timeout or Back. No change is made to other
+line multipliers or the normal arcade route. Generic sampling does not supply the
+320/384-column data required by Neo Auto Tune phase scanning. This is a timing
+compatibility choice, not a guarantee of HDMI lock.
+
+The idle Delta logo (n4hdr3) triples both dimensions, using the existing
+alert-coordinate constant multiplier in the FPGA. The 60 s trigger and
+approximate physical movement speed are retained. The position is bounded
+for each output size, and an active saver remains active across timer rebase.
+The main-menu Delta badge is unaffected.
 
 Interlaced modes, Lumacode, reverse LPF, BFI, latency testing, alternating
 scanlines and Panasonic Hack are outside this build. Retired controls are

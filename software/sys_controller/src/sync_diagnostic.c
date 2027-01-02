@@ -59,7 +59,12 @@ bool sync_health_reference(const sync_health_t *h, unsigned lines, unsigned tick
 void sync_diag_observe(sync_diag_capture_t *capture, uint32_t source,
                        const sync_diag_sample_t *sample)
 {
-    if (capture->source != source && !capture->lost) {
+    if (capture->source != source) {
+        // Do not attribute samples from a new path to a frozen loss.
+        if (capture->lost) {
+            capture->health.incomplete = true;
+            return;
+        }
         const bool changed=capture->have_sample || capture->health.incomplete;
         *capture=(sync_diag_capture_t){ .source=source };
         capture->health.incomplete=changed;
@@ -116,19 +121,19 @@ static uint32_t capped(uint32_t value, unsigned length)
 bool sync_diag_make_qr(const sync_diag_capture_t *capture,
                        const sync_diag_context_t *context,
                        char text[SYNC_DIAG_TEXT_LEN + 1],
-                       uint8_t tiles[SYNC_DIAG_TILES][SYNC_DIAG_TILES])
+                       sync_diag_qr_t *qr)
 {
     if (!capture->have_sample || !context)
         return false;
 
     const sync_diag_sample_t *sample = &capture->latest;
     const sync_diag_sample_t *stable = &capture->stable;
-    uint8_t qr[qrcodegen_BUFFER_LEN_FOR_VERSION(5)];
+    _Static_assert(sizeof(qr->bytes) == qrcodegen_BUFFER_LEN_FOR_VERSION(5), "QR size mismatch");
     uint8_t scratch[qrcodegen_BUFFER_LEN_FOR_VERSION(5)];
     base32_writer_t writer = { .next = text + 3, .crc = 0xffffu };
 
     text[0] = 'N';
-    text[1] = '3';
+    text[1] = '4';
     text[2] = '-';
     // The first 110 bits preserve the N2 sync measurement layout.
     append_bits(&writer, capture->lost, 1);
@@ -229,31 +234,31 @@ bool sync_diag_make_qr(const sync_diag_capture_t *capture,
     append_bits(&writer, context->firmware_major, 5);
     append_bits(&writer, context->firmware_minor, 7);
     append_bits(&writer, context->firmware_tag, 16);
+    append_bits(&writer, context->hdr_selected, 2);
+    append_bits(&writer, context->hlg_request, 1);
+    append_bits(&writer, context->tvp_hpll2x, 1);
     const uint16_t crc = writer.crc;
     append_bits(&writer, crc, 16);
-    append_bits(&writer, 0, 4);
-    // 595 payload bits = 119 Base32 characters + the N3- prefix.
+    // 595 payload bits = 119 Base32 characters + the N4- prefix.
     if (writer.available || writer.next != text + SYNC_DIAG_TEXT_LEN)
         return false;
     *writer.next = '\0';
 
-    if (!qrcodegen_encodeText(text, scratch, qr, qrcodegen_Ecc_MEDIUM, 5, 5,
-                              qrcodegen_Mask_AUTO, false))
-        return false;
+    return qrcodegen_encodeText(text, scratch, qr->bytes, qrcodegen_Ecc_MEDIUM, 5, 5,
+                               qrcodegen_Mask_AUTO, false);
+}
 
-    // Each 8 x 8 cell carries four 4 x 4 modules. Out-of-range positions
-    // are white, including the four-module quiet zone around the QR.
-    for (int row = 0; row < SYNC_DIAG_TILES; ++row) {
-        for (int col = 0; col < SYNC_DIAG_TILES; ++col) {
-            uint8_t white = 0;
-            for (int bit = 0; bit < 4; ++bit) {
-                const int x = 2 * col + (bit & 1) - 4;
-                const int y = 2 * row + (bit >> 1) - 4;
-                if (!qrcodegen_getModule(qr, x, y))
-                    white |= 1u << bit;
-            }
-            tiles[row][col] = white;
-        }
+// Four modules per tile. qrcodegen treats out-of-bounds modules as white.
+uint8_t sync_diag_tile(const sync_diag_qr_t *qr, int col, int row)
+{
+    if (col < 2 || row < 2 || col >= SYNC_DIAG_TILES-2 || row >= SYNC_DIAG_TILES-2)
+        return 15;
+    uint8_t white = 0;
+    for (int bit = 0; bit < 4; ++bit) {
+        const int x = 2 * col + (bit & 1) - 4;
+        const int y = 2 * row + (bit >> 1) - 4;
+        if (!qrcodegen_getModule(qr->bytes, x, y))
+            white |= 1u << bit;
     }
-    return true;
+    return white;
 }

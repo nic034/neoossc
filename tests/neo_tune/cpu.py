@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'ossc122'))
 import check_rgb_modes as b
 from fast_session import run_fast, CLOCK_HZ, FPS
+from firmware_versions import suffix_of, HOME_TUNE
 
 class Probe(b.Controls):
     def __init__(self,table,case):
@@ -80,7 +81,7 @@ if __name__=='__main__':
         out=output/case
         out.mkdir(parents=True,exist_ok=True)
         probe=Probe(bins,case)
-        probe.home_tune=firmware.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu")
+        probe.home_tune=suffix_of(firmware) in HOME_TUNE
         run_fast(firmware,probe,out,frames=450)
         print(case,probe.phases,hex(probe.pio),probe.adc,hex(probe.h))
         assert not probe.pio>>27

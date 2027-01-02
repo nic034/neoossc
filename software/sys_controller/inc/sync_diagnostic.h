@@ -27,7 +27,7 @@ typedef struct {
     uint8_t hsync_ticks, line_tolerance, flags;
 } sync_diag_sample_t;
 
-// Window statistics stay local. The N2 packet still freezes on the first loss.
+// N3 keeps window statistics alongside the frozen first-loss sample.
 typedef struct {
     sync_diag_sample_t last_valid;
     uint32_t min_ticks, max_ticks, good, drops;
@@ -64,16 +64,21 @@ typedef struct {
     uint32_t edid_serial;
     uint16_t preferred_hz_x100, firmware_tag;
     uint8_t firmware_major, firmware_minor;
+    uint8_t hdr_selected, hlg_request, tvp_hpll2x; // N4 uses the former padding bits
 } sync_diag_context_t;
 
 bool sync_health_stable(const sync_health_t *h);
 bool sync_health_reference(const sync_health_t *h, unsigned lines, unsigned ticks);
 void sync_diag_observe(sync_diag_capture_t *capture, uint32_t source,
                        const sync_diag_sample_t *sample);
+// Packed 37 x 37 symbol with the qrcodegen size byte. Keep the module
+// map on the caller's stack and expand it one OSD word at a time.
+typedef struct { uint8_t bytes[1 + (37 * 37 + 7) / 8]; } sync_diag_qr_t;
+uint8_t sync_diag_tile(const sync_diag_qr_t *qr, int col, int row);
 bool sync_diag_make_qr(const sync_diag_capture_t *capture,
                        const sync_diag_context_t *context,
                        char text[SYNC_DIAG_TEXT_LEN + 1],
-                       uint8_t tiles[SYNC_DIAG_TILES][SYNC_DIAG_TILES]);
+                       sync_diag_qr_t *qr);
 
 void sync_diag_sample_input(sync_diag_capture_t *capture);
 

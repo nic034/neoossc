@@ -69,11 +69,11 @@ truncate the picture. The display also needs to accept the source cadence.
 
 | Feature | Technical difference from stock | In practice |
 |---|---|---|
-| **Neo Auto Tune** | Adds measured phase selection to the manual phase and timing controls. A passive check compares nearby RGB samples while holding the displayed phase fixed. A confirmed manual scan uses a still, detailed scene and can update the phase in RAM. The optional **AES 384+Phase** and **CPS2 512+Phase** actions also stage the corresponding horizontal sampling total. These change where pixels are sampled, with acceptance and profile saving controlled by the user. | Let the OSSC measure and suggest a sharper sampling phase. |
+| **Neo Auto Tune** | Adds measured phase selection to the manual phase and timing controls. A passive check compares nearby RGB samples while holding the displayed phase fixed. A confirmed manual scan uses a still, detailed scene and can update the phase in RAM. The optional **AES 384+Phase** and **CPS2 512+Phase** actions also stage the corresponding horizontal sampling total. These change where pixels are sampled, with acceptance and profile saving controlled by the user. | Let the OSSC measure and suggest a sharper sampling phase. It never enables, tests or recommends HPLL2x. |
 | **Gen Lock Line2x** | Stock line multiplication already follows the input and resynchronizes outside its frame window. NeoOSSC adds an opt-in phase trim under **Advanced → HDMI output** for **240p/288p RGBS Line2x** with sufficient blanking. Consistent small errors can shorten or lengthen the last blank line by eight pixel clocks using the existing two line buffers. It preserves the active raster, nominal refresh rate and input lock settings. Large errors still use the standard resync. | Can reduce HDMI dropouts caused by small timing shifts. |
 | **Resolution and framing** | Adds five-second **Resolution** trials on the **LM** key, with rollback on timeout, cancellation or loss of input. The 320/304-pixel visible area, 480p screen fit, position, edge crop and alignment grid control which captured pixels are shown. The 480p layout can place all 448 doubled game lines inside a 480-line raster. Live crop and position changes within that raster preserve pixel scale and ADC settings. | Try output modes with automatic rollback, then position or crop the picture. |
 | **CRT rendering and color** | Builds on stock scanlines and masks with Neo Geo layout and quick-look presets, arcade beam, grille, slot and shadow masks, RGB/BGR stripes, mask A/B, gamma, digital levels and horizontal softening. These change the rendered pixels after capture. Gain, clamp and analog filters operate on the input side. | Change the look of the picture without retuning the source. |
-| **HDMI signaling** | In place of the stock HDR and VRR flags, NeoOSSC offers an off-by-default, session-only **PQ signal test** that sends a PQ InfoFrame with zeroed mastering fields. The picture remains SDR, and HDMI stays at the source-locked rate. The test candidate also offers **YCbCr matrix** Auto/BT.601/BT.709 under **Advanced → HDMI output**, aligning the IT6613 matrix with its AVI InfoFrame. | Check how your display responds to PQ signaling and choose the output YCbCr colorimetry. |
+| **HDMI signaling** | **HDMI HDR flag** offers Off (SDR), HLG (HDR compat, default, stock 1.22 flag) or PQ compat (HDR); the selection is saved in a new profile item. HLG and PQ only signal the display: the picture remains SDR and the InfoFrame uses zeroed mastering fields. HDMI stays at the source-locked rate. **Full TX setup** and **Allow TVP HPLL2x** are optional compatibility settings, both Off by default; their previous profile values are retained. The test candidate also offers **YCbCr matrix** Auto/BT.601/BT.709 under **Advanced → HDMI output**, aligning the IT6613 matrix with its AVI InfoFrame. | Choose HDR signaling and output colorimetry; test compatibility settings independently. |
 
 The compact player drops stock Lumacode, reverse LPF, black-frame insertion,
 alternating scanlines, latency testing and Panasonic Hack. [Sampling and framing](docs/NEO_AUTO_TUNE.md) · [Gen Lock and other changes](docs/NEO_SYNCU_LAB.md#other-changes-relative-to-stock)
@@ -89,10 +89,22 @@ alternating scanlines, latency testing and Panasonic Hack. [Sampling and framing
 
 [Signal Check](docs/SYNC_DIAGNOSTICS.md) · [Acquisition meter](docs/AES_ACQUISITION_METER.md) · [SD update checks](docs/SD_UPDATE_SAFETY.md)
 
+## Display and HDMI compatibility
+
+- **Picture → Screen size → Line multiply → Line3x sampling**: AES optimized (default) keeps the 320-column AES sampling; Generic 4:3 uses the stock 1.22 generic Line3x path. Other multipliers and arcade modes are unchanged. Changing this option while using Line3x starts a timed output trial; confirm with OK or it restores the prior selection.
+- **Advanced → HDMI output**: RGB/YCbCr444/DVI, YCbCr matrix Auto/BT.601/BT.709, HLG HDR flag by default (SDR and PQ alternatives), Full TX setup Off by default.
+- **Advanced → Sync filters → Allow TVP HPLL2x**: Off by default, manually selectable; Neo Auto Tune does not test or recommend it.
+- The moving Delta Island screensaver logo is now 96×96 at 480p and 192×192 at 720p and above. Its delay remains 60 seconds; the main-menu badge is unchanged.
+
+See [firmware build and qualification status](firmware/README.md), the [n4hdr3 laboratory candidate and test report](firmware/a-tester/README.md), and [actual emulated menus](docs/images/n4hdr3/).
+
 ## Changelog
 
 | Firmware | Additions and fixes |
 |---|---|
+| **1.22-n4hdr3** | Adds three-times-larger moving Delta Island idle logo, preserving movement boundaries and preventing a timer-wrap interruption. Includes n4hdr2. Build/hardware qualification status is tracked in the firmware folder. |
+| **1.22-n4hdr2** | Adds **Picture → Screen size → Line multiply → Line3x sampling**: AES optimized (default) or Generic 4:3, with a timed rollback. Applies only to AES Line3x. |
+| **1.22-n4hdr1** | HLG HDR signaling by default, optional PQ or SDR, manual Full TX setup and TVP HPLL2x (both default Off), single enhanced N4 QR, I2C/EDID guards. |
 | **1.22-n4syncv** | Test candidate: combines the YCbCr BT.601/BT.709 matrix correction with an N3 diagnostic QR, EDID YCbCr444/422 indicators, offline decoder and scan procedure. |
 | **1.22-n4syncu** | Added the Delta Island interface, phase reminder, progressive component and AV2 RGsB routes, AV1 audio meter, last-save startup and 480p framing. Fixed vertical crop/placement and invalid SCART timing. Added SD preflight and flash readback checks, five **Infos** pages, fitter headroom and **Gen Lock Line2x**. |
 | **1.22-n4synct** | Added RGB contrast measurement and the five-second **LM / Resolution** trial. |

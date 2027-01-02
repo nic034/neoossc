@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 from cpu import Probe, b, run_fast, FPS, CLOCK_HZ
 from fast_session import rgb_preview
+from firmware_versions import suffix_of, RGB_PHASE
 
 BACK, RIGHT = 0x3eed, 0x3e6d
 
@@ -75,7 +76,7 @@ class Family(b.Controls):
 
 if __name__ == '__main__':
     firmware, root = map(Path, sys.argv[1:])
-    rgb = firmware.read_bytes()[6:13] in (b"n4synct", b"n4syncu")
+    rgb = suffix_of(firmware) in RGB_PHASE
     fixture = Path(__file__).with_name("breakrev-rgb.txt" if rgb else "breakrev-2700.txt")
     table = [list(map(int, row.split())) for row in
              fixture.read_text().splitlines()]

@@ -1,11 +1,13 @@
 # Diagnostics de synchronisation NeoOSSC
 
-## Lancer Signal Check sur le firmware 1.22-n4syncv
+## Lancer Signal Check sur NeoOSSC 1.22-n4hdr1 / n4syncz
 
 1. Dans **Menu → Diagnostics → Signal Check**, choisir **5, 30 ou 60 secondes** avec gauche et droite. La durée initiale est de 5 secondes. Un test long permet de surveiller un défaut intermittent.
 2. Appuyer sur **OK** et reproduire le défaut. La vidéo continue normalement. Il est inutile de mettre le jeu en pause pour tester la synchro.
 3. Le bilan **Signal Check** apparaît automatiquement. Le temps affiché est celui de la fenêtre terminée. **Droite** relance la même durée et **BACK** revient au menu.
 4. Appuyer sur **OK** pour obtenir le QR unique `N3-` et le scanner. Si la sortie HDMI est illisible, les touches **gauche/droite** font défiler **cinq fragments LCD**, numérotés `1/5` à `5/5`. Recopier les caractères de chaque fragment dans cet ordre, sans les numéros de page. **BACK** ou **MENU** ferme le QR.
+
+Un seul QR regroupe le rapport. Le firmware ajuste la taille à la résolution de sortie et centre le carré avec son message. En cas d’échec de la génération, **OK** réessaie sans ouvrir les pages LCD d’un ancien test.
 
 Les anciens firmwares qui affichent directement le QR après cinq secondes gardent leur fonctionnement initial.
 
@@ -83,8 +85,13 @@ standard. Les deux options fonctionnent aussi avec les cinq fragments LCD.
 
 ![Exemple simulé du QR N3 sur l’OSD](images/NeoOSSC-N3-QR-example.png)
 
-Cet exemple vient du banc sans TV HDMI connectée ; ses champs EDID sont donc
-indisponibles. Le téléphone doit capturer tout le carré blanc et sa bordure.
+Le banc a produit cet exemple après une perte de synchronisation, sans TV connectée. Le téléphone doit capturer tout le carré blanc et sa bordure.
+
+Pour relire directement cette capture, lancer la commande suivante.
+
+```sh
+python3 tools/analyze_sync_qr.py --image docs/images/NeoOSSC-N3-QR-example.png --json
+```
 
 1. Scanner le QR et conserver le texte intégral `N3-...`. Sur PC, lancer
    `python3 tools/analyze_sync_qr.py 'N3-...' --json --save essai-01.json`.
@@ -105,7 +112,7 @@ indisponibles. Le téléphone doit capturer tout le carré blanc et sa bordure.
    du pixel clock calculé par le contrôleur, porches, VIC, mode RGB/YCbCr,
    matrice sélectionnée et effective, requête PQ et répétition de pixels.
    Un Line3x de 720 lignes actives n’est pas nécessairement un timing 720p
-   HDMI standard. Pour une source SDR, la requête PQ doit être désactivée.
+   HDMI standard. Pour une source SDR, HLG/PQ ne sont que des indicateurs ; Off (SDR) est la référence sans signalisation HDR.
 5. Lire `sink_edid` : identifiants fabricant/produit, résolution et fréquence
    préférées, CTA YCbCr444/422, son, PQ/HLG/BT.2020. Ce sont les **capacités annoncées**
    par la TV lors de la lecture EDID, pas la preuve du format accepté à cet
@@ -120,8 +127,11 @@ indisponibles. Le téléphone doit capturer tout le carré blanc et sa bordure.
    retour de test ; le QR seul ne permet pas de détecter un écran noir généré
    ou signalé uniquement par le récepteur HDMI de la TV.
 
-Pour la Philips 50PUS8545/12, commencer par **HDMI (YCbCr444)**,
-**YCbCr matrix = Auto** et **PQ signal test = Off** dans NeoOSSC, puis noter
+Pour la Philips 50PUS8545/12, un testeur a confirmé la stabilité du stock
+1.22 en HDMI RGB, Generic 4:3 Line3x, HDR flag On (HLG), Full TX setup On
+et TVP HPLL2x On. Ce résultat ne prouve pas encore la stabilité de NeoOSSC.
+Dans n4hdr1, commencer par reproduire séparément ces réglages, tester aussi
+Off (SDR) et YCbCr444 / matrix Auto, puis noter
 le mode HDMI Ultra HD de la TV. Le manuel Philips donne
 **Réglages → Paramètres généraux → HDMI Ultra HD → port HDMI → Standard/Optimal**
 avec la source HDMI sélectionnée. Ce point ne change pas automatiquement dans
@@ -138,9 +148,9 @@ le firmware. [Manuel Philips officiel](https://www.documents.philips.com/assets/
 | `sink_edid` | Validité de la base et du CTA, fabricant, produit et numéro de série EDID, mode préféré, extensions, YCbCr444/422 annoncés dans le CTA, capacités audio, PQ, HLG et BT.2020 RGB. Zéro si l’EDID est indisponible. |
 | `firmware` | Version majeure/mineure et empreinte CRC-16 du suffixe ; le CRC-16 final protège le rapport saisi sur LCD. |
 
-Les mesures d’entrée sont figées au premier décrochage de la capture. Les
-réglages et l’EDID sont lus **à l’ouverture du QR** ; ils peuvent donc ne pas
-décrire exactement la milliseconde d’un écran noir antérieur. Le code est un
+Le premier décrochage après établissement de la référence reste enregistré. Les statistiques continuent ensuite sur la même entrée. Si la source change, le bilan signale une capture incomplète. Les compteurs de relevés et de pertes plafonnent chacun à 1 023. Le décodeur affiche alors `1023+` et indique cette limite dans le JSON.
+
+Le firmware lit les réglages et l’EDID **à l’ouverture du QR**. Un débranchement détecté pendant la lecture invalide le relevé EDID. Une base valide sans extension CTA lisible ne suffit pas pour conclure que la TV refuse le YCbCr ou le HDR. Le contrôleur vérifie au maximum quatre extensions et arrête la lecture si le bus ne répond plus. Les réglages peuvent donc décrire un autre instant que celui de l’écran noir. Le code est un
 symbole QR version 5-M, affiché d’un seul tenant sur les deux sections OSD.
 Les cinq fragments LCD ne sont qu’une copie paginée du même code. Le rapport
 contient aussi le numéro de série annoncé dans l’EDID : retirer cette valeur
@@ -195,7 +205,7 @@ Pour un relevé valide, la fréquence verticale est 27 MHz divisés par la
 période. La fréquence horizontale est le produit de la fréquence verticale
 et du total vertical, divisé par deux en entrelacé.
 
-## Format `N3` (firmware `n4syncv`)
+## Format `N3` depuis le firmware `n4syncv`
 
 Le texte comprend `N3-` et 119 caractères Base32, soit **595 bits**. Les
 champs sont rangés du bit de poids fort au bit de poids faible ; les champs
@@ -219,8 +229,21 @@ nuls. La fréquence de sortie est déduite de l’horloge pixel arrondie au kHz
 et des totaux H/V ; il ne s’agit pas d’une mesure externe du signal reçu
 par la télévision.
 
-Les codes QR sont générés avec Nayuki QR Code generator v1.8.0, sous licence
-MIT. [Sources C du générateur](https://github.com/nayuki/QR-Code-generator/tree/v1.8.0/c)
+## Extension `N4` (n4hdr1)
+
+Le QR reste unique, de version 5-M, avec **122 caractères au total** (préfixe
+`N4-` + 119 caractères Base32). Les anciens N2 et N3 restent décodables.
+N4 remplace les quatre anciens bits de bourrage par EOTF sélectionné (2 bits,
+0 = Off, 2 = PQ, 3 = HLG), requête HLG du TX (1 bit) et autorisation TVP
+HPLL2x (1 bit). Ces quatre bits précèdent le CRC-16, qui protège dorénavant
+les 579 bits de données. Le bit historique PQ indique la dernière requête
+PQ du TX, non une mesure sur le câble. `hdr_selected` et `hdr_requested`
+permettent de distinguer la sélection de l'état demandé au transmetteur
+(par exemple DVI). `tvp_hpll2x` représente l'autorisation, pas la preuve que
+la fréquence interne a effectivement doublé. Le bit `full_tx_setup` reste
+inchangé. Aucun de ces champs n'atteste l'acceptation HDR par la TV.
+
+L’encodeur est dérivé de Nayuki QR Code generator v1.8.0 sous licence MIT. NeoOSSC applique les huit masques sur des groupes de bits et interrompt l’évaluation d’un masque dès que son score ne peut plus battre le meilleur. Le test différentiel vérifie l’égalité de chaque module avec la version antérieure. [Sources C du générateur](https://github.com/nayuki/QR-Code-generator/tree/v1.8.0/c)
 
 ## Rejouer le test du QR
 
@@ -231,18 +254,13 @@ Make et un compilateur C++, lancer depuis la racine du dépôt
 python3 tests/neo_tune/signal_check.py chemin/firmware.bin /tmp/neoossc-signal
 python3 tests/ossc122/test_sync_qr.py
 python3 tests/sync_transition/run_tests.py
+python3 tests/hdmi_edid/run_tests.py
+python3 tests/ossc122/test_qr_encoder.py
 python3 tests/ossc122/run_diagnostic_qr.py chemin/firmware.bin /tmp/neoossc-qr
 ```
 
-La première commande mesure les trois durées et la relance. Le test du décodeur vérifie les valeurs de référence et le calcul des fréquences.
-Son test photo nécessite Pillow et zxing-cpp. Le test de transition vérifie le contrôleur
-C. Le dernier test démarre le contrôleur du BIN dans un modèle des périphériques.
-Il envoie les touches de la télécommande, simule une réception stable, une
-absence de signal, une perte, puis une perte suivie d’une reprise. Il vérifie
-aussi l’annulation par Back. Pour les quatre captures terminées, Verilator
-rejoue les caractères de l’OSD avec la ROM de police du projet. ZBar lit le
-QR dans chaque image et le test compare le résultat au LCD et aux mesures
-injectées. Le même décodeur Python produit un fichier `report.json` par capture
-terminée. Les images du compte à rebours et du QR en cas de perte sont
-enregistrées dans le dossier de sortie. La réception analogique et le
-transport HDMI restent à vérifier sur la carte.
+Le banc vérifie les trois durées et la relance. Le test photo nécessite Pillow et zxing-cpp. Les tests C couvrent les transitions de synchro, la reprise après une erreur de génération et le pilote DDC du transmetteur IT6613 avec des registres simulés. Le test différentiel utilise la révision Git locale `0638676af3a3a90c0378d434bdc80703977434d6` comme référence. Il compare 1 440 configurations et 1 024 rapports N3.
+
+La dernière commande démarre le contrôleur du BIN et simule la télécommande. Le banc couvre une entrée stable, une absence de signal, une perte, une reprise, une annulation et un écran fictif avec EDID. Pour chaque capture terminée, ZBar relit le QR du rendu Verilator et le banc compare son texte aux cinq pages LCD. Pour `n4syncz`, il contrôle aussi dix formats de sortie et compte les écritures vers la mémoire des caractères. Les images et les rapports JSON restent dans le dossier de sortie.
+
+Les durées internes du simulateur servent uniquement à comparer les versions sur le même banc. Le démarrage à froid, la réception analogique, les coupures HDMI, la conservation des profils et le retour au firmware officiel restent à qualifier sur carte.

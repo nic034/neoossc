@@ -27,7 +27,7 @@
 #include "neogeo_video.h"
 #include "hdmi_edid_summary.h"
 #include "hdmi_colorimetry.h"
-#include "sync_diagnostic.h"
+#include "diag_layout.h"
 #include "av_controller.h"
 #include "neo_rate.h"
 #include "firmware.h"
@@ -73,6 +73,8 @@ alt_u8 menu_active;
 alt_u8 vm_sel, vm_edit;
 
 static const char* const off_on_desc[] = { LNG("Off","ｵﾌ"), LNG("On","ｵﾝ") };
+static const char* const compatibility_desc[] = {"Off", "On (compat mode)"};
+static const char* const ng_l3_sampling_desc[] = {"AES optimized", "Generic 4:3"};
 static const char* const ng_policy_desc[] = { "Fixed", "Adaptive", "Slow + adaptive" };
 static const char* const ng_gamma_desc[] = { "Off", "Lift 0.85", "Darken 1.15", "Darken 1.35" };
 static const char* const ng_levels_desc[] = { "Full range", "Lift shadows", "Contrast", "Dim 15/16" };
@@ -198,6 +200,7 @@ MENU(menu_sync, P99_PROTECT({ \
     { "H-PLL Post-Coast",                       OPT_AVCONFIG_NUMVALUE,  { .num = { &tc.post_coast,  OPT_NOWRAP, 0, PLL_COAST_MAX, lines_disp } } },
     { "ADC PLL BW",                             OPT_AVCONFIG_SELECTION, { .sel = { &tc.adc_pll_bw,  OPT_WRAP,   SETTING_ITEM(adc_pll_bw_desc) } } },
     { "FPGA PLL BW",                            OPT_AVCONFIG_SELECTION, { .sel = { &tc.fpga_pll_bw, OPT_WRAP,   SETTING_ITEM(fpga_pll_bw_desc) } } },
+    { "Allow TVP HPLL2x", OPT_AVCONFIG_SELECTION, { .sel = { &tc.tvp_hpll2x, OPT_NOWRAP, SETTING_ITEM(compatibility_desc) } } },
 }))
 
 /* Present only the AES 320-column timing controls. Other table slots remain
@@ -216,20 +219,22 @@ static void n3_select_aes_timing(void)
 
 MENU(menu_lm, P99_PROTECT({ \
     { "240p/288p proc",       OPT_AVCONFIG_SELECTION, { .sel = { &tc.pm_240p,         OPT_WRAP, SETTING_ITEM(pm_240p_desc) } } },
+    { "Line3x sampling", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_l3_generic, OPT_NOWRAP, SETTING_ITEM(ng_l3_sampling_desc) } } }, \
     { LNG("Line5x format","Line5xｹｲｼｷ"),        OPT_AVCONFIG_SELECTION, { .sel = { &tc.l5_fmt,          OPT_WRAP, SETTING_ITEM(l5_fmt_desc) } } },
     { "AES timing >", OPT_SUBMENU, { .sub = { &menu_advtiming, NULL, n3_select_aes_timing } } },
 }))
 
 // Only signal the PQ transfer function on explicit request. No SDR conversion.
-static const char* const hdr_desc[] = {"Off", "PQ flag only"};
+static const char* const hdr_desc[] = {"Off (SDR)", "HLG (HDR compat)", "PQ compat (HDR)"};
 MENU(menu_output, P99_PROTECT({ \
     { LNG("TX mode","TXﾓｰﾄﾞ"),                  OPT_AVCONFIG_SELECTION, { .sel = { &tc.tx_mode,         OPT_WRAP, SETTING_ITEM(tx_mode_desc) } } },
     { "YCbCr matrix", OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_ycbcr_cs, OPT_NOWRAP, SETTING_ITEM(hdmi_ycbcr_cs_desc) } } },
-    { "PQ signal test", OPT_AVCONFIG_SELECTION, { .sel = { &hdr10_flag, OPT_NOWRAP, SETTING_ITEM(hdr_desc) } } },
+    { "HDMI HDR flag", OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_hdr_mode, OPT_NOWRAP, SETTING_ITEM(hdr_desc) } } },
     { "HDMI ITC",                              OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_itc,        OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "HDMI Aspect flag",                      OPT_AVCONFIG_SELECTION, { .sel = { &tc.hdmi_ar,         OPT_WRAP, SETTING_ITEM(hdmi_ar_desc) } } },
     { "Line2x pbox",                       OPT_AVCONFIG_SELECTION, { .sel = { &tc.o480p_pbox,       OPT_WRAP, SETTING_ITEM(off_on_desc) } } },
     { "Gen Lock Line2x", OPT_AVCONFIG_SELECTION, { .sel = { &tc.ng_genlock, OPT_NOWRAP, SETTING_ITEM(off_on_desc) } } },
+    { "Full TX setup", OPT_AVCONFIG_SELECTION, { .sel = { &tc.full_tx_setup, OPT_NOWRAP, SETTING_ITEM(compatibility_desc) } } },
 }))
 
 MENU(menu_scanlines, P99_PROTECT({ \
@@ -522,7 +527,6 @@ MENU(menu_n3_sync, P99_PROTECT({ \
 
 enum {
     HEALTH_ROWS = 21,
-    DIAG_RESULT_ROWS = SYNC_DIAG_TILES + 2,
     DIAG_LCD_PAGE_CHARS = 28,
     DIAG_LCD_PAGES = (SYNC_DIAG_TEXT_LEN + DIAG_LCD_PAGE_CHARS - 1) / DIAG_LCD_PAGE_CHARS,
 };
@@ -597,6 +601,34 @@ static void show_diag_qr_lcd(void)
     lcd_write(menu_row1, menu_row2);
 }
 
+// Read at most four extensions, and never query the DDC FIFO without
+// hotplug. Both Info and Signal Check use the same validated snapshot.
+static bool read_display_edid(hdmi_edid_summary_t *sink, sync_diag_context_t *report)
+{
+    uint8_t edid[128];
+    if (!(HDMITX_ReadI2C_Byte(REG_TX_SYS_STATUS) & B_HPDETECT) ||
+        !GetEDIDData(0, edid) || hdmi_edid_parse_base(edid, sink))
+        return false;
+    const uint16_t manufacturer = ((uint16_t)edid[8] << 8) | edid[9];
+    const uint16_t product = (uint16_t)edid[10] | ((uint16_t)edid[11] << 8);
+    const uint32_t serial = (uint32_t)edid[12] | ((uint32_t)edid[13] << 8) |
+                            ((uint32_t)edid[14] << 16) | ((uint32_t)edid[15] << 24);
+    for (unsigned ext = 1; ext <= sink->extension_count && ext <= 4; ++ext) {
+        if (!GetEDIDData(ext, edid))
+            break;
+        hdmi_edid_parse_cta(edid, sink);
+    }
+    // A disconnect during the read invalidates the entire snapshot.
+    if (!(HDMITX_ReadI2C_Byte(REG_TX_SYS_STATUS) & B_HPDETECT))
+        return false;
+    if (report) {
+        report->edid_manufacturer = manufacturer;
+        report->edid_product = product;
+        report->edid_serial = serial;
+    }
+    return true;
+}
+
 static sync_diag_context_t diagnostic_context(void)
 {
     const sync_timings_t *out = &vmode_out.timings;
@@ -612,7 +644,10 @@ static sync_diag_context_t diagnostic_context(void)
         .frame_x = tc.ng_frame_x, .frame_y = tc.ng_frame_y,
         .crop_left = tc.ng_crop_left, .crop_right = tc.ng_crop_right,
         .crop_top = tc.ng_crop_top, .crop_bottom = tc.ng_crop_bottom,
-        .pm_240p = tc.pm_240p, .l2_mode = tc.l2_mode, .l3_mode = tc.l3_mode,
+        .pm_240p = tc.pm_240p, .l2_mode = tc.l2_mode,
+        .l3_mode = tc.pm_240p==2 && tc.ng_wide_sync!=NG_ARCADE &&
+            neogeo_aes_signal_supported(cm.avinput,cm.progressive,cm.totlines,cm.clkcnt,TVP_EXTCLK_HZ)
+            ? (tc.ng_l3_generic==1 ? 1 : 4) : tc.l3_mode,
         .full_vs_bypass = tc.full_vs_bypass,
         .input_h_active = cm.sync_active ? vmode_in.timings.h_active : 0,
         .input_v_active = cm.sync_active ? vmode_in.timings.v_active : 0,
@@ -625,7 +660,10 @@ static sync_diag_context_t diagnostic_context(void)
         .tx_mode = cm.cc.tx_mode, .ycbcr_setting = cm.cc.hdmi_ycbcr_cs,
         .ycbcr_bt709 = cm.cc.tx_mode == TX_HDMI_YCBCR444 &&
             hdmi_ycbcr_use_bt709(cm.cc.hdmi_ycbcr_cs, out->v_active),
-        .pq_request = hdr10_flag && cm.cc.tx_mode != TX_DVI && cm.sync_active,
+        .pq_request = hdmi_hdr_applied() == 2,
+        .hlg_request = hdmi_hdr_applied() == 3,
+        .hdr_selected = hdmi_hdr_eotf(tc.hdmi_hdr_mode),
+        .tvp_hpll2x = cm.cc.tvp_hpll2x,
         .hdmi_ar = cm.cc.hdmi_ar, .pixel_repeat = vm_conf.hdmitx_pixr_ifr,
         .hdmi_itc = cm.cc.hdmi_itc,
         .audio_enabled = cm.cc.tx_mode != TX_DVI && cm.sync_active,
@@ -637,18 +675,9 @@ static sync_diag_context_t diagnostic_context(void)
         .firmware_tag = diagnostic_firmware_tag(FW_SUFFIX),
     };
 
-    uint8_t edid[128];
     hdmi_edid_summary_t sink;
-    // Keep the QR/LCD fallback responsive while HDMI hotplug is absent.
-    if ((HDMITX_ReadI2C_Byte(REG_TX_SYS_STATUS) & B_HPDETECT) &&
-        GetEDIDData(0, edid) && hdmi_edid_parse_base(edid, &sink) == 0) {
+    if (read_display_edid(&sink, &report)) {
         report.edid_valid = 1;
-        report.edid_manufacturer = ((uint16_t)edid[8] << 8) | edid[9];
-        report.edid_product = (uint16_t)edid[10] | ((uint16_t)edid[11] << 8);
-        report.edid_serial = (uint32_t)edid[12] | ((uint32_t)edid[13] << 8) |
-                             ((uint32_t)edid[14] << 16) | ((uint32_t)edid[15] << 24);
-        for (unsigned ext = 1; ext <= sink.extension_count && ext <= 4; ++ext)
-            if (GetEDIDData(ext, edid)) hdmi_edid_parse_cta(edid, &sink);
         report.cta_valid = sink.cta_valid;
         report.cta_ycbcr444 = sink.cta_ycbcr444;
         report.cta_ycbcr422 = sink.cta_ycbcr422;
@@ -668,31 +697,38 @@ static sync_diag_context_t diagnostic_context(void)
 
 static void show_diag_result(void)
 {
-    uint8_t tiles[SYNC_DIAG_TILES][SYNC_DIAG_TILES];
-
-    diag_view = DIAG_RESULT;
+    sync_diag_qr_t qr;
     const sync_diag_context_t context = diagnostic_context();
-    if (!sync_diag_make_qr(&diag_capture, &context, diag_qr_text, tiles)) {
+    if (!sync_diag_make_qr(&diag_capture, &context, diag_qr_text, &qr)) {
+        // Keep DIAG_STATUS so arrows cannot page through a stale QR.
         strlcpy(menu_row1, "Capture failed", LCD_ROW_LEN + 1);
-        strlcpy(menu_row2, "Back to retry", LCD_ROW_LEN + 1);
+        strlcpy(menu_row2, "OK to retry", LCD_ROW_LEN + 1);
         ui_disp_menu(1);
         return;
     }
 
+    _Static_assert(DIAG_COLS == 32 && DIAG_RESULT_ROWS <= OSD_CHAR_ROWS, "QR layout");
+    static const char captions[2][DIAG_COLS] = {
+        "  please provide this qrcode", "  to the author for diagnosis"
+    };
+    diag_view = DIAG_RESULT;
     osd->osd_config.enable = 0;
-    osd->osd_config.diag_tiles = 1;
-    osd->osd_config.x_offset = 2;
-    osd->osd_config.y_offset = 2;
     update_osd_size(&vmode_out);
-    for (unsigned row = 0; row < SYNC_DIAG_TILES; ++row)
-        for (unsigned col = 0; col < OSD_CHAR_COLS * OSD_CHAR_SECTIONS; ++col)
-            osd->osd_array.data[row][col / OSD_CHAR_COLS][col % OSD_CHAR_COLS] =
-                col < SYNC_DIAG_TILES ? tiles[row][col] : 15;
-    strncpy((char*)osd->osd_array.data[SYNC_DIAG_TILES][0], "Scan with phone", OSD_CHAR_COLS);
-    strncpy((char*)osd->osd_array.data[SYNC_DIAG_TILES + 1][0], "LCD < > pages", OSD_CHAR_COLS);
+    // The Avalon character RAM accepts four adjacent glyphs per write.
+    for (unsigned row = 0; row < DIAG_RESULT_ROWS; ++row) {
+        union { uint32_t words[DIAG_COLS / 4]; uint8_t cells[DIAG_COLS]; } line = {0};
+        if (row < SYNC_DIAG_TILES) {
+            for (unsigned col = 0; col < SYNC_DIAG_TILES; ++col)
+                line.cells[DIAG_QR_COL + col] = sync_diag_tile(&qr, col, row);
+        } else if (row > SYNC_DIAG_TILES) {
+            memcpy(line.cells, captions[row - SYNC_DIAG_TILES - 1], DIAG_COLS);
+        }
+        for (unsigned i = 0; i < DIAG_COLS / 4; ++i)
+            osd->osd_array.words[row][i] = line.words[i];
+    }
     osd->osd_row_color.mask = 0;
     osd->osd_sec_enable[0].mask = (1u << DIAG_RESULT_ROWS) - 1;
-    osd->osd_sec_enable[1].mask = (1u << SYNC_DIAG_TILES) - 1;
+    osd->osd_sec_enable[1].mask = (1u << DIAG_RESULT_ROWS) - 1;
     osd->osd_config.enable = 1;
 
     // Five LCD fragments retain an offline fallback if HDMI is black.
@@ -727,7 +763,7 @@ static const unsigned short heights[2][4]={{240,480,720,1080},{288,576,864,1080}
 static uint8_t resolution_index=1;
 static unsigned requested_height;
 static struct {
-    uint8_t pm, format, l4, l5, l3, l2, pt, input, fit;
+    uint8_t pm, format, l4, l5, l3, l2, pt, input, fit, l3_generic;
     uint8_t frame_x, frame_y, crop_left, crop_right, crop_top, crop_bottom;
     unsigned height, lines, width_out, height_out;
     uint32_t field;
@@ -810,6 +846,7 @@ static void remember_output(void)
     prior_output.format=tc.l5_fmt;
     prior_output.l2=tc.l2_mode;
     prior_output.l3=tc.l3_mode;
+    prior_output.l3_generic=tc.ng_l3_generic;
     prior_output.l4=tc.l4_mode;
     prior_output.l5=tc.l5_mode;
     prior_output.pt=tc.pt_mode;
@@ -832,6 +869,7 @@ static void restore_output(void)
     tc.l5_fmt=prior_output.format;
     tc.l2_mode=prior_output.l2;
     tc.l3_mode=prior_output.l3;
+    tc.ng_l3_generic=prior_output.l3_generic;
     tc.l4_mode=prior_output.l4;
     tc.l5_mode=prior_output.l5;
     tc.pt_mode=prior_output.pt;
@@ -1005,6 +1043,7 @@ static int poll_output(int back, int accept)
     bool live=output_source_unchanged();
     unsigned seconds=countdown_seconds();
     int applied=!update_cur_vm && cm.cc.pm_240p==tc.pm_240p &&
+        cm.cc.ng_l3_generic==tc.ng_l3_generic &&
         vmode_out.timings.h_active==prior_output.width_out &&
         vmode_out.timings.v_active==prior_output.height_out;
     if (!back && live && seconds) {
@@ -1330,16 +1369,9 @@ static void show_signal_check(void)
  * OSSC's current output, while the lower rows show advertised sink data. */
 static void show_hdmi_status(void)
 {
-    uint8_t block[128];
     hdmi_edid_summary_t sink;
-    bool valid = GetEDIDData(0, block) && hdmi_edid_parse_base(block, &sink) == 0;
+    const bool valid = read_display_edid(&sink, NULL);
     char text[OSD_CHAR_COLS+1];
-    if (valid) {
-        unsigned count = sink.extension_count < 4 ? sink.extension_count : 4;
-        for (unsigned i = 1; i <= count; ++i) {
-            if (GetEDIDData(i, block)) hdmi_edid_parse_cta(block, &sink);
-        }
-    }
 
     diag_view = INFO_PAGES;
     osd->osd_config.enable = 0;
@@ -1369,8 +1401,8 @@ static void show_hdmi_status(void)
     }
     health_row(4, " Audio config", cm.cc.tx_mode == TX_DVI || !cm.sync_active ? " Off" :
                tc.audio_dw_sampl ? " PCM 2ch 48k" : " PCM 2ch 96k", INFO_ONLY);
-    health_row(5, " PQ request", hdr10_flag && cm.cc.tx_mode != TX_DVI && cm.sync_active ?
-               " Test only" : " Off", INFO_ONLY);
+    health_row(5, " HDR request", hdmi_hdr_applied() == 3 ? " HLG (flag)" :
+               hdmi_hdr_applied() == 2 ? " PQ (test)" : " Off", INFO_ONLY);
     health_row(6, " Pixel path", " 8-bit SDR", INFO_ONLY);
     health_row(7, " YCbCr CSC", cm.cc.tx_mode != TX_HDMI_YCBCR444 ? " N/A" :
                hdmi_ycbcr_use_bt709(tc.hdmi_ycbcr_cs, vmode_out.timings.v_active) ?
@@ -2034,6 +2066,7 @@ void display_menu(alt_u8 forcedisp)
                     val==&tc.ng_crop_left || val==&tc.ng_crop_right ||
                     val==&tc.ng_crop_top || val==&tc.ng_crop_bottom;
                 bool change_output=val==&tc.pm_240p ||
+                    (val==&tc.ng_l3_generic && tc.pm_240p==2) ||
                     (val==&tc.l5_fmt && tc.pm_240p==4);
                 if (change_output && remote_rpt!=1) break;
                 val_wrap = item->sel.wrap_cfg;
@@ -2113,6 +2146,11 @@ void set_func_ret_msg(char *msg) {
 }
 
 void update_osd_size(mode_data_t *vm_out) {
+    if (diag_view == DIAG_RESULT) {
+        osd->osd_config.data = diag_layout(osd->osd_config, vm_out->timings.h_active,
+                                           vm_out->timings.v_active).data;
+        return;
+    }
     if (diag_view==TUNE_PROMPT || diag_view==OUTPUT_CONFIRM) {
         // Fit the 8x8 glyphs with a one-cell margin, even in passthrough.
         unsigned size=0;
@@ -2140,9 +2178,7 @@ void update_osd_size(mode_data_t *vm_out) {
         osd->osd_config.y_size=scale;
         return;
     }
-    const bool diag_result = diag_view == DIAG_RESULT;
-    uint8_t osd_size = diag_result ? vm_out->timings.v_active >= 2 * (16 + 8 * DIAG_RESULT_ROWS)
-                                   : vm_out->timings.v_active / 700;
+    uint8_t osd_size = vm_out->timings.v_active / 700;
     uint8_t par_x4 = (((400*vm_out->timings.h_active*vm_out->ar.v)/((vm_out->timings.v_active<<vm_out->timings.interlaced)*vm_out->ar.h))+50)/100;
     int8_t xadj_log2 = -2;
 
@@ -2152,13 +2188,6 @@ void update_osd_size(mode_data_t *vm_out) {
     }
 
     int x_size = osd_size + vm_out->timings.interlaced + xadj_log2;
-    if (diag_result) {
-        // The entire symbol, including the quiet zone, must fit on screen.
-        if (x_size > 3)
-            x_size = 3;
-        while (x_size > 0 && ((16 + 8 * OSD_CHAR_COLS) << x_size) > vm_out->timings.h_active)
-            --x_size;
-    }
     osd->osd_config.x_size = x_size > 0 ? x_size : 0;
     osd->osd_config.y_size = osd_size;
 }

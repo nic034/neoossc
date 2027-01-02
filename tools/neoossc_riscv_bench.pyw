@@ -1720,11 +1720,20 @@ def composite_guest_osd(ppm, bus, width=320, height=224):
     if len(pixels) != width * height * 3:
         raise RiscvFault('Wrong Neo Geo framebuffer size')
     cfg = bus.osd_config
-    retro_status = bool(cfg & (1 << 21)) and not cfg & 4
     diag_tiles = bool(cfg & (1 << 25))
+    retro_status = not diag_tiles and bool(cfg & (1 << 21)) and not cfg & 4
     status_black = diag_tiles or (bool(cfg & (1 << 24)) and not cfg & 4)
     xsize, ysize = 1 << ((cfg >> 11)&3), 1 << ((cfg >> 13)&3)
     ox, oy = ((cfg >> 5)&7)*8*xsize, ((cfg >> 8)&7)*8*ysize
+    if diag_tiles:
+        # The two sections touch in tile mode. Keep historical BINs readable.
+        suffix = getattr(bus, "firmware_suffix", "")
+        if suffix == "n4syncy":
+            ox = ((cfg >> 5 & 7) | (cfg >> 21 & 7) << 3 | (cfg >> 27 & 1) << 6) * 4 * xsize
+            oy = ((cfg >> 8 & 7) | (cfg >> 28 & 15) << 3) * 4 * ysize
+        elif suffix in ("n4syncz", "n4hdr1", "n4hdr2", "n4hdr3") or (not suffix and bus.osd_lmask == (1 << 26) - 1):
+            ox += ((cfg >> 27 & 31) * 64 + (cfg >> 15 & 1) * 4) * xsize
+            oy += ((cfg >> 21 & 7) * 64 + (cfg >> 17 & 1) * 512 + (cfg >> 16 & 1) * 4) * ysize
     retro_input = (cfg >> 22) & 3
     if retro_status and retro_input:
         start_row = 16 if retro_input == 3 else 0
@@ -1746,7 +1755,7 @@ def composite_guest_osd(ppm, bus, width=320, height=224):
             for column in range(16):
                 index = row*32 + sec*16 + column
                 ch = bus.osd_chars[index]
-                x0 = (column + (18 if sec else 0)) * 8 * xsize + ox
+                x0 = (column + sec * (16 if diag_tiles else 18)) * 8 * xsize + ox
                 if x0 >= width:
                     break
                 visible = min(width - x0, 8 * xsize)
@@ -3132,6 +3141,7 @@ class Ossc122CPU(RiscvPulpinoCPU):
         boot_lcd = None if metadata.get('simulation_only') or metadata.get('custom_update') else FW122_STOCK_LCD
         super().__init__(Ossc122Bus(flash, timer_scale, app_length=metadata['app_bytes'], boot_lcd=boot_lcd))
         self.pc = FW122_RESET_VECTOR
+        self.bus.firmware_suffix = metadata.get("suffix", "")
         self.image_info = metadata
         self.icache_enabled = False
 

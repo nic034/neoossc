@@ -65,6 +65,34 @@ class DiagnosticTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 decode(bad)
 
+    def test_partial_report(self):
+        report = decode(EXTENDED)
+        self.assertIn("Window statistics continue", describe(report))
+        report["health"].update(good_samples=1023, good_samples_at_limit=True)
+        report["sink_edid"].update(cta_valid=False, preferred_width=0)
+        report.update(event="no_loss_recorded", loss_recorded=False)
+        text = describe(report)
+        self.assertIn("1023+ good samples", text)
+        self.assertIn("preferred timing unavailable", text)
+        self.assertIn("HDR capabilities are unknown", text)
+        self.assertNotIn("No loss recorded", text)
+        self.assertNotIn("PQ False", text)
+
+    def test_n4_hdr_and_hpll2x_vector(self):
+        # Captured from the production C encoder after adding four fields.
+        token = ("N4-4AIHN2QRAAN5YDCCDOTQDN6ACQASTOTQDOTQDAAAAAAAQAAAAAAAAAAAAAPAFUBDUGGBUL"
+                 "AIBAEYA4ABEAQAOIGWIKRIAAAAAB4AIOAXOAAABAJMERU77MW")
+        report = decode(token)
+        self.assertEqual(report["format"], "N4")
+        self.assertEqual(report["output"]["hdr_selected"], "HLG")
+        self.assertEqual(report["output"]["hdr_requested"], "HLG")
+        self.assertTrue(report["input_settings"]["tvp_hpll2x"])
+        self.assertFalse(report["output"]["pq_request"])
+        self.assertIn("HDR flag selected HLG", describe(report))
+        with self.assertRaises(ValueError):
+            decode(token[:-1] + "A")
+        self.assertEqual(decode(EXTENDED)["format"], "N3")
+
     def test_controller_c_vectors(self):
         # Literal outputs from tests/sync_transition/test_sync_diagnostic.c.
         report = decode("N2-4AIHN2QRAAN5YDCCDOTQDN")

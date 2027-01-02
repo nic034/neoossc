@@ -44,12 +44,14 @@ def main():
     sys.path.insert(0, str(max(sources, key=lambda p: p.stat().st_mtime).parent))
     sys.path.insert(0, str(max(unicorns, key=lambda p: p.stat().st_mtime).parents[1]))
     import fast_session
+    sys.path.insert(0, str(ROOT / "tests/ossc122"))
+    from firmware_versions import suffix_of, HOME_TUNE
     model = runpy.run_path(str(ROOT / "tools/neoossc_riscv_bench.pyw"))
     fast_session.firmware_model = lambda: model
 
     menu, ok, down = 0x3E4D, 0x3E1D, 0x3ECD
 
-    compact = firmware.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu")
+    compact = suffix_of(firmware) in HOME_TUNE
 
     class LegacyControls(fast_session.LiveControls):
         def __init__(self, item_index):

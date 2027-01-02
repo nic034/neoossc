@@ -4,6 +4,7 @@ No claim of CPS2 picture quality. The RISC-V executes the compiled firmware.
 from pathlib import Path
 import sys
 from cpu import Probe, b, run_fast
+from firmware_versions import suffix_of, HOME_TUNE, RGB_PHASE
 
 RIGHT, BACK = 0x3e6d, 0x3eed
 
@@ -61,7 +62,7 @@ class RateProbe(Probe):
 
 if __name__ == "__main__":
     firmware, output = map(Path, sys.argv[1:3])
-    rgb = firmware.read_bytes()[6:13] in (b"n4synct", b"n4syncu")
+    rgb = suffix_of(firmware) in RGB_PHASE
     fixture = Path(__file__).with_name("breakrev-rgb.txt" if rgb else "breakrev-2700.txt")
     table = [list(map(int, row.split())) for row in
              fixture.read_text().splitlines()]
@@ -69,7 +70,7 @@ if __name__ == "__main__":
         out = output / case
         out.mkdir(parents=True, exist_ok=True)
         probe = RateProbe(table, case)
-        probe.home_tune = firmware.read_bytes()[6:13] in (b"n4syncm", b"n4synct", b"n4syncu")
+        probe.home_tune = suffix_of(firmware) in HOME_TUNE
         run_fast(firmware, probe, out, frames=1150 if case == "expire" else 500)
         print(case, probe.timings, probe.last, probe.pending, flush=True)
         assert not probe.pio >> 25

@@ -42,3 +42,16 @@ with tempfile.TemporaryDirectory(prefix="neoossc-ip-guard-") as temp:
         "-o", str(diag),
     ], check=True)
     subprocess.run([str(diag)], check=True)
+
+    menu = (firmware / "menu.c").read_text()
+    start = menu.index("static void show_diag_result(void)\n{")
+    production = menu[start:menu.index("\n}", start) + 2]
+    fixture = (ROOT / "tests/sync_transition/test_qr_menu.c").read_text()
+    src = Path(temp) / "qr_menu.c"
+    src.write_text(fixture.replace("/* PRODUCTION */", production))
+    exe = Path(temp) / "test_qr_menu"
+    subprocess.run(compiler + ["-I", str(ROOT / "ip/osd_generator/inc"), str(src),
+                               str(firmware / "sync_diagnostic.c"), str(firmware / "qrcodegen.c"),
+                               "-o", str(exe)], check=True)
+    subprocess.run([str(exe)], check=True)
+    print("PASS failed QR creation stays on status, retry starts at LCD page 1")

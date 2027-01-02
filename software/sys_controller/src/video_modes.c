@@ -177,6 +177,9 @@ int get_pure_lm_mode(avconfig_t *cc, mode_data_t *vm_in, mode_data_t *vm_out, vm
         if (processing >= sizeof(valid_lm)/sizeof(valid_lm[0]))
             continue;
         target_lm = neogeo ? neogeo_lm[processing] : valid_lm[processing];
+        // Explicit AES Line3x compatibility route, using the stock generic timing table.
+        if (neogeo && processing==2 && cc->ng_l3_generic==1)
+            target_lm = MODE_L3_GEN_4_3;
 
         switch (mode_preset->group) {
             case GROUP_384P:

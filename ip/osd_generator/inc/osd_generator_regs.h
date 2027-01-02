@@ -38,18 +38,19 @@ typedef union {
         uint8_t y_size:2;
         uint8_t border_color:3;
         uint8_t highlight_color:3;
-        uint8_t osd_rsv:3;
+        uint8_t diag_y_hi:3;
         uint8_t status_black:1;
         uint8_t diag_tiles:1;
         uint8_t delta_badge:1;
-        uint8_t osd_rsv_high:5;
+        uint8_t diag_x_hi:5;
     } __attribute__((packed, __may_alias__));
     uint32_t data;
 } osd_config_reg;
 
 // char regs
-typedef struct {
+typedef union {
     char data[OSD_CHAR_ROWS][OSD_CHAR_SECTIONS][OSD_CHAR_COLS];
+    uint32_t words[OSD_CHAR_ROWS][OSD_CHAR_SECTIONS * OSD_CHAR_COLS / 4];
 } osd_char_array;
 
 typedef struct {
@@ -64,6 +65,6 @@ typedef struct {
     uint32_t vu; // write only, compact stereo overlay at word 0xf4
     uint32_t alert; // write only, lower Auto Tune card at word 0xf5
     uint32_t saver; // write only, Delta Island icon at word 0xf6
-} __attribute__((packed, __may_alias__)) osd_regs;
+} __attribute__((packed, aligned(4), __may_alias__)) osd_regs;
 
 #endif //OSD_GENERATOR_REGS_H_

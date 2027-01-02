@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ossc122"))
 import check_rgb_modes as b
 from fast_session import run_fast, rgb_preview
+from firmware_versions import suffix_of, PASSIVE_HINTS, RGB_PHASE, PHASE_LABELS
 
 LABELS = {
     "center": "Auto Tune: OK", "offset": "Phase offset?", "flat": "Low detail",
@@ -87,13 +88,13 @@ class Status(b.Controls):
 
 if __name__ == "__main__":
     firmware, output = map(Path, sys.argv[1:3])
-    if firmware.read_bytes()[6:13] not in (b"n4syncx", b"n4syncm", b"n4synct", b"n4syncu"):
+    if suffix_of(firmware) not in PASSIVE_HINTS:
         LABELS["offset"] = "Try Auto Tune"
-    rgb = firmware.read_bytes()[6:13] in (b"n4synct", b"n4syncu")
+    rgb = suffix_of(firmware) in RGB_PHASE
     fixture = Path(__file__).with_name("breakrev-rgb.txt" if rgb else "breakrev-2700.txt")
     if rgb:
         # Earlier LAB images share the same seven-byte suffix.
-        updated = firmware.read_bytes()[6:13] == b"n4syncu" and "--legacy" not in sys.argv[3:]
+        updated = suffix_of(firmware) in PHASE_LABELS and "--legacy" not in sys.argv[3:]
         LABELS["center"] = "Local peak" if updated else "Phase looks OK"
         if updated:
             LABELS["equal"] = "Inconclusive"

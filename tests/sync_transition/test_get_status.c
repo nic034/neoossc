@@ -22,7 +22,7 @@ typedef int tvp_sync_input_t;
 typedef struct { unsigned value; } color_setup_t;
 typedef struct {
     unsigned mode_cfg;
-    uint8_t ng_wide_sync, ng_sync_policy, ng_genlock;
+    uint8_t ng_wide_sync, ng_sync_policy, ng_genlock, pm_240p, ng_l3_generic;
     unsigned sl_mode;
     unsigned ng_gamma, ng_levels, ng_soften;
     unsigned sync_vth, linelen_tol, vsync_thold, pre_coast, post_coast;

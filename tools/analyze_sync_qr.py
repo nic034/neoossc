@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Read NeoOSSC N2/N3 diagnostic reports from the LCD, a QR reader or a photo."""
+"""Read NeoOSSC N2/N3/N4 diagnostic reports from the LCD, a QR reader or a photo."""
 
 import argparse
 import json
@@ -55,16 +55,17 @@ def measurement(flags, lines, ticks, width):
 
 
 def decode(text):
-    """Decode the stable N2 prefix and the extended N3 report."""
+    """Decode the stable N2 prefix and the extended N3/N4 report."""
     if not text.isascii():
         raise ValueError("Expected ASCII text from a NeoOSSC report.")
     token = re.sub(r"\s+BACK$", "", text.strip().upper())
     # LCD fallback shows five 28-character fragments with page labels.
     token = re.sub(r"\s+[1-5]/5\b", "", token)
     token = "".join(token.split())
-    if not re.fullmatch(r"N2-[A-Z2-7]{22}|N3-[A-Z2-7]{119}", token):
-        raise ValueError("Expected N2- plus 22 or N3- plus 119 Base32 characters.")
-    modern = token.startswith("N3-")
+    if not re.fullmatch(r"N2-[A-Z2-7]{22}|N[34]-[A-Z2-7]{119}", token):
+        raise ValueError("Expected N2- plus 22 or N3-/N4- plus 119 Base32 characters.")
+    modern = token.startswith(("N3-", "N4-"))
+    n4 = token.startswith("N4-")
 
     # Neither format uses byte-aligned Base32. N3 includes a bitwise CRC-16.
     bits = 0
@@ -106,7 +107,7 @@ def decode(text):
         event = "no_loss_recorded"
 
     report = {
-        "format": "N3" if modern else "N2",
+        "format": token[:2],
         "token": token,
         "input": ("AV1", "AV2", "AV3")[flags & 3],
         "wide_enabled": bool(flags & 64),
@@ -126,6 +127,11 @@ def decode(text):
     health_flags = health.pop("flags")
     health.update({name: bool(health_flags & (1 << bit)) for bit, name in enumerate((
         "interrupted", "incomplete", "varied", "recovered", "unlocked", "interlaced"))})
+
+    # Both counters saturate on the controller. Preserve the numeric fields
+    # for existing readers and mark them as lower bounds where needed.
+    for field in ("good_samples", "sync_drops"):
+        health[field + "_at_limit"] = health[field] == 1023
 
     input_fields = [
         ("sampler_phase", 5), ("sync_vth", 5), ("vsync_thold", 8),
@@ -184,21 +190,29 @@ def decode(text):
     sink["preferred_hz"] = sink["preferred_hz_x100"] / 100 if sink["valid"] else None
 
     fw_major, fw_minor, fw_tag = take(5), take(7), take(16)
+    if n4:
+        hdr_selected, hlg_request, hpll2x = take(2), take(1), take(1)
+        output["hdr_selected"] = ("Off", "reserved", "PQ", "HLG")[hdr_selected]
+        output["hdr_requested"] = "HLG" if hlg_request else "PQ" if output["pq_request"] else "Off"
+        settings["tvp_hpll2x"] = bool(hpll2x)
+        if hdr_selected == 1 or (hlg_request and output["pq_request"]):
+            raise ValueError("Invalid N4 HDR state.")
     recorded_crc = take(16)
-    padding = take(4)
+    padding = 0 if n4 else take(4)
     crc = 0xffff
-    for shift in range(594, 19, -1):
+    for shift in range(594, 15 if n4 else 19, -1):
         bit = (bits >> shift) & 1
         carry = bool(crc & 0x8000)
         crc = ((crc << 1) ^ (0x1021 if carry ^ bool(bit) else 0)) & 0xffff
     if remaining or padding or recorded_crc != crc:
-        raise ValueError("N3 CRC-16 mismatch; rescan the QR or check all LCD pages.")
+        raise ValueError("Diagnostic CRC-16 mismatch; rescan the QR or check all LCD pages.")
     report.update({
         "health": health, "input_settings": settings, "output": output,
         "sink_edid": sink,
         "firmware": {"major": fw_major, "minor": fw_minor,
                      "suffix_tag_crc16": f"{fw_tag:04X}",
-                     "known_suffix": {0xDB65: "n4syncv"}.get(fw_tag)},
+                     "known_suffix": {0xDB65: "n4syncv", 0x2A8A: "n4syncy",
+                                      0x1AE9: "n4syncz", 0x87B0: "n4hdr1", 0xB7D3: "n4hdr2", 0xA7F2: "n4hdr3"}.get(fw_tag)},
     })
     return report
 
@@ -211,14 +225,17 @@ def describe(report):
     result.append(f"{report['input']}   Wide {wide}   "
                   f"H total {report['configured_h_total'] or 'test pattern'}   "
                   f"TVP7002 tolerance {report['line_tolerance']}")
-    result.append({
+    summary = {
         "sync_lost": "Sync lost. Timing became invalid.",
         "wide_lock_lost": "Wide lock lost. Timing remained valid.",
         "no_valid_timing": "No valid timing at the recorded sample.",
         "recent_recovery": "Recent Wide recovery reported.",
         "valid_without_stable_reference": "Valid timing without a confirmed stable reference.",
         "no_loss_recorded": "No loss recorded during capture.",
-    }[report["event"]])
+    }[report["event"]]
+    if report["event"] == "no_loss_recorded" and report.get("health", {}).get("sync_drops"):
+        summary = "Input drops occurred before a stable reference was available."
+    result.append(summary)
     for label, sample in (("Stable reference", report["stable_reference"]),
                           ("First loss" if report["loss_recorded"] else "Last sample", report["sample"])):
         if sample is None:
@@ -232,14 +249,22 @@ def describe(report):
         lock = "locked" if sample["wide_locked"] else "unlocked"
         result.append(f"{label}   {sample['lines']}{mode} total   {sample['vertical_hz']:.3f} {rate}   "
                       f"{sample['horizontal_hz']/1000:.3f} kHz   HSYNC {width}   Wide {lock}")
-    if report["loss_recorded"]:
+    if report["loss_recorded"] and report["format"] == "N2":
         result.append("Sync capture freezes at the first loss. Subsequent reacquisition is unknown.")
-    if report["format"] == "N3":
+    if report["format"] in ("N3", "N4"):
         h, cfg, out, sink = (report[key] for key in (
             "health", "input_settings", "output", "sink_edid"))
-        result.append(f"Window {h['duration_s']} s: {h['good_samples']} good samples, "
-                      f"{h['sync_drops']} input sync drops, field ticks "
+        if report["loss_recorded"]:
+            result.append("The first loss is frozen. Window statistics continue until capture ends.")
+        good = str(h["good_samples"]) + ("+" if h["good_samples_at_limit"] else "")
+        drops = str(h["sync_drops"]) + ("+" if h["sync_drops_at_limit"] else "")
+        result.append(f"Window {h['duration_s']} s with {good} good samples, "
+                      f"{drops} input sync drops, field ticks "
                       f"{h['min_field_ticks']}..{h['max_field_ticks']}.")
+        flags = [key for key in ("interrupted", "incomplete", "varied", "recovered",
+                                "unlocked", "interlaced") if h[key]]
+        if flags:
+            result.append("Window flags include " + ", ".join(flags) + ".")
         result.append(f"Input settings: phase {cfg['sampler_phase']}/31, "
                       f"Wide {cfg['wide_sync']}, strategy {cfg['sync_policy']}, "
                       f"sampling {report['configured_h_total']}, "
@@ -260,20 +285,28 @@ def describe(report):
                       f"VIC {out['vic']}, PQ request {bool(out['pq_request'])}, "
                       f"audio {bool(out['audio_enabled'])}, "
                       f"ITC {bool(out['hdmi_itc'])}.")
+        if report["format"] == "N4":
+            result.append(f"HDR flag selected {out['hdr_selected']}; transmitter request {out['hdr_requested']}. "
+                          f"Full TX setup {bool(out['full_tx_setup'])}, TVP HPLL2x allowed {cfg['tvp_hpll2x']}.")
         if sink["valid"]:
-            result.append(f"TV EDID: {sink['manufacturer'] or 'unknown'} product "
-                          f"{sink['product']:04X}, serial {sink['serial']:08X}; "
-                          f"preferred {sink['preferred_width']}x{sink['preferred_height']} "
-                          f"@{sink['preferred_hz']:.2f} Hz; CTA {bool(sink['cta_valid'])}, "
-                          f"YCbCr444 {bool(sink['cta_ycbcr444'])}, "
-                          f"YCbCr422 {bool(sink['cta_ycbcr422'])}, "
-                          f"PQ {bool(sink['pq'])}, HLG {bool(sink['hlg'])}.")
+            timing = (f"{sink['preferred_width']}x{sink['preferred_height']} "
+                      f"@{sink['preferred_hz']:.2f} Hz" if sink["preferred_width"]
+                      else "unavailable")
+            result.append(f"TV EDID {sink['manufacturer'] or 'unknown'} product "
+                          f"{sink['product']:04X}, serial {sink['serial']:08X}, "
+                          f"preferred timing {timing}.")
+            if sink["cta_valid"]:
+                result.append(f"CTA flags YCbCr444 {bool(sink['cta_ycbcr444'])}, "
+                              f"YCbCr422 {bool(sink['cta_ycbcr422'])}, "
+                              f"PQ {bool(sink['pq'])}, HLG {bool(sink['hlg'])}.")
+            else:
+                result.append("CTA unavailable. YCbCr and HDR capabilities are unknown.")
         else:
-            result.append("TV EDID: unavailable at QR opening. HDMI receiver state is unknown.")
+            result.append("TV EDID unavailable at QR opening. HDMI receiver state is unknown.")
         fw = report["firmware"]
         result.append(f"Firmware {fw['major']}.{fw['minor']:02d}"
                       f"{fw['known_suffix'] or ''}, suffix tag "
-                      f"{fw['suffix_tag_crc16']}; N3 CRC-16 verified.")
+                      f"{fw['suffix_tag_crc16']}; diagnostic CRC-16 verified.")
         result.append("EDID is advertised capability, not a reading of the TV HDMI mode. "
                       "The OSSC cannot confirm a TV-side blackout from this QR alone.")
     return "\n".join(result)
@@ -282,7 +315,7 @@ def describe(report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("code", nargs="?", help="N2/N3 text or '-' to read LCD fragments from stdin")
+    source.add_argument("code", nargs="?", help="N2/N3/N4 text or '-' to read LCD fragments from stdin")
     source.add_argument("--image", type=Path, help="PNG or JPEG containing one QR code")
     parser.add_argument("--source", help="Optional console or board label for tracking")
     parser.add_argument("--json", action="store_true", help="Print all counters and derived values as JSON")

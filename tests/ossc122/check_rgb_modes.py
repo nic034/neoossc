@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 import fast_session
+from firmware_versions import PROGRESSIVE_ONLY, HOME_TUNE, RGB_PHASE
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/ossc-jtag"))
@@ -130,7 +131,7 @@ def main():
     baseline = open_image(args.backup).raw if args.backup else b"\xff" * SIZE
     official = open_image(args.official)
     candidate = open_image(args.candidate)
-    signature = "Nic034 / Delta I" if candidate.version.endswith(("n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm", "n4synct", "n4syncu")) else LAB_LCD[1]
+    signature = "Nic034 / Delta I" if candidate.version.endswith(PROGRESSIVE_ONLY) else LAB_LCD[1]
     expected_lcd = ("OSSC fw. " + candidate.version.replace("-", ""))[:16], signature
     original = update_primary(baseline, official)
     updated = update_primary(original, candidate)
@@ -150,7 +151,7 @@ def main():
                      taps=(KEY_AV1,))
         lab = boot(args.candidate, updated, expected_lcd, "candidate-" + label, args.output, signal)
         assert stock["screen"][0].endswith(lcd), stock
-        if signal[1] and candidate.version.endswith(("n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm", "n4synct", "n4syncu")):
+        if signal[1] and candidate.version.endswith(PROGRESSIVE_ONLY):
             assert lab["screen"][1] == "Progressive only" and not lab["external_video"], lab
             results[label] = {"official": stock, "candidate": lab}
             continue
@@ -160,10 +161,10 @@ def main():
             for field in ("output_timing_registers", "transmitter_clock_control", "avi_infoframe"):
                 assert stock[field] == lab[field], (label, field, stock[field], lab[field])
         results[label] = {"official": stock, "candidate": lab}
-    if candidate.version.endswith(("n4sync", "n4syncp", "n4syncr", "n4syncw", "n4syncx", "n4syncm", "n4synct", "n4syncu")):
+    if candidate.version.endswith(PROGRESSIVE_ONLY):
         # MAME cps1.h and cps2.cpp: 8 MHz, 512 clocks x 262 lines.
         # Use the actual remote path, not injected profile fields.
-        sync_menu = ((KEY_MENU, KEY_DOWN, KEY_OK) if candidate.version.endswith(("n4syncm", "n4synct", "n4syncu"))
+        sync_menu = ((KEY_MENU, KEY_DOWN, KEY_OK) if candidate.version.endswith(HOME_TUNE)
                      else (KEY_MENU, KEY_UP, KEY_UP, KEY_OK))
         for label, signal, keys, flags in (
             ("arcade-cps2", (262, False, 8e6 / (512 * 262)), (KEY_DOWN,)*2 + (KEY_OK,), 0),
@@ -180,9 +181,9 @@ def main():
     assert recovered == results["525i"]["official"], recovered
     if all(byte == 0xff for byte in updated[0x80000:PROFILES]):
         empty_secondary = boot(args.candidate, updated, expected_lcd, "empty-secondary", args.output, cases[0][1],
-                               taps=((KEY_MENU,) + (KEY_UP,)*(3 if candidate.version.endswith(("n4synct", "n4syncu")) else 2)
+                               taps=((KEY_MENU,) + (KEY_UP,)*(3 if candidate.version.endswith(RGB_PHASE) else 2)
                                      + (KEY_OK, KEY_UP, KEY_OK, KEY_DOWN, KEY_OK)
-                                     if candidate.version.endswith(("n4syncm", "n4synct", "n4syncu")) else
+                                     if candidate.version.endswith(HOME_TUNE) else
                                      (KEY_MENU, KEY_DOWN, KEY_OK, KEY_DOWN, KEY_OK, KEY_UP, KEY_OK)))
         assert empty_secondary["empty_secondary_rejected"], empty_secondary
     else:
